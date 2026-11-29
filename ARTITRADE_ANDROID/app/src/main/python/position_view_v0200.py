@@ -303,7 +303,7 @@ def basis_trend(position,payload):
     if rule=="NL1120_BAR_CLOSE_ABOVE_BOLL_MID":
         body=("%s: RSI(20)이 30 이하로 내려간 뒤(%s 이내) 첫 확정봉이 볼린저밴드(20,1.5) "
               "중앙선 위에서 마감, 중앙선 기울기 -15°~+20° 조건 충족. 매수 시점 RSI(20) %.1f"%(
-              FRAMES.get(frame,frame),"4일" if frame=="day" else "24시간",rsi))
+              FRAMES.get(frame,frame),{"day":"2주","60m":"48시간"}.get(frame,"24시간"),rsi))
     else:
         body="%s: RSI(20)이 30 이하로 내려간 뒤 볼린저밴드(20,1.5) 중앙선 도달. 매수 시점 RSI(20) %.1f"%(
               FRAMES.get(frame,frame),rsi)

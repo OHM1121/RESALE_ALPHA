@@ -168,3 +168,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 | 0.7.9 | COIN-MA-0790-01 | #198 | MA entry ran only when the exchange sent a tick/book of that coin inside 10..2 s; last trade > 115 s rejected; a waiting order could expire in the book queue. Quiet top-ranked coins (33 of 40 sampled long-age watchdog rows) were never evaluated. | SOURCE_FIXED, device UNVERIFIED |
 - **Recurring pattern:** "no message for N seconds" was read as "stale". Normal: a quiet coin keeps its last price and book; the stream sends only changes and the vendor drops snapshots older than 10 s (ticker) / 6 s (book) at receipt.
 - **Open:** 6 of 40 sampled rows had real trades that never reached the app's quote cache (feed side); needs a fresh export after 0.7.9.
+
+## 0.8.0 (#199) Trend tracking time, stock MA connection gate
+| Version | Id | Issue | Defect / pattern | Status |
+|---|---|---|---|---|
+| 0.8.0 | TREND-TRACK-0800-01 | #199 | Owner policy: RSI watch time 30m 24 h / 60m 48 h / day 2 weeks. Stock MA quiet-stock inquiry ran without a connection check and for stopped frames. | SOURCE_FIXED, device UNVERIFIED |
+- **Normal:** `MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE` / `MA_CLOCK_REST_BOOK_NOT_USABLE` rows are expected when the broker line is down or the price moved outside bid..ask.

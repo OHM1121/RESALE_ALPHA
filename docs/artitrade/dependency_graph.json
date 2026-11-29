@@ -1897,9 +1897,10 @@
         "ENGINE_HANG_SUPERVISOR_V0310"
       ],
       "issues": [
-        151
+        151,
+        199
       ],
-      "contract": "krx_depth_fallback_v0360 wraps d_v19_portfolio.Book.on_message and GMOService.on_book_message: a KRX 0D row (plain 6-digit item) with FID 6044/6054 zero or blank and FID 61/71 positive gets 6044/6054 := 61/71; NXT and all other guards untouched; numeric FID samples in stock/depth_fid_samples_v0360.jsonl (<= 300 lines). night_futures_gate_v0260.state() loads the persisted value once the runtime root is known (_ensure_loaded). unified_recovery_v092 _held_symbols never waits more than 0.5 s for the coin ledger lock or trend.lock. engine_stall_dump_v0310 lists running threads first. position_view_v0200 remember_facts/restore_facts + android_runtime_v078 logging keep target/stop/basis of an open AT holding; GMO positions carry first_profit_target as a price. new_legacy_1118_policy.rsi_track_hours('day') = 96 h used by market_trend_1118_runtime._mark_rsi_watch for stock and coin; a daily WATCHING row armed with 24 h is extended once. No entry, target, stop, exit or sizing rule changed.",
+      "contract": "0.8.0 (#199): MarketTrend RSI(20)<=30 tracking time per frame, coin and stock: 30m 24 h, 60m 48 h, day 2 weeks (new_legacy_1118_policy.rsi_track_hours; an already armed 60m/day watch is lengthened once). Hold times unchanged. krx_depth_fallback_v0360 wraps d_v19_portfolio.Book.on_message and GMOService.on_book_message: a KRX 0D row (plain 6-digit item) with FID 6044/6054 zero or blank and FID 61/71 positive gets 6044/6054 := 61/71; NXT and all other guards untouched; numeric FID samples in stock/depth_fid_samples_v0360.jsonl (<= 300 lines). night_futures_gate_v0260.state() loads the persisted value once the runtime root is known (_ensure_loaded). unified_recovery_v092 _held_symbols never waits more than 0.5 s for the coin ledger lock or trend.lock. engine_stall_dump_v0310 lists running threads first. position_view_v0200 remember_facts/restore_facts + android_runtime_v078 logging keep target/stop/basis of an open AT holding; GMO positions carry first_profit_target as a price. new_legacy_1118_policy.rsi_track_hours('day') = 96 h used by market_trend_1118_runtime._mark_rsi_watch for stock and coin; a daily WATCHING row armed with 24 h is extended once. No entry, target, stop, exit or sizing rule changed.",
       "tests": [
         "test_v0360_trend_day_depth_night_heartbeat.py",
         "test_v0310_engine_hang_diagnostics.py"
@@ -1974,7 +1975,8 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
-        "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py"
+        "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py",
+        "ARTITRADE_ANDROID/app/src/main/python/rest_book_confirm_v0580.py"
       ],
       "depends_on": [
         "COIN_FEED",
@@ -1983,9 +1985,10 @@
         "EXECUTION"
       ],
       "issues": [
-        198
+        198,
+        199
       ],
-      "contract": "0.7.9 (#198): clock driven coin MA entry scan at close-7..-3 s using the unchanged rule and the last public transaction price (REST /v1/ticker/all, any age); REST order book only for symbols that pass; unchanged _new_up_candidate + native process_book/_buy; PENDING MA orders get their newest book every 0.5 s. Public data only; no thresholds, targets, stops, sizes or fill model change; stock untouched."
+      "contract": "0.8.0 (#199): stock MA quiet-stock inquiry (rest_book_confirm_v0580.ma_pass) only while the broker stream is alive, stopped MA frames make no inquiry, unusable inquiries leave a visible row. 0.7.9 (#198): clock driven coin MA entry scan at close-7..-3 s using the unchanged rule and the last public transaction price (REST /v1/ticker/all, any age); REST order book only for symbols that pass; unchanged _new_up_candidate + native process_book/_buy; PENDING MA orders get their newest book every 0.5 s. Public data only; no thresholds, targets, stops, sizes or fill model change; stock untouched."
     }
   ],
   "audit_scope": {

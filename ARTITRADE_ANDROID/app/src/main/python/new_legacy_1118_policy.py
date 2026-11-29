@@ -23,10 +23,13 @@ RSI_THRESHOLD=30.0
 RSI_TRACK_HOURS=24
 # 0.3.6 (owner 2026-11-23): MarketTrend (stock AND coin) tracks a daily-frame RSI<=30 watch for 4 days
 # (the 11.22 sheet says "하루동안 추적"; the owner extended the DAILY frame only).
-RSI_TRACK_HOURS_DAY=96
+# 0.8.0 (#199, owner 2026-11-29): tracking time after an RSI<=30 watch is armed, per frame (coin AND stock): 30m = 24 h, 60m = 48 h, day = 2 weeks (was 24 h / 24 h / 4 days).
+# RSI_TRACK_HOURS stays the base value (the one-time lengthening of an already armed watch compares against it).
+RSI_TRACK_HOURS_DAY=336
+RSI_TRACK_HOURS_BY_FRAME={"30m":24,"60m":48,"day":RSI_TRACK_HOURS_DAY}
 
 def rsi_track_hours(frame):
-    return RSI_TRACK_HOURS_DAY if frame=="day" else RSI_TRACK_HOURS
+    return RSI_TRACK_HOURS_BY_FRAME.get(frame,RSI_TRACK_HOURS)
 BOLL_PERIOD=20
 BOLL_MULT=1.5
 # NEW LEGACY 11.20 (explicit user supersession of 11.19): MarketTrend Bollinger

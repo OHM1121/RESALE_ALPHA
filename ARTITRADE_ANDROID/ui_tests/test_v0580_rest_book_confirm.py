@@ -121,6 +121,10 @@ class MaQuietStock(unittest.TestCase):
         for p in self.stack:
             p.start()
         self.runner = runner_with(FakeApi())
+        __import__("fresh_rule_v0680").touch("stock")       # 0.8.0: the broker stream is alive (normal connection)
+        self.rows = []
+        self.stack.append(mock.patch.object(mastock, "_record_v076_stock_ma", lambda *a, **k: self.rows.append(a)))
+        self.stack[-1].start()
         self.runner.ma = types.SimpleNamespace(watched_codes=lambda: {CODE})
         old = (NOW - dt.timedelta(seconds=40)).isoformat()
         self.runner._latest_krx_trades[CODE] = (CODE, "KOSDAQ", "휴림로봇", "202611261029", 4655, 3, old, "KRX", old)
@@ -158,6 +162,27 @@ class MaQuietStock(unittest.TestCase):
         self.runner.api = FakeApi(reply(bid="4700", ask="4720"))
         with self.rule("REVERSAL_UP"):
             self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
+
+    def test_dead_stream_means_no_inquiry_and_a_visible_reason_once_per_bar(self):
+        __import__("fresh_rule_v0680")._LAST["stock"] = 0.0
+        with self.rule("REVERSAL_UP"):
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
+        self.assertEqual(self.runner.api.calls, [])
+        self.assertEqual([r[3] for r in self.rows], ["MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE"])
+
+    def test_stopped_ma_frame_makes_no_inquiry_and_no_row(self):
+        with self.rule("REVERSAL_UP"), mock.patch("strategy_pause_v0730.is_paused", lambda m, s, f: f == "30m"):
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
+        self.assertEqual(self.runner.api.calls, [])
+        self.assertEqual(self.rows, [])
+
+    def test_unusable_inquiry_leaves_a_visible_row_once(self):
+        self.runner.api = FakeApi(reply(bid="4700", ask="4720"))
+        with self.rule("REVERSAL_UP"):
+            rbc.ma_pass(self.runner, NOW)
+            rbc.ma_pass(self.runner, NOW)
+        self.assertEqual([r[3] for r in self.rows], ["MA_CLOCK_REST_BOOK_NOT_USABLE"])
 
     def test_no_known_price_today_means_no_inquiry(self):
         self.runner._latest_krx_trades.clear()

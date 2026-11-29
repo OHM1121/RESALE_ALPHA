@@ -157,11 +157,22 @@ def ma_pass(runner, now=None):
     if service is None:
         return 0
     frames = []
+    pause = __import__("strategy_pause_v0730")
     for frame in ("5m", "30m", "60m", "day"):
+        if pause.is_paused("stock", "ma", frame):
+            continue                                         # 0.8.0: a stopped MA frame makes no inquiry and no row
         remain, finish = mastock._close_seconds(now, frame)
         if mastock.policy.in_up_entry_window(remain):
             frames.append((frame, remain, finish))
     if not frames:
+        return 0
+    if not __import__("fresh_rule_v0680").alive("stock"):
+        # 0.8.0 (owner 2026-11-29): only while the connection is normal (network + broker stream); otherwise no inquiry, and the reason is visible.
+        for frame, remain, finish in frames:
+            token = ("MA_SKIP", frame, finish.isoformat())
+            if token not in _STATE["done"]:
+                _STATE["done"][token] = None
+                mastock._record_v076_stock_ma("__ENGINE__", frame, finish.isoformat(), "MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE")
         return 0
     try:
         codes = sorted(service.watched_codes())
@@ -187,6 +198,11 @@ def ma_pass(runner, now=None):
                 continue                                     # the rule does not fire at the last price: no inquiry
             snap = confirm(runner, code, last[4], token, now)
             if snap is None:
+                # 0.8.0: the inquiry was not usable (failed, empty book, or the last price lies outside bid..ask = the price moved and only a real print may decide); once per bar, visible.
+                try:
+                    mastock._record_v076_stock_ma(code, frame, finish.isoformat(), "MA_CLOCK_REST_BOOK_NOT_USABLE", {"last_trade_price": str(last[4])})
+                except Exception:
+                    pass
                 continue
             inject_book(runner, code, snap)
             queue = ensure_ma_worker(runner)

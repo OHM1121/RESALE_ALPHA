@@ -38,31 +38,52 @@ class TrendDailyFourDays(unittest.TestCase):
 
     def test_hours_per_frame(self):
         import new_legacy_1118_policy as nl
-        self.assertEqual(nl.rsi_track_hours("day"), 96)
-        for frame in ("30m", "60m", "5m"):
+        # 0.8.0 (#199): 30m 24 h, 60m 48 h, day 2 weeks (was 24 / 24 / 96 h); the base value used for the one-time lengthening stays 24
+        self.assertEqual(nl.rsi_track_hours("day"), 336)
+        self.assertEqual(nl.rsi_track_hours("60m"), 48)
+        for frame in ("30m", "5m"):
             self.assertEqual(nl.rsi_track_hours(frame), 24)
+        self.assertEqual(nl.RSI_TRACK_HOURS, 24)
 
     def test_new_daily_watch_expires_after_four_days_for_stock_and_coin(self):
         for market, code in (("stock", "005930"), ("coin", "KRW-BTC")):
             key = (market, code, "day")
             row = self.mt._mark_rsi_watch(self.me, market, key, None, 25.0, NOW, evidence={"x": 1})
-            self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=96))
+            self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=336))
 
     def test_other_frames_keep_24_hours(self):
-        for frame in ("30m", "60m"):
-            key = ("stock", "005930", frame)
-            row = self.mt._mark_rsi_watch(self.me, "stock", key, None, 25.0, NOW, evidence={"x": 1})
+        for market, code in (("stock", "005930"), ("coin", "KRW-BTC")):
+            key = (market, code, "30m")
+            row = self.mt._mark_rsi_watch(self.me, market, key, None, 25.0, NOW, evidence={"x": 1})
             self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=24))
+
+    def test_60m_watch_lasts_48_hours_for_stock_and_coin(self):
+        for market, code in (("stock", "005930"), ("coin", "KRW-BTC")):
+            key = (market, code, "60m")
+            row = self.mt._mark_rsi_watch(self.me, market, key, None, 25.0, NOW, evidence={"x": 1})
+            self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=48))
+            row = self.mt._mark_rsi_watch(self.me, market, key, row, 28.0, NOW + dt.timedelta(hours=47))
+            self.assertEqual(row["status"], "WATCHING")
+            row = self.mt._mark_rsi_watch(self.me, market, key, row, 28.0, NOW + dt.timedelta(hours=49))
+            self.assertEqual(row["status"], "EXPIRED")
+
+    def test_a_60m_watch_armed_under_the_24h_rule_is_extended_once(self):
+        key = ("stock", "005930", "60m")
+        old = {"observed_at": NOW.isoformat(), "expires_at": (NOW + dt.timedelta(hours=24)).isoformat(),
+               "rsi20": 25.0, "status": "WATCHING", "purchased_at": "", "evidence": {"x": 1}}
+        row = self.mt._mark_rsi_watch(self.me, "stock", key, old, 28.0, NOW + dt.timedelta(hours=30))
+        self.assertEqual(row["status"], "WATCHING")
+        self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=48))
 
     def test_a_daily_watch_armed_under_the_24h_rule_is_extended_once(self):
         key = ("coin", "KRW-ETH", "day")
         old = {"observed_at": NOW.isoformat(), "expires_at": (NOW + dt.timedelta(hours=24)).isoformat(),
                "rsi20": 25.0, "status": "WATCHING", "purchased_at": "", "evidence": {"x": 1}}
-        later = NOW + dt.timedelta(hours=30)           # past the old expiry, inside the 4-day window
+        later = NOW + dt.timedelta(hours=30)           # past the old expiry, inside the 2-week window
         row = self.mt._mark_rsi_watch(self.me, "coin", key, old, 28.0, later)
         self.assertEqual(row["status"], "WATCHING")
-        self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=96))
-        beyond = NOW + dt.timedelta(hours=97)
+        self.assertEqual(dt.datetime.fromisoformat(row["expires_at"]), NOW + dt.timedelta(hours=336))
+        beyond = NOW + dt.timedelta(hours=337)
         row = self.mt._mark_rsi_watch(self.me, "coin", key, row, 28.0, beyond)
         self.assertEqual(row["status"], "EXPIRED")
 
@@ -74,7 +95,7 @@ class TrendDailyFourDays(unittest.TestCase):
         self.assertEqual(row["status"], "EXPIRED")
 
     def test_basis_text_says_four_days_for_daily(self):
-        self.assertIn('"4일" if frame=="day" else "24시간"', read("position_view_v0200.py"))
+        self.assertIn('{"day":"2주","60m":"48시간"}.get(frame,"24시간")', read("position_view_v0200.py"))
 
 
 def kiwoom_message(item, **fids):

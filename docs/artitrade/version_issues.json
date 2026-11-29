@@ -3100,6 +3100,31 @@
                 "test_v0790_ma_clock_entry.py"
           ],
           "notes": "6 of 40 sampled long-age rows had real trades the app never saw (feed side) - NOT fixed here. Not verified on a device."
+    },
+    {
+          "id": "TREND-TRACK-0800-01",
+          "issue": 199,
+          "found": "owner 2026-11-29: MarketTrend tracking day = 2 weeks, 60m = 48 h, 30m = 24 h (coin and stock); stock MA like coin 0.7.9",
+          "category": "OWNER_POLICY_CHANGE",
+          "title": "RSI tracking time per frame (was 24 h / 24 h / 4 days) and stock MA quiet-stock path gated on a normal connection, stopped frames and visible reasons",
+          "evidence": "owner request; source review: rest_book_confirm_v0580.ma_pass already served quiet stocks since 0.5.8; ui_tests/test_v0360_trend_day_depth_night_heartbeat.py, test_v0580_rest_book_confirm.py",
+          "root": "CONFIRMED in source (owner interpretation of tracking = RSI watch time, recorded in the issue)",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.8.0",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "STOCK_MA",
+                "STOCK_TREND",
+                "COIN_TREND",
+                "MA_CLOCK_ENTRY_V0790",
+                "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360"
+          ],
+          "tests": [
+                "test_v0360_trend_day_depth_night_heartbeat.py",
+                "test_v0580_rest_book_confirm.py"
+          ],
+          "notes": "Hold times (TREND_HOLD_HOURS) unchanged. Stock market was closed on 2026-11-29; stock MA not verified on a trading day. Not verified on a device."
     }
   ],
   "known_normal": [
