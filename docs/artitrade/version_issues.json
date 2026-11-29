@@ -2980,7 +2980,7 @@
           "root": "UNKNOWN root cause; CONFIRMED that the client only tries the next address on a failed connect (a TLS stall never moves on); rotation + deeper diagnosis added",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.4",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source 016cab3cbb071a852ac01208ef6acb6371767b59, apk sha256 bba000203deab66b00253db8bcb3ed7a9fdc35926ea1c50da75058042823dda1)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED",
