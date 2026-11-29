@@ -3043,7 +3043,7 @@
           "root": "design change; the old tab listed pre-watch / 10-2 s observation rows instead of symbols close to an entry",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.7",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source 4833b4d2c606bae77b342b83b334c4eb724f5ebb, apk sha256 3162635936963a55717f4d8d4698a5139729a63e04a0f39992286675d49ca97b)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
