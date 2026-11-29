@@ -3090,7 +3090,7 @@
           "root": "CONFIRMED in source: _new_up_candidate only called from process_book / ticker worker; _recent_trade 115 s cap; fill only by a later process_book of the coin",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.9",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
