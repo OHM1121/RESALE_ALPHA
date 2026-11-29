@@ -2887,7 +2887,7 @@
           "root": "CONFIRMED pattern; vendor d_upbit resolves api.upbit.com via the system resolver on every reconnect / REST call; VPN resolver as trigger INFERRED",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.0",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (run 46237241467, source 130ece6, apk sha256 52a9f44ee630e82d930de5b8857abfb35c5d8636ba15e6ceb52f3ce3346e1464)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED",
