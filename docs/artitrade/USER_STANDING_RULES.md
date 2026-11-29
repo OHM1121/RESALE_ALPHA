@@ -185,3 +185,8 @@ Owner instruction, applies to EVERY job in EVERY session: keep, on GitHub, a his
 - When "market or code?" is asked, replay the owner's rule offline on public candles before answering.
 - Never put ledgers, balances, account data or raw device logs in it (public repository); aggregated counts and market symbols only.
 
+
+## R18 - Signed APK workflow may be committed to the trusted branch (2026-11-29)
+- Owner wording: "APK 빌드가 필요할 때마다 artitrade-phone-main-v070-live-orders-20261112 브랜치에 해당 버전의 서명 워크플로 파일 한 개를 커밋하는 것을 허용한다".
+- Standing permission for every APK build: commit exactly ONE file, `.github/workflows/artitrade-<version without dots>-trusted-branch-signer.yml`, to `artitrade-phone-main-v070-live-orders-20261112` (the signing cache is only visible there). The workflow checks out a pinned source commit from the working branch; nothing else is written to the trusted branch.
+- Not allowed by this rule: any other file, force push, history rewrite, change of signer, package name or version rules (R1). Report the release, APK sha256 and what CI does not prove.
