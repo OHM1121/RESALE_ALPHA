@@ -80,6 +80,10 @@ async def _phone_guard_stock_run(self):
         import dns_last_good_v0700 as _dns
         _dns.bind_reporter(lambda code,message:self.store.issue(code,message,key='dns-last-good:'+str(int(time.time())//300)),'api.kiwoom.com')
     except Exception:pass
+    try:
+        import net_diag_v0720 as _net_diag_stock
+        _net_diag_stock.start_stock(self,lambda code,message:self.store.issue(code,message,key=code+':'+str(int(time.time())//300)))
+    except Exception:pass
     while not self.stop_event.is_set():
         started_at=time.monotonic()
         try:
@@ -323,6 +327,14 @@ except Exception:pass
 _V0700_UNIVERSE_PREV=_v081_upbit.UpbitPaperRunner._universe
 def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
     try:_dns_last_good_v0700.bind_reporter(lambda code,message:self._safe_ws_issue(code,message),'api.upbit.com')
+    except Exception:pass
+    try:
+        # 0.7.4 (#193): silent = no live quote for 60 s (counted from the start of the feed when none ever arrived).
+        _born=time.monotonic()
+        def _upbit_silent(self=self,_born=_born):
+            last=float(getattr(self,'last_live',0.0) or 0.0)
+            return time.monotonic()-(last if last>0 else _born)>60.0
+        _dns_last_good_v0700.bind_silence('api.upbit.com',_upbit_silent)
     except Exception:pass
     try:
         import net_diag_v0720 as _net_diag

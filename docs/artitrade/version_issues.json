@@ -2969,6 +2969,28 @@
                 "test_v0730_strategy_pause.py"
           ],
           "notes": "strategy_pause_v0730 + strategy_pause_hooks_v0730; Java: UnifiedTradingService SET_STRATEGY_PAUSE, StrategyRuntimeBridge.strategyPauseV0730, settings drawer dialog. GMO resting buys are not cancelled. Not verified on a device."
+    },
+    {
+          "id": "NET-TLS-0740-01",
+          "issue": 193,
+          "found": "owner export 2026-11-29 16:56: TCP connects but TLS never answers (Python and Java), browser works; stock same host class",
+          "category": "FEED_TLS_STALL_SINGLE_ADDRESS",
+          "title": "Exchange TLS handshake stalls on the first addresses; retries stay on the same dead address; failing stage / client unknown",
+          "evidence": "UPBIT_NET_DIAG_V0720 row 16:54: tcp 14-92 ms, tls TimeoutError on 3 addresses, py ReadTimeout 4 s, java SocketTimeoutException 96 s; browser OK; ui_tests/test_v0740_address_rotation.py (5), test_v0720_net_diag.py (8)",
+          "root": "UNKNOWN root cause; CONFIRMED that the client only tries the next address on a failed connect (a TLS stall never moves on); rotation + deeper diagnosis added",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.4",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED",
+                "STOCK_FEED"
+          ],
+          "tests": [
+                "test_v0740_address_rotation.py",
+                "test_v0720_net_diag.py"
+          ],
+          "notes": "dns_last_good_v0700 rotates the address order while the coin feed is silent >= 60 s (pool = recently seen addresses); net_diag_v0720 rows UPBIT_NET_DIAG2_V0740 and KIWOOM_NET_DIAG_V0740 (read-only). Kiwoom has a single address, no rotation. Not verified on a device."
     }
   ],
   "known_normal": [

@@ -103,6 +103,9 @@ def _remember(key, results, now, path):
         return
     with _LOCK:
         old = _STATE["cache"].get(key)
+        # 0.7.4: remember the union of recently seen addresses (newest first, at most 12) so the rotation / fallback has a pool even when the resolver hands out few.
+        if old is not None:
+            ips = (ips + [ip for ip in old["ips"] if ip not in ips])[:12]
         changed = old is None or old["ips"] != ips
         _STATE["cache"][key] = {"ips": ips, "at": now}
         due = changed or now - _STATE["persisted_at"] >= PERSIST_EVERY_SECONDS
