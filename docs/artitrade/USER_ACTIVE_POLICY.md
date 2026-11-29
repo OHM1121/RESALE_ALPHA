@@ -572,3 +572,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "50개로 늘리고 이거까지 반영해서 apk 줘" (after the KERNEL 30m screenshot: rule fired, coin ranked 51, outside the top 35).
 - **Decision:** coin scan list / candles / books / MA waiting tab = top 50 by 24h KRW value (was 35); the MA ledger may enter any of the 50. The coin REFERENCE strategy keeps its new-entry gate at the first 35 (not asked to change). Trend already uses its own top 50.
 - **예상 결함:** about 43% more candle requests / subscriptions / book frames (the book worker was already behind); coins ranked 36-50 are thinner (displayed ask quantity limits the paper fill); a coin ranked 51+ is still outside.
+
+## 2026-11-29: Coin reference entries also top 50 (owner, 0.8.2 #201)
+- **Owner:** "ㅇㅇ 늘려" (after the question whether the reference strategy could use the same 50 coins as MA and Trend, since the scanner already covers them).
+- **Decision:** the coin reference ledger receives the same top-50 list as MA (the 0.8.1 wrapper that kept it at 35 is removed). Reference 30m / 60m stay stopped by the owner switch.
+- **예상 결함:** more reference candidates / waiting orders on thinner rank 36-50 coins; shared wallet slots and the 4-coin position limit; negligible extra request load (the scanner already covers 50).

@@ -181,3 +181,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 |---|---|---|---|---|
 | 0.8.1 | COIN-UNIVERSE-0810-01 | #200 | Vendor `MARKET_LIMIT = 35`: a coin ranked 36+ by 24h value is never scanned, listed in the MA waiting tab or bought, even when the rule fires (KERNEL, rank 51, 11-29 22:00). | SOURCE_FIXED, device UNVERIFIED |
 - **Normal before 0.8.1:** a coin outside the top 35 never appears in MA decisions or the waiting tab. After 0.8.1 the limit is 50 (reference entries stay at 35). Check a missing coin's 24h-value rank first.
+
+## 0.8.2 (#201) reference entries top 50
+- **Normal after 0.8.2:** reference, MA and Trend all see the top 50 coins by 24h value; a coin ranked 51+ is outside all of them. (0.8.1 had reference at 35.)

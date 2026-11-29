@@ -3147,6 +3147,28 @@
                 "test_v0810_coin_universe_50.py"
           ],
           "notes": "Reference ledger keeps its first-35 entry gate. Rank 36-50 coins are thinner. Load effect (candle requests, book frames, preload time) not verified on a device."
+    },
+    {
+          "id": "COIN-UNIVERSE-0820-01",
+          "issue": 201,
+          "found": "owner 2026-11-29: reference strategy entry range also top 50",
+          "category": "OWNER_POLICY_CHANGE",
+          "title": "Coin reference entries were kept at the first 35 by the 0.8.1 wrapper; now top 50 like MA",
+          "evidence": "owner request; vendor _universe publishes the same list to both ledgers; ui_tests/test_v0810_coin_universe_50.py (3)",
+          "root": "OWNER_DECISION (not a defect)",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.8.2",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "COIN_GENERAL",
+                "COIN_UNIVERSE_V0800"
+          ],
+          "tests": [
+                "test_v0810_coin_universe_50.py"
+          ],
+          "notes": "More reference candidates / waiting orders on thinner rank 36-50 coins; they share the per-frame wallet slots and the 4-coin limit. Reference 30m / 60m are stopped by the owner switch. Not verified on a device."
     }
   ],
   "known_normal": [

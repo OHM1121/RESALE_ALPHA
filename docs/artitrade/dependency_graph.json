@@ -2005,9 +2005,10 @@
         "MA_CLOCK_ENTRY_V0790"
       ],
       "issues": [
-        200
+        200,
+        201
       ],
-      "contract": "0.8.1 (#200): d_upbit.MARKET_LIMIT = 50 (vendor file unchanged; module global read at call time) so the coin scan list / candles / books / MA waiting tab cover the top 50 by 24h KRW value; CoinLedger.set_top35_for_new_trades is wrapped so the MA ledger gets all 50 and the coin reference ledger keeps the first 35 of the rank-ordered list. Held positions stay tracked; no rule, target, stop, size or fill model change; Trend (own top 50) and stock unchanged."
+      "contract": "0.8.2 (#201): the 0.8.1 wrapper is removed, so the reference ledger also receives all 50 (owner request). 0.8.1 (#200): d_upbit.MARKET_LIMIT = 50 (vendor file unchanged; module global read at call time) so the coin scan list / candles / books / MA waiting tab / MA and reference entries cover the top 50 by 24h KRW value. Held positions stay tracked; no rule, target, stop, size or fill model change; Trend (own top 50) and stock unchanged."
     }
   ],
   "audit_scope": {
