@@ -3002,7 +3002,7 @@
           "root": "CONFIRMED: refusal is client-specific (not address, not DNS, not VPN, not Python-only); cause on the path / exchange side UNKNOWN; fallback transport added",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.5",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source 0b1a54bbcde2c3ad49851c17e213e6697e2f7737, apk sha256 79f8d943408b9e5691787c0ef2584d1e8c39940bf4fd473b52c9d91715267642)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED"
