@@ -316,6 +316,10 @@ def _v081_coin_verified_ws_prime_before_orders(self,kind,*args,**kwargs):
     return _V081_COIN_WS_EVENT_ORIG(self,kind,*args,**kwargs)
 
 _v081_upbit.UpbitPaperRunner._universe=_v081_coin_universe_then_single_ws
+try:
+    import coin_universe_v0800 as _coin_universe_v0800   # 0.8.1 (#200): MA scan / waiting list = top 50 coins by 24h value (reference entries stay at 35)
+    _coin_universe_v0800.install(_v081_upbit)
+except Exception:pass
 _v081_upbit.UpbitPaperRunner._enqueue_ws_event=_v081_coin_verified_ws_prime_before_orders
 
 # 0.7.0 (#189): the Upbit feed (websocket reconnects, REST fallback) died whenever the phone's resolver failed for

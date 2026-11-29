@@ -175,3 +175,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 | 0.8.0 | TREND-TRACK-0800-01 | #199 | Owner policy: RSI watch time 30m 24 h / 60m 48 h / day 2 weeks. Stock MA quiet-stock inquiry ran without a connection check and for stopped frames. | SOURCE_FIXED, device UNVERIFIED |
 - **Normal:** `MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE` / `MA_CLOCK_REST_BOOK_NOT_USABLE` rows are expected when the broker line is down or the price moved outside bid..ask.
 - **Recurring pattern (stock, same family as coin 0.7.9):** the 0.6.8 "alive" freshness made the clock-driven quiet-stock inquiry skip stocks whose last print was 3..115 s old, because "fresh" no longer meant "a message is arriving now". Expected before 0.8.0: stock MA decisions of quiet stocks missing between 11-28 (0.6.8) and 0.8.0. Not verified on a trading day.
+
+## 0.8.1 (#200) coin scan universe 50
+| Version | Id | Issue | Defect / pattern | Status |
+|---|---|---|---|---|
+| 0.8.1 | COIN-UNIVERSE-0810-01 | #200 | Vendor `MARKET_LIMIT = 35`: a coin ranked 36+ by 24h value is never scanned, listed in the MA waiting tab or bought, even when the rule fires (KERNEL, rank 51, 11-29 22:00). | SOURCE_FIXED, device UNVERIFIED |
+- **Normal before 0.8.1:** a coin outside the top 35 never appears in MA decisions or the waiting tab. After 0.8.1 the limit is 50 (reference entries stay at 35). Check a missing coin's 24h-value rank first.

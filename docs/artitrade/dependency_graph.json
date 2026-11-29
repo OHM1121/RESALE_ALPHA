@@ -1989,6 +1989,25 @@
         199
       ],
       "contract": "0.8.0 (#199): stock MA quiet-stock inquiry (rest_book_confirm_v0580.ma_pass) only while the broker stream is alive, stopped MA frames make no inquiry, unusable inquiries leave a visible row. 0.7.9 (#198): clock driven coin MA entry scan at close-7..-3 s using the unchanged rule and the last public transaction price (REST /v1/ticker/all, any age); REST order book only for symbols that pass; unchanged _new_up_candidate + native process_book/_buy; PENDING MA orders get their newest book every 0.5 s. Public data only; no thresholds, targets, stops, sizes or fill model change; stock untouched."
+    },
+    {
+      "id": "COIN_UNIVERSE_V0800",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/coin_universe_v0800.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/ui_tests/test_v0810_coin_universe_50.py"
+      ],
+      "depends_on": [
+        "COIN_FEED",
+        "COIN_GENERAL",
+        "COIN_MA",
+        "MA_CLOCK_ENTRY_V0790"
+      ],
+      "issues": [
+        200
+      ],
+      "contract": "0.8.1 (#200): d_upbit.MARKET_LIMIT = 50 (vendor file unchanged; module global read at call time) so the coin scan list / candles / books / MA waiting tab cover the top 50 by 24h KRW value; CoinLedger.set_top35_for_new_trades is wrapped so the MA ledger gets all 50 and the coin reference ledger keeps the first 35 of the rank-ordered list. Held positions stay tracked; no rule, target, stop, size or fill model change; Trend (own top 50) and stock unchanged."
     }
   ],
   "audit_scope": {

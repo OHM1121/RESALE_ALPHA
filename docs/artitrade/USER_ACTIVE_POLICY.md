@@ -567,3 +567,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "주식도 이렇게 바꿔 / 마켓트렌드 주식 코인 둘다 일봉은 2주 트래킹하고 1시간봉은 48시간 30분봉은 24시간 트래킹해"
 - **Decision:** tracking = the time an armed RSI(20)<=30 watch stays valid for the entry: 30m 24 h, 60m 48 h, day 2 weeks (336 h), coin and stock (was 24 h / 24 h / 4 days). Hold times of open Trend positions are NOT changed (30m 100 h, 60m 192 h, day 360 h). Stock MA: the quiet-stock inquiry (ka10004) runs only while the broker stream is alive; a stopped MA frame makes no inquiry; an unusable inquiry leaves a visible row.
 - **예상 결함:** a longer watch lets an older RSI dip trigger a later buy; "tracking" was read as the RSI watch time (not the hold time) - owner to correct if the hold time was meant; stock MA unverified until a trading day export.
+
+## 2026-11-29: Coin MA scan range = top 50 by 24h value (owner, 0.8.1 #200)
+- **Owner:** "50개로 늘리고 이거까지 반영해서 apk 줘" (after the KERNEL 30m screenshot: rule fired, coin ranked 51, outside the top 35).
+- **Decision:** coin scan list / candles / books / MA waiting tab = top 50 by 24h KRW value (was 35); the MA ledger may enter any of the 50. The coin REFERENCE strategy keeps its new-entry gate at the first 35 (not asked to change). Trend already uses its own top 50.
+- **예상 결함:** about 43% more candle requests / subscriptions / book frames (the book worker was already behind); coins ranked 36-50 are thinner (displayed ask quantity limits the paper fill); a coin ranked 51+ is still outside.

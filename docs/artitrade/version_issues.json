@@ -3125,6 +3125,28 @@
                 "test_v0580_rest_book_confirm.py"
           ],
           "notes": "FOUND while testing: since 0.6.8 the patched exchange_stamp_is_fresh counts a print up to 115 s old as fresh while the line is alive, so rest_book_confirm_v0580.ma_pass skipped every quiet stock whose last print was 3..115 s old as served by the stream path, which only runs on a NEW message: those stocks were never evaluated. ma_pass now uses the strict 3 s test (_print_just_arrived). Hold times (TREND_HOLD_HOURS) unchanged. Stock market was closed on 2026-11-29; stock MA not verified on a trading day. Not verified on a device."
+    },
+    {
+          "id": "COIN-UNIVERSE-0810-01",
+          "issue": 200,
+          "found": "owner screenshot 2026-11-29 22:00: KERNEL 30m rule fired but the coin was not in the MA waiting tab and not bought",
+          "category": "SCAN_UNIVERSE_TOO_NARROW",
+          "title": "Coin scan universe = top 35 by 24h value (vendor MARKET_LIMIT); KERNEL (rank 51) fired on the 30m bar close but was never scanned",
+          "evidence": "replay on public candles (FIRST_FORMING_SHORT4_UP_OBSERVED at the 21:30 bar close); ticker rank 51 of 302; source: d_upbit._universe rows[:MARKET_LIMIT]; ui_tests/test_v0810_coin_universe_50.py (4)",
+          "root": "CONFIRMED in source; rank at the close estimated from the current ticker, not an app record",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.8.1",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "COIN_FEED",
+                "COIN_UNIVERSE_V0800"
+          ],
+          "tests": [
+                "test_v0810_coin_universe_50.py"
+          ],
+          "notes": "Reference ledger keeps its first-35 entry gate. Rank 36-50 coins are thinner. Load effect (candle requests, book frames, preload time) not verified on a device."
     }
   ],
   "known_normal": [
