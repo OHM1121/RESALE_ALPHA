@@ -3136,7 +3136,7 @@
           "root": "CONFIRMED in source; rank at the close estimated from the current ticker, not an app record",
           "status": "SOURCE_FIXED",
           "fix_version": "0.8.1",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
