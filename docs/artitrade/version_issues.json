@@ -3203,7 +3203,7 @@
           "root": "CONFIRMED in source: a recovery fix did not revisit existing ledger rows",
           "status": "SOURCE_FIXED",
           "fix_version": "0.8.4",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
