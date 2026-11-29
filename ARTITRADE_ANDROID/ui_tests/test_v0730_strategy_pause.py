@@ -206,3 +206,33 @@ class OtherEntries(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StoppedMeansNoSetupV078(Base):
+    """0.7.8: a stopped scope does no entry-side work at all (watchdog rows, watches, candle prefetch, near-signal pins, signals), not just hides it."""
+
+    def test_new_signal_of_a_stopped_stock_frame_never_becomes_a_waiting_order(self):
+        store = DStore(self.root / "stock")
+        e = D19PaperEngine(store)
+        with store.lock, store.connect() as c:
+            c.execute("INSERT INTO bars(code,market,frame,ts,open,high,low,close,volume,source) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                      ("990001", "KOSDAQ", "5m", "20261117133000", 2600, 3200, 2500, 2800, 15000, "SYNTHETIC_0B"))
+            c.execute("INSERT INTO signals(event_key,ts,tf,code,name,market,ref_ts,buy_price,target,score,features,decision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                      ("SIM_P", "20261118132000", "5m", "990001", "SIM", "KOSDAQ", "20261117133000", 2500, 2800, 69., '{"ranking_engine":"AT_DIVERSE_1_1_ACTIVE"}', "NEW"))
+            pause.set_paused("stock", "at", "5m", True)
+            e._enqueue_signals(c, "20261118132805")
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM v19_orders").fetchone()[0], 0)
+            self.assertEqual(c.execute("SELECT decision FROM signals").fetchone()[0], "EXCLUDED_STRATEGY_PAUSED_V0730")
+
+    def test_every_entry_side_worker_consults_the_stop_state(self):
+        def text(name):
+            return (SRC / name).read_text(encoding="utf-8")
+        wd = text("market_trend_runtime_v043.py")
+        self.assertEqual(wd.count("is_paused(market,'ma',frame)]   # 0.7.8: a stopped MA frame is not audited"), 2)      # MA watchdog: stock and coin
+        self.assertIn("pairs=[p for p in pairs if p in held_set or not _paused(market,'trend',p[1])]", wd)              # candle prefetch
+        self.assertIn("active_frames('coin','ma',('5m','30m','60m','day'))", text("ma_v067_coin_runtime.py"))
+        self.assertIn("a stopped MA frame is neither watched nor recorded", text("ma_v067_coin_runtime.py"))             # coin tick lane
+        near = text("stock_ma_trend_coverage_v0260.py")
+        self.assertIn('is_paused("stock", "ma", frame)', near)
+        self.assertIn('is_paused("stock", "trend", frame)', near)
+        self.assertIn("active_frames('stock','ma',tuple(frames))", text("ma_v061_stock_runtime.py"))

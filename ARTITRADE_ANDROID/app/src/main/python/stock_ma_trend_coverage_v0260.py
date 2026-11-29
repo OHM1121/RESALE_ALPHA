@@ -129,6 +129,8 @@ def compute_ma_near(runner, trend, now):
     for code in universe:
         best = None
         for frame in MA_FRAMES:
+            if __import__("strategy_pause_v0730").is_paused("stock", "ma", frame):
+                continue                                   # 0.7.8: a stopped MA frame pins no subscription
             closes = _slope_closes(runner.ma, code, frame, now)
             if len(closes) < 121:
                 continue
@@ -157,6 +159,8 @@ def compute_trend_near(trend, now):
     for code in candidates:
         rsi_best = None
         for frame in TREND_FRAMES:
+            if __import__("strategy_pause_v0730").is_paused("stock", "trend", frame):
+                continue                                   # 0.7.8: a stopped MarketTrend frame pins no subscription
             w = watches.get(("stock", code, frame))
             if w and w.get("status") == "WATCHING":
                 try:

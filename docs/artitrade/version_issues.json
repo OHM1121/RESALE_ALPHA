@@ -3054,6 +3054,31 @@
                 "test_v0770_ma_wait.py"
           ],
           "notes": "ma_wait_v0770 + MaWaitBridgeV0770 + UnifiedVisualActivity.renderMaEntryObservations / strategyStopped. Display only. The below-MA120 condition follows the buy rule (INFERRED). Not verified on a device."
+    },
+    {
+          "id": "STRAT-PAUSE-0780-01",
+          "issue": 197,
+          "found": "owner screenshots 2026-11-29 (0.7.6): stopped MA 5m still produced watch / decision rows; stopped means the entry-side work must stop",
+          "category": "STOPPED_STRATEGY_STILL_WORKING",
+          "title": "Stopped strategy / frame still ran entry-side workers (MA watchdog, coin tick lane, trend prefetch, near-signal pins, stock MA refresh, stock AT NEW signals)",
+          "evidence": "owner screenshots; source review of the workers; ui_tests/test_v0730_strategy_pause.py (13)",
+          "root": "CONFIRMED: 0.7.3 gated only the new-entry functions and the candidate scan",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.8",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "COIN_TREND",
+                "STOCK_AT",
+                "STOCK_MA",
+                "STOCK_TREND",
+                "STRATEGY_PAUSE_V0730"
+          ],
+          "tests": [
+                "test_v0730_strategy_pause.py"
+          ],
+          "notes": "Coin reference scanner is NOT stopped (held MA / Trend closed-bar stops read the same candle cache); its candidate / waiting-order creation is stopped. Not verified on a device."
     }
   ],
   "known_normal": [

@@ -169,6 +169,15 @@ def _install_stock_at():
     native_legacy = d_engine.PaperEngine._buy_if_touch
 
     def enqueue(self, c, now):
+        try:
+            # 0.7.8: a NEW signal of a stopped frame never becomes a waiting order (before: created and cancelled again every cycle).
+            frames = pause.stopped_frames("stock", "at")
+            if frames:
+                frames = pause.CATALOG["stock"]["at"][1] if pause.ALL in frames else frames
+                for tf in frames:
+                    c.execute("UPDATE signals SET decision='EXCLUDED_STRATEGY_PAUSED_V0730' WHERE tf=? AND decision='NEW'", (tf,))
+        except Exception:
+            pass
         result = native_enqueue(self, c, now)
         try:
             cancel_v19_waiting(self, c, now)

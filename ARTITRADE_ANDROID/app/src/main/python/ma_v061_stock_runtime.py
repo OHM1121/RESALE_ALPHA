@@ -331,6 +331,7 @@ def _try_open_first5s(self,tick,now):
     if now.minute%30==0:frames.append('30m')
     if now.minute==0:frames.append('60m')
     if now.hour==9 and now.minute==0:frames.append('day')
+    frames=list(__import__('strategy_pause_v0730').active_frames('stock','ma',tuple(frames)))   # 0.7.8: stopped MA frames are not refreshed
     if not frames:return
     token=now.strftime('%Y%m%d%H%M')
     if not hasattr(self,'_ma_v061_fast_done'):self._ma_v061_fast_done=set()

@@ -533,6 +533,9 @@ class Coordinator:
             # Populate missing RSI histories before refreshing existing complete
             # windows. Held positions retain highest repair priority.
             held_set=set(held)
+            # 0.7.8: no candle fetching for a stopped MarketTrend frame (held positions are kept for their exits).
+            _paused=__import__('strategy_pause_v0730').is_paused
+            pairs=[p for p in pairs if p in held_set or not _paused(market,'trend',p[1])]
             with self.lock:
                 missing={p for p in pairs if len(self._history.get((market,p[0],p[1]),()))<21}
             # 0.6.9: for coins the pairs that can become a BUY at the next completed candle (held + armed RSI watches)
@@ -1264,12 +1267,14 @@ class Coordinator:
                     import ma_v067_stock_runtime as native
                     due=[(frame,finish) for frame in mt.FRAMES
                          for remain,finish in [native._close_seconds(now,frame)]
-                         if 1.0<=remain<=1.8]
+                         if 1.0<=remain<=1.8
+                         and not __import__('strategy_pause_v0730').is_paused(market,'ma',frame)]   # 0.7.8: a stopped MA frame is not audited
                 else:
                     import ma_v067_coin_runtime as native
                     due=[(frame,finish) for frame in mt.FRAMES
                          for remain,finish in [native._bar_close(now,frame)]
-                         if 1.0<=remain<=1.8]
+                         if 1.0<=remain<=1.8
+                         and not __import__('strategy_pause_v0730').is_paused(market,'ma',frame)]   # 0.7.8: a stopped MA frame is not audited
                 if due:
                     with self.lock:
                         scope=tuple(self._candidates.get(market,{}))[:50]

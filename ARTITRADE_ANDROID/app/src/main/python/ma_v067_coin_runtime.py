@@ -305,8 +305,8 @@ def _v074_coin_tick_worker(runner):
                                             'OPERATIONAL_MA_TICK_WORKER_LATE')
                 continue
             now=dt.datetime.now(KST)
-            due=[(tf,end) for tf in ('5m','30m','60m','day')
-                 for remain,end in [_bar_close(now,tf)] if 2<=remain<=30]
+            due=[(tf,end) for tf in __import__('strategy_pause_v0730').active_frames('coin','ma',('5m','30m','60m','day'))
+                 for remain,end in [_bar_close(now,tf)] if 2<=remain<=30]   # 0.7.8: a stopped MA frame is neither watched nor recorded
             ledger=getattr(runner,'ma_ledger',None)
             hold=ledger is not None and code in getattr(
                 ledger,'_ma_v067_up_hold_symbols',set())
