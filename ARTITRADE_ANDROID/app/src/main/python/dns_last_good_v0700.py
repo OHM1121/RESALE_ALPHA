@@ -38,7 +38,7 @@ CACHE_FILE = "artitrade_dns_last_good_v0700.json"
 
 _LOCK = threading.Lock()
 _STATE = {"installed": False, "original": None, "cache": {}, "fallbacks": 0, "refused": 0, "last_fallback": 0.0,
-          "persisted_at": 0.0, "reporters": {}, "reported_at_by": {}, "path": None, "sock": None}
+          "persisted_at": 0.0, "reporters": {}, "reported_at_by": {}, "silent": {}, "rotation": {}, "rotated": 0, "path": None, "sock": None}
 
 
 def _cache_path():
@@ -155,6 +155,43 @@ def _report(message, key=None):
         pass
 
 
+def bind_silence(host, fn):
+    """`fn()` -> True while the feed of `host` has been silent for a while (then the address order is rotated, see `_failover`)."""
+    _STATE.setdefault("silent", {})[host] = fn
+
+
+def _is_silent(key):
+    fn = (_STATE.get("silent") or {}).get(key)
+    try:
+        return bool(fn()) if fn else False
+    except Exception:
+        return False
+
+
+def _failover(key, results, port, family, type_, proto, sock, cached_ips):
+    """0.7.4 (#193): while the feed is silent, hand out the known addresses of the host in a ROTATING order.
+
+    Evidence (export 2026-11-29 16:56): TCP connects to the first addresses but the TLS handshake never answers; neither the Python nor the Java stack gets through while the
+    phone browser does. A client only tries the next address when the connect fails, so one dead address kept every retry on the same dead path. Rotating the order makes each
+    new attempt use another address. Healthy feed: the order is untouched.
+    """
+    known = _addresses(results)
+    for ip in cached_ips:
+        if ip not in known:
+            known.append(ip)
+    if len(known) < 2:
+        return results
+    built = fallback_results(known, port, family, type_, proto, sock)
+    if not built:
+        return results
+    with _LOCK:
+        n = _STATE["rotation"].get(key, 0)
+        _STATE["rotation"][key] = n + 1
+        _STATE["rotated"] += 1
+    k = n % len(built)
+    return built[k:] + built[:k]
+
+
 def bind_reporter(reporter, host=None):
     """`reporter(code, message)` writes a row into the issue list of that market (rate limited per host); never raises."""
     _STATE.setdefault("reporters", {})[host] = reporter
@@ -162,7 +199,7 @@ def bind_reporter(reporter, host=None):
 
 def stats():
     with _LOCK:
-        return {"fallbacks": _STATE["fallbacks"], "refused": _STATE["refused"],
+        return {"fallbacks": _STATE["fallbacks"], "refused": _STATE["refused"], "rotated": _STATE["rotated"],
                 "hosts": {k: {"ips": len(v["ips"]), "age_s": round(time.time() - v["at"], 1)} for k, v in _STATE["cache"].items()}}
 
 
@@ -203,6 +240,17 @@ def install(sock=None, path=None, clock=time.time):
                 key, len(row["ips"]), now - row["at"], count), key)
             return built
         _remember(key, results, clock(), target)
+        if _is_silent(key):
+            try:
+                with _LOCK:
+                    cached_ips = list((_STATE["cache"].get(key) or {}).get("ips") or [])
+                rotated = _failover(key, results, port, family, type, proto, sock, cached_ips)
+                if rotated is not results:
+                    _report("feed silent: address order of %s rotated (%d addresses, step %d)" % (
+                        key, len(rotated), _STATE["rotation"].get(key, 0)), key)
+                return rotated
+            except Exception:
+                return results
         return results
 
     getaddrinfo._artitrade_v0700 = True
@@ -216,4 +264,4 @@ def uninstall():
         sock, original = _STATE.get("sock"), _STATE.get("original")
         if sock is not None and original is not None:
             sock.getaddrinfo = original
-        _STATE.update({"installed": False, "original": None, "sock": None, "cache": {}, "reporters": {}, "reported_at_by": {}})
+        _STATE.update({"installed": False, "original": None, "sock": None, "cache": {}, "reporters": {}, "reported_at_by": {}, "silent": {}, "rotation": {}, "rotated": 0})
