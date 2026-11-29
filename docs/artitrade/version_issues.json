@@ -3292,7 +3292,7 @@
         "test_v0860_stop_replay.py",
         "test_v0840_coin_ledger_repair.py"
       ],
-      "notes": "Engines replayed: coin MA, coin reference, coin and stock MarketTrend. Stock MA has another rule (midpoint cross) and is not replayed; the closed-bar lookback stop needs the bar-close observer and is not replayed; the live recovery of OPEN positions (0.8.3) books stages at their time but the remainder is judged at the current price. Not verified on a device."
+      "notes": "Engines replayed: coin MA, coin reference, coin and stock MarketTrend, only after stages the repair inserted (a stage the app recorded keeps the app's own exit). User manual exits and positions with > 20 stage fills are not rewritten (KRW-PIEVERSE: 0.8.5 would have lowered it by 6,777). Stock MA has another rule (midpoint cross) and is not replayed; the closed-bar lookback stop needs the bar-close observer and is not replayed; the live recovery of OPEN positions (0.8.3) books stages at their time but the remainder is judged at the current price. Not verified on a device."
     }
   ],
   "known_normal": [

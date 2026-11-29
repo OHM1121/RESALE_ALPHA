@@ -125,9 +125,7 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
             since = fill["at_ms"]
         stop = bf.stop_replay(evidence, p["market"], entry, first_target,                 # 0.8.6: the stop that follows a sold stage is replayed along the exchange record
                               [(1 if x["reason"] == STAGE_REASONS[0] else 2, _iso_ms(x["at"]), True) for x in sells if x["reason"] in STAGE_REASONS]
-                              + [(1 if st["reason"] == STAGE_REASONS[0] else 2, st["at_ms"], False) for st in new_stages], deadline_ms,
-                              observed=lambda a, b: first_observation_after(path_rows, dt.datetime.fromtimestamp(a / 1000, KST).isoformat(),
-                                                                            dt.datetime.fromtimestamp(min(b, a + 120000) / 1000, KST).isoformat()) is not None)      # the app itself recorded a price within 2 minutes of the breach: it was live, its record is trusted
+                              + [(1 if st["reason"] == STAGE_REASONS[0] else 2, st["at_ms"], False) for st in new_stages], deadline_ms)
         if stop["drop_second"]:
             new_stages = [st for st in new_stages if st["reason"] != STAGE_REASONS[1]]
         if not new_stages and not stop["exit"]:

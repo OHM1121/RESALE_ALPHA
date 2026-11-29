@@ -49,12 +49,17 @@ class Replay(t0840.Closed):
         self.assertEqual(dt.datetime.fromisoformat(rows[-1]["at"]).strftime("%H:%M:%S"), "09:51:00")   # the END of the minute whose low is the breach
         self.assertEqual(self.last_cash_after(), self.wallet_now()["cash"])
 
-    def test_a_price_the_app_recorded_right_after_the_breach_means_it_was_live_and_its_record_is_trusted(self):
-        self.observe(dt.datetime(2026, 11, 18, 9, 43, 30, tzinfo=KST), 118)                         # the app saw 118 thirty seconds after the 116 trade
-        self.go(Exchange(self.trades(trade(9, 43, 0, 116, 10, 3))))
-        rows = self.rows()
-        self.assertEqual(rows[-1]["reason"], "MA_NL1120_LOOKBACK_LOW_CLOSE_STOP")
-        self.assertEqual(dt.datetime.fromisoformat(rows[-1]["at"]).strftime("%H:%M"), "11:00")
+    def test_a_stage_the_app_recorded_itself_is_followed_by_the_apps_own_exit_which_is_trusted(self):
+        class Always:
+            def breach(self, symbol, since_ms, until_ms, threshold):
+                return {"at_ms": since_ms + 1000, "price": Decimal("1"), "evidence": "PUBLIC_TRADE_RECORDS"}
+        none = bf.stop_replay(Always(), "KRW-X", Decimal("100"), Decimal("103"), [(1, 1_000_000, True)], 9_000_000)
+        self.assertIsNone(none["exit"])                                                             # stage 1 recorded by the app: no replay
+        new = bf.stop_replay(Always(), "KRW-X", Decimal("100"), Decimal("103"), [(1, 1_000_000, False)], 9_000_000)
+        self.assertEqual(new["exit"]["kind"], "FIRST")                                              # stage 1 inserted by the repair: replay
+        floor = bf.stop_replay(Always(), "KRW-X", Decimal("100"), Decimal("103"), [(1, 1_000_000, True), (2, 2_000_000, False)], 9_000_000)
+        self.assertEqual(floor["exit"]["kind"], "SECOND")                                           # stage 2 inserted by the repair: the floor is replayed
+        self.assertIsNone(bf.stop_replay(Always(), "KRW-X", Decimal("100"), Decimal("103"), [(1, 1_000_000, True), (2, 2_000_000, True)], 9_000_000)["exit"])
 
     def test_a_manual_exit_of_the_user_is_never_rewritten(self):
         with self.wallet.connect() as c:

@@ -220,25 +220,30 @@ def untouchable(sells, stage_reasons):
     return ""
 
 
-def stop_replay(evidence, symbol, entry, first_target, fills, until_ms, observed=None, margin_ms=STOP_MARGIN_MS):
+def stop_replay(evidence, symbol, entry, first_target, fills, until_ms, margin_ms=STOP_MARGIN_MS):
     """0.8.6 (owner 2026-11-30, DKA): once the FIRST stage is sold, a trade at or below entry +1 % (before stage 2) / at or below the first target (after stage 2) sells everything
-    (the unchanged `AFTER_FIRST_PLUS_1` / `AFTER_SECOND_FIRST_FLOOR` rules). A blind app could not execute it, so the remainder is replayed along the exchange record between the last stage and
-    the recorded exit. fills = [(stage_no, at_ms, recorded)]. Returns {'drop_second': bool, 'exit': {'at_ms','price','kind','evidence'} or None}."""
+    (the unchanged `AFTER_FIRST_PLUS_1` / `AFTER_SECOND_FIRST_FLOOR` rules). A stage that the REPAIR inserts was never known to the app, so the stop that follows it was never evaluated: it is replayed along
+    the exchange record between that stage and the recorded exit. A stage the app recorded itself was followed by the app's own evaluation: that exit is trusted and never replayed.
+    fills = [(stage_no, at_ms, recorded)]. Returns {'drop_second': bool, 'exit': {'at_ms','price','kind','evidence'} or None}."""
     none = {"drop_second": False, "exit": None}
     by = {no: (at, rec) for no, at, rec in fills}
     if 1 not in by or not hasattr(evidence, "breach"):
         return none
-    first_at = by[1][0]
-    guard = evidence.breach(symbol, first_at, until_ms, entry * AFTER_FIRST_GUARD)
-    if guard and (2 not in by or guard["at_ms"] <= by[2][0]):
-        if 2 in by and by[2][1]:
-            return none                                                # stage 2 was seen live by the app: the record is trusted
-        if until_ms - guard["at_ms"] <= margin_ms or (observed and observed(guard["at_ms"], until_ms)):
-            return none                                                # the recorded exit is as early as a live app could do / the app itself saw prices in between: its record is trusted
-        return {"drop_second": 2 in by, "exit": dict(guard, kind="FIRST")}
-    if 2 in by:
+
+    def margin(found):
+        return margin_ms if found.get("evidence") == "PUBLIC_TRADE_RECORDS" else max(margin_ms, GENERIC_STOP_MARGIN_MS)      # a candle only locates the minute
+
+    if not by[1][1]:                                                    # stage 1 inserted by the repair: the +1 % guard was never evaluated
+        guard = evidence.breach(symbol, by[1][0], until_ms, entry * AFTER_FIRST_GUARD)
+        if guard and (2 not in by or guard["at_ms"] <= by[2][0]):
+            if 2 in by and by[2][1]:
+                return none                                            # stage 2 was recorded by the app itself: the record is trusted
+            if until_ms - guard["at_ms"] <= margin(guard):
+                return none
+            return {"drop_second": 2 in by, "exit": dict(guard, kind="FIRST")}
+    if 2 in by and not by[2][1]:                                        # stage 2 inserted by the repair: the first-target floor was never evaluated
         floor = evidence.breach(symbol, by[2][0], until_ms, first_target)
-        if floor and until_ms - floor["at_ms"] > margin_ms and not (observed and observed(floor["at_ms"], until_ms)):
+        if floor and until_ms - floor["at_ms"] > margin(floor):
             return {"drop_second": False, "exit": dict(floor, kind="SECOND")}
     return none
 
