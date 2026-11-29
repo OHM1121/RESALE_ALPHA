@@ -2921,6 +2921,26 @@
                 "test_v0700_dns_last_good.py"
           ],
           "notes": "dns_last_good_v0700 now also covers api.kiwoom.com (reporter per host); feed_retry_v0710 resets the counter after a run of >= 120 s. Dead-path timeouts and the 130 ConnectionClosedError causes are not addressed."
+    },
+    {
+          "id": "COIN-FEED-DIAG-0720-01",
+          "issue": 191,
+          "found": "owner export 2026-11-29 16:34: coin feed dead 14:22-16:34 although the browser on the same Wi-Fi works",
+          "category": "COIN_FEED_APP_TRANSPORT_STALL_UNEXPLAINED",
+          "title": "Every Upbit call of the app stalls (ReadTimeout / TLS handshake timeout) after restart, VPN off, DNS ok; failing stage unknown",
+          "evidence": "coin export 2026-11-29 16:34: no Top35 snapshot 14:21-16:34, 41 ReadTimeout per operation, 12 handshake timeouts, 0 DNS fallbacks; browser GET of the same API answers at once; ui_tests/test_v0720_net_diag.py (6)",
+          "root": "UNKNOWN - stage (TCP / TLS / answer) and Java-vs-Python stack not observable; diagnosis added (net_diag_v0720)",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.2",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED"
+          ],
+          "tests": [
+                "test_v0720_net_diag.py"
+          ],
+          "notes": "Diagnosis only (read-only side thread, row UPBIT_NET_DIAG_V0720 while the feed is silent). No recovery change; next step depends on the row."
     }
   ],
   "known_normal": [

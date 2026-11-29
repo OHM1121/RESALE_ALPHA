@@ -1,0 +1,158 @@
+"""0.7.2 (#191): read-only network diagnosis for the coin feed - which transport still works while the feed is dead?
+
+Evidence (coin export 2026-11-29 16:34, app 0.7.0): from 14:22 on EVERY Upbit call of the app fails (REST `ReadTimeout`, websocket `_ssl handshake timed out`, no Top35 snapshot for 2 h),
+also after an app restart, on Wi-Fi, with Tailscale off, DNS resolving. The phone browser on the same Wi-Fi gets the same API at once (small and large answer). So the path and the
+exchange are fine and only the app's own transport (Python `requests` / `ssl` inside Chaquopy) is refused or stalled. The export cannot say whether the TCP connect, the TLS handshake or the
+answer is the stalled stage, or whether Android's own HTTP stack (Java) works. Without that a fix would be a guess.
+
+While the coin feed has been silent for DIAG_AFTER_SECONDS this module runs (first at once, then at most every DIAG_EVERY_SECONDS) a short probe of `api.upbit.com` and writes ONE row
+`UPBIT_NET_DIAG_V0720` into the coin issue list:
+  * per resolved address: TCP connect ms, TLS handshake ms (handshake only, no data is sent, so the certificate is not trusted for anything),
+  * Python `requests` GET of a small and a large public URL: status, bytes, ms or the error class,
+  * Java `HttpsURLConnection` GET of the same URLs through Chaquopy (Android's own stack): status, bytes, ms or the error.
+It reads public market data only. It creates no price, book, order or fill, never changes a ledger and never runs while the feed is healthy.
+"""
+from __future__ import annotations
+
+import socket
+import ssl
+import threading
+import time
+
+VERSION = "NET_DIAG_V0720"
+HOST = "api.upbit.com"
+SMALL_URL = "https://api.upbit.com/v1/ticker?markets=KRW-BTC"
+LARGE_URL = "https://api.upbit.com/v1/market/all?is_details=true"
+DIAG_AFTER_SECONDS = 90.0
+DIAG_EVERY_SECONDS = 300.0
+MAX_ROWS_PER_PROCESS = 24
+_STATE = {"thread": None, "rows": 0}
+
+
+def should_probe(silent_seconds, since_last_probe, rows_written):
+    """True when the feed is silent long enough, the last probe is old enough and the per-process cap is not reached."""
+    return (silent_seconds >= DIAG_AFTER_SECONDS and since_last_probe >= DIAG_EVERY_SECONDS
+            and rows_written < MAX_ROWS_PER_PROCESS)
+
+
+def _ms(start):
+    return int((time.monotonic() - start) * 1000)
+
+
+def probe_tcp_tls(host=HOST, port=443, limit=3, connect_timeout=5.0, tls_timeout=8.0):
+    out = []
+    try:
+        infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    except Exception as exc:
+        return ["dns=%s" % type(exc).__name__]
+    seen = []
+    for info in infos:
+        ip = info[4][0]
+        if ip in seen:
+            continue
+        seen.append(ip)
+        if len(seen) > limit:
+            break
+        t0 = time.monotonic()
+        raw = None
+        try:
+            raw = socket.create_connection((ip, port), timeout=connect_timeout)
+            tcp = _ms(t0)
+        except Exception as exc:
+            out.append("%s tcp=%s" % (ip, type(exc).__name__))
+            continue
+        try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE  # handshake timing only: no request is sent over this socket
+            raw.settimeout(tls_timeout)
+            t1 = time.monotonic()
+            with ctx.wrap_socket(raw, server_hostname=host):
+                out.append("%s tcp=%dms tls=%dms" % (ip, tcp, _ms(t1)))
+        except Exception as exc:
+            out.append("%s tcp=%dms tls=%s" % (ip, tcp, type(exc).__name__))
+        finally:
+            try:
+                raw.close()
+            except Exception:
+                pass
+    return out
+
+
+def probe_requests(url, timeout=(4, 12)):
+    t0 = time.monotonic()
+    try:
+        import requests
+        response = requests.get(url, timeout=timeout, headers={"Accept": "application/json"})
+        return "py %d %dB %dms" % (response.status_code, len(response.content), _ms(t0))
+    except Exception as exc:
+        return "py %s %dms" % (type(exc).__name__, _ms(t0))
+
+
+def probe_java(url, connect_ms=5000, read_ms=12000):
+    t0 = time.monotonic()
+    try:
+        from java import jarray, jbyte, jclass
+    except Exception:
+        return "java unavailable"
+    try:
+        conn = jclass("java.net.URL")(url).openConnection()
+        conn.setConnectTimeout(connect_ms)
+        conn.setReadTimeout(read_ms)
+        conn.setRequestProperty("Accept", "application/json")
+        status = conn.getResponseCode()
+        stream = conn.getInputStream() if status < 400 else conn.getErrorStream()
+        buf = jarray(jbyte)(8192)
+        total = 0
+        while stream is not None:
+            n = stream.read(buf)
+            if n < 0:
+                break
+            total += n
+        try:
+            conn.disconnect()
+        except Exception:
+            pass
+        return "java %d %dB %dms" % (status, total, _ms(t0))
+    except Exception as exc:
+        return "java %s %dms" % (type(exc).__name__, _ms(t0))
+
+
+def build_report(tcp_tls, rows):
+    return "feed silent; " + " | ".join(["; ".join(tcp_tls) or "no address"] + rows)[:900]
+
+
+def run_probe(tcp=probe_tcp_tls, py=probe_requests, java=probe_java):
+    rows = []
+    for label, url in (("small", SMALL_URL), ("large", LARGE_URL)):
+        rows.append(label + ": " + py(url) + ", " + java(url))
+    return build_report(tcp(), rows)
+
+
+def _loop(runner, report, clock=time.monotonic, sleep=None):
+    last_probe = -1e9
+    born = clock()
+    wait = sleep or runner.stop_event.wait
+    while not runner.stop_event.is_set():
+        try:
+            last_live = float(getattr(runner, "last_live", 0.0) or 0.0)
+            silent = clock() - (last_live if last_live > 0 else born)
+            if should_probe(silent, clock() - last_probe, _STATE["rows"]):
+                last_probe = clock()
+                _STATE["rows"] += 1
+                report("UPBIT_NET_DIAG_V0720", run_probe())
+        except Exception:
+            pass
+        if wait(30.0):
+            break
+
+
+def start(runner, report):
+    """One daemon thread per process; `report(code, message)` writes the issue row."""
+    thread = _STATE.get("thread")
+    if thread is not None and thread.is_alive():
+        return False
+    thread = threading.Thread(target=_loop, args=(runner, report), name="artitrade-net-diag-v0720", daemon=True)
+    _STATE["thread"] = thread
+    thread.start()
+    return True

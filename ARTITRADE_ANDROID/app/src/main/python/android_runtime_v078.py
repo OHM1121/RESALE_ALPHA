@@ -324,6 +324,10 @@ _V0700_UNIVERSE_PREV=_v081_upbit.UpbitPaperRunner._universe
 def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
     try:_dns_last_good_v0700.bind_reporter(lambda code,message:self._safe_ws_issue(code,message),'api.upbit.com')
     except Exception:pass
+    try:
+        import net_diag_v0720 as _net_diag
+        _net_diag.start(self,lambda code,message:self._safe_ws_issue(code,message))
+    except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
 
