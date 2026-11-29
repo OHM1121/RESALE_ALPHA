@@ -2952,7 +2952,7 @@
           "root": "design change; entry gates added in front of the native new-entry functions (fail open); coin reference analysis found no code defect (market + one-position-per-coin + limit not touched)",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.3",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source cba83d46fb0e568a018057a03c250e37222c9e07, apk sha256 694407488a086f86f93db60f2466c66757c3cd40f5378e3d6a6d9f85a3552a97)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED",
