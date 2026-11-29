@@ -2876,6 +2876,29 @@
                 "test_v0680_one_freshness_rule.py"
           ],
           "notes": "mt_coin_boundary_v0690, coin_book_gate_v0690; engine unchanged (sha 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c). Not verified on a device; the vendor process_book still takes one write transaction per book."
+    },
+    {
+          "id": "COIN-FEED-DNS-0700-01",
+          "issue": 189,
+          "found": "owner request 2026-11-29: coin realtime quotes not received; recurring",
+          "category": "COIN_FEED_SYSTEM_RESOLVER_SINGLE_POINT",
+          "title": "Coin feed (websocket + REST) goes down whenever the system/VPN resolver fails for api.upbit.com",
+          "evidence": "device export 2026-11-29 15:57: 21 quote gaps > 15 min, 89 gaierror + 45 handshake + 148 ping-timeout reconnects, REST failing at the same moments, net=vpn validated=1; ui_tests/test_v0700_dns_last_good.py (9)",
+          "root": "CONFIRMED pattern; vendor d_upbit resolves api.upbit.com via the system resolver on every reconnect / REST call; VPN resolver as trigger INFERRED",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.0",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED",
+                "COIN_MA",
+                "COIN_TREND",
+                "COIN_GENERAL"
+          ],
+          "tests": [
+                "test_v0700_dns_last_good.py"
+          ],
+          "notes": "dns_last_good_v0700 (getaddrinfo wrapper for api.upbit.com only, last good address on gaierror). Does not fix dead-path handshake / read timeouts. Engine unchanged."
     }
   ],
   "known_normal": [

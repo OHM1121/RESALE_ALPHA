@@ -308,6 +308,19 @@ def _v081_coin_verified_ws_prime_before_orders(self,kind,*args,**kwargs):
 _v081_upbit.UpbitPaperRunner._universe=_v081_coin_universe_then_single_ws
 _v081_upbit.UpbitPaperRunner._enqueue_ws_event=_v081_coin_verified_ws_prime_before_orders
 
+# 0.7.0 (#189): the Upbit feed (websocket reconnects, REST fallback) died whenever the phone's resolver failed for
+# api.upbit.com (VPN DNS: 89 `gaierror` reconnects, REST and WS failing together). Remember the last good address of
+# that host only and return it when a later lookup fails; certificate / host name checks are unchanged.
+import dns_last_good_v0700 as _dns_last_good_v0700
+try:_dns_last_good_v0700.install()
+except Exception:pass
+_V0700_UNIVERSE_PREV=_v081_upbit.UpbitPaperRunner._universe
+def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
+    try:_dns_last_good_v0700.bind_reporter(lambda code,message:self._safe_ws_issue(code,message))
+    except Exception:pass
+    return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
+_v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
+
 # 0.2.3 (#137): keep only the NEWEST order-book frame per market instead of queueing every frame
 # (a full queue dropped the newest frames and the worker processed minutes-old books).
 from ws_book_coalesce_v0230 import install as _install_ws_book_coalesce_v0230
