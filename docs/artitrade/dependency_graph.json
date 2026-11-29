@@ -2064,12 +2064,31 @@
         "STOCK_TREND",
         "COIN_TARGET_RECOVERY_V0830",
         "COIN_LEDGER_REPAIR_V0840",
-        "EXECUTION"
+        "EXECUTION",
+        "LEDGER_UNBLOCK_V0850"
       ],
       "issues": [
         204
       ],
       "contract": "0.8.5 (#204): blind-time take-profit recovery (OPEN positions) and ledger repair (CLOSED positions) for coin reference (CoinLedger + nl1118_reference_positions), coin / stock MarketTrend (TrendWalletV054 payload, MT_TP1/MT_TP2) and stock MA (stock_ma_engine ledger). Evidence: coin public trade records <= 7 days else 1-minute candles with a high strictly above the target; stock stored official 1m/5m bars strictly above the target. Booked at the target price at the trade / bar-end time with each engine's own accounting formulas; closed positions: stage sales inserted, recorded exit reduced, all P&L recomputed, account cash / realized and cash_after shifted, backup + repair_log_v0850 + marker + visible pass rows. Stock AT and stock GMO history not covered."
+    },
+    {
+      "id": "LEDGER_UNBLOCK_V0850",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/ledger_unblock_v0850.py",
+        "ARTITRADE_ANDROID/app/src/main/python/repair_backup_v0850.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LedgerAntiRollbackV002.java",
+        "ARTITRADE_ANDROID/ui_tests/test_v0850_ledger_guard.py"
+      ],
+      "depends_on": [
+        "ANTI_ROLLBACK",
+        "COIN_LEDGER_REPAIR_V0840"
+      ],
+      "issues": [
+        205
+      ],
+      "contract": "0.8.5 (#204): repair backups live outside the guarded ledger tree (files/ARTITRADE_REPAIR_BACKUPS); LedgerAntiRollbackV002.verify releases a stored block only after ledger_unblock_v0850 moved old in-tree repair backups out and the unchanged guard verify_and_checkpoint(require_existing=True) passed; transient EXECUTION_DB_UNREADABLE retried twice; a genuine rollback, replaced first fill or missing checkpoint stays blocked."
     }
   ],
   "audit_scope": {

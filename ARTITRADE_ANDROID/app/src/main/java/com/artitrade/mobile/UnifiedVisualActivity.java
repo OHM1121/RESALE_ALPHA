@@ -2783,8 +2783,11 @@ public final class UnifiedVisualActivity extends Activity {
             warning.setTextColor(Color.rgb(255,145,155));
             warning.setPadding(dp(10),dp(20),dp(10),dp(8));
             content.addView(warning);
+            String releaseWhy=getSharedPreferences("artitrade_ledger_guard_v002",
+                MODE_PRIVATE).getString("release_reason_v0850","");
             TextView detail=text("체결기록이 이전 상태로 변경되었을 수 있어 "+
-                "원장 복원과 전략 실행을 차단했습니다. 기존 기록을 자동 덮어쓰지 않습니다.",13);
+                "원장 복원과 전략 실행을 차단했습니다. 기존 기록을 자동 덮어쓰지 않습니다."+
+                (releaseWhy.isEmpty()?"":"\n\n재검증 결과: "+releaseWhy),13);
             detail.setTextColor(PremiumUi.MUTED);
             detail.setPadding(dp(10),0,dp(10),dp(12));
             content.addView(detail);

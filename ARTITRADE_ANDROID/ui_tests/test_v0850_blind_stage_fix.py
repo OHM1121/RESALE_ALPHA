@@ -102,7 +102,9 @@ class CoinReferenceTests(CoinRefFixture):
             self.assertIsNotNone(c.execute("SELECT 1 FROM repair_log_v0850 WHERE position_id=?", (self.pid,)).fetchone())
             plan = json.loads(c.execute("SELECT intent_json FROM nl1118_reference_positions WHERE position_id=?", (self.pid,)).fetchone()[0])
         self.assertEqual(plan["stage"], 2)
-        self.assertTrue(list(self.ledger.path.parent.glob("pre_v0850_repair_*")))
+        import repair_backup_v0850 as rb
+        self.assertTrue(list(rb.backup_dir(self.ledger.path).glob("pre_v0850_repair_*.bak")))
+        self.assertFalse(list(self.ledger.path.parent.glob("pre_v08*")))
 
     def test_second_run_and_no_evidence_change_nothing(self):
         self.close_by_stop()

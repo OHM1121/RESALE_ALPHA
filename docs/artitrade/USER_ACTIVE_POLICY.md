@@ -592,3 +592,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "코인 마켓트렌드, 코인 기준봉, 주식 MA, 주식 마켓트렌드는 아직 같은 복구가 없습니다 > 진행 못했다는 소리하지마 ... 내가 원하는 결과물을 가져와", "28개는 왜 체결기록이 없어", "뭘 고친거니?"
 - **Decision:** coin reference, coin / stock MarketTrend and stock MA get the 0.8.3 live recovery and the 0.8.4 closed-position repair. Positions older than the 7 days Upbit keeps trade records for are checked with the exchange's 1-minute candles (a high strictly above a resting sell's price proves it was executed; booked at the END of that minute; volume must cover the stage); stock uses the stored official bars. Every pass leaves a visible issue row; an inconsistent cash chain no longer blocks a repair.
 - **예상 결함:** the remainder of closed positions keeps its recorded exit for the four new engines; the minute-end booking time is conservative; stock engines are tested on synthetic ledgers only; stock AT and GMO history are not covered.
+
+## 2026-11-29: Trading block "원장 무결성 오류" after 0.8.4 is released only after the guard re-proves the ledgers (owner screenshot 23:26, 0.8.5 #204)
+- **Owner:** "뭘 고친거니? 도대체" + screenshot of the block screen.
+- **Decision:** repair backups never live inside the guarded ledger tree; a stored block is released only when the unchanged guard check passes again; a real rollback stays blocked; the screen shows the re-check result.
+- **예상 결함:** the phone trigger is inferred, not proven; Java part compiled in CI only.

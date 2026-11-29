@@ -70,13 +70,16 @@ def trade(hh, mm, ss, price, volume, seq):
 
 
 class Fixture(unittest.TestCase):
+    LEDGER_SUBPATH = "coin_ma"
+
     def setUp(self):
         ct._STATE["scanned"].clear()
         import buy_record_v0430 as record
         record._LISTING[SYMBOL] = ("20261118", 365)
         tmp = tempfile.TemporaryDirectory(prefix="artitrade-0830-")
         self.addCleanup(tmp.cleanup)
-        self.wallet = MACoinLedger(Path(tmp.name) / "coin_ma")
+        self.tmp_root = Path(tmp.name)
+        self.wallet = MACoinLedger(Path(tmp.name) / self.LEDGER_SUBPATH)
         bars = [150.] * 61 + [100 + i * .2 for i in range(59)] + [99.]
         detected = policy.upward_transition_on_forming(bars, 114, 5)
         details = dict(ma_v067_kind="REVERSAL_UP", ma_v061_kind="TURNPOINT", source="UPBIT_V079_LIVE_10_TO_2_TICK_AND_BOOK",

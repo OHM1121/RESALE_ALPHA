@@ -178,19 +178,9 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
 
 
 def _backup(ledger):
-    import sqlite3
-    path = ledger.path
-    stamp = dt.datetime.now(KST).strftime("%Y%m%d%H%M%S")
-    dest = path.parent / ("pre_v0840_repair_%s.sqlite3" % stamp)
-    with sqlite3.connect(str(path)) as src, sqlite3.connect(str(dest)) as dst:
-        src.backup(dst)
-    old = sorted(path.parent.glob("pre_v0840_repair_*.sqlite3"))
-    for f in old[:-BACKUP_KEEP]:
-        try:
-            f.unlink()
-        except OSError:
-            pass
-    return dest
+    """0.8.5: the backup lives OUTSIDE the guarded ledger tree (see repair_backup_v0850)."""
+    import repair_backup_v0850 as rb
+    return rb.make_backup(ledger.path, "pre_v0840_repair")
 
 
 def apply_plan(ledger, plan, backed_up):
@@ -301,6 +291,11 @@ def run_once(ledger, recovery, get_candles, get_ticks, now_ms=None):
                 backed = _backup(ledger)
             if apply_plan(ledger, plan, backed):
                 result["repaired"] += 1
+                import repair_backup_v0850 as rb
+                note = rb.guard_status(ledger.path)
+                if note:
+                    with ledger.lock, ledger.connect() as c:
+                        c.execute("INSERT INTO issues(at,severity,code,message) VALUES(?,?,?,?)", (dt.datetime.now(KST).isoformat(), "ERROR", "REPAIR_GUARD_CHECK_V0850", ("anti-rollback guard after repair: " + note)[:300]))
         except Exception as exc:
             _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
     with _STATE["lock"]:

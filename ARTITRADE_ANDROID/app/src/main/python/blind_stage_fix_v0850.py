@@ -182,19 +182,9 @@ def plan_closed(adapter, pos, evidence, now_ms):
 
 
 def _backup(path, tag="pre_v0850_repair"):
-    import sqlite3
-    from pathlib import Path
-    path = Path(path)
-    dest = path.parent / ("%s_%s_%s.sqlite3" % (tag, path.stem, dt.datetime.now(KST).strftime("%Y%m%d%H%M%S")))
-    with sqlite3.connect(str(path)) as src, sqlite3.connect(str(dest)) as dst:
-        src.backup(dst)
-    old = sorted(path.parent.glob("%s_%s_*.sqlite3" % (tag, path.stem)))
-    for f in old[:-BACKUP_KEEP]:
-        try:
-            f.unlink()
-        except OSError:
-            pass
-    return dest
+    """The backup lives OUTSIDE the guarded ledger tree (see repair_backup_v0850)."""
+    import repair_backup_v0850 as rb
+    return rb.make_backup(path, tag)
 
 
 LOG_DDL = """CREATE TABLE IF NOT EXISTS repair_log_v0850(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, position_id INTEGER NOT NULL UNIQUE,
@@ -274,6 +264,11 @@ def run_closed(adapter, evidence, now_ms=None):
                 backup = _backup(adapter.db_path)
             if apply_closed(adapter, plan, backup):
                 out["repaired"] += 1
+                import repair_backup_v0850 as rb
+                note = rb.guard_status(adapter.db_path)
+                if note:
+                    with adapter.lock, adapter.connect() as c:
+                        adapter.note(c, "REPAIR_GUARD_CHECK_V0850", "anti-rollback guard after repair: " + note, dt.datetime.now(KST).isoformat())
         except Exception as exc:
             _STATE["last_error"] = adapter.name + ":" + type(exc).__name__ + ":" + str(exc)[:80]
     with _STATE["lock"]:

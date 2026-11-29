@@ -3215,32 +3215,58 @@
           "notes": "Backup + repair_log_v0840 witness. Not covered: coin reference / Trend, stock ledgers, positions older than 7 days. Not verified on a device."
     },
     {
-          "id": "BLIND-STAGE-FIX-0850-01",
-          "issue": 204,
-          "family": "BLIND_TIME_TARGET",
-          "found": "owner 2026-11-29 23:16 screenshot (app 0.8.4): KRW-O unchanged; owner demands the other four engines and an explanation for the 28 old positions",
-          "category": "COVERAGE_GAP_AND_SILENT_SKIP",
-          "title": "Blind-time take-profit recovery + ledger repair only covered coin MA; the 0.8.4 repair skipped silently (no row, fail-closed on an inconsistent cash chain, ledger lock held during REST)",
-          "evidence": "real export ledgers (copies): coin MA O / DKA, coin reference KERNEL id 17 (+1,401 KRW), coin MarketTrend none; phone screenshot; ui_tests/test_v0850_blind_stage_fix.py (13) + updated 0.8.3 / 0.8.4 tests",
-          "root": "CONFIRMED in source for the coverage gap and the silent skip; the phone-side reason for the unchanged KRW-O is UNVERIFIED (no data) - the new pass rows will show it",
-          "status": "SOURCE_FIXED",
-          "fix_version": "0.8.5",
-          "ci": "PENDING",
-          "device": "UNVERIFIED",
-          "nodes": [
-                "COIN_MA",
-                "COIN_TREND",
-                "STOCK_MA",
-                "STOCK_TREND",
-                "BLIND_STAGE_FIX_V0850",
-                "COIN_LEDGER_REPAIR_V0840"
-          ],
-          "tests": [
-                "test_v0850_blind_stage_fix.py",
-                "test_v0840_coin_ledger_repair.py",
-                "test_v0830_coin_target_recovery.py"
-          ],
-          "notes": "Not covered: stock AT, stock GMO history. Stock engines tested on synthetic ledgers only (no stock positions in the export). Not verified on a device."
+      "id": "BLIND-STAGE-FIX-0850-01",
+      "issue": 204,
+      "family": "BLIND_TIME_TARGET",
+      "found": "owner 2026-11-29 23:16 screenshot (app 0.8.4): KRW-O unchanged; owner demands the other four engines and an explanation for the 28 old positions",
+      "category": "COVERAGE_GAP_AND_SILENT_SKIP",
+      "title": "Blind-time take-profit recovery + ledger repair only covered coin MA; the 0.8.4 repair skipped silently (no row, fail-closed on an inconsistent cash chain, ledger lock held during REST)",
+      "evidence": "real export ledgers (copies): coin MA O / DKA, coin reference KERNEL id 17 (+1,401 KRW), coin MarketTrend none; phone screenshot; ui_tests/test_v0850_blind_stage_fix.py (13) + updated 0.8.3 / 0.8.4 tests",
+      "root": "CONFIRMED in source for the coverage gap and the silent skip; the phone-side reason for the unchanged KRW-O is UNVERIFIED (no data) - the new pass rows will show it",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.5",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "COIN_MA",
+        "COIN_TREND",
+        "STOCK_MA",
+        "STOCK_TREND",
+        "BLIND_STAGE_FIX_V0850",
+        "COIN_LEDGER_REPAIR_V0840",
+        "LEDGER_UNBLOCK_V0850",
+        "ANTI_ROLLBACK"
+      ],
+      "tests": [
+        "test_v0850_blind_stage_fix.py",
+        "test_v0840_coin_ledger_repair.py",
+        "test_v0830_coin_target_recovery.py",
+        "test_v0850_ledger_guard.py"
+      ],
+      "notes": "Not covered: stock AT, stock GMO history. Stock engines tested on synthetic ledgers only (no stock positions in the export). Not verified on a device. 0.8.4 backups inside the guarded tree most likely caused the 2026-11-29 23:26 trading block (see GUARD-BLOCK-0850-01)."
+    },
+    {
+      "id": "GUARD-BLOCK-0850-01",
+      "issue": 205,
+      "family": "LEDGER_GUARD_BLOCK",
+      "found": "owner 2026-11-29 23:26 screenshot (app 0.8.4): 원장 무결성 오류 · 매매 중단, all strategies stopped",
+      "category": "GUARD_FALSE_BLOCK",
+      "title": "0.8.4 repair backups (pre_v0840_repair_*.sqlite3) written inside the guarded ledger tree; any guard exception is a permanent block",
+      "evidence": "source: guard reads every *.sqlite3 in the tree, read errors => EXECUTION_DB_UNREADABLE block, vanished tracked file => block; ledger_unblock_v0850 + repair_backup_v0850; ui_tests/test_v0850_ledger_guard.py (7); real exported MA ledger repaired and checked with the unchanged guard",
+      "root": "CONFIRMED in source: in-tree backup file and permanent block; the actual phone trigger is INFERRED (race with half-written backup), not reproduced",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.5",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "ANTI_ROLLBACK",
+        "COIN_LEDGER_REPAIR_V0840",
+        "LEDGER_UNBLOCK_V0850"
+      ],
+      "tests": [
+        "test_v0850_ledger_guard.py"
+      ],
+      "notes": "Block is released only if the unchanged guard re-proves the ledgers; a real rollback stays blocked. Not verified on a device."
     }
   ],
   "known_normal": [

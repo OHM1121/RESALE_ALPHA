@@ -105,7 +105,9 @@ class Repair(Closed):
         self.assertEqual(len(json.loads(log["before_json"])["sells"]), 1)                                 # the rollback witness holds the original sale
         self.assertIsNotNone(issue)
         self.assertEqual(state["repair_v0840"]["evidence"], "PUBLIC_TRADE_RECORDS")
-        self.assertTrue(list(self.wallet.path.parent.glob("pre_v0840_repair_*.sqlite3")))
+        import repair_backup_v0850 as rb
+        self.assertTrue(list(rb.backup_dir(self.wallet.path).glob("pre_v0840_repair_*.bak")))
+        self.assertFalse(list(self.wallet.path.parent.glob("*.sqlite3.bak")) + [f for f in self.wallet.path.parent.glob("pre_v08*")])      # nothing is created inside the ledger folder
         before = self.rows()
         self.assertEqual(self.go(ex)["repaired"], 0)
         self.assertEqual(self.rows(), before)

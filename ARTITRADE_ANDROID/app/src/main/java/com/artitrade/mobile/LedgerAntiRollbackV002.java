@@ -29,9 +29,33 @@ final class LedgerAntiRollbackV002 {
         String id=epoch.getString("epoch_id");
         if(!remembered.isEmpty()&&!id.equals(remembered))
             throw new IllegalStateException("LEDGER_EPOCH_REPLACED_BLOCK_TRADING");
-        if(!witness.getString("blocked_reason","").isEmpty())
-            throw new IllegalStateException("LEDGER_ROLLBACK_PREVIOUSLY_BLOCKED");
         File root=new File(c.getFilesDir(),"ARTITRADE_PHONE_MAIN_V070");
+        String storedBlock=witness.getString("blocked_reason","");
+        if(!storedBlock.isEmpty()){
+            // 0.8.5: a stored block is never trusted blindly. The ledgers are re-proved by the unchanged guard
+            // check (counts / highest row ids / first fill / unreadable files); a REAL rollback fails it again
+            // and the block stays. This releases the block that 0.8.4's own repair backups caused.
+            boolean released=false;
+            try{
+                if(!Python.isStarted())
+                    Python.start(new AndroidPlatform(c.getApplicationContext()));
+                JSONObject release=new JSONObject(Python.getInstance()
+                    .getModule("ledger_unblock_v0850")
+                    .callAttr("run_json",root.getAbsolutePath(),storedBlock).toString());
+                released=release.optBoolean("unblocked",false);
+                if(!released)
+                    witness.edit().putString("release_reason_v0850",
+                        release.optString("reason","")).commit();
+            }catch(Throwable releaseFailure){
+                released=false;
+                witness.edit().putString("release_reason_v0850",
+                    "UNBLOCK_FAILED:"+releaseFailure.getClass().getSimpleName()).commit();
+            }
+            if(!released)
+                throw new IllegalStateException("LEDGER_ROLLBACK_PREVIOUSLY_BLOCKED");
+            witness.edit().remove("blocked_reason").remove("blocked_at_ms")
+                .putString("released_v0850_from",storedBlock).commit();
+        }
         File independent=new File(c.getFilesDir(),"ARTITRADE_LEDGER_GUARD_V002.json");
         // If the checkpoint disappears after this version had initialized it,
         // refusing a new baseline is the only safe choice: a restored older
@@ -150,10 +174,33 @@ final class LedgerAntiRollbackV002 {
                         "FAILED:"+candidateFailure.getClass().getSimpleName()).commit();
             }
         }
-        String raw=Python.getInstance()
-            .getModule("ledger_rollback_guard_v002")
-            .callAttr("verify_json",root.getAbsolutePath(),
-                     !remembered.isEmpty()).toString();
+        // 0.8.5: a transient read error of a ledger file (EXECUTION_DB_UNREADABLE) must not become a PERMANENT
+        // block of every strategy: retry twice, 2 s apart. A real rollback fails every attempt.
+        String raw=null;
+        Throwable lastFailure=null;
+        for(int attempt=0;attempt<3&&raw==null;attempt++){
+            try{
+                raw=Python.getInstance()
+                    .getModule("ledger_rollback_guard_v002")
+                    .callAttr("verify_json",root.getAbsolutePath(),
+                             !remembered.isEmpty()).toString();
+            }catch(Throwable failure){
+                lastFailure=failure;
+                String message=String.valueOf(failure.getMessage());
+                if(attempt<2&&message.contains("EXECUTION_DB_UNREADABLE")){
+                    try{Thread.sleep(2000L);}catch(InterruptedException interrupted){
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                    continue;
+                }
+                break;
+            }
+        }
+        if(raw==null){
+            if(lastFailure instanceof Exception)throw (Exception)lastFailure;
+            throw new IllegalStateException(String.valueOf(lastFailure));
+        }
         JSONObject result=new JSONObject(raw);
         if(!result.optBoolean("ok",false)||
             !"MONOTONIC_PAPER_EPOCH_OK".equals(result.optString("status"))||
