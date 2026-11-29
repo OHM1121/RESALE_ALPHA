@@ -83,7 +83,7 @@ jobs:
           old="versionCode %s\n            versionName '%s'"%(c,v)
           assert s.count(old)==1
           assert s.count("versionName '0.0.2'")==1   # MSERVER hub flavor untouched
-          s=s.replace(old,"versionCode 97\n            versionName '0.8.01-MA-STAGE-LEDGER'",1)
+          s=s.replace(old,"versionCode 97\n            versionName '0.7.91-MA-STAGE-LEDGER'",1)
           p.write_text(s,"utf8")
           PY
           python3 ARTITRADE_ANDROID/ui_tests/patch_v092_realtime_ws_latency.py
@@ -101,9 +101,9 @@ jobs:
           p=Path("ARTITRADE_ANDROID/app/build.gradle")
           s=p.read_text("utf8")
           assert s.count("versionCode 99")==1
-          assert s.count("versionName '0.8.03-STOCK-SUBSCRIPTION-PRIORITY'")==1
+          assert s.count("versionName '0.7.93-STOCK-SUBSCRIPTION-PRIORITY'")==1
           s=s.replace("versionCode 99","versionCode "+c).replace(
-              "versionName '0.8.03-STOCK-SUBSCRIPTION-PRIORITY'","versionName '"+v+"'")
+              "versionName '0.7.93-STOCK-SUBSCRIPTION-PRIORITY'","versionName '"+v+"'")
           assert s.count("versionCode "+c)==1 and s.count("versionName '"+v+"'")==1 and s.count("versionName '0.0.2'")==1
           p.write_text(s,"utf8")
           PY
@@ -250,7 +250,7 @@ jobs:
             test_v0680_one_freshness_rule.py \
             test_v0780_mt_coin_entry.py \
             test_v0780_coin_book_gate.py \
-            test_v0800_ma_clock_entry.py; do
+            test_v0790_ma_clock_entry.py; do
             echo "TESTING $pattern"
             python3 -m unittest discover -s ARTITRADE_ANDROID/ui_tests -p "$pattern" -v
           done
