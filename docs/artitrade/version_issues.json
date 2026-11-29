@@ -3032,6 +3032,28 @@
                 "test_v0760_link_status.py"
           ],
           "notes": "link_status_v0760 (monitor, read-only), LinkStatusBridgeV0760 (prefs + runtime fault store), UnifiedVisualActivity.linkStatusRow on renderIntegratedHome / renderIntegratedPositions. Not verified on a device."
+    },
+    {
+          "id": "UI-MAWAIT-0770-01",
+          "issue": 196,
+          "found": "owner request 2026-11-29: MA waiting tab like the reference-bar tab with MA120-down and >= 3 of 4 short MA up; stopped strategies hidden from the waiting lists",
+          "category": "MA_WAITING_LIST_AND_STOPPED_STRATEGY_VISIBILITY",
+          "title": "MA waiting tab shows live near-entry symbols (coin and stock) in the reference-bar card style; stopped strategies / frames are not listed in any waiting list",
+          "evidence": "owner request; 4/4 equals the buy-rule alignment on 3,000 random series; ui_tests/test_v0770_ma_wait.py (9)",
+          "root": "design change; the old tab listed pre-watch / 10-2 s observation rows instead of symbols close to an entry",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.7",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "STOCK_MA",
+                "STRATEGY_PAUSE_V0730"
+          ],
+          "tests": [
+                "test_v0770_ma_wait.py"
+          ],
+          "notes": "ma_wait_v0770 + MaWaitBridgeV0770 + UnifiedVisualActivity.renderMaEntryObservations / strategyStopped. Display only. The below-MA120 condition follows the buy rule (INFERRED). Not verified on a device."
     }
   ],
   "known_normal": [

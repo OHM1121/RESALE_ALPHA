@@ -99,7 +99,16 @@ def _publish_java(json_text, event):
     jclass("com.artitrade.mobile.LinkStatusBridgeV0760").publish(Python.getPlatform().getApplication(), json_text, event or "")
 
 
-def step(clock, sampler, probe, session_open, publish, report):
+def _publish_pause_java():
+    import strategy_pause_v0730 as pause
+    from com.chaquo.python import Python
+    from java import jclass
+    pause._auto_configure()
+    jclass("com.artitrade.mobile.MaWaitBridgeV0770").publishPause(Python.getPlatform().getApplication(),
+                                                               json.dumps({"ok": True, "state": pause.snapshot()}, ensure_ascii=False))
+
+
+def step(clock, sampler, probe, session_open, publish, report, publish_pause=lambda: None):
     """One monitor cycle; returns the published state."""
     age, connected = sampler()
     opened = session_open()
@@ -122,6 +131,10 @@ def step(clock, sampler, probe, session_open, publish, report):
         event = ""                                      # first sample while healthy: nothing to record
     _STATE["last"] = state["cause"]
     publish(json.dumps(state, ensure_ascii=False), event)
+    try:
+        publish_pause()                                   # 0.7.7: the waiting lists hide stopped strategies without the dialog being opened
+    except Exception:
+        pass
     if event and report:
         try:
             report("LINK_STATE_V0760", event)
@@ -130,11 +143,11 @@ def step(clock, sampler, probe, session_open, publish, report):
     return state
 
 
-def _loop(runtime_stop, report, clock=time.monotonic, sleep=None, sampler=sample, probe=neutral_internet_ok, session_open=stock_session_open, publish=_publish_java):
+def _loop(runtime_stop, report, clock=time.monotonic, sleep=None, sampler=sample, probe=neutral_internet_ok, session_open=stock_session_open, publish=_publish_java, publish_pause=_publish_pause_java):
     wait = sleep or runtime_stop.wait
     while not runtime_stop.is_set():
         try:
-            step(clock, sampler, probe, session_open, publish, report)
+            step(clock, sampler, probe, session_open, publish, report, publish_pause)
         except Exception:
             pass
         if wait(10.0):

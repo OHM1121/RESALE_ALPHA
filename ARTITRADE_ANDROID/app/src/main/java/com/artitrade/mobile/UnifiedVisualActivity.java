@@ -2813,61 +2813,97 @@ public final class UnifiedVisualActivity extends Activity {
         else renderMore();
     }
 
+    // 0.7.7: MA waiting tab = the reference-bar style cards. Real waiting orders first, then every symbol whose MA120 slopes down while at least
+    // 3 of the 4 short MA lines (5/10/20/60) slope up right now. No pre-watch / 10-2 s / not-entered lists. Stopped frames are not listed.
     private void renderMaEntryObservations(){
-        // The original MA wallet is the ONLY source of actual orders and fills.
-        // Early 30-second observations are research, not a broker PENDING order.
         renderList("MA 매수대기",stats(market,"ma").pending,"pending");
-
-        JSONObject local=copyCache().optJSONObject("local_records");
-        JSONObject maWatch=local==null?null:local.optJSONObject("ma_watch_v076");
-        JSONArray rows=maWatch==null?null:maWatch.optJSONArray(market);
-        if(rows==null||rows.length()==0){
-            empty("MA 관측 내역 없음");
+        JSONArray rows=null;
+        try{
+            android.content.SharedPreferences p=getSharedPreferences(MaWaitBridgeV0770.PREFS,MODE_PRIVATE);
+            if(System.currentTimeMillis()-p.getLong("at",0L)<60000L){
+                JSONObject o=new JSONObject(p.getString("state","{}"));
+                rows=o.optJSONArray(market);
+            }
+        }catch(Throwable ignored){}
+        java.util.ArrayList<JSONObject> shown=new java.util.ArrayList<>();
+        for(int i=0;rows!=null&&i<rows.length();i++){
+            JSONObject r=rows.optJSONObject(i);
+            if(r==null||strategyStopped("ma",r.optString("tf","")))continue;
+            shown.add(r);
+        }
+        TextView head=text("MA 매수 임박 · 120선 하락 · 4개 선 중 3개 이상 상승 · "+shown.size()+"건",15);
+        head.setTypeface(null,Typeface.BOLD);
+        head.setPadding(dp(2),dp(14),0,dp(6));
+        content.addView(head);
+        if(shown.isEmpty()){
+            empty("해당 종목 없음");
             return;
         }
-        for(int phase=0;phase<2;phase++){
-            final boolean prewatch=phase==0;
-            TextView title=text(prewatch?
-                "사전 관측 · 30~10초 전 · 미주문":
-                "최종 매수 판정 · 10~2초 전 · 등록/미진입 사유",17);
-            title.setTextColor(Color.rgb(155,205,250));
-            title.setPadding(dp(2),dp(16),0,dp(6));
-            content.addView(title);
-            int shown=0;
-            for(int i=0;i<rows.length()&&shown<55;i++){
-                JSONObject r=rows.optJSONObject(i);
-                if(r==null||!"MA_OBSERVATION_ONLY".equals(r.optString("status","")))continue;
-                String reason=r.optString("reason","판단 사유 미기록");
-                if(reason.startsWith("MA_PREWATCH_")!=prewatch)continue;
-                LinearLayout tile=card();
-                String symbol=r.optString("code","코드 미확인");
-                String frame=r.optString("tf","");
-                TextView name=text(symbol+" · "+tfLabel(frame)+
-                    (prewatch?" · 사전관측(미주문)":" · 매수 판정/진단"),15);
-                name.setTextColor(Color.rgb(186,219,250));
-                tile.addView(name);
-                TextView what=text((prewatch?"MA 관측: ":"MA 최종 판단: ")+reason,12);
-                what.setTextColor(Color.rgb(228,199,149));
-                what.setMaxLines(4);
-                tile.addView(what);
-                TextView when=text("기준봉 마감 "+r.optString("bar_end","미확인")+
-                    " · 관측 시각 "+formatKst(r.opt("at")),11);
-                when.setTextColor(PremiumUi.MUTED);
-                when.setMaxLines(3);
-                tile.addView(when);
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-                lp.setMargins(0,dp(5),0,dp(5));
-                content.addView(tile,lp);
-                shown++;
-            }
-            if(shown==0){
-                TextView none=text(prewatch?
-                    "검증된 체결가 기반 사전관측 아직 없음":
-                    "해당 매수시간대의 신규 판정 이력 아직 없음",12);
-                none.setTextColor(PremiumUi.MUTED);
-                content.addView(none);
-            }
+        for(JSONObject r:shown){
+            LinearLayout panel=card();
+            panel.setPadding(dp(12),dp(10),dp(12),dp(10));
+            LinearLayout top=new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(tradeStage("대기",Color.rgb(68,59,34),Color.rgb(255,215,137)),new LinearLayout.LayoutParams(dp(64),dp(36)));
+            String frame=r.optString("tf","");
+            TextView symbol=text(r.optString("name",r.optString("code",""))+" · MA "+tfLabel(frame),16);
+            symbol.setTypeface(null,Typeface.BOLD);
+            symbol.setSingleLine(true);
+            symbol.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams sym=new LinearLayout.LayoutParams(0,dp(36),1);
+            sym.setMargins(dp(8),0,dp(8),0);
+            top.addView(symbol,sym);
+            int up=r.optInt("ma_up",0);
+            TextView lines=text(up+"/4",19);
+            lines.setTypeface(null,Typeface.BOLD);
+            lines.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            lines.setTextColor(up>=4?Color.rgb(62,224,181):Color.rgb(255,194,91));
+            top.addView(lines,new LinearLayout.LayoutParams(dp(64),dp(36)));
+            panel.addView(top,new LinearLayout.LayoutParams(-1,dp(38)));
+            LinearLayout figures=new LinearLayout(this);
+            figures.setOrientation(LinearLayout.HORIZONTAL);
+            figures.setPadding(0,dp(7),0,dp(3));
+            tradeMetricTile(figures,"상승 MA",up+"/4",true);
+            tradeMetricTile(figures,"매수대기",formatMaybePrice(r,"limit_price","price"),true);
+            tradeMetricTile(figures,"목표가",formatMaybePrice(r,"first_target","target"),false);
+            tradeMetricTile(figures,"120선","하락",false);
+            panel.addView(figures,new LinearLayout.LayoutParams(-1,dp(64)));
+            TextView watched=text("관측 현재가 조회 중",12);
+            watched.setTextColor(PremiumUi.TEXT);
+            TextView observed=quoteDot();
+            LinearLayout watchRow=new LinearLayout(this);
+            watchRow.setGravity(Gravity.CENTER_VERTICAL);
+            watchRow.addView(watched);
+            LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(16),dp(16));
+            dotLp.setMargins(dp(6),0,0,0);
+            watchRow.addView(observed,dotLp);
+            panel.addView(watchRow);
+            bindFastVisiblePrice(r,market,watched,observed,"관측 현재가 ","");
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+            lp.setMargins(0,0,0,dp(6));
+            content.addView(panel,lp);
         }
+    }
+
+    // 0.7.7: a stopped strategy (whole) or stopped time frame is not shown in any waiting list. `ui` = the screen's strategy id.
+    private boolean strategyStopped(String ui,String frame){
+        try{
+            JSONObject r=new JSONObject(getSharedPreferences(MaWaitBridgeV0770.PAUSE_PREFS,MODE_PRIVATE).getString("result","{}"));
+            if(!r.optBoolean("ok",false))return false;
+            JSONArray rows=r.getJSONObject("state").getJSONObject("markets").optJSONArray(market);
+            String id="general".equals(ui)?"reference":ui;
+            for(int i=0;rows!=null&&i<rows.length();i++){
+                JSONObject row=rows.optJSONObject(i);
+                if(row==null||!id.equals(row.optString("id")))continue;
+                if(row.optBoolean("paused",false))return true;
+                JSONArray stopped=row.optJSONArray("paused_frames");
+                for(int k=0;stopped!=null&&k<stopped.length();k++)
+                    if(frame!=null&&frame.equals(stopped.optString(k)))return true;
+                return false;
+            }
+        }catch(Throwable ignored){}
+        return false;
     }
 
     private void renderTrendWatchPending(){
@@ -2891,7 +2927,8 @@ public final class UnifiedVisualActivity extends Activity {
         for(int i=0;i<pending.length();i++){
             JSONObject row=pending.optJSONObject(i);
             if(row==null||"5m".equals(timeFrameOf(row))
-                ||!"WATCH_PENDING".equals(row.optString("status","")))continue;
+                ||!"WATCH_PENDING".equals(row.optString("status",""))
+                ||strategyStopped("trend",timeFrameOf(row)))continue;
             LinearLayout panel=card();
             String symbol=row.optString("code","종목 미확인");
             panel.addView(text(symbol+" · "+tfLabel(timeFrameOf(row)),17));
@@ -5123,6 +5160,11 @@ public final class UnifiedVisualActivity extends Activity {
             new java.util.ArrayList<>(selectedHistory(kind)):null;
         if("ma".equals(strategy)&&"executions".equals(kind)&&showLegacyMaArchive)
             history=legacyMaRows("executions");
+        if("pending".equals(kind)&&history!=null){
+            java.util.ArrayList<HistoryRow> visible=new java.util.ArrayList<>();
+            for(HistoryRow item:history)if(!strategyStopped(strategy,item.frame))visible.add(item);
+            history=visible;
+        }
         final java.util.List<HistoryRow> fullHistory=marketWide?new java.util.ArrayList<>(history):null;
         String tableId="list/"+market+"/"+strategy+"/"+kind;
         ColumnQueryV036 query=tableQuery(tableId,
