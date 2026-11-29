@@ -2991,6 +2991,26 @@
                 "test_v0720_net_diag.py"
           ],
           "notes": "dns_last_good_v0700 rotates the address order while the coin feed is silent >= 60 s (pool = recently seen addresses); net_diag_v0720 rows UPBIT_NET_DIAG2_V0740 and KIWOOM_NET_DIAG_V0740 (read-only). Kiwoom has a single address, no rotation. Not verified on a device."
+    },
+    {
+          "id": "NET-WEB-0750-01",
+          "issue": 194,
+          "found": "owner export 2026-11-29 17:22: all addresses refuse the app's TLS (Python and Java) while Chrome works; owner: no more repeated exports",
+          "category": "FEED_CLIENT_SPECIFIC_TLS_REFUSAL",
+          "title": "Exchange never answers the TLS handshake of the app's clients on any address; automatic WebView (Chrome stack) transport for the public coin feed",
+          "evidence": "UPBIT_NET_DIAG_V0720 rows 17:00-17:15: tcp 15-1131 ms, tls TimeoutError on 13+ addresses, py ReadTimeout 4 s, java 96 s; rotation 0.7.4 ran without effect; ui_tests/test_v0750_web_transport.py (11)",
+          "root": "CONFIRMED: refusal is client-specific (not address, not DNS, not VPN, not Python-only); cause on the path / exchange side UNKNOWN; fallback transport added",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.5",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED"
+          ],
+          "tests": [
+                "test_v0750_web_transport.py"
+          ],
+          "notes": "WebTransportV0750.java + web_transport_v0750.py; ON only while the feed is silent >= 90 s and the WebView probe works; rows UPBIT_WEB_TRANSPORT_V0750. Public data only. Stock unchanged. Not verified on a device."
     }
   ],
   "known_normal": [
