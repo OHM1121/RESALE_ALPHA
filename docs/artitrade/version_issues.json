@@ -3158,7 +3158,7 @@
           "root": "OWNER_DECISION (not a defect)",
           "status": "SOURCE_FIXED",
           "fix_version": "0.8.2",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
