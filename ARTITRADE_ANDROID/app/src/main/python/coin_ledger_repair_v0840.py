@@ -55,16 +55,19 @@ def _flow(price, qty, entry, entry_fee, qty0, sold_before):
     return fee, pnl, money(gross - fee)
 
 
-def first_observation_after(c, position_id, after_iso, before_iso):
-    """(seen_at ISO, bid Decimal) of the first price the app itself recorded for the position after `after_iso` (and before `before_iso`), or None."""
+def load_price_path(c, position_id):
     try:
-        rows = c.execute("""SELECT seen_at,last_price,source FROM coin_trade_price_path WHERE position_id=? AND source='BOOK_BID' ORDER BY seen_at""", (position_id,)).fetchall()
+        return [(str(r["seen_at"]), str(r["last_price"])) for r in c.execute("""SELECT seen_at,last_price FROM coin_trade_price_path WHERE position_id=? AND source='BOOK_BID' ORDER BY seen_at""", (position_id,)).fetchall()]
     except Exception:
-        return None
-    for r in rows:
+        return []
+
+
+def first_observation_after(rows, after_iso, before_iso):
+    """(seen_at ISO, bid Decimal) of the first price the app itself recorded again after `after_iso` (and before `before_iso`), or None."""
+    for seen_at, last_price in rows:
         try:
-            if after_iso < str(r["seen_at"]) < before_iso:
-                return str(r["seen_at"]), Decimal(str(r["last_price"]))
+            if after_iso < seen_at < before_iso:
+                return seen_at, Decimal(last_price)
         except Exception:
             continue
     return None
@@ -74,20 +77,21 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
     """Pure planning (reads only). Returns a plan dict, or ({'skip': reason}) / None when nothing to do."""
     import ma_v067_policy as policy
     from d_upbit import dec, fmt_qty, qty_floor
-    with ledger.lock, ledger.connect() as c:
+    import blind_stage_fix_v0850 as bf
+    evidence = bf.CoinEvidence(get_candles, get_ticks, now_ms)
+    with ledger.lock, ledger.connect() as c:                            # read only; the network is used AFTER the lock is released
         p = c.execute("""SELECT p.*,s.kind,s.state_json FROM positions p JOIN ma_v067_positions s ON s.position_id=p.id WHERE p.id=?""", (position_id,)).fetchone()
         if p is None or p["kind"] != "REVERSAL_UP" or p["status"] != "CLOSED":
             return None
         _ensure_tables(c)
         if c.execute("SELECT 1 FROM repair_log_v0840 WHERE position_id=?", (position_id,)).fetchone():
             return None
+        p = dict(p)
         sells = _sells(c, position_id)
-        buys = [dict(r) for r in c.execute("SELECT * FROM executions WHERE position_id=? AND side='BUY' ORDER BY at,id", (position_id,))]
+        path_rows = load_price_path(c, position_id)
+    if True:
         state = json.loads(p["state_json"] or "{}")
-        path_obs = None
         entry_ms = _iso_ms(p["entry_at"])
-        if entry_ms < now_ms - EVIDENCE_DAYS * 86400 * 1000 + 3600 * 1000:
-            return {"skip": "OLDER_THAN_EVIDENCE_WINDOW"}
         stage_done = {s["reason"] for s in sells if s["reason"] in STAGE_REASONS}
         if len(stage_done) == 2 or not sells:
             return None
@@ -111,10 +115,10 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
         for reason, target, goal in zip(STAGE_REASONS, (first_target, second_target), goals):
             if reason in stage_done:
                 continue
-            fill, _ = recovery.find_fill(get_candles, get_ticks, p["market"], since, target, goal, deadline_ms + int(recovery.SETTLE_SECONDS * 1000))
+            fill = evidence.fill({"symbol": p["market"]}, since, target, goal, deadline_ms)      # 0.8.5: public trade records up to 7 days, 1-minute candles strictly above the target older
             if not fill:
                 break
-            new_stages.append({"reason": reason, "at_ms": fill["at_ms"], "price": target, "qty": qty_floor(goal), "volume": str(fill["volume"])})
+            new_stages.append({"reason": reason, "at_ms": fill["at_ms"], "price": target, "qty": qty_floor(goal), "volume": fill["evidence"]})
             since = fill["at_ms"]
         if not new_stages:
             return None
@@ -142,7 +146,7 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
         non_corrected = [x for x in corrected if x["reason"] not in STAGE_REASONS]
         last_stage_at = max(x["at"] for x in corrected if x["reason"] in STAGE_REASONS)
         if len(non_corrected) == 1:
-            obs = first_observation_after(c, position_id, last_stage_at, non_corrected[0]["at"])
+            obs = first_observation_after(path_rows, last_stage_at, non_corrected[0]["at"])
             if obs is not None:
                 s_state = dict(baseline)
                 t_at = dt.datetime.fromisoformat(last_stage_at)
@@ -208,8 +212,7 @@ def apply_plan(ledger, plan, backed_up):
         pos_before = dict(c.execute("SELECT * FROM positions WHERE id=?", (pid,)).fetchone())
         execs_tf = [dict(r) for r in c.execute("SELECT * FROM executions WHERE tf=? ORDER BY at,id", (tf,))]
         last = execs_tf[-1] if execs_tf else None
-        if last is not None and int(last["cash_after"]) != int(wallet_before["cash"]):
-            return False                                                # the ledger is not self-consistent: do not touch it
+        chain_ok = last is None or int(last["cash_after"]) == int(wallet_before["cash"])   # 0.8.5: an inconsistent chain (e.g. after a seed change) no longer blocks the repair; the exact wallet deltas are applied either way
         own_ids = {s["id"] for s in current}
         events = []                                                       # (time_iso, delta cash)
         for s in current:
@@ -243,14 +246,14 @@ def apply_plan(ledger, plan, backed_up):
             c.execute("UPDATE executions SET cash_after=? WHERE id=?", (cash_after, r["id"]))
             prev = cash_after
         wallet_after = dict(c.execute("SELECT * FROM wallets WHERE tf=?", (tf,)).fetchone())
-        if rows and int(prev) != int(wallet_after["cash"]):
-            c.execute("ROLLBACK")                                         # invariant: wallet cash == cash_after of the latest execution
+        if rows and chain_ok and int(prev) != int(wallet_after["cash"]):
+            c.execute("ROLLBACK")                                         # invariant (only when the chain was consistent before): wallet cash == cash_after of the latest execution
             return False
         # position, state, sidecar
         state = dict(plan["baseline"])
         for x in sorted((x for x in plan["corrected"] if x["reason"] in STAGE_REASONS), key=lambda y: y["at"]):
             state = policy.apply_up_fill(state, x["reason"], x["qty"], dt.datetime.fromisoformat(x["at"]), Decimal(plan["qty0"]), x["price"])
-        state["repair_v0840"] = {"at": now_iso, "stages": [x["reason"] for x in plan["corrected"] if x["id"] is None], "evidence": "PUBLIC_TRADE_RECORDS", "remainder_replay": bool(plan["replay"])}
+        state["repair_v0840"] = {"at": now_iso, "stages": [x["reason"] for x in plan["corrected"] if x["id"] is None], "evidence": "PUBLIC_TRADE_RECORDS", "remainder_replay": bool(plan["replay"]), "chain_consistent_before": chain_ok}
         first_goal = policy.up_stage_quantities(state, Decimal(plan["qty0"]))[0]
         confirmed = policy.number(state.get("first_sold")) or Decimal(0)
         c.execute("UPDATE positions SET first_sold_qty=? WHERE id=?", (fmt_qty(min(first_goal, confirmed)), pid))
@@ -304,13 +307,23 @@ def run_once(ledger, recovery, get_candles, get_ticks, now_ms=None):
         _STATE["runs"] += 1
         _STATE["repaired"] += result["repaired"]
         _STATE["skipped_old"] = result["skipped_old"]
+        first = _STATE["runs"] == 1
+    if first or result["repaired"] or result["skipped_other"] or _STATE["last_error"]:
+        try:                                                              # visible in the error history: what the pass did and why something was skipped
+            with ledger.lock, ledger.connect() as c:
+                c.execute("INSERT INTO issues(at,severity,code,message) VALUES(?,?,?,?)",
+                          (dt.datetime.now(KST).isoformat(), "INFO", "COIN_LEDGER_REPAIR_PASS_V0840",
+                           ("closed MA positions checked %d: repaired %d, older than 7 days %d, other skips %d%s" % (len(ids), result["repaired"], result["skipped_old"], result["skipped_other"],
+                                                                                                             ("; last error " + _STATE["last_error"]) if _STATE["last_error"] else ""))[:300]))
+        except Exception:
+            pass
     return result
 
 
 def _loop(runner):
     import coin_target_recovery_v0830 as recovery
     get_candles, get_ticks = recovery._http_getters(runner)
-    runner.stop_event.wait(90.0)                                        # let the feed and the ledgers settle after the start
+    runner.stop_event.wait(20.0)                                        # first pass shortly after the start
     while not runner.stop_event.is_set():
         try:
             ledger = getattr(runner, "ma_ledger", None)
@@ -318,7 +331,7 @@ def _loop(runner):
                 run_once(ledger, recovery, get_candles, get_ticks)
         except Exception as exc:
             _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
-        runner.stop_event.wait(1800.0)                                  # new closed positions are checked every 30 minutes
+        runner.stop_event.wait(600.0)                                   # new closed positions are checked every 10 minutes
 
 
 def ensure_started(runner):

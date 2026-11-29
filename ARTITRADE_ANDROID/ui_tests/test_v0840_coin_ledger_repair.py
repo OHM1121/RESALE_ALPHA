@@ -115,16 +115,31 @@ class Repair(Closed):
         self.assertEqual(self.go(Exchange(low))["repaired"], 0)
         self.assertEqual(len(self.rows()), 2)
 
-    def test_a_position_older_than_the_evidence_window_is_listed_not_changed(self):
+    def test_a_position_older_than_seven_days_is_rebuilt_from_candles_strictly_above_the_target(self):
         res = self.go(Exchange(self.rally()), NOW_MS + 9 * 86400 * 1000)
-        self.assertEqual((res["repaired"], res["skipped_old"]), (0, 1))
-        self.assertEqual(len(self.rows()), 2)
+        self.assertEqual(res["repaired"], 1)
+        rows = self.rows()
+        self.assertEqual([r["reason"][:18] for r in rows[1:3]], ["MA_V1118_UP_FIRST_", "MA_V1118_UP_SECOND"])
+        self.assertEqual([dt.datetime.fromisoformat(r["at"]).strftime("%H:%M") for r in rows[1:3]], ["09:42", "09:56"])      # the END of the first minute whose high is above the target
 
-    def test_an_inconsistent_wallet_is_not_touched(self):
+    def test_an_inconsistent_cash_chain_does_not_block_the_repair_and_the_wallet_gets_the_exact_delta(self):
         with self.wallet.connect() as c:
-            c.execute("UPDATE wallets SET cash=cash+7 WHERE tf='5m'")
-        self.assertEqual(self.go(Exchange(self.rally()))["repaired"], 0)
-        self.assertEqual(len(self.rows()), 2)
+            c.execute("UPDATE wallets SET cash=cash+7 WHERE tf='5m'")              # e.g. a seed change that never wrote an execution
+        before = self.wallet_now()
+        self.assertEqual(self.go(Exchange(self.rally()))["repaired"], 1)
+        after = self.wallet_now()
+        from d_upbit import dec, money
+        flows = lambda rows: sum(money(dec(r["qty"]) * dec(r["price"]) - dec(r["fees"])) for r in rows)
+        self.assertEqual(after["cash"] - before["cash"], flows(self.rows()[1:]) - flows(self.sell_before))
+        self.assertGreater(after["cash"], before["cash"])
+        with self.wallet.connect() as c:
+            note = json.loads(c.execute("SELECT state_json FROM ma_v067_positions WHERE position_id=?", (self.pid,)).fetchone()["state_json"])["repair_v0840"]
+        self.assertFalse(note["chain_consistent_before"])
+
+    def test_every_pass_leaves_a_visible_summary_row(self):
+        self.go(Exchange(self.rally()))
+        with self.wallet.connect() as c:
+            self.assertIsNotNone(c.execute("SELECT 1 FROM issues WHERE code='COIN_LEDGER_REPAIR_PASS_V0840'").fetchone())
 
     def test_an_open_position_is_left_to_the_live_recovery(self):
         # a second position that is still open must not be touched by the repair pass

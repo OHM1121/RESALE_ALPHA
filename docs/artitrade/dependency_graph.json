@@ -2044,9 +2044,32 @@
         "EXECUTION"
       ],
       "issues": [
-        203
+        203,
+        204
       ],
-      "contract": "0.8.4 (#203): CLOSED coin MA UP positions whose resting take-profit stages were missed while the app was blind are rebuilt from real public trade records (same evidence as 0.8.3): stage sales inserted at target / trade time, recorded exit quantity reduced, all sale P&L recomputed with the native formulas, remainder re-judged once at the first price the app recorded again (coin_trade_price_path), wallet cash / realized and the cash_after chain shifted; invariant wallet cash == cash_after of the latest execution else rollback; SQLite backup + repair_log_v0840 witness + marker; positions older than 7 days listed not changed; coin reference / Trend / stock ledgers not covered."
+      "contract": "0.8.5 (#204): no skip on an inconsistent cash chain, no ledger lock during REST, first pass 20 s after start then every 10 min, visible pass rows, positions older than 7 days checked with 1-minute candles strictly above the target. 0.8.4 (#203): CLOSED coin MA UP positions whose resting take-profit stages were missed while the app was blind are rebuilt from real public trade records (same evidence as 0.8.3): stage sales inserted at target / trade time, recorded exit quantity reduced, all sale P&L recomputed with the native formulas, remainder re-judged once at the first price the app recorded again (coin_trade_price_path), wallet cash / realized and the cash_after chain shifted; invariant wallet cash == cash_after of the latest execution else rollback; SQLite backup + repair_log_v0840 witness + marker; positions older than 7 days listed not changed; coin reference / Trend / stock ledgers not covered."
+    },
+    {
+      "id": "BLIND_STAGE_FIX_V0850",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/blind_stage_fix_v0850.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/ui_tests/test_v0850_blind_stage_fix.py"
+      ],
+      "depends_on": [
+        "COIN_MA",
+        "COIN_TREND",
+        "STOCK_MA",
+        "STOCK_TREND",
+        "COIN_TARGET_RECOVERY_V0830",
+        "COIN_LEDGER_REPAIR_V0840",
+        "EXECUTION"
+      ],
+      "issues": [
+        204
+      ],
+      "contract": "0.8.5 (#204): blind-time take-profit recovery (OPEN positions) and ledger repair (CLOSED positions) for coin reference (CoinLedger + nl1118_reference_positions), coin / stock MarketTrend (TrendWalletV054 payload, MT_TP1/MT_TP2) and stock MA (stock_ma_engine ledger). Evidence: coin public trade records <= 7 days else 1-minute candles with a high strictly above the target; stock stored official 1m/5m bars strictly above the target. Booked at the target price at the trade / bar-end time with each engine's own accounting formulas; closed positions: stage sales inserted, recorded exit reduced, all P&L recomputed, account cash / realized and cash_after shifted, backup + repair_log_v0850 + marker + visible pass rows. Stock AT and stock GMO history not covered."
     }
   ],
   "audit_scope": {

@@ -203,3 +203,8 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - Export 2026-11-29 17:22 (0.7.x): 111 coin MA UP positions, 83 within the 7-day evidence window, 3 with a missed stage (KRW-O 5m stages 1 + 2, KRW-SAHARA 5m stage 2, KRW-DKA 5m stage 1); 28 older positions cannot be checked.
 - Table in the BLIND_TIME_TARGET family card (`recurrence_families.json`) is the coverage reference; this version adds the repair of closed coin MA positions.
 - **Normal after the repair:** `repair_log_v0840` rows and `COIN_LEDGER_REPAIRED_V0840` issue rows; sale times of a repaired position are earlier than its original exit; a backup file `pre_v0840_repair_*.sqlite3` next to the ledger.
+
+## 0.8.5 (#204) other four engines + visible repair
+- Real export ledgers (copies, public-API evidence): coin MA O + DKA (+ SAHARA open) repaired; coin reference KERNEL 30m id 17 +1,401 KRW; coin MarketTrend 27 positions, none affected; stock ledgers empty at export time.
+- 0.8.4 phone result: KRW-O unchanged at 23:16 although the same repair works on the exported ledger copy (position closed at 19:45 at 1,061): +3,679 KRW realized, stage 1 15:31:43, stage 2 15:54:24. The reason on the phone is unknown (no trace was written) - look for `COIN_LEDGER_REPAIR_PASS_V0840` / `LEDGER_REPAIR_PASS_V0850` rows in the next export.
+- **Why the older positions have no trade records:** the app's own executions exist for every trade; Upbit's public trade list reaches back 7 days only, candles reach further (candle high strictly above the target is used for them).

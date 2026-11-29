@@ -41,12 +41,14 @@ class Exchange:
         by_min = {}
         for t in self.trades:
             m = t["timestamp"] - t["timestamp"] % 60000
-            by_min.setdefault(m, []).append(t["trade_price"])
+            by_min.setdefault(m, []).append((t["trade_price"], t["trade_volume"]))
         rows = []
-        for m, prices in sorted(by_min.items(), reverse=True):
+        for m, items in sorted(by_min.items(), reverse=True):
+            prices = [x[0] for x in items]
             start = dt.datetime.fromtimestamp(m / 1000, UTC)
             if start < to:
-                rows.append({"candle_date_time_utc": start.strftime("%Y-%m-%dT%H:%M:%S"), "high_price": max(prices), "low_price": min(prices), "trade_price": prices[0]})
+                rows.append({"candle_date_time_utc": start.strftime("%Y-%m-%dT%H:%M:%S"), "high_price": max(prices), "low_price": min(prices), "trade_price": prices[0],
+                             "candle_acc_trade_volume": sum(x[1] for x in items)})
         return rows[: params["count"]]
 
     def ticks(self, params):

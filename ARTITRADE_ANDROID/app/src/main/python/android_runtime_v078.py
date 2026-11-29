@@ -369,6 +369,10 @@ def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
         import coin_ledger_repair_v0840 as _clr
         _clr.ensure_started(self)         # 0.8.4 (#203): closed coin MA positions whose take-profit stages were missed while blind are rebuilt from public trade records
     except Exception:pass
+    try:
+        import blind_stage_fix_v0850 as _bsf
+        _bsf.ensure_started()             # 0.8.5 (#204): the same recovery + repair for coin reference, coin / stock MarketTrend and stock MA
+    except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
 

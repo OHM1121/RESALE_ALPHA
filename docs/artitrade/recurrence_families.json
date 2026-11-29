@@ -28,17 +28,19 @@
     "0.0.18 #107 (POD coin MA 5m): ASK-only target, bid never at target, stale quotes. Fix: exit-policy changes; again 'BID/ASK and 1m high never proof of a fill'.",
     "0.5.5 #171 / 0.5.6 #172 / 0.5.7 #173: stock GMO only - prints dropped in the tick consumer; resting take-profit model (R15); catch-up from candles after off/disconnect.",
     "0.8.3 #202 (KRW-O coin MA 5m, 11-29): +12.3% rally during a 3 h outage, nothing sold, stop sold at -10.4%. Fix: catch-up from real public trade records.",
-    "0.8.4 #203: CLOSED coin MA positions (KRW-O ...) rebuilt from public trade records; wallet, cash_after chain and dashboard follow."
+    "0.8.4 #203: CLOSED coin MA positions (KRW-O ...) rebuilt from public trade records; wallet, cash_after chain and dashboard follow.",
+    "0.8.5 #204: coin reference, coin/stock MarketTrend, stock MA - live recovery + closed repair; 0.8.4 repair made visible (it did not change KRW-O on the phone and left no trace)."
    ],
    "why_recurred": "Every earlier fix covered ONE strategy or ONE failure mode. R15 (a paper target is a resting order) was applied to stock GMO only; coin MA targets still sell into the live bid, and the 0.0.x fixes explicitly refused to use candles/tickers as evidence. There was no strategy-by-strategy coverage list, so a fix looked complete.",
    "root_fix": "Resting-order semantics for EVERY strategy: a target is filled by the first real trade at or above it after the order existed, even if the app saw nothing; evidence = exchange trade records (coin: /v1/trades/ticks); candle high only locates. Booked at target price and trade time through the native sell.",
    "coverage": [
     "stock GMO: 0.5.7 (candles)",
     "stock AT: stock_at_catchup_v086 (first fresh print only)",
-    "coin MA UP: live 0.8.3 + closed-position repair 0.8.4 (7-day evidence window)",
-    "NOT covered: coin MarketTrend, coin reference, stock MA, stock MarketTrend, stock AT beyond first fresh print"
+    "coin MA: 0.8.3 live + 0.8.4/0.8.5 closed repair",
+    "coin reference, coin MarketTrend, stock MarketTrend, stock MA: 0.8.5 live + closed repair",
+    "NOT covered: stock AT beyond first fresh print"
    ],
-   "check_first": "Any new report of 'target reached but not sold': look at the coverage lines, then fix every NOT covered strategy in the same version."
+   "check_first": "Look at the coverage lines, then at the issue rows COIN_LEDGER_REPAIR_PASS_V0840 / LEDGER_REPAIR_PASS_V0850 in the error history (they say what the repair did and why it skipped). A silent fail-closed skip is itself a defect (0.8.4)."
   },
   {
    "id": "QUIET_SYMBOL_NOT_EVALUATED",
@@ -173,13 +175,14 @@
    ],
    "history": [
     "0.1.2 legacy purge / 11-19 invalid-exit cleanup authorization: invalid cycles removed.",
-    "0.8.4 #203: coin MA positions with missed take-profit stages rebuilt (not removed), cash / realized / cash_after shifted, backup + witness."
+    "0.8.4 #203: coin MA positions with missed take-profit stages rebuilt (not removed), cash / realized / cash_after shifted, backup + witness.",
+    "0.8.5 #204: the other four engines + candle evidence for positions older than 7 days; the 0.8.4 repair left no trace when it did not apply on the phone."
    ],
-   "why_recurred": "A ledger entry written under a missing-evidence condition is never revisited by later fixes.",
+   "why_recurred": "A ledger entry written under a missing-evidence condition is never revisited by later fixes. A fail-closed repair that records nothing cannot be diagnosed on a device: every skip must leave an issue row.",
    "root_fix": "Every recovery fix ships with a repair pass over existing positions (backup, rollback witness, recomputed account totals).",
    "coverage": [
-    "coin MA UP closed positions within 7 days: 0.8.4",
-    "NOT covered: coin reference, coin MarketTrend, stock MA / MarketTrend / AT; positions older than 7 days (no real trade records)"
+    "coin MA, coin reference, coin MarketTrend, stock MarketTrend, stock MA: 0.8.5",
+    "NOT covered: stock AT, stock GMO history; positions without any candle / bar evidence"
    ]
   }
  ]
