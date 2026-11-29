@@ -1976,6 +1976,12 @@
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
         "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py"
       ],
+      "depends_on": [
+        "COIN_FEED",
+        "COIN_MA",
+        "STRATEGY_PAUSE_V0730",
+        "EXECUTION"
+      ],
       "issues": [
         198
       ],
