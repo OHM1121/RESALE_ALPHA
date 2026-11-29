@@ -122,16 +122,16 @@ class DnsLastGood(unittest.TestCase):
         table = {"api.upbit.com": ["13.1.2.3"]}
         sock = self.install(table)
         rows = []
-        dns.bind_reporter(lambda code, message: rows.append((code, message)))
-        dns._STATE["reported_at"] = -10_000.0
+        dns.bind_reporter(lambda code, message: rows.append((code, message)), "api.upbit.com")
+        dns._STATE["reported_at_by"] = {}
         sock.getaddrinfo("api.upbit.com", 443, 0, socket.SOCK_STREAM)
         table["api.upbit.com"] = socket.gaierror(7, "x")
         for _ in range(5):
             sock.getaddrinfo("api.upbit.com", 443, 0, socket.SOCK_STREAM)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][0], "UPBIT_DNS_LAST_GOOD_V0700")
-        dns.bind_reporter(lambda code, message: 1 / 0)
-        dns._STATE["reported_at"] = -10_000.0
+        dns.bind_reporter(lambda code, message: 1 / 0, "api.upbit.com")
+        dns._STATE["reported_at_by"] = {}
         self.assertTrue(sock.getaddrinfo("api.upbit.com", 443, 0, socket.SOCK_STREAM))
 
     def test_real_socket_module_install_and_restore(self):

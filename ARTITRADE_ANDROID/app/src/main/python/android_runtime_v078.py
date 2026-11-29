@@ -75,13 +75,19 @@ async def _phone_guard_stock_run(self):
     # while its single Kiwoom socket has stopped forever. Reconcile pending
     # orders through the ORIGINAL startup on every retry; never fake a fill.
     attempt=0
+    import feed_retry_v0710 as _retry
+    try:
+        import dns_last_good_v0700 as _dns
+        _dns.bind_reporter(lambda code,message:self.store.issue(code,message,key='dns-last-good:'+str(int(time.time())//300)),'api.kiwoom.com')
+    except Exception:pass
     while not self.stop_event.is_set():
+        started_at=time.monotonic()
         try:
             self._progress('주식 원장 사전점검',0,1,
                 'PC 승계 원장 및 키움 시세 엔진 준비',state='running')
             return await _ORIGINAL_STOCK_RUN(self)
         except Exception as exc:
-            attempt+=1
+            attempt=_retry.next_attempt(attempt,time.monotonic()-started_at)
             msg=type(exc).__name__+': '+str(exc)[:200]
             try:
                 self._confirmed_ws_session=False
@@ -99,7 +105,7 @@ async def _phone_guard_stock_run(self):
                     details={'type':type(exc).__name__,'message':str(exc)[:180],
                              'attempt':attempt})
             except Exception:pass
-            await asyncio.sleep(min(60,2**min(attempt,6)))
+            await asyncio.sleep(_retry.delay_seconds(attempt))
     return None
 
 def _phone_runtime_snapshot(self):
@@ -309,14 +315,14 @@ _v081_upbit.UpbitPaperRunner._universe=_v081_coin_universe_then_single_ws
 _v081_upbit.UpbitPaperRunner._enqueue_ws_event=_v081_coin_verified_ws_prime_before_orders
 
 # 0.7.0 (#189): the Upbit feed (websocket reconnects, REST fallback) died whenever the phone's resolver failed for
-# api.upbit.com (VPN DNS: 89 `gaierror` reconnects, REST and WS failing together). Remember the last good address of
+# api.upbit.com / api.kiwoom.com (VPN DNS: 89 `gaierror` reconnects, REST and WS failing together). Remember the last good address of
 # that host only and return it when a later lookup fails; certificate / host name checks are unchanged.
 import dns_last_good_v0700 as _dns_last_good_v0700
 try:_dns_last_good_v0700.install()
 except Exception:pass
 _V0700_UNIVERSE_PREV=_v081_upbit.UpbitPaperRunner._universe
 def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
-    try:_dns_last_good_v0700.bind_reporter(lambda code,message:self._safe_ws_issue(code,message))
+    try:_dns_last_good_v0700.bind_reporter(lambda code,message:self._safe_ws_issue(code,message),'api.upbit.com')
     except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter

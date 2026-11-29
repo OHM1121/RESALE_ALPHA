@@ -29,7 +29,8 @@ import threading
 import time
 
 VERSION = "DNS_LAST_GOOD_V0700"
-HOSTS = frozenset({"api.upbit.com"})
+# 0.7.1 (#190): api.kiwoom.com added - stock export 2026-11-29: 897 of 903 unhandled errors and 50 of 116 feed restarts were DNS failures of this host
+HOSTS = frozenset({"api.upbit.com", "api.kiwoom.com"})
 MAX_AGE_SECONDS = 7 * 24 * 3600
 PERSIST_EVERY_SECONDS = 3600.0
 REPORT_EVERY_SECONDS = 300.0
@@ -37,7 +38,7 @@ CACHE_FILE = "artitrade_dns_last_good_v0700.json"
 
 _LOCK = threading.Lock()
 _STATE = {"installed": False, "original": None, "cache": {}, "fallbacks": 0, "refused": 0, "last_fallback": 0.0,
-          "persisted_at": 0.0, "reported_at": 0.0, "reporter": None, "path": None, "sock": None}
+          "persisted_at": 0.0, "reporters": {}, "reported_at_by": {}, "path": None, "sock": None}
 
 
 def _cache_path():
@@ -140,21 +141,23 @@ def fallback_results(ips, port, family=0, type_=0, proto=0, sock=_socket):
     return out or None
 
 
-def _report(message):
-    reporter = _STATE.get("reporter")
+def _report(message, key=None):
+    reporters = _STATE.get("reporters") or {}
+    reporter = reporters.get(key) or reporters.get(None)
     now = time.monotonic()
-    if reporter is None or now - _STATE["reported_at"] < REPORT_EVERY_SECONDS:
+    last = _STATE.setdefault("reported_at_by", {})
+    if reporter is None or now - last.get(key, -1e9) < REPORT_EVERY_SECONDS:
         return
-    _STATE["reported_at"] = now
+    last[key] = now
     try:
-        reporter("UPBIT_DNS_LAST_GOOD_V0700", message)
+        reporter("UPBIT_DNS_LAST_GOOD_V0700" if key != "api.kiwoom.com" else "KIWOOM_DNS_LAST_GOOD_V0710", message)
     except Exception:
         pass
 
 
-def bind_reporter(reporter):
-    """`reporter(code, message)` writes a row into the coin ledger issue list (rate limited); never raises."""
-    _STATE["reporter"] = reporter
+def bind_reporter(reporter, host=None):
+    """`reporter(code, message)` writes a row into the issue list of that market (rate limited per host); never raises."""
+    _STATE.setdefault("reporters", {})[host] = reporter
 
 
 def stats():
@@ -197,7 +200,7 @@ def install(sock=None, path=None, clock=time.time):
                 _STATE["last_fallback"] = now
                 count = _STATE["fallbacks"]
             _report("system resolver failed for %s; last good address used (%d addresses, %.0f s old, fallbacks=%d)" % (
-                key, len(row["ips"]), now - row["at"], count))
+                key, len(row["ips"]), now - row["at"], count), key)
             return built
         _remember(key, results, clock(), target)
         return results
@@ -213,4 +216,4 @@ def uninstall():
         sock, original = _STATE.get("sock"), _STATE.get("original")
         if sock is not None and original is not None:
             sock.getaddrinfo = original
-        _STATE.update({"installed": False, "original": None, "sock": None, "cache": {}})
+        _STATE.update({"installed": False, "original": None, "sock": None, "cache": {}, "reporters": {}, "reported_at_by": {}})

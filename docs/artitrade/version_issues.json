@@ -2899,6 +2899,28 @@
                 "test_v0700_dns_last_good.py"
           ],
           "notes": "dns_last_good_v0700 (getaddrinfo wrapper for api.upbit.com only, last good address on gaierror). Does not fix dead-path handshake / read timeouts. Engine unchanged."
+    },
+    {
+          "id": "STOCK-FEED-0710-01",
+          "issue": 190,
+          "found": "owner request 2026-11-29: stock feed disconnects",
+          "category": "STOCK_FEED_DNS_AND_RESTART_COUNTER",
+          "title": "Kiwoom feed: api.kiwoom.com DNS failures stop the feed; the restart counter never reset so every later failure waited 60 s",
+          "evidence": "stock export 2026-11-29 16:18 (11-23..11-27): 210 disconnects, 147 episodes, 537 min, 897 of 903 unhandled errors DNS, 116 feed restarts (66 ReadTimeout, 50 DNS); ui_tests/test_v0710_stock_feed.py (5)",
+          "root": "CONFIRMED in _phone_guard_stock_run (attempt never reset) and by the DNS error counts; VPN resolver as trigger INFERRED",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.1",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "STOCK_FEED",
+                "COIN_FEED"
+          ],
+          "tests": [
+                "test_v0710_stock_feed.py",
+                "test_v0700_dns_last_good.py"
+          ],
+          "notes": "dns_last_good_v0700 now also covers api.kiwoom.com (reporter per host); feed_retry_v0710 resets the counter after a run of >= 120 s. Dead-path timeouts and the 130 ConnectionClosedError causes are not addressed."
     }
   ],
   "known_normal": [
