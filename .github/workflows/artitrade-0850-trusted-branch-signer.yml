@@ -26,7 +26,7 @@ jobs:
       PREVIOUS_VERSION_CODE: '217'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
-      SOURCE: cea5a5c4035d341098ea16d4c63366d2b8776031
+      SOURCE: 174dd4419094f8eaa7ffb79bc2fc3cfacf4063d5
       SIGNER_SHA256: 37967ed67598f4137045db4a31b16e156993f6c7c88c9d93d0905b27d5f723c6
       PATCHED_ENGINE_SHA256: 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c
     steps:
@@ -254,7 +254,8 @@ jobs:
             test_v0810_coin_universe_50.py \
             test_v0830_coin_target_recovery.py \
             test_v0840_coin_ledger_repair.py \
-            test_v0850_blind_stage_fix.py; do
+            test_v0850_blind_stage_fix.py \
+            test_v0850_ledger_guard.py; do
             echo "TESTING $pattern"
             python3 -m unittest discover -s ARTITRADE_ANDROID/ui_tests -p "$pattern" -v
           done
@@ -317,7 +318,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum -c "$VERSION.sha256"
-          printf '%s\n' "ARTITRADE $VERSION (PAPER, not device verified)." "Install over the existing app; same package and signer. Based on 0.8.4." "- Take-profits missed while the app could not see prices are now recovered for ALL strategies that had no recovery: coin reference-bar, coin MarketTrend, stock MarketTrend and stock MA (open positions get the missed sale booked; already closed positions are rebuilt: sale added at target price and time, exit quantity reduced, cash, realized profit and dashboard follow, a ledger backup is made first). Coin positions older than 7 days are checked with the exchange 1-minute candles (a high above the target price proves the sale)." "- The repair of closed coin MA positions (0.8.4) now starts 20 seconds after launch, repeats every 10 minutes, no longer stops when the cash history is inconsistent, and writes a line to the error history every time it runs or skips." "- Not covered: stock reference-bar (AT) and old stock supply-demand history." "- Stock MA: quiet stocks whose last trade was 3 to 115 seconds ago are now checked too (they were skipped since 0.6.8)." "Engine hash unchanged: 7e2b350e. DEVICE_VERIFIED=false. Real broker orders remain disabled." > /tmp/notes.md
+          printf '%s\n' "ARTITRADE $VERSION (PAPER, not device verified)." "Install over the existing app; same package and signer. Based on 0.8.4." "- Take-profits missed while the app could not see prices are now recovered for ALL strategies that had no recovery: coin reference-bar, coin MarketTrend, stock MarketTrend and stock MA (open positions get the missed sale booked; already closed positions are rebuilt: sale added at target price and time, exit quantity reduced, cash, realized profit and dashboard follow, a ledger backup is made first). Coin positions older than 7 days are checked with the exchange 1-minute candles (a high above the target price proves the sale)." "- The repair of closed coin MA positions (0.8.4) now starts 20 seconds after launch, repeats every 10 minutes, no longer stops when the cash history is inconsistent, and writes a line to the error history every time it runs or skips." "- Not covered: stock reference-bar (AT) and old stock supply-demand history." "- Stock MA: quiet stocks whose last trade was 3 to 115 seconds ago are now checked too (they were skipped since 0.6.8)." "- IMPORTANT: 0.8.4 could stop all trading with the message \"원장 무결성 오류\" (its repair backups were stored inside the protected ledger folder). Backups now go outside it, and at start-up a stored stop is released ONLY if the unchanged protection check proves the ledgers are intact; a real rollback stays blocked and the screen shows the re-check result." "Engine hash unchanged: 7e2b350e. DEVICE_VERIFIED=false. Real broker orders remain disabled." > /tmp/notes.md
           # Tag the exact source commit first; if the integration token is refused, say why and fall back to an untargeted release.
           TARGET_ARGS=(--target "$SOURCE")
           if gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$SOURCE" > /tmp/tag.json 2> /tmp/tag.err; then
