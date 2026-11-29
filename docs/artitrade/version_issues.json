@@ -3011,6 +3011,27 @@
                 "test_v0750_web_transport.py"
           ],
           "notes": "WebTransportV0750.java + web_transport_v0750.py; ON only while the feed is silent >= 90 s and the WebView probe works; rows UPBIT_WEB_TRANSPORT_V0750. Public data only. Stock unchanged. Not verified on a device."
+    },
+    {
+          "id": "UI-LINK-0760-01",
+          "issue": 195,
+          "found": "owner request 2026-11-29: symbols for internet / Upbit / Kiwoom state on top of the dashboard and holdings; cause of a stop in the error history",
+          "category": "LINK_STATUS_AND_STOP_CAUSE",
+          "title": "Link status symbols on the integrated dashboard and holdings; LINK_DOWN / LINK_RECOVERED with the cause in the error history",
+          "evidence": "owner found the 14:22 outage was his Wi-Fi while the app showed only API errors; ui_tests/test_v0760_link_status.py (9)",
+          "root": "design change; no defect: the app could not tell the owner (or the export) whether internet, Upbit or Kiwoom stopped the feed",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.6",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED",
+                "STOCK_FEED"
+          ],
+          "tests": [
+                "test_v0760_link_status.py"
+          ],
+          "notes": "link_status_v0760 (monitor, read-only), LinkStatusBridgeV0760 (prefs + runtime fault store), UnifiedVisualActivity.linkStatusRow on renderIntegratedHome / renderIntegratedPositions. Not verified on a device."
     }
   ],
   "known_normal": [

@@ -3145,7 +3145,46 @@ public final class UnifiedVisualActivity extends Activity {
         c.addView(chart,new LinearLayout.LayoutParams(-1,dp(heightDp-12)));
         return c;
     }
+    // 0.7.6: three symbols, no text: internet / Upbit / Kiwoom. ● ok  ◐ slow  ✕ down  ☾ market closed  ○ cannot be judged (the internet is the cause).
+    private View linkStatusRow(){
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(4),dp(2),dp(4),dp(8));
+        String internet="unk",upbit="unk",kiwoom="unk";
+        try{
+            android.content.SharedPreferences p=getSharedPreferences(LinkStatusBridgeV0760.PREFS,MODE_PRIVATE);
+            if(System.currentTimeMillis()-p.getLong("at",0L)<90000L){
+                JSONObject o=new JSONObject(p.getString("state","{}"));
+                internet=o.optString("internet","unk");
+                upbit=o.optString("upbit","unk");
+                kiwoom=o.optString("kiwoom","unk");
+            }
+        }catch(Throwable ignored){}
+        row.addView(linkChip("\uD83D\uDCF6",internet));
+        row.addView(linkChip("\uD83E\uDE99",upbit));
+        row.addView(linkChip("\uD83D\uDCC8",kiwoom));
+        return row;
+    }
+
+    private View linkChip(String icon,String state){
+        String mark;int color;
+        if("ok".equals(state)){mark="\u25CF";color=Color.rgb(62,224,181);}
+        else if("slow".equals(state)){mark="\u25D0";color=Color.rgb(255,194,91);}
+        else if("down".equals(state)||"bad".equals(state)){mark="\u2715";color=Color.rgb(255,119,133);}
+        else if("closed".equals(state)){mark="\u263E";color=PremiumUi.MUTED;}
+        else{mark="\u25CB";color=PremiumUi.MUTED;}
+        TextView t=new TextView(this);
+        t.setText(icon+" "+mark);
+        t.setTextSize(20);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        return t;
+    }
+
     private void renderIntegratedHome(){
+        content.addView(linkStatusRow());
         TextView title=text("통합 운용 대시보드",20);
         title.setTypeface(null,Typeface.BOLD);
         content.addView(title);
@@ -3775,6 +3814,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void renderIntegratedPositions(){
+        content.addView(linkStatusRow());
         java.util.List<IntegratedHolding> all=integratedHoldings();
         TextView heading=text("통합 보유종목 · "+all.size()+"건",19);
         heading.setTypeface(null,Typeface.BOLD);

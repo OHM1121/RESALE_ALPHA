@@ -349,6 +349,10 @@ def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
         import web_transport_v0750 as _wt
         _wt.start(self,lambda code,message:self._safe_ws_issue(code,message))
     except Exception:pass
+    try:
+        import link_status_v0760 as _ls
+        _ls.start(self.stop_event,lambda code,message:self._safe_ws_issue(code,message))
+    except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
 
