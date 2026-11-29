@@ -361,6 +361,10 @@ def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
         import ma_wait_v0770 as _ma_wait
         _ma_wait.start(self.stop_event)
     except Exception:pass
+    try:
+        import coin_target_recovery_v0830 as _ctr
+        _ctr.ensure_started(self)         # 0.8.3 (#202): also after a restart / reconnect, without waiting for a tick
+    except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
 

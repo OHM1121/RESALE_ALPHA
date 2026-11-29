@@ -2009,6 +2009,26 @@
         201
       ],
       "contract": "0.8.2 (#201): the 0.8.1 wrapper is removed, so the reference ledger also receives all 50 (owner request). 0.8.1 (#200): d_upbit.MARKET_LIMIT = 50 (vendor file unchanged; module global read at call time) so the coin scan list / candles / books / MA waiting tab / MA and reference entries cover the top 50 by 24h KRW value. Held positions stay tracked; no rule, target, stop, size or fill model change; Trend (own top 50) and stock unchanged."
+    },
+    {
+      "id": "COIN_TARGET_RECOVERY_V0830",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/coin_target_recovery_v0830.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/ui_tests/test_v0830_coin_target_recovery.py"
+      ],
+      "depends_on": [
+        "COIN_FEED",
+        "COIN_MA",
+        "EXECUTION",
+        "COIN_UNIVERSE_V0800"
+      ],
+      "issues": [
+        202
+      ],
+      "contract": "0.8.3 (#202): a coin MA take-profit (resting stage 1 / 2 of an UP position) that the exchange would have filled while the app was blind is booked from REAL public trade records (/v1/trades/ticks, located by 1-minute candles; a candle high alone never fills): at the target price, at the time of the first qualifying trade, when the volume at or above the target reaches the stage quantity, through the unchanged native _sell + resting sidecar. App-evaluated exits are not replayed. Live first (trades older than 60 s), fail closed. Covers coin MA only; coin Trend / reference and stock strategies are not covered by this node."
     }
   ],
   "audit_scope": {

@@ -1155,6 +1155,9 @@ def install():
                 __import__('ma_clock_entry_v0790').ensure_started(runner)   # 0.7.9: clock driven entry scan + priority book for waiting orders
             except Exception:pass
             try:
+                __import__('coin_target_recovery_v0830').ensure_started(runner)   # 0.8.3: take-profits the app was blind to are booked from public trade records
+            except Exception:pass
+            try:
                 now=dt.datetime.now(KST)
                 held=(str(code) in getattr(ledger,'_ma_v067_up_hold_symbols',set()))
                 if held or any(2<=_bar_close(now,tf)[0]<=30

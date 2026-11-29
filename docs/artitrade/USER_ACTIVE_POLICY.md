@@ -577,3 +577,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "ㅇㅇ 늘려" (after the question whether the reference strategy could use the same 50 coins as MA and Trend, since the scanner already covers them).
 - **Decision:** the coin reference ledger receives the same top-50 list as MA (the 0.8.1 wrapper that kept it at 35 is removed). Reference 30m / 60m stay stopped by the owner switch.
 - **예상 결함:** more reference candidates / waiting orders on thinner rank 36-50 coins; shared wallet slots and the 4-coin position limit; negligible extra request load (the scanner already covers 50).
+
+## 2026-11-29: Take-profits the app was blind to are booked from real trade records (owner, 0.8.3 #202)
+- **Owner:** "실제 기록이잖아 그러니 충돌을 안하는게 맞지" (about booking a missed take-profit from the exchange's real trade records) and "이 문제는 이전 버전들에서 반복적으로 처리해왔어 ... 마치 처음인 것처럼 보고한다는 그 수준미달".
+- **Decision:** a resting take-profit (stage 1 / 2) that the exchange would have filled while the app was blind (outage, restart, phone off) is booked at the TARGET price at the time of the first real public trade at or above it, once the trades at or above the target cover the stage quantity. Candle highs alone never fill. App-evaluated exits are not replayed. Coverage: 0.5.7 stock GMO (candles, owner-approved then), 0.8.3 coin MA; the other strategies are listed as NOT covered until delivered.
+- **예상 결함:** a trade at exactly the target is treated like a live print (queue unknown); extra REST per pass; the other strategies still miss blind-time targets until their version.

@@ -184,3 +184,17 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.8.2 (#201) reference entries top 50
 - **Normal after 0.8.2:** reference, MA and Trend all see the top 50 coins by 24h value; a coin ranked 51+ is outside all of them. (0.8.1 had reference at 35.)
+
+## 0.8.3 (#202) blind-time take-profit recovery, coin MA
+| Version | Id | Issue | Defect / pattern | Status |
+|---|---|---|---|---|
+| 0.8.3 | COIN-TARGET-RECOVERY-0830-01 | #202 | KRW-O MA 5m (position 160): +12.3 % rally 15:31-16:25 during a 3 h feed outage (last mark 14:22, no snapshot after 14:21), no take-profit sold, closed-bar stop sold 19:45 at -10.41 %. | SOURCE_FIXED, device UNVERIFIED |
+- **Recurring pattern (the same family as 0.5.5 / 0.5.6 / 0.5.7):** a take-profit target touched while the app has no prices is lost. 0.5.7 fixed it for stock GMO only. **Rule for the future: when this family appears, check the table below BEFORE answering and fix every strategy that is not covered; never report it as new.**
+| Strategy | Blind-time target recovery |
+|---|---|
+| stock GMO | 0.5.7 (candles, `gmo_resting_tp_v0560.catch_up`) |
+| stock AT | `stock_at_catchup_v086` (first fresh print after a gap already above both targets) |
+| coin MA (UP) | 0.8.3 (public trade records) |
+| coin MarketTrend, coin reference, stock MA, stock MarketTrend | NOT covered |
+- **Normal:** a closed-bar stop (11.20(2)) sells BELOW the stop price (KRW-O: stop -9.5 %, sold -10.41 %), because it is judged on the closed bar and sold at the next bid.
+- **Normal:** the entry of a position with reward/risk 1:0.21 is allowed with a reduced size (`rr_size_v0340`).

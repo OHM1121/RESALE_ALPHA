@@ -3169,6 +3169,28 @@
                 "test_v0810_coin_universe_50.py"
           ],
           "notes": "More reference candidates / waiting orders on thinner rank 36-50 coins; they share the per-frame wallet slots and the 4-coin limit. Reference 30m / 60m are stopped by the owner switch. Not verified on a device."
+    },
+    {
+          "id": "COIN-TARGET-RECOVERY-0830-01",
+          "issue": 202,
+          "found": "owner screenshots 2026-11-29: KRW-O MA 5m rallied +12.3 % during a 3 h feed outage, no take-profit sold, closed-bar stop sold at -10.41 %",
+          "category": "BLIND_TIME_TARGET_NOT_RECOVERED",
+          "title": "Coin MA resting take-profit that the exchange would have filled while the app was blind was never recovered (0.5.5-0.5.7 fixed it for stock GMO only)",
+          "evidence": "export position 160 (peak 1186, mark frozen at the 14:22 price, no Top35 snapshot after 14:21, 50+ errors per 10 min until 17:22); public trade records: first trade >= target 15:31:43, second 15:54:24; ui_tests/test_v0830_coin_target_recovery.py (14)",
+          "root": "CONFIRMED in source: _process_v067_exits sells into the live bid; no catch-up exists for coin MA (gmo_resting_tp_v0560.catch_up is GMO only)",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.8.3",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "COIN_FEED",
+                "COIN_TARGET_RECOVERY_V0830"
+          ],
+          "tests": [
+                "test_v0830_coin_target_recovery.py"
+          ],
+          "notes": "Covers coin MA UP stage 1 / 2 only. NOT covered: coin MarketTrend, coin reference, stock MA, stock MarketTrend, stock AT beyond stock_at_catchup_v086. Not verified on a device."
     }
   ],
   "known_normal": [
