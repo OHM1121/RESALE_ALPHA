@@ -129,6 +129,7 @@ class ClockScan(unittest.TestCase):
         self.now = at_close_minus(5)
         bars = [{"close": c, "start": self.now - dt.timedelta(minutes=30 * (len(self.closes) - i))} for i, c in enumerate(self.closes)]
         stamp = self.now.astimezone(dt.timezone.utc)
+        __import__("fresh_rule_v0680").touch("coin")      # the coin stream is alive (normal connection)
         fixed = self.now
 
         class FixedDT(dt.datetime):
@@ -184,15 +185,26 @@ class ClockScan(unittest.TestCase):
         self.assertEqual(ce.clock_scan(runner, ledger, "30m", end, self.now, rt, lambda: self.now), 0)
         self.assertEqual(ledger.registered, [])
 
-    def test_rest_failure_falls_back_to_stream_tick_and_never_raises(self):
+    def test_rest_failure_means_no_scan_and_never_raises(self):
         class Broken(FakeClient):
             def tickers(self):
                 raise RuntimeError("down")
         client = Broken([], {"KRW-QUIET": rest_book("KRW-QUIET")})
         runner, ledger = Runner(client), FakeLedger()
-        ledger._ma_v067_live_ticks["KRW-QUIET"] = (self.price, time.monotonic())
+        ledger._ma_v067_live_ticks["KRW-QUIET"] = (self.price, time.monotonic())   # a cached tick must NOT be used instead
         end = rt._bar_close(self.now, "30m")[1]
-        self.assertEqual(ce.clock_scan(runner, ledger, "30m", end, self.now, rt, lambda: self.now), 1)
+        self.assertEqual(ce.clock_scan(runner, ledger, "30m", end, self.now, rt, lambda: self.now), 0)
+        self.assertEqual(ledger.registered, [])
+
+    def test_dead_stream_means_no_scan(self):
+        fresh = __import__("fresh_rule_v0680")
+        fresh._LAST["coin"] = 0.0
+        client = FakeClient([{"market": "KRW-QUIET", "trade_price": float(self.price)}], {"KRW-QUIET": rest_book("KRW-QUIET")})
+        runner, ledger = Runner(client), FakeLedger()
+        end = rt._bar_close(self.now, "30m")[1]
+        self.assertEqual(ce.clock_scan(runner, ledger, "30m", end, self.now, rt, lambda: self.now), 0)
+        self.assertEqual(client.calls, [])               # not even a REST call
+        self.assertEqual(ledger.registered, [])
 
 
 class PendingPush(unittest.TestCase):

@@ -12,9 +12,9 @@ Evidence (device exports 2026-11-29, app 0.7.8; replay of the 30m/60m rule on pu
 
 What this module does (public market data only, no key, no account, no real order):
 1. CLOCK SCAN: once per (frame, bar end), when the bar closes in `SCAN_FROM`..`SCAN_TO` seconds (inside the unchanged 10..2 s window), every symbol that has a verified
-   history for that frame is checked against the unchanged rule `ma_v067_policy.upward_transition_on_forming` with its LAST TRADE PRICE from ONE public REST call
+   history for that frame is checked against the unchanged rule `ma_v067_policy.upward_transition_on_forming` with its CURRENT PRICE (the exchange's price shown for the coin) from ONE public REST call
    (`/v1/ticker/all`, the exchange's last transaction price of every KRW market, whatever its age: a minute without a trade is a straight-line candle, not a stale price).
-   The stream tick is used only when REST is unavailable.
+   Only while the connection is normal: the coin stream must be alive (`fresh_rule_v0680.alive`) AND the REST call must succeed; otherwise the scan is skipped and a row says why.
 2. Only for a symbol that passes the rule: ONE public REST order book call for those symbols; the snapshot is stamped with the moment it was fetched. Then the UNCHANGED
    `_new_up_candidate` (re-check of window, price, book, rule) registers the candidate and the native `process_book` -> `_buy` fills it against the real displayed
    ask quantity (whole displayed size, no phantom depth, native fee/budget/one-position rules).
@@ -123,20 +123,18 @@ def clock_scan(runner, ledger, tf, end, now, rt, now_fn=None):
     with legacy._HISTORY_LOCK:
         symbols = [s for (frame, s) in legacy._HISTORY.keys() if frame == tf and str(s).startswith("KRW-")]
     client = runner.client
+    # Owner 2026-11-29: only while the connection is normal (network + exchange). A stream that is not alive means the cached values cannot be trusted.
+    if not __import__("fresh_rule_v0680").alive("coin"):
+        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_COIN_STREAM_NOT_ALIVE")
+        return 0
     try:
-        prices = last_trade_prices(client.tickers(), set(symbols))
+        prices = last_trade_prices(client.tickers(), set(symbols))   # the exchange's CURRENT price of every KRW market, fetched now
     except Exception as exc:
-        prices = {}
-        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_REST_TICKER_FAILED", {"error": type(exc).__name__})
-    if not prices:  # REST unavailable: the genuine stream ticks are the only evidence left
-        from decimal import Decimal
-        for symbol in symbols:
-            tick = (getattr(ledger, "_ma_v067_live_ticks", {}) or {}).get(symbol)
-            if tick:
-                try:
-                    prices[symbol] = Decimal(str(tick[0]))
-                except Exception:
-                    continue
+        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_REST_TICKER_FAILED", {"error": type(exc).__name__})
+        return 0
+    if not prices:
+        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_REST_TICKER_EMPTY")
+        return 0
     hits = aligned_markets(rt._prior_verified_closes, symbols, prices, remain, policy, tf, now)
     if not hits:
         return 0
