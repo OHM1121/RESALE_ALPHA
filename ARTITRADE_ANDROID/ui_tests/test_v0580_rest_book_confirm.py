@@ -163,6 +163,20 @@ class MaQuietStock(unittest.TestCase):
         with self.rule("REVERSAL_UP"):
             self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
 
+    def test_alive_stream_does_not_hide_a_quiet_stock_from_the_inquiry(self):
+        # 0.8.0: with the 0.6.8 patched engine a 40 s old print counts as "fresh" while the line is alive; the clock-driven pass must still inquire.
+        __import__("fresh_rule_v0680").touch("stock")
+        with self.rule("REVERSAL_UP"):
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 1)
+        self.assertEqual(len(self.runner.api.calls), 1)
+
+    def test_a_print_of_the_last_three_seconds_is_left_to_the_stream_worker(self):
+        iso = lambda s: (NOW - dt.timedelta(seconds=s)).isoformat()
+        self.assertTrue(rbc._print_just_arrived(iso(1), iso(1), NOW))
+        self.assertFalse(rbc._print_just_arrived(iso(40), iso(40), NOW))
+        self.assertFalse(rbc._print_just_arrived(iso(10), iso(1), NOW))
+        self.assertFalse(rbc._print_just_arrived("junk", iso(1), NOW))
+
     def test_dead_stream_means_no_inquiry_and_a_visible_reason_once_per_bar(self):
         __import__("fresh_rule_v0680")._LAST["stock"] = 0.0
         with self.rule("REVERSAL_UP"):

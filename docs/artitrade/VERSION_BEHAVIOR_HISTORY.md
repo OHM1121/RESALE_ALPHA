@@ -174,3 +174,4 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 |---|---|---|---|---|
 | 0.8.0 | TREND-TRACK-0800-01 | #199 | Owner policy: RSI watch time 30m 24 h / 60m 48 h / day 2 weeks. Stock MA quiet-stock inquiry ran without a connection check and for stopped frames. | SOURCE_FIXED, device UNVERIFIED |
 - **Normal:** `MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE` / `MA_CLOCK_REST_BOOK_NOT_USABLE` rows are expected when the broker line is down or the price moved outside bid..ask.
+- **Recurring pattern (stock, same family as coin 0.7.9):** the 0.6.8 "alive" freshness made the clock-driven quiet-stock inquiry skip stocks whose last print was 3..115 s old, because "fresh" no longer meant "a message is arriving now". Expected before 0.8.0: stock MA decisions of quiet stocks missing between 11-28 (0.6.8) and 0.8.0. Not verified on a trading day.

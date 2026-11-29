@@ -70,6 +70,24 @@ def parse_book(data, code, now):
     return {"ask": int(ask), "bid": int(bid), "ask_qty": int(ask_qty), "bid_qty": int(bid_qty), "at": now, "base_time": base}
 
 
+def _print_just_arrived(exchange_iso, received_iso, now, max_age=3.0):
+    """True only for a print of the last `max_age` seconds, i.e. one the stream worker is handling right now.
+
+    0.8.0 (#199): `d_minute_repair_fast.exchange_stamp_is_fresh` is patched by 0.6.8 to accept a print up to 115 s old while the line is alive. This pass used it to decide
+    "the normal stream path serves it", but that path only runs when a NEW message arrives, so a quiet stock whose last print was 3..115 s old was never evaluated and never
+    inquired. The clock-driven inquiry must therefore use the strict 3 s test of the original rule.
+    """
+    try:
+        e = dt.datetime.fromisoformat(str(exchange_iso))
+        r = dt.datetime.fromisoformat(str(received_iso))
+        if not e.tzinfo or not r.tzinfo:
+            return False
+        er, rr = (now - e).total_seconds(), (now - r).total_seconds()
+        return -0.5 <= er <= max_age and -0.5 <= rr <= max_age and (r - e).total_seconds() <= max_age
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
 def confirm(runner, code, last_price, token, now=None, sleep=time.sleep):
     """One inquiry per (code, token). Returns the snapshot dict (valid and consistent with last_price) or None."""
     given = now is not None                                    # 0.6.5: an injected decision moment is also the moment the book time is compared with (the clock must not leak into a test or a replay)
@@ -187,8 +205,8 @@ def ma_pass(runner, now=None):
             seen = dt.datetime.fromisoformat(str(last[6]))
         except ValueError:
             continue
-        if seen.date() != now.date() or exchange_stamp_is_fresh(last[8], last[6], now):
-            continue                                         # no known price today, or the normal stream path already serves it
+        if seen.date() != now.date() or _print_just_arrived(last[8], last[6], now):
+            continue                                         # no known price today, or a print of the last 3 s: the stream worker has it (0.8.0: NOT the 0.6.8 "alive" window, see _print_just_arrived)
         for frame, remain, finish in frames:
             token = ("MA", code, frame, finish.isoformat())
             if token in _STATE["done"]:

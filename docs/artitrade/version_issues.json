@@ -3124,7 +3124,7 @@
                 "test_v0360_trend_day_depth_night_heartbeat.py",
                 "test_v0580_rest_book_confirm.py"
           ],
-          "notes": "Hold times (TREND_HOLD_HOURS) unchanged. Stock market was closed on 2026-11-29; stock MA not verified on a trading day. Not verified on a device."
+          "notes": "FOUND while testing: since 0.6.8 the patched exchange_stamp_is_fresh counts a print up to 115 s old as fresh while the line is alive, so rest_book_confirm_v0580.ma_pass skipped every quiet stock whose last print was 3..115 s old as served by the stream path, which only runs on a NEW message: those stocks were never evaluated. ma_pass now uses the strict 3 s test (_print_just_arrived). Hold times (TREND_HOLD_HOURS) unchanged. Stock market was closed on 2026-11-29; stock MA not verified on a trading day. Not verified on a device."
     }
   ],
   "known_normal": [
