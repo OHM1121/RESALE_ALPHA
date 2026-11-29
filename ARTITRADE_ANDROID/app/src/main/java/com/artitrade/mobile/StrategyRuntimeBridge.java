@@ -305,6 +305,14 @@ final class StrategyRuntimeBridge {
             return error("TREND_MANUAL_UPDATE_FAILED",e);}
     }
 
+    /** 0.7.3: stop / resume a strategy or one time frame (new entries only); request is {"op":"get"|"set",...}. Never an order. */
+    synchronized JSONObject strategyPauseV0730(String request){
+        if(module==null||!started)return error("STRATEGY_PAUSE_RUNTIME_NOT_READY",null);
+        try{return parse(module.callAttr("strategy_pause_v0730",request==null?"{}":request));}
+        catch(Throwable e){crashes.add("python_strategy_pause_v0730",e);
+            return error("STRATEGY_PAUSE_FAILED",e);}
+    }
+
     synchronized JSONObject setLive(String market,boolean enabled){
         if(!("stock".equals(market)||"coin".equals(market)))
             return error("INVALID_LIVE_MARKET",null);

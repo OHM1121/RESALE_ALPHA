@@ -2991,3 +2991,15 @@ def price_snapshot_v089():
 
 # v045 explicit score-independent market trend entry selection.
 from market_trend_runtime_v043 import set_manual_mode as set_trend_manual
+
+# 0.7.3 (#192): owner can stop / resume a strategy or one of its time frames (coin and stock); new entries only, exits untouched.
+import strategy_pause_v0730 as _strategy_pause_v0730
+try:
+    import strategy_pause_hooks_v0730 as _strategy_pause_hooks_v0730
+    _strategy_pause_hooks_v0730.install()
+except Exception as _exc_pause_v0730:
+    _strategy_pause_v0730._STATE['install_failed']=['install:'+type(_exc_pause_v0730).__name__]
+
+def strategy_pause_v0730(request):
+    """Android service entry: JSON {"op":"get"|"set",...} -> JSON {"ok":..,"state":..}."""
+    return _strategy_pause_v0730.request(request)

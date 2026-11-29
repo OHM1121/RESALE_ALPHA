@@ -552,3 +552,8 @@ a new instruction appears different. Cross-check original
 - **Decision:** `docs/artitrade/VERSION_BEHAVIOR_HISTORY.md` (device measurements per version, NORMAL behaviours, per-module memory, recurring defect patterns, device baseline) is read before every change and extended after every export analysis and delivery; registered as standing rule R17 and linked from `CLAUDE.md` / `AGENTS.md`.
 - **Finding for the MarketTrend question:** no version regression; the coin entry code is unchanged in its decisive parts since the first export; the buy gap of 11-27/28 is few qualified signals meeting latent defects (fixed in 0.6.9). Details in the file, section 4.4.
 - **예상 결함:** the file only helps if it is kept current; counts come from owner exports (aggregated), not device verification.
+
+## 2026-11-29: Strategy stop / run switch per strategy and per time frame, coin and stock (owner, 0.7.3 #192)
+- **Owner:** "코인 주식 둘다 전략 자체 운영을 중단, 실행 할수있는 기능 ... 전략 운영이 정지되면 매수대기에도 안걸려야하고 같은 전략의 다른 시간봉에서 중지된 시간봉 전략때문에 종목을 선정못하는 상황도 없어야해 (5분봉 중단 -> 1시간봉에서 사져야함)".
+- **Decision:** stop / run per market, strategy and time frame (coin: reference, MA, MarketTrend; stock: AT, MA, MarketTrend, GMO, close). A stopped scope creates no candidate, waiting order, watch or fill; its waiting orders are cancelled; it is filtered out before the cross-frame choice. Exits and holdings are never touched. Existing triggers, thresholds, timeframes and ledgers are unchanged; the switch only removes a scope from NEW entries.
+- **예상 결함:** resting GMO buy orders that were already placed are not cancelled; a stopped strategy that holds positions keeps managing their exits (by design); the Java dialog is compiled only in CI.

@@ -38,6 +38,7 @@ public final class UnifiedTradingService extends Service {
     static final String RESTART_FEEDS="com.artitrade.mobile.RESTART_FEEDS";
     static final String SET_LIVE="com.artitrade.mobile.SET_LIVE";
     static final String SET_TREND_MANUAL="com.artitrade.mobile.SET_TREND_MANUAL";
+    static final String SET_STRATEGY_PAUSE="com.artitrade.mobile.SET_STRATEGY_PAUSE_V0730";
     static final String APPLY_OPERATION="com.artitrade.mobile.APPLY_OPERATION";
     static final String MANUAL_PAPER_SELL="com.artitrade.mobile.MANUAL_PAPER_SELL";
     static final String RETRY_SYNC="com.artitrade.mobile.RETRY_MSERVER_SYNC";
@@ -186,6 +187,10 @@ public final class UnifiedTradingService extends Service {
                 final boolean requestedEnabled=intent.getBooleanExtra("enabled",false);
                 new Thread(()->applyTrendManual(requestedMarket,requestedEnabled),
                     "artitrade-v045-manual-trend").start();
+            }
+            if(intent!=null&&SET_STRATEGY_PAUSE.equals(intent.getAction())){
+                final String pauseRequest=intent.getStringExtra("request");
+                new Thread(()->applyStrategyPause(pauseRequest),"artitrade-v0730-strategy-pause").start();
             }
             if(intent!=null&&SET_PC_SYNC.equals(intent.getAction())){
                 boolean enabled=intent.getBooleanExtra("enabled",false);
@@ -988,6 +993,25 @@ public final class UnifiedTradingService extends Service {
                     &&(strategy.liveEnabled("coin")||enabled.optBoolean("coin",false)))
                 strategy.setLive("coin",false);
         }catch(Throwable e){crashes.add("disarm_coin_"+reason,e);}
+    }
+
+    private void applyStrategyPause(String request){
+        JSONObject result;
+        try{
+            if(strategy==null||!strategy.isStarted()){
+                result=new JSONObject().put("ok",false).put("error","STRATEGY_PAUSE_RUNTIME_NOT_READY");
+            }else{
+                result=strategy.strategyPauseV0730(request);
+            }
+        }catch(Throwable e){
+            crashes.add("strategy_pause_service",e);
+            try{result=new JSONObject().put("ok",false).put("error","STRATEGY_PAUSE_SERVICE_FAILED");}
+            catch(Exception ignored){result=new JSONObject();}
+        }
+        // The answer is the saved strategy state, never a broker order acknowledgement.
+        getSharedPreferences("artitrade_strategy_pause_v0730",MODE_PRIVATE)
+            .edit().putString("result",result.toString())
+            .putLong("at",System.currentTimeMillis()).commit();
     }
 
     private void applyTrendManual(String market,boolean enabled){

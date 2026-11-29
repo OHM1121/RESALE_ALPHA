@@ -368,10 +368,12 @@ def _new_up_candidate(self,book,now):
     if not symbol.startswith('KRW-'):return
     # Read-only 30..10s observation; only a genuine 10..2s trade+book
     # with the original native account/FOK path may register a candidate.
-    watch=[(tf,end,remain) for tf in ('5m','30m','60m','day')
+    # 0.7.3: a stopped MA frame creates no watch / waiting order and never hides another frame of the coin.
+    _live_frames=__import__('strategy_pause_v0730').active_frames('coin','ma',('5m','30m','60m','day'))
+    watch=[(tf,end,remain) for tf in _live_frames
            for remain,end in [_bar_close(now,tf)]
            if policy.in_ma_prewatch_window(remain)]
-    due=[(tf,end) for tf in ('5m','30m','60m','day')
+    due=[(tf,end) for tf in _live_frames
          for remain,end in [_bar_close(now,tf)]
          if policy.in_up_entry_window(remain)]
     if not watch and not due:return
@@ -1024,6 +1026,10 @@ def install():
         _expire_or_rebound(self,c,book,now)
         refreshed=c.execute('SELECT status FROM orders WHERE id=?',(order['id'],)).fetchone()
         if refreshed is None or refreshed['status']!='PENDING':return 0
+        if __import__('strategy_pause_v0730').is_paused('coin','ma',order['tf']):
+            # 0.7.3: stopped frame - cancel the unfilled waiting order instead of filling it.
+            c.execute("UPDATE orders SET status='CANCELLED' WHERE id=? AND status='PENDING'",(order['id'],))
+            return 0
         score_at_buy,size_factor,block=_buy_size_evidence(self,order)
         if block:
             # 0.2.9 regime table: no NEW MA entry now (order stays PENDING, re-checked next book).

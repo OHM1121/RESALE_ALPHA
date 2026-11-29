@@ -2941,6 +2941,34 @@
                 "test_v0720_net_diag.py"
           ],
           "notes": "Diagnosis only (read-only side thread, row UPBIT_NET_DIAG_V0720 while the feed is silent). No recovery change; next step depends on the row."
+    },
+    {
+          "id": "STRAT-PAUSE-0730-01",
+          "issue": 192,
+          "found": "owner request 2026-11-29: stop / run a strategy or one time frame, coin and stock",
+          "category": "STRATEGY_PAUSE_SWITCH",
+          "title": "Per-strategy and per-time-frame stop switch: no new waiting order or entry, stopped frame never blocks another frame of the same strategy; exits untouched",
+          "evidence": "owner example (5m A waiting, 1h A signal, 5m stopped -> 1h buys A); market_trend_1118_runtime could pick a stopped frame as choices[0] and refuse the symbol for every frame; ui_tests/test_v0730_strategy_pause.py (11)",
+          "root": "design change; entry gates added in front of the native new-entry functions (fail open); coin reference analysis found no code defect (market + one-position-per-coin + limit not touched)",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.3",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_FEED",
+                "COIN_GENERAL",
+                "COIN_MA",
+                "COIN_TREND",
+                "STOCK_AT",
+                "STOCK_MA",
+                "STOCK_TREND",
+                "STOCK_GMO",
+                "STOCK_CLOSE"
+          ],
+          "tests": [
+                "test_v0730_strategy_pause.py"
+          ],
+          "notes": "strategy_pause_v0730 + strategy_pause_hooks_v0730; Java: UnifiedTradingService SET_STRATEGY_PAUSE, StrategyRuntimeBridge.strategyPauseV0730, settings drawer dialog. GMO resting buys are not cancelled. Not verified on a device."
     }
   ],
   "known_normal": [

@@ -726,6 +726,8 @@ def _up_worker(runner):
                             'UP_CODE_NOT_IN_KRX_VERIFIED_MARKET_MAP')
                 continue
             for frame in ('5m','30m','60m','day'):
+                # 0.7.3: a stopped stock-MA frame is skipped before any watch / candidate; the other frames of the stock proceed.
+                if __import__('strategy_pause_v0730').is_paused('stock','ma',frame):continue
                 remain,finish=_close_seconds(now,frame)
                 if not (policy.in_ma_prewatch_window(remain) or policy.in_up_entry_window(remain)):
                     continue

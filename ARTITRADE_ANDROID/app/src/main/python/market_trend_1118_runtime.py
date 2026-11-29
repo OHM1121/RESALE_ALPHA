@@ -247,6 +247,8 @@ def _entry_window(self,market,now):
         choices=[]
         for frame in TREND_FRAMES:
             k=(market,code,frame)
+            # 0.7.3: a stopped frame is invisible: it arms no watch and never competes with another frame of this strategy.
+            if __import__("strategy_pause_v0730").is_paused(market,"trend",frame):continue
             closed=_confirmed_recent(history.get(k,()),now,market,frame)
             if not closed:continue
             evaluated=True

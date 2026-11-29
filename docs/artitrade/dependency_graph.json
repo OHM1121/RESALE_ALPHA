@@ -6,6 +6,36 @@
   "verified_on_device": false,
   "nodes": [
     {
+      "id": "STRATEGY_PAUSE_V0730",
+      "kind": "python+java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_v0730.py",
+        "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_hooks_v0730.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_1118_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_stock_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyRuntimeBridge.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "depends_on": [
+        "COIN_FEED",
+        "COIN_GENERAL",
+        "COIN_MA",
+        "COIN_TREND",
+        "STOCK_AT",
+        "STOCK_MA",
+        "STOCK_TREND",
+        "STOCK_GMO",
+        "STOCK_CLOSE",
+        "EXECUTION"
+      ],
+      "issues": [
+        192
+      ],
+      "contract": "0.7.3 (#192): owner stop / run switch per market, strategy and time frame (state file strategy_pause_v0730.json in the app root). A stopped scope creates no candidate, waiting order, watch or fill (gates in front of the native new-entry functions, fail open); its waiting orders are cancelled; it is filtered out BEFORE the cross-frame choice so it never blocks another frame of the same strategy. Held positions and their exit rules are never touched; no price, order or fill is created; wallets and cash are not changed."
+    },
+    {
       "id": "ACTIVITY_UI",
       "kind": "java",
       "files": [

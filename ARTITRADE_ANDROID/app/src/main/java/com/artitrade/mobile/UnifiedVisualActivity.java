@@ -22,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.TranslateAnimation;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -1579,6 +1580,11 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout.LayoutParams secondLp=new LinearLayout.LayoutParams(-1,dp(43));
         secondLp.setMargins(0,dp(5),0,0);
         tools.addView(secondActions,secondLp);
+        Button strategyPause=button("전략 운영 (중단/실행)",false,this::openStrategyPauseDialog);
+        strategyPause.setTextSize(12);
+        LinearLayout.LayoutParams strategyPauseLp=new LinearLayout.LayoutParams(-1,dp(37));
+        strategyPauseLp.setMargins(0,dp(5),0,0);
+        tools.addView(strategyPause,strategyPauseLp);
         Button advanced=button("기타 관리 도구",false,this::advancedServerTools);
         advanced.setTextSize(12);
         LinearLayout.LayoutParams advancedLp=new LinearLayout.LayoutParams(-1,dp(37));
@@ -8511,6 +8517,104 @@ public final class UnifiedVisualActivity extends Activity {
         if(e.contains("invalid_key"))return "원장 항목 이름이 서버에서 허용되지 않음";
         if(e.isEmpty())return "기존 실패 기록이 사라졌거나 원장 생성 대기 중";
         return "원장 게시 중 예외 발생 · 진단 코드 확인";
+    }
+
+    // 0.7.3: stop / resume a strategy (or one time frame) for coin and stock. New entries only; held positions keep their exit rules.
+    private void requestStrategyPause(String request){
+        try{
+            Intent i=new Intent(this,UnifiedTradingService.class);
+            i.setAction(UnifiedTradingService.SET_STRATEGY_PAUSE);
+            i.putExtra("request",request);
+            if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+        }catch(Throwable e){
+            new RuntimeCrashStore(this).add("strategy_pause_ui",e);
+        }
+    }
+
+    private void openStrategyPauseDialog(){
+        requestStrategyPause("{\"op\":\"get\"}");
+        main.postDelayed(()->showStrategyPauseDialog(null),1100);
+    }
+
+    private void sendStrategyPause(String market,String strategyId,String frame,boolean paused,AlertDialog current){
+        try{
+            JSONObject req=new JSONObject().put("op","set").put("market",market).put("strategy",strategyId)
+                .put("frame",frame==null?"*":frame).put("paused",paused);
+            requestStrategyPause(req.toString());
+        }catch(Throwable e){
+            new RuntimeCrashStore(this).add("strategy_pause_ui_set",e);
+        }
+        main.postDelayed(()->showStrategyPauseDialog(current),1100);
+    }
+
+    private void showStrategyPauseDialog(AlertDialog previous){
+        if(previous!=null){try{previous.dismiss();}catch(Throwable ignored){}}
+        JSONObject state=null;
+        try{
+            JSONObject r=new JSONObject(getSharedPreferences("artitrade_strategy_pause_v0730",MODE_PRIVATE)
+                .getString("result","{}"));
+            if(r.optBoolean("ok",false))state=r.optJSONObject("state");
+        }catch(Throwable ignored){}
+        AlertDialog.Builder builder=new AlertDialog.Builder(this);
+        android.content.Context ctx=builder.getContext();
+        ScrollView scroll=new ScrollView(ctx);
+        LinearLayout body=new LinearLayout(ctx);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18),dp(6),dp(18),dp(6));
+        scroll.addView(body);
+        TextView note=new TextView(ctx);
+        note.setText("체크 = 운영 중. 체크를 끄면 그 전략(또는 시간봉)은 새 매수대기·신규매수를 하지 않고, "+
+            "이미 매수대기 중인 주문은 취소됩니다. 보유 종목의 매도는 계속 유지됩니다. "+
+            "한 시간봉만 끄면 같은 전략의 다른 시간봉은 그 종목을 정상적으로 매수합니다.");
+        note.setTextSize(12);
+        body.addView(note);
+        final AlertDialog[] holder=new AlertDialog[1];
+        if(state==null){
+            TextView none=new TextView(ctx);
+            none.setText("\n전략 운영 상태를 아직 읽지 못했습니다. 엔진이 시작된 뒤 다시 열어 주세요.");
+            none.setTextSize(13);
+            body.addView(none);
+        }else{
+            String[] markets={"coin","stock"};
+            for(String market:markets){
+                JSONArray rows=state.optJSONObject("markets")==null?null:state.optJSONObject("markets").optJSONArray(market);
+                if(rows==null)continue;
+                TextView head=new TextView(ctx);
+                head.setText("\n"+("coin".equals(market)?"코인":"주식"));
+                head.setTextSize(15);
+                head.setPadding(0,dp(8),0,dp(2));
+                body.addView(head);
+                for(int i=0;i<rows.length();i++){
+                    JSONObject row=rows.optJSONObject(i);
+                    if(row==null)continue;
+                    final String sid=row.optString("id");
+                    boolean wholePaused=row.optBoolean("paused",false);
+                    CheckBox whole=new CheckBox(ctx);
+                    whole.setText(row.optString("label")+" 전체");
+                    whole.setChecked(!wholePaused);
+                    whole.setOnCheckedChangeListener((b,checked)->sendStrategyPause(market,sid,null,!checked,holder[0]));
+                    body.addView(whole);
+                    JSONArray frames=row.optJSONArray("frames");
+                    JSONArray stopped=row.optJSONArray("paused_frames");
+                    if(frames==null)continue;
+                    for(int f=0;f<frames.length();f++){
+                        final String frame=frames.optString(f);
+                        boolean frameStopped=false;
+                        for(int k=0;stopped!=null&&k<stopped.length();k++)
+                            if(frame.equals(stopped.optString(k)))frameStopped=true;
+                        CheckBox box=new CheckBox(ctx);
+                        box.setText("   · "+("day".equals(frame)?"일봉":frame.replace("m","분봉")));
+                        box.setChecked(!wholePaused&&!frameStopped);
+                        box.setEnabled(!wholePaused);
+                        box.setOnCheckedChangeListener((b,checked)->sendStrategyPause(market,sid,frame,!checked,holder[0]));
+                        body.addView(box);
+                    }
+                }
+            }
+        }
+        builder.setTitle("전략 운영 (중단/실행)").setView(scroll).setPositiveButton("닫기",null);
+        holder[0]=builder.create();
+        holder[0].show();
     }
 
     private void togglePcLiveSync(){
