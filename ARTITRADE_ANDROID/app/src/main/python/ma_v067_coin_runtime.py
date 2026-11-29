@@ -1152,6 +1152,9 @@ def install():
                 ledger._ma_v067_live_ticks={}
             ledger._ma_v067_live_ticks[str(code)]=(price,time.monotonic())
             try:
+                __import__('ma_clock_entry_v0790').ensure_started(runner)   # 0.7.9: clock driven entry scan + priority book for waiting orders
+            except Exception:pass
+            try:
                 now=dt.datetime.now(KST)
                 held=(str(code) in getattr(ledger,'_ma_v067_up_hold_symbols',set()))
                 if held or any(2<=_bar_close(now,tf)[0]<=30

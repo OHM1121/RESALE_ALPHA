@@ -161,3 +161,10 @@ Findings (2026-11-28, #188): the entry code (`_entry_window`, `_prefetch`, `_con
 | 0.6.9 | COIN-MT-ENTRY-0690-01 | #188 | Coin MarketTrend never saw the just-closed candle in time, consumed a print before the candle, kept two fixed 10 s / 3 s tests; the coin book path took a write lock per b | SOURCE_FIXED | CI_VERIFIED | UNVERIFIED |
 
 Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md`.
+
+## 0.7.9 (#198) coin MA entry by the clock
+| Version | Id | Issue | Defect / pattern | Status |
+|---|---|---|---|---|
+| 0.7.9 | COIN-MA-0790-01 | #198 | MA entry ran only when the exchange sent a tick/book of that coin inside 10..2 s; last trade > 115 s rejected; a waiting order could expire in the book queue. Quiet top-ranked coins (33 of 40 sampled long-age watchdog rows) were never evaluated. | SOURCE_FIXED, device UNVERIFIED |
+- **Recurring pattern:** "no message for N seconds" was read as "stale". Normal: a quiet coin keeps its last price and book; the stream sends only changes and the vendor drops snapshots older than 10 s (ticker) / 6 s (book) at receipt.
+- **Open:** 6 of 40 sampled rows had real trades that never reached the app's quote cache (feed side); needs a fresh export after 0.7.9.

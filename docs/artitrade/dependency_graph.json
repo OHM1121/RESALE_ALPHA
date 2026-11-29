@@ -1967,6 +1967,19 @@
         "test_v0460_ui_ledger_ro.py",
         "test_v0460_gmo_book_trigger.py"
       ]
+    },
+    {
+      "id": "MA_CLOCK_ENTRY_V0790",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+        "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py"
+      ],
+      "issues": [
+        198
+      ],
+      "contract": "0.7.9 (#198): clock driven coin MA entry scan at close-7..-3 s using the unchanged rule and the last public transaction price (REST /v1/ticker/all, any age); REST order book only for symbols that pass; unchanged _new_up_candidate + native process_book/_buy; PENDING MA orders get their newest book every 0.5 s. Public data only; no thresholds, targets, stops, sizes or fill model change; stock untouched."
     }
   ],
   "audit_scope": {

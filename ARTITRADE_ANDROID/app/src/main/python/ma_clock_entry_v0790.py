@@ -1,0 +1,271 @@
+"""0.7.9 (#198): coin MA entry is evaluated by the CLOCK, not only when a tick or a book of that coin happens to arrive.
+
+Evidence (device exports 2026-11-29, app 0.7.8; replay of the 30m/60m rule on public candles, docs R17):
+* The MA entry check (`ma_v067_coin_runtime._new_up_candidate`) runs only inside `process_book` and inside the ticker worker, i.e. only when the exchange sends a
+  message for that coin during the 10..2 s window before the bar closes. A top-ranked coin that simply has no trade and no book change in those 8 seconds is never
+  evaluated, although its (unchanged) straight-line candle may satisfy the rule and its order book has quantity. 685 watchdog rows `MA_NO_FRESH_OBSERVED_TICK...`
+  of 11-29 02:00-14:00 all had a last trade older than 115 s; 33 of 40 sampled really had no trade for two minutes, 6 of 40 did trade (feed side, separate issue).
+* The vendor stream drops a ticker frame whose `trade_timestamp` is older than 10 s and a book frame older than 6 s when RECEIVED, so the snapshot a quiet coin
+  gets after (re)subscribing never reaches the app and its last price / book are never refreshed until it trades again.
+* A waiting order lives 15 s and is filled only by a later `process_book` call of its coin; one thread drains ~7 frames/s of ~140 received, so a registered order can
+  expire before its coin's next book is processed.
+
+What this module does (public market data only, no key, no account, no real order):
+1. CLOCK SCAN: once per (frame, bar end), when the bar closes in `SCAN_FROM`..`SCAN_TO` seconds (inside the unchanged 10..2 s window), every symbol that has a verified
+   history for that frame is checked against the unchanged rule `ma_v067_policy.upward_transition_on_forming` with its LAST TRADE PRICE from ONE public REST call
+   (`/v1/ticker/all`, the exchange's last transaction price of every KRW market, whatever its age: a minute without a trade is a straight-line candle, not a stale price).
+   The stream tick is used only when REST is unavailable.
+2. Only for a symbol that passes the rule: ONE public REST order book call for those symbols; the snapshot is stamped with the moment it was fetched. Then the UNCHANGED
+   `_new_up_candidate` (re-check of window, price, book, rule) registers the candidate and the native `process_book` -> `_buy` fills it against the real displayed
+   ask quantity (whole displayed size, no phantom depth, native fee/budget/one-position rules).
+3. PRIORITY: every 0.5 s a market with a PENDING MA order gets its newest book (the received one if <= 6 s old, else one REST snapshot) pushed to `process_book`, so the
+   15 s life of the order is not lost to the queue.
+No threshold, target, stop or fill model changes. The event driven path stays as it is; the keys of `_ma_v067_up_keys` make a bar be registered at most once.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import threading
+import time
+
+VERSION = "MA_CLOCK_ENTRY_V0790"
+SCAN_FROM = 7.0
+SCAN_TO = 3.0
+LOOP_SECONDS = 0.5
+BOOK_MAX_AGE_SECONDS = 6.0
+_STATE = {"thread": None, "done": set(), "scans": 0, "registered": 0, "pushed": 0, "last_error": ""}
+_LOCK = threading.Lock()
+KST = dt.timezone(dt.timedelta(hours=9))
+
+
+def scan_frames(now, frames, bar_close):
+    """[(tf, end)] whose bar closes within SCAN_TO..SCAN_FROM seconds."""
+    out = []
+    for tf in frames:
+        remain, end = bar_close(now, tf)
+        if SCAN_TO <= remain <= SCAN_FROM:
+            out.append((tf, end))
+    return out
+
+
+def last_trade_prices(rows, markets=None):
+    """{market: Decimal price} from `/v1/ticker/all` rows (public last transaction price, any age)."""
+    from decimal import Decimal, InvalidOperation
+    out = {}
+    for row in rows or ():
+        try:
+            code = str(row.get("market") or "")
+            price = row.get("trade_price")
+            if not code.startswith("KRW-") or price is None or (markets is not None and code not in markets):
+                continue
+            value = Decimal(str(price))
+            if value > 0:
+                out[code] = value
+        except (AttributeError, InvalidOperation, TypeError, ValueError):
+            continue
+    return out
+
+
+def with_tick(runner, book):
+    """The vendor dispatcher adds the instrument tick size (`sr_tick_size`) before a book reaches a ledger; the same here."""
+    book = dict(book)
+    try:
+        book.setdefault("sr_tick_size", None)
+        if not book["sr_tick_size"]:
+            book["sr_tick_size"] = (getattr(runner, "tick_sizes", {}) or {}).get(str(book.get("market", "")))
+    except Exception:
+        pass
+    return book
+
+
+def book_from_rest(data, now_ms):
+    """Native book dict (same shape as the vendor `_rest_books`), stamped with the moment of the call."""
+    from decimal import Decimal, InvalidOperation
+    try:
+        units = data.get("orderbook_units") or []
+        if not units:
+            return None
+
+        def dec(x):
+            return str(Decimal(str(x)))
+        first = units[0]
+        return {"market": str(data["market"]), "ask": dec(first["ask_price"]), "bid": dec(first["bid_price"]),
+                "ask_size": dec(first["ask_size"]), "bid_size": dec(first["bid_size"]), "timestamp": int(now_ms),
+                "bid_levels": [{"price": dec(u["bid_price"]), "size": dec(u["bid_size"])} for u in units[:15]]}
+    except (AttributeError, InvalidOperation, KeyError, TypeError, ValueError):
+        return None
+
+
+def aligned_markets(history_of, symbols, prices, remain, policy, tf, now):
+    """Symbols whose last-trade price satisfies the unchanged entry rule at `remain` seconds before the close."""
+    hits = []
+    for symbol in symbols:
+        price = prices.get(symbol)
+        if price is None:
+            continue
+        history = history_of(tf, symbol, now)
+        if len(history) < 121:
+            continue
+        try:
+            verdict = policy.upward_transition_on_forming(history, price, remain)
+        except Exception:
+            continue
+        if verdict.get("kind") == "REVERSAL_UP":
+            hits.append((symbol, price))
+    return hits
+
+
+def clock_scan(runner, ledger, tf, end, now, rt, now_fn=None):
+    """One frame, one bar end. `rt` = ma_v067_coin_runtime. Returns the number of candidates registered."""
+    import ma_v061_coin_runtime as legacy
+    policy = rt.policy
+    remain, _ = rt._bar_close(now, tf)
+    with legacy._HISTORY_LOCK:
+        symbols = [s for (frame, s) in legacy._HISTORY.keys() if frame == tf and str(s).startswith("KRW-")]
+    client = runner.client
+    try:
+        prices = last_trade_prices(client.tickers(), set(symbols))
+    except Exception as exc:
+        prices = {}
+        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_REST_TICKER_FAILED", {"error": type(exc).__name__})
+    if not prices:  # REST unavailable: the genuine stream ticks are the only evidence left
+        from decimal import Decimal
+        for symbol in symbols:
+            tick = (getattr(ledger, "_ma_v067_live_ticks", {}) or {}).get(symbol)
+            if tick:
+                try:
+                    prices[symbol] = Decimal(str(tick[0]))
+                except Exception:
+                    continue
+    hits = aligned_markets(rt._prior_verified_closes, symbols, prices, remain, policy, tf, now)
+    if not hits:
+        return 0
+    codes = [s for s, _ in hits]
+    try:
+        raw = client.orderbooks(codes)
+    except Exception as exc:
+        rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_REST_BOOK_FAILED", {"error": type(exc).__name__})
+        return 0
+    registered = 0
+    clock = now_fn or (lambda: dt.datetime.now(KST))
+    stamp_ms = int(clock().timestamp() * 1000)
+    books = {}
+    for data in raw or ():
+        book = book_from_rest(data, stamp_ms)
+        if book:
+            books[book["market"]] = with_tick(runner, book)
+    if not hasattr(ledger, "_ma_v067_live_ticks"):
+        ledger._ma_v067_live_ticks = {}
+    for symbol, price in hits:
+        book = books.get(symbol)
+        if book is None:
+            continue
+        ledger._ma_v067_live_ticks[symbol] = (price, time.monotonic())  # a public exchange price fetched just now
+        before = len(getattr(ledger, "_ma_v067_up_keys", ()))
+        try:
+            rt._new_up_candidate(ledger, book, clock())
+        except Exception as exc:
+            rt._record_v074_ma_observation(symbol, tf, end.isoformat(), "OPERATIONAL_MA_CLOCK_" + type(exc).__name__)
+            continue
+        if len(getattr(ledger, "_ma_v067_up_keys", ())) > before:
+            registered += 1
+            _push(ledger, book)
+    with _LOCK:
+        _STATE["scans"] += 1
+        _STATE["registered"] += registered
+    return registered
+
+
+def _push(ledger, book):
+    """Hand a book to the native process_book (fills a waiting order, runs exits)."""
+    try:
+        ledger.process_book(dict(book), dt.datetime.now(KST))
+        with _LOCK:
+            _STATE["pushed"] += 1
+    except Exception as exc:  # the native path reports its own failures
+        _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+
+
+def pending_markets(ledger):
+    try:
+        with ledger.lock, ledger.connect() as c:
+            return [str(r[0]) for r in c.execute("SELECT DISTINCT market FROM orders WHERE status='PENDING'").fetchall()]
+    except Exception:
+        return []
+
+
+def push_pending(runner, ledger, now_ts=None):
+    """Newest book of every market with a PENDING MA order goes to process_book now (received <= 6 s old, else one REST snapshot)."""
+    markets = pending_markets(ledger)
+    if not markets:
+        return 0
+    now_ts = time.time() if now_ts is None else now_ts
+    need = []
+    sent = 0
+    for market in markets:
+        try:
+            with runner._lock:
+                book = (getattr(runner, "last_book", {}) or {}).get(market)
+        except Exception:
+            book = None
+        stamp = book.get("timestamp") if isinstance(book, dict) else None
+        if isinstance(stamp, (int, float)) and abs(now_ts - stamp / 1000.0) <= BOOK_MAX_AGE_SECONDS:
+            _push(ledger, with_tick(runner, book))
+            sent += 1
+        else:
+            need.append(market)
+    if need:
+        try:
+            stamp_ms = int(time.time() * 1000)
+            for data in runner.client.orderbooks(need):
+                book = book_from_rest(data, stamp_ms)
+                if book:
+                    _push(ledger, with_tick(runner, book))
+                    sent += 1
+        except Exception as exc:
+            _STATE["last_error"] = type(exc).__name__
+    return sent
+
+
+def _loop(runner):
+    import ma_v067_coin_runtime as rt
+    import strategy_pause_v0730 as pause
+    while not runner.stop_event.is_set():
+        try:
+            ledger = getattr(runner, "ma_ledger", None)
+            if ledger is not None:
+                now = dt.datetime.now(KST)
+                frames = pause.active_frames("coin", "ma", ("5m", "30m", "60m", "day"))
+                for tf, end in scan_frames(now, frames, rt._bar_close):
+                    key = (tf, end.isoformat())
+                    with _LOCK:
+                        if key in _STATE["done"]:
+                            continue
+                        _STATE["done"].add(key)
+                        if len(_STATE["done"]) > 400:
+                            _STATE["done"] = set(sorted(_STATE["done"])[-100:])
+                    clock_scan(runner, ledger, tf, end, now, rt)
+                push_pending(runner, ledger)
+        except Exception as exc:
+            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+        runner.stop_event.wait(LOOP_SECONDS)
+
+
+def ensure_started(runner):
+    """One thread per runner; safe to call on every tick."""
+    thread = _STATE.get("thread")
+    if thread is not None and thread.is_alive():
+        return False
+    with _LOCK:
+        thread = _STATE.get("thread")
+        if thread is not None and thread.is_alive():
+            return False
+        thread = threading.Thread(target=_loop, args=(runner,), name="artitrade-ma-clock-entry-v0790", daemon=True)
+        _STATE["thread"] = thread
+    thread.start()
+    return True
+
+
+def stats():
+    with _LOCK:
+        return {k: _STATE[k] for k in ("scans", "registered", "pushed", "last_error")}

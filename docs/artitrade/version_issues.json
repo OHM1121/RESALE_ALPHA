@@ -3079,6 +3079,27 @@
                 "test_v0730_strategy_pause.py"
           ],
           "notes": "Coin reference scanner is NOT stopped (held MA / Trend closed-bar stops read the same candle cache); its candidate / waiting-order creation is stopped. Not verified on a device."
+    },
+    {
+          "id": "COIN-MA-0790-01",
+          "issue": 198,
+          "found": "owner 2026-11-29: coin MA 30m (since 11-26) / 60m (since 11-27) show no new buys; quiet coins are straight-line candles, not stale prices",
+          "category": "ENTRY_ONLY_EVENT_DRIVEN",
+          "title": "Coin MA entry evaluated only when a tick/book of that coin arrived in the 10-2 s window; last trade older than 115 s rejected; waiting order could expire in the book queue",
+          "evidence": "685 watchdog rows 11-29 (33/40 sampled really quiet, 6/40 feed side); vendor stream drops ticker > 10 s / book > 6 s at receipt; ui_tests/test_v0790_ma_clock_entry.py (15)",
+          "root": "CONFIRMED in source: _new_up_candidate only called from process_book / ticker worker; _recent_trade 115 s cap; fill only by a later process_book of the coin",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.7.9",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "MA_CLOCK_ENTRY_V0790"
+          ],
+          "tests": [
+                "test_v0790_ma_clock_entry.py"
+          ],
+          "notes": "6 of 40 sampled long-age rows had real trades the app never saw (feed side) - NOT fixed here. Not verified on a device."
     }
   ],
   "known_normal": [
