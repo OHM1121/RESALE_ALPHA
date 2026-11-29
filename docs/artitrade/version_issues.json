@@ -3267,6 +3267,32 @@
         "test_v0850_ledger_guard.py"
       ],
       "notes": "Block is released only if the unchanged guard re-proves the ledgers; a real rollback stays blocked. Not verified on a device."
+    },
+    {
+      "id": "STOP-REPLAY-0860-01",
+      "issue": 206,
+      "family": "BLIND_TIME_TARGET",
+      "found": "owner 2026-11-29/30 screenshot of repaired KRW-DKA 5m (app 0.8.5): remainder still sold at 3.55 at 09:20 although the stop after the first sale (entry +1 %) was breached at 09:00:46",
+      "category": "REPAIR_REMAINDER_REPLAY_GAP",
+      "title": "Closed-position repair judged the remainder only at the first price the app saw again; the stop that follows a sold stage (entry +1 % / first-target floor) was never replayed along the exchange record",
+      "evidence": "public Upbit API: KRW-DKA trade at 3.66 at 09:00:46 (<= 3.63 x 1.01); ui_tests/test_v0860_stop_replay.py (9) + adjusted test_v0840",
+      "root": "CONFIRMED in source (coin_ledger_repair_v0840 first_observation_after) and on the public record of KRW-DKA",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.6",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "COIN_MA",
+        "COIN_TREND",
+        "STOCK_TREND",
+        "BLIND_STAGE_FIX_V0850",
+        "COIN_LEDGER_REPAIR_V0840"
+      ],
+      "tests": [
+        "test_v0860_stop_replay.py",
+        "test_v0840_coin_ledger_repair.py"
+      ],
+      "notes": "Engines replayed: coin MA, coin reference, coin and stock MarketTrend. Stock MA has another rule (midpoint cross) and is not replayed; the closed-bar lookback stop needs the bar-close observer and is not replayed; the live recovery of OPEN positions (0.8.3) books stages at their time but the remainder is judged at the current price. Not verified on a device."
     }
   ],
   "known_normal": [

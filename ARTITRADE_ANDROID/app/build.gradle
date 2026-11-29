@@ -47,8 +47,8 @@ android {
         }
         unified {
             dimension 'market'
-            versionCode 218
-            versionName '0.8.5'
+            versionCode 219
+            versionName '0.8.6'
             applicationId 'com.artitrade.unified.s21dex'
             buildConfigField 'String', 'MARKET', '"both"'
             resValue 'string', 'app_name', 'ARTITRADE'

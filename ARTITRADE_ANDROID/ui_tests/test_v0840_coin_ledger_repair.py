@@ -53,11 +53,11 @@ class Repair(Closed):
         self.assertEqual(res["repaired"], 1)
         rows = self.rows()
         self.assertEqual([r["side"] for r in rows], ["BUY", "SELL", "SELL", "SELL"])
-        self.assertEqual([dt.datetime.fromisoformat(r["at"]).strftime("%H:%M:%S") for r in rows[1:]], ["09:41:10", "09:55:30", "10:10:00"])
+        self.assertEqual([dt.datetime.fromisoformat(r["at"]).strftime("%H:%M:%S") for r in rows[1:]], ["09:41:10", "09:55:30", "09:58:00"])      # 0.8.6: the exchange record itself shows the floor breach (trade at 112 at 09:58:00) before the app saw prices again at 10:10
         self.assertTrue(rows[1]["reason"].startswith("MA_V1118_UP_FIRST"))
         self.assertTrue(rows[2]["reason"].startswith("MA_V1118_UP_SECOND"))
         self.assertEqual(rows[3]["reason"], "MA_V065_UP_AFTER_SECOND_FIRST_TARGET_FLOOR")
-        self.assertEqual(Decimal(str(rows[3]["price"])), Decimal("110"))
+        self.assertEqual(Decimal(str(rows[3]["price"])), Decimal("112"))
         self.assertEqual(sum(Decimal(str(r["qty"])) for r in rows[1:]), Decimal(str(self.qty0)))           # exactly the position's quantity is sold
         self.assertEqual(self.last_cash_after(), self.wallet_now()["cash"])                               # wallet cash == cash_after of the latest execution
         # realized difference equals the sum of the changes of this position's sale P&L
@@ -66,7 +66,7 @@ class Repair(Closed):
         self.assertGreater(d, 0)
 
     def test_without_a_price_record_the_recorded_exit_stays_in_time_and_price_with_the_reduced_quantity(self):
-        self.go(Exchange(self.rally()))
+        self.go(Exchange(self.rally()[:-1]))                                  # no later trade below the floor in the exchange record either
         rows = self.rows()
         self.assertEqual(dt.datetime.fromisoformat(rows[-1]["at"]).strftime("%H:%M"), "11:00")
         self.assertEqual(Decimal(str(rows[-1]["price"])), Decimal("100"))

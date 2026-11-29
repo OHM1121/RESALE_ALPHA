@@ -98,6 +98,9 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
         nonstage = [s for s in sells if s["reason"] not in STAGE_REASONS]
         if not nonstage:
             return None
+        refused = bf.untouchable(sells, STAGE_REASONS)                  # 0.8.6: a manual exit of the user / a pile of micro fills is not rewritten
+        if refused:
+            return {"skip": refused}
         frame = state.get("frame") or p["tf"]
         entry, qty0 = dec(p["entry"]), dec(p["qty0"])
         first_target, second_target = (dec(x) for x in policy.up_targets(entry, frame))
@@ -120,7 +123,14 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
                 break
             new_stages.append({"reason": reason, "at_ms": fill["at_ms"], "price": target, "qty": qty_floor(goal), "volume": fill["evidence"]})
             since = fill["at_ms"]
-        if not new_stages:
+        stop = bf.stop_replay(evidence, p["market"], entry, first_target,                 # 0.8.6: the stop that follows a sold stage is replayed along the exchange record
+                              [(1 if x["reason"] == STAGE_REASONS[0] else 2, _iso_ms(x["at"]), True) for x in sells if x["reason"] in STAGE_REASONS]
+                              + [(1 if st["reason"] == STAGE_REASONS[0] else 2, st["at_ms"], False) for st in new_stages], deadline_ms,
+                              observed=lambda a, b: first_observation_after(path_rows, dt.datetime.fromtimestamp(a / 1000, KST).isoformat(),
+                                                                            dt.datetime.fromtimestamp(min(b, a + 120000) / 1000, KST).isoformat()) is not None)      # the app itself recorded a price within 2 minutes of the breach: it was live, its record is trusted
+        if stop["drop_second"]:
+            new_stages = [st for st in new_stages if st["reason"] != STAGE_REASONS[1]]
+        if not new_stages and not stop["exit"]:
             return None
         removed = sum((s["qty"] for s in new_stages), Decimal(0))
         # corrected timeline: stage sells + the recorded non-stage sells with the stage quantity taken from the earliest ones
@@ -145,7 +155,13 @@ def plan_position(ledger, position_id, recovery, get_candles, get_ticks, now_ms)
         replay = None
         non_corrected = [x for x in corrected if x["reason"] not in STAGE_REASONS]
         last_stage_at = max(x["at"] for x in corrected if x["reason"] in STAGE_REASONS)
-        if len(non_corrected) == 1:
+        if stop["exit"] and len(non_corrected) == 1:
+            ex = stop["exit"]
+            why = "MA_V065_UP_AFTER_FIRST_ENTRY_PLUS_1" if ex["kind"] == "FIRST" else "MA_V065_UP_AFTER_SECOND_FIRST_TARGET_FLOOR"
+            at_iso = dt.datetime.fromtimestamp(ex["at_ms"] / 1000, KST).isoformat()
+            replay = {"seen_at": at_iso, "bid": ex["price"], "reason": why, "evidence": ex["evidence"]}
+            non_corrected[0].update({"at": at_iso, "price": ex["price"], "reason": why})
+        elif len(non_corrected) == 1:
             obs = first_observation_after(path_rows, last_stage_at, non_corrected[0]["at"])
             if obs is not None:
                 s_state = dict(baseline)
@@ -303,7 +319,10 @@ def run_once(ledger, recovery, get_candles, get_ticks, now_ms=None):
         _STATE["repaired"] += result["repaired"]
         _STATE["skipped_old"] = result["skipped_old"]
         first = _STATE["runs"] == 1
-    if first or result["repaired"] or result["skipped_other"] or _STATE["last_error"]:
+        sig = (result["skipped_other"], _STATE["last_error"])
+        changed = sig != _STATE.get("last_sig") and (result["skipped_other"] or _STATE["last_error"])   # 0.8.6: an unchanged skip is written once, not every 10 minutes
+        _STATE["last_sig"] = sig
+    if first or result["repaired"] or changed:
         try:                                                              # visible in the error history: what the pass did and why something was skipped
             with ledger.lock, ledger.connect() as c:
                 c.execute("INSERT INTO issues(at,severity,code,message) VALUES(?,?,?,?)",

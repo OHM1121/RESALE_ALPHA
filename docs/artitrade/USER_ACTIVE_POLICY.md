@@ -597,3 +597,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "뭘 고친거니? 도대체" + screenshot of the block screen.
 - **Decision:** repair backups never live inside the guarded ledger tree; a stored block is released only when the unchanged guard check passes again; a real rollback stays blocked; the screen shows the re-check result.
 - **예상 결함:** the phone trigger is inferred, not proven; Java part compiled in CI only.
+
+## 2026-11-30: After a stage is sold the stop that follows applies to repaired positions too (owner, 0.8.6 #206)
+- **Owner:** screenshot of the repaired KRW-DKA card: "1차 매도를 한 이후라면 손절가가 매수타점으로 잡히는 거 아냐?"
+- **Decision:** rule unchanged (after the first sale everything is sold at entry +1 %, after the second at the first target). The repair replays it along the exchange record (trade list, else candle low) between the last stage and the recorded exit; a stage 2 that the market reached only after the stop is not booked.
+- **예상 결함:** the bid at the time may differ from the trade price; stock MA (midpoint rule) and the closed-bar lookback stop are not replayed; the live recovery of OPEN positions judges the remainder at the current price.
