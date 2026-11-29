@@ -1,0 +1,183 @@
+{
+ "schema": "RECURRENCE_FAMILIES_V1",
+ "note": "Owner standing rule R19. One card per problem family; update with every delivery. Keep each field short (the script prints it).",
+ "families": [
+  {
+   "id": "BLIND_TIME_TARGET",
+   "title": "A take-profit target is touched while the app has no prices (outage / restart / phone off) and the position is never sold at it",
+   "keywords": [
+    "target",
+    "목표",
+    "take-profit",
+    "익절",
+    "1차",
+    "2차",
+    "tp1",
+    "blind",
+    "outage",
+    "끊김",
+    "미체결",
+    "못 팔",
+    "not sold",
+    "resting",
+    "touch",
+    "catch"
+   ],
+   "history": [
+    "0.0.11 #92 (CFG coin MA 5m, 11-19): ticker rally lost without a contemporaneous book. Fix: persistent PAPER resting rows. It declined to book from a candle high ('target touched != fill').",
+    "0.0.18 #107 (POD coin MA 5m): ASK-only target, bid never at target, stale quotes. Fix: exit-policy changes; again 'BID/ASK and 1m high never proof of a fill'.",
+    "0.5.5 #171 / 0.5.6 #172 / 0.5.7 #173: stock GMO only - prints dropped in the tick consumer; resting take-profit model (R15); catch-up from candles after off/disconnect.",
+    "0.8.3 #202 (KRW-O coin MA 5m, 11-29): +12.3% rally during a 3 h outage, nothing sold, stop sold at -10.4%. Fix: catch-up from real public trade records."
+   ],
+   "why_recurred": "Every earlier fix covered ONE strategy or ONE failure mode. R15 (a paper target is a resting order) was applied to stock GMO only; coin MA targets still sell into the live bid, and the 0.0.x fixes explicitly refused to use candles/tickers as evidence. There was no strategy-by-strategy coverage list, so a fix looked complete.",
+   "root_fix": "Resting-order semantics for EVERY strategy: a target is filled by the first real trade at or above it after the order existed, even if the app saw nothing; evidence = exchange trade records (coin: /v1/trades/ticks); candle high only locates. Booked at target price and trade time through the native sell.",
+   "coverage": [
+    "stock GMO: 0.5.7 (candles)",
+    "stock AT: stock_at_catchup_v086 (first fresh print only)",
+    "coin MA UP: 0.8.3",
+    "NOT covered: coin MarketTrend, coin reference, stock MA, stock MarketTrend, stock AT beyond first fresh print"
+   ],
+   "check_first": "Any new report of 'target reached but not sold': look at the coverage lines, then fix every NOT covered strategy in the same version."
+  },
+  {
+   "id": "QUIET_SYMBOL_NOT_EVALUATED",
+   "title": "A quiet symbol (no trade / no book change in the window) is never evaluated because evaluation is driven by arriving messages",
+   "keywords": [
+    "quiet",
+    "조용",
+    "no trade",
+    "거래 없",
+    "stale",
+    "오래된",
+    "fresh",
+    "신선",
+    "3초",
+    "체결 없",
+    "not evaluated",
+    "MA_NO_FRESH",
+    "매수 안",
+    "30분봉",
+    "1시간봉"
+   ],
+   "history": [
+    "0.5.8 #176: stock quiet symbols were 'stale' under the 3 s rule -> REST book confirm (ka10004) clock pass.",
+    "0.6.8 #187: one freshness rule, 'alive' window 115 s. Side effect: the patched exchange_stamp_is_fresh made the 0.5.8 pass skip stocks whose last print was 3..115 s old.",
+    "0.7.9 #198: coin MA entry only ran on a tick/book of that coin -> clock scan with public REST price + book.",
+    "0.8.0 #199: stock pass uses the strict 3 s test again."
+   ],
+   "why_recurred": "Freshness was redefined globally (0.6.8) without re-checking every module that used the old definition to mean 'a message is arriving now'; coin never had the 0.5.8 clock pass.",
+   "root_fix": "Decisions are clock-driven (close-7..-3 s) with the exchange's current price/book fetched at that time; after ANY freshness change grep every user of exchange_stamp_is_fresh / print_ok / book_ok.",
+   "coverage": [
+    "stock MA: 0.5.8 + 0.8.0",
+    "coin MA: 0.7.9",
+    "stock/coin MarketTrend: coordinator clock (uses alive window)",
+    "coin reference: not reviewed"
+   ]
+  },
+  {
+   "id": "FEED_OUTAGE",
+   "title": "Coin / stock quote feed stops for minutes to hours (ReadTimeout, TLS handshake, DNS) and the app is blind",
+   "keywords": [
+    "feed",
+    "시세",
+    "끊",
+    "timeout",
+    "readtimeout",
+    "handshake",
+    "dns",
+    "wifi",
+    "와이파이",
+    "연결",
+    "outage",
+    "gap",
+    "tailscale",
+    "vpn"
+   ],
+   "history": [
+    "0.7.0 #189 / 0.7.1 #190: DNS last-good cache (coin, Kiwoom).",
+    "0.7.2 #191 / 0.7.4 #193 / 0.7.5 #194: diagnosis, address rotation, WebView fallback - the cause was the owner's Wi-Fi (11-29), those two are probably unnecessary.",
+    "0.7.6 #195: link status symbols + error-history reason."
+   ],
+   "why_recurred": "Outages have changing causes (VPN, DNS, TLS, Wi-Fi); the app can only detect and wait. What was missing was recovery of what happened while blind (see BLIND_TIME_TARGET).",
+   "root_fix": "Detect + show the cause (0.7.6); recover blind-time effects from exchange records (0.8.3 onward).",
+   "coverage": [
+    "blind-time recovery: see BLIND_TIME_TARGET coverage"
+   ]
+  },
+  {
+   "id": "SCAN_UNIVERSE",
+   "title": "A coin outside the scanned universe (vendor top 35 by 24h value) is never scanned, listed or bought",
+   "keywords": [
+    "universe",
+    "상위",
+    "종목수",
+    "35",
+    "50",
+    "순위",
+    "rank",
+    "감시 범위",
+    "매수대기에도 없고",
+    "scan"
+   ],
+   "history": [
+    "Vendor MARKET_LIMIT = 35 since the first versions.",
+    "0.8.1 #200: top 50 for the scan and MA (KERNEL rank 51 fired on 11-29 22:00 but was not scanned).",
+    "0.8.2 #201: reference entries also 50."
+   ],
+   "why_recurred": "The limit was a vendor constant nobody listed as a coverage assumption.",
+   "root_fix": "d_upbit.MARKET_LIMIT = 50 (overlay). Check the 24h-value rank of a missing coin FIRST.",
+   "coverage": [
+    "coin MA / reference / MarketTrend: top 50 since 0.8.2",
+    "a coin ranked 51+ is outside all of them"
+   ]
+  },
+  {
+   "id": "STRATEGY_PAUSE_LEAK",
+   "title": "A stopped strategy / time frame still does entry-side work (rows, waiting orders, workers)",
+   "keywords": [
+    "중단",
+    "pause",
+    "stopped",
+    "운영 중단",
+    "매수대기",
+    "시간봉 중단"
+   ],
+   "history": [
+    "0.7.3 #192: gates in front of the native entry functions.",
+    "0.7.8 #197: workers (watchdog, tick lane, prefetch, pins, stock signals) also gated.",
+    "0.8.0 #199: stock MA quiet-stock pass was still inquiring for stopped frames."
+   ],
+   "why_recurred": "Each version gated the paths known at the time; new workers added later (0.5.8 pass, 0.7.9 clock scan) were not on the gate list.",
+   "root_fix": "Every NEW entry-side worker must call strategy_pause_v0730.is_paused / active_frames before work (0.7.9 clock scan and 0.8.0 pass do).",
+   "coverage": [
+    "coin MA clock scan: gated",
+    "stock MA pass: gated since 0.8.0",
+    "coin target recovery (0.8.3): exits are never paused by design"
+   ]
+  },
+  {
+   "id": "LEDGER_ABNORMAL",
+   "title": "Positions whose recorded result differs from what the exchange evidence shows (missed targets, blind-time exits)",
+   "keywords": [
+    "원장",
+    "비정상",
+    "수익",
+    "대시보드",
+    "정상으로",
+    "ledger",
+    "realized",
+    "원장등록",
+    "보정",
+    "repair"
+   ],
+   "history": [
+    "0.8.4 (#203): on-device repair of coin MA positions affected by blind-time targets (see the issue)."
+   ],
+   "why_recurred": "A ledger entry written under a missing-evidence condition is never revisited by later fixes.",
+   "root_fix": "Every recovery fix ships with a repair pass over existing positions (backup, rollback witness, recomputed account totals).",
+   "coverage": [
+    "coin MA: 0.8.4"
+   ]
+  }
+ ]
+}
