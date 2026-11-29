@@ -3279,7 +3279,7 @@
       "root": "CONFIRMED in source (coin_ledger_repair_v0840 first_observation_after) and on the public record of KRW-DKA",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.6",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46276894253, source 596911e, apk sha256 9441f32906db0a92feb24d3f8bd359c0d3346e6a99bde0def55abd181de03ed3)",
       "device": "UNVERIFIED",
       "nodes": [
         "COIN_MA",
