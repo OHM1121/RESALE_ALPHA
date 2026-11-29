@@ -365,6 +365,10 @@ def _v0700_universe_bind_dns_reporter(self,*args,**kwargs):
         import coin_target_recovery_v0830 as _ctr
         _ctr.ensure_started(self)         # 0.8.3 (#202): also after a restart / reconnect, without waiting for a tick
     except Exception:pass
+    try:
+        import coin_ledger_repair_v0840 as _clr
+        _clr.ensure_started(self)         # 0.8.4 (#203): closed coin MA positions whose take-profit stages were missed while blind are rebuilt from public trade records
+    except Exception:pass
     return _V0700_UNIVERSE_PREV(self,*args,**kwargs)
 _v081_upbit.UpbitPaperRunner._universe=_v0700_universe_bind_dns_reporter
 

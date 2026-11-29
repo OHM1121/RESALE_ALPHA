@@ -2029,6 +2029,24 @@
         202
       ],
       "contract": "0.8.3 (#202): a coin MA take-profit (resting stage 1 / 2 of an UP position) that the exchange would have filled while the app was blind is booked from REAL public trade records (/v1/trades/ticks, located by 1-minute candles; a candle high alone never fills): at the target price, at the time of the first qualifying trade, when the volume at or above the target reaches the stage quantity, through the unchanged native _sell + resting sidecar. App-evaluated exits are not replayed. Live first (trades older than 60 s), fail closed. Covers coin MA only; coin Trend / reference and stock strategies are not covered by this node."
+    },
+    {
+      "id": "COIN_LEDGER_REPAIR_V0840",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/coin_ledger_repair_v0840.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/ui_tests/test_v0840_coin_ledger_repair.py"
+      ],
+      "depends_on": [
+        "COIN_MA",
+        "COIN_TARGET_RECOVERY_V0830",
+        "EXECUTION"
+      ],
+      "issues": [
+        203
+      ],
+      "contract": "0.8.4 (#203): CLOSED coin MA UP positions whose resting take-profit stages were missed while the app was blind are rebuilt from real public trade records (same evidence as 0.8.3): stage sales inserted at target / trade time, recorded exit quantity reduced, all sale P&L recomputed with the native formulas, remainder re-judged once at the first price the app recorded again (coin_trade_price_path), wallet cash / realized and the cash_after chain shifted; invariant wallet cash == cash_after of the latest execution else rollback; SQLite backup + repair_log_v0840 witness + marker; positions older than 7 days listed not changed; coin reference / Trend / stock ledgers not covered."
     }
   ],
   "audit_scope": {

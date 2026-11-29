@@ -198,3 +198,8 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 | coin MarketTrend, coin reference, stock MA, stock MarketTrend | NOT covered |
 - **Normal:** a closed-bar stop (11.20(2)) sells BELOW the stop price (KRW-O: stop -9.5 %, sold -10.41 %), because it is judged on the closed bar and sold at the next bid.
 - **Normal:** the entry of a position with reward/risk 1:0.21 is allowed with a reduced size (`rr_size_v0340`).
+
+## 0.8.4 (#203) closed-position repair, coin MA
+- Export 2026-11-29 17:22 (0.7.x): 111 coin MA UP positions, 83 within the 7-day evidence window, 3 with a missed stage (KRW-O 5m stages 1 + 2, KRW-SAHARA 5m stage 2, KRW-DKA 5m stage 1); 28 older positions cannot be checked.
+- Table in the BLIND_TIME_TARGET family card (`recurrence_families.json`) is the coverage reference; this version adds the repair of closed coin MA positions.
+- **Normal after the repair:** `repair_log_v0840` rows and `COIN_LEDGER_REPAIRED_V0840` issue rows; sale times of a repaired position are earlier than its original exit; a backup file `pre_v0840_repair_*.sqlite3` next to the ledger.

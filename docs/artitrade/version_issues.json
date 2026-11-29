@@ -3180,7 +3180,7 @@
           "root": "CONFIRMED in source: _process_v067_exits sells into the live bid; no catch-up exists for coin MA (gmo_resting_tp_v0560.catch_up is GMO only)",
           "status": "SOURCE_FIXED",
           "fix_version": "0.8.3",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
@@ -3191,6 +3191,28 @@
                 "test_v0830_coin_target_recovery.py"
           ],
           "notes": "Covers coin MA UP stage 1 / 2 only. NOT covered: coin MarketTrend, coin reference, stock MA, stock MarketTrend, stock AT beyond stock_at_catchup_v086. Not verified on a device."
+    },
+    {
+          "id": "COIN-LEDGER-REPAIR-0840-01",
+          "issue": 203,
+          "family": "LEDGER_ABNORMAL",
+          "found": "owner 2026-11-29: positions like KRW-O are registered abnormally in the ledger; make them normal, dashboard and ledger profit too",
+          "category": "LEDGER_RECORDED_UNDER_MISSING_EVIDENCE",
+          "title": "CLOSED coin MA positions whose take-profit stages were missed while the app was blind keep a wrong history (0.8.3 only books OPEN ones)",
+          "evidence": "export: 111 coin MA UP positions, 83 checkable, 3 affected (O, SAHARA, DKA), 28 older than 7 days; ui_tests/test_v0840_coin_ledger_repair.py (9)",
+          "root": "CONFIRMED in source: a recovery fix did not revisit existing ledger rows",
+          "status": "SOURCE_FIXED",
+          "fix_version": "0.8.4",
+          "ci": "PENDING",
+          "device": "UNVERIFIED",
+          "nodes": [
+                "COIN_MA",
+                "COIN_LEDGER_REPAIR_V0840"
+          ],
+          "tests": [
+                "test_v0840_coin_ledger_repair.py"
+          ],
+          "notes": "Backup + repair_log_v0840 witness. Not covered: coin reference / Trend, stock ledgers, positions older than 7 days. Not verified on a device."
     }
   ],
   "known_normal": [
