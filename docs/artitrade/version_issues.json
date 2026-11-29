@@ -3065,7 +3065,7 @@
           "root": "CONFIRMED: 0.7.3 gated only the new-entry functions and the candidate scan",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.8",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source fe64c3e532f55ae7ba81ef9ec08983a43275e9b6, apk sha256 9ffb475e7f0e6045c9f46eb578b2eef09fda8cc3f7ca084a682307b244445109)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_MA",
