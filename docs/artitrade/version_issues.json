@@ -3022,7 +3022,7 @@
           "root": "design change; no defect: the app could not tell the owner (or the export) whether internet, Upbit or Kiwoom stopped the feed",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.6",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source f126c4ccfcf4a4f22bb51157568d3622750174ad, apk sha256 7b4e87461b9abb8b55b320d83cf99aba9787c53aaf92964bb11d046089275235)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED",
