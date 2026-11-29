@@ -3111,7 +3111,7 @@
           "root": "CONFIRMED in source (owner interpretation of tracking = RSI watch time, recorded in the issue)",
           "status": "SOURCE_FIXED",
           "fix_version": "0.8.0",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED",
           "device": "UNVERIFIED",
           "nodes": [
                 "STOCK_MA",
