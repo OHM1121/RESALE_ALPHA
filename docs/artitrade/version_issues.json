@@ -2932,7 +2932,7 @@
           "root": "UNKNOWN - stage (TCP / TLS / answer) and Java-vs-Python stack not observable; diagnosis added (net_diag_v0720)",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.2",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (source 759117e2e8f9c7483a85b2359478d269b4674682, apk sha256 db842bac1f682f7595cc258c85784440f2523042a93ac522e0ecb6baeff42b90)",
           "device": "UNVERIFIED",
           "nodes": [
                 "COIN_FEED"
