@@ -3225,7 +3225,7 @@
       "root": "CONFIRMED in source for the coverage gap and the silent skip; the phone-side reason for the unchanged KRW-O is UNVERIFIED (no data) - the new pass rows will show it",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46273939697, source 174dd44, apk sha256 4ccbb4caeb6297669af05b7571695ee2e4f3fecd85e3d23cebe77f5a895105af)",
       "device": "UNVERIFIED",
       "nodes": [
         "COIN_MA",
@@ -3256,7 +3256,7 @@
       "root": "CONFIRMED in source: in-tree backup file and permanent block; the actual phone trigger is INFERRED (race with half-written backup), not reproduced",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46273939697, source 174dd44, apk sha256 4ccbb4caeb6297669af05b7571695ee2e4f3fecd85e3d23cebe77f5a895105af)",
       "device": "UNVERIFIED",
       "nodes": [
         "ANTI_ROLLBACK",
