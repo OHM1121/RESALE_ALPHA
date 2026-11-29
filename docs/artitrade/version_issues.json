@@ -2910,7 +2910,7 @@
           "root": "CONFIRMED in _phone_guard_stock_run (attempt never reset) and by the DNS error counts; VPN resolver as trigger INFERRED",
           "status": "SOURCE_FIXED",
           "fix_version": "0.7.1",
-          "ci": "PENDING",
+          "ci": "CI_VERIFIED (run 46238141354, source ebab94cc815ab957c714d02a4992751c6eacdedc, apk sha256 db3b25a8ea9eb27c6bf35fe9dbe36bb7843e361e3ecb94a2117a2c5bfce7a339)",
           "device": "UNVERIFIED",
           "nodes": [
                 "STOCK_FEED",
