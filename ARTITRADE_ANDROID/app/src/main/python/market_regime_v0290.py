@@ -51,6 +51,7 @@ TABLES = {
     SIDEWAYS: (10.0, ((-10.0, Decimal("0.5")),), Decimal(1)),
 }
 FULL = Decimal(1)
+SIZING_ENABLED = False      # 0.9.3: regime / score buy-limit reduction removed (owner 2026-11-30); blocks unchanged
 BLOCK_REASON = "SYMBOL_REGIME_SCORE_NO_NEW_BUY_V0290"
 
 _LOCK = threading.Lock()
@@ -234,7 +235,12 @@ def ma_trend_decision(root, market, score=None, now=None, score_known=False,
         if value >= bound:
             factor = f
             break
-    out["factor"] = factor
+    if SIZING_ENABLED:
+        out["factor"] = factor
+    else:
+        # 0.9.3 (owner 2026-11-30): the market-score / regime buy-limit reduction is removed from the policy. The factor that the
+        # table would have given is kept for the record; the NEW-entry block below (no new buy at a high score) is a different rule and stays.
+        out["factor_would_be"] = factor
     if value >= no_buy_at and not out["block"]:
         out["block"] = "%s:%s:%s:%s_SCORE_%+.1f_AT_OR_ABOVE_%+.0f" % (
             BLOCK_REASON, symbol, frame, applied, value, no_buy_at)

@@ -282,7 +282,7 @@ class Wiring(unittest.TestCase):
     def test_top_ups_never_refill_above_the_sized_amount(self):
         self.assertIn("rr_f=rrs.stored_coin_factor(c,p['id'],self.account_variant)",
                       read("coin_partial_entry_v094.py"))
-        self.assertIn("rr_f=float(pos.__dict__.get('rr_size_factor') or 1)", read("trend_partial_entry_v094.py"))
+        self.assertIn("rr_f=_rrs.topup_factor(pos.__dict__.get('rr_size_factor') or 1)", read("trend_partial_entry_v094.py"))
 
     def test_stock_at_buy_uses_a_thread_local_limit_and_records(self):
         src = read("reference_1118_runtime.py")
@@ -304,6 +304,20 @@ class Wiring(unittest.TestCase):
         src = read("rr_size_v0340.py")
         for word in ("requests", "urllib", "socket", "_order_fill", "INSERT INTO executions", "resting.place("):
             self.assertNotIn(word, src)
+
+
+def setUpModule():
+    """0.9.3 (owner 2026-11-30): the buy-size reduction is removed from the policy (SIZING_ENABLED False). These tests keep the table / formula
+    covered as the rule that was removed; test_v0930_sizing_removed.py asserts the new default."""
+    global _SIZING_SAVED
+    import market_regime_v0290 as _r, rr_size_v0340 as _z
+    _SIZING_SAVED = (_r.SIZING_ENABLED, _z.SIZING_ENABLED)
+    _r.SIZING_ENABLED = _z.SIZING_ENABLED = True
+
+
+def tearDownModule():
+    import market_regime_v0290 as _r, rr_size_v0340 as _z
+    _r.SIZING_ENABLED, _z.SIZING_ENABLED = _SIZING_SAVED
 
 
 if __name__ == "__main__":

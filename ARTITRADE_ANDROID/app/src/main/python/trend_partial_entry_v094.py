@@ -75,7 +75,8 @@ def topup_trend(wallet,pos,quote,now):
                 size.factor(wallet.root,market,symbol,pos.frame))
             # 0.3.4 (#149): never refill above the reward/risk-sized amount fixed at the BUY.
             try:
-                rr_f=float(pos.__dict__.get('rr_size_factor') or 1)
+                import rr_size_v0340 as _rrs
+                rr_f=_rrs.topup_factor(pos.__dict__.get('rr_size_factor') or 1)
                 if 0<rr_f<1:per_symbol=int(per_symbol*rr_f)
             except (TypeError,ValueError):
                 pass

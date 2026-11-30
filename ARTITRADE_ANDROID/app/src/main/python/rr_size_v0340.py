@@ -32,6 +32,7 @@ RATIO_LIMIT = 0.5
 MIN_FACTOR = 0.10
 HARD_STOP_FRACTION = 0.85
 VERSION = "RR_SIZE_V0340"
+SIZING_ENABLED = False      # 0.9.3 (owner 2026-11-30): the ratio is still evaluated and recorded, but it no longer reduces the buy amount
 
 
 def _num(x):
@@ -60,8 +61,13 @@ def evaluate(entry, first, stop):
     if ratio > RATIO_LIMIT:
         out["reason"] = "RR_ABOVE_1_TO_0_5_FIXED_AMOUNT"
         return out
-    out.update({"factor": round(max(MIN_FACTOR, ratio / RATIO_LIMIT), 4), "applied": True,
-                "reason": "RR_AT_OR_BELOW_1_TO_0_5_SIZED"})
+    would_be = round(max(MIN_FACTOR, ratio / RATIO_LIMIT), 4)
+    if SIZING_ENABLED:
+        out.update({"factor": would_be, "applied": True, "reason": "RR_AT_OR_BELOW_1_TO_0_5_SIZED"})
+    else:
+        # 0.9.3 (owner 2026-11-30): the reward/risk buy-size reduction is removed from the policy. The ratio is still measured and
+        # stored (hub rows, entry evidence); the amount stays the fixed amount.
+        out.update({"factor": 1.0, "applied": False, "would_be_factor": would_be, "reason": "RR_SIZING_REMOVED_OWNER_20261130"})
     return out
 
 
@@ -174,7 +180,9 @@ def _trend_impl(rt, market, symbol, frame, entry, now):
 # ------------------------------------------------------------------ stored factor (top-ups)
 
 def stored_coin_factor(c, position_id, variant):
-    """Factor recorded at the BUY for a coin position (1.0 when none): top-ups must not refill it."""
+    """Factor recorded at the BUY for a coin position (1.0 when none): top-ups must not refill it. 0.9.3: always 1.0 while the sizing is removed."""
+    if not SIZING_ENABLED:
+        return 1.0
     try:
         if variant == "ma":
             row = c.execute("SELECT state_json FROM ma_v067_positions WHERE position_id=?",
@@ -188,6 +196,12 @@ def stored_coin_factor(c, position_id, variant):
         return f if f is not None and 0 < f <= 1 else 1.0
     except (sqlite3.Error, TypeError, ValueError, KeyError, IndexError):
         return 1.0
+
+
+def topup_factor(value):
+    """Factor stored with a position at its BUY, as top-ups may use it: 1.0 while the sizing is removed (0.9.3), so positions bought before it do not stay capped."""
+    f = _num(value)
+    return f if SIZING_ENABLED and f is not None and 0 < f <= 1 else 1.0
 
 
 def record(target, info):

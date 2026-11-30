@@ -159,5 +159,19 @@ class WiringIsPinned(unittest.TestCase):
         self.assertIn("'buy_size_factor':str(size_factor)", src)
 
 
+def setUpModule():
+    """0.9.3 (owner 2026-11-30): the buy-size reduction is removed from the policy (SIZING_ENABLED False). These tests keep the table / formula
+    covered as the rule that was removed; test_v0930_sizing_removed.py asserts the new default."""
+    global _SIZING_SAVED
+    import market_regime_v0290 as _r, rr_size_v0340 as _z
+    _SIZING_SAVED = (_r.SIZING_ENABLED, _z.SIZING_ENABLED)
+    _r.SIZING_ENABLED = _z.SIZING_ENABLED = True
+
+
+def tearDownModule():
+    import market_regime_v0290 as _r, rr_size_v0340 as _z
+    _r.SIZING_ENABLED, _z.SIZING_ENABLED = _SIZING_SAVED
+
+
 if __name__ == '__main__':
     unittest.main()

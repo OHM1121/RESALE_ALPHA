@@ -385,6 +385,34 @@
    "NOT covered: stock MA (vendor engine), legacy 5m stock buy, SELL quotes"
   ],
   "check_first": "SELECT * FROM fill_quote_v092 WHERE position_id=...; a NULL bid with note BID_NOT_PASSED_TO_THE_BUY_PATH is a trend entry."
+ },
+ {
+   "id": "BUY_SIZE_POLICY",
+   "title": "The buy amount is reduced by score / regime / reward-risk rules (added in layers, removed by the owner on 2026-11-30)",
+   "keywords": [
+     "매수한도",
+     "손익비",
+     "시장점수",
+     "buy limit",
+     "rr_size",
+     "half limit",
+     "regime sizing",
+     "SIZING_ENABLED",
+     "capped"
+   ],
+   "history": [
+     "0.2.0 #132: half limit at score <= -10 (MA / MarketTrend)",
+     "0.2.9 / 0.3.0 #144 #145: regime table sizing",
+     "0.3.4 / 0.3.5 #149 #150: reward/risk <= 1:0.5 sizing, coin and stock (+ no refill above the sized amount)",
+     "0.9.3 #216: all removed from the policy (owner 2026-11-30, study section 12: saved money only by investing less)"
+   ],
+   "why_recurred": "Not a defect: each layer was an owner decision on top of the previous one; a removal must reach every layer and every top-up path (stored factors, vendor stock-MA clamp).",
+   "root_fix": "SIZING_ENABLED switches in rr_size_v0340 and market_regime_v0290 (the two choke points every buyer reads); stored factors are ignored by topup_factor / stored_coin_factor; the ratio and would-be factors stay recorded.",
+   "coverage": [
+     "stock AT / MA / MarketTrend, coin reference / MA / MarketTrend: covered 0.9.3",
+     "NOT removed (different rules, entry blocks): regime high-score no-new-buy, coin +40 block, AT score gate"
+   ],
+   "check_first": "python3 -m unittest ui_tests/test_v0930_sizing_removed.py; a position with rr_size.reason RR_SIZING_REMOVED_OWNER_20261130 was bought after 0.9.3."
  }
  ]
 }

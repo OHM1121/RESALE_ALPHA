@@ -315,7 +315,7 @@ def install():
         try:
             import rr_size_v0340 as rrs
             plan=_read(c,p["id"])
-            f=float((plan or {}).get("rr_size_factor") or 1)
+            f=rrs.topup_factor((plan or {}).get("rr_size_factor") or 1)
             if 0<f<1:
                 import d_engine
                 order=c.execute("""SELECT o.limit_won FROM v19_orders o JOIN v19_members m

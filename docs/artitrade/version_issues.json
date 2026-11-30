@@ -3656,6 +3656,50 @@
         "test_v0920_fill_quote.py"
       ],
       "notes": "Not a new defect: the evening score gap of the study was fixed in 0.6.4 / 0.6.5. 0.9.2 only makes its age and session visible at every BUY and shows a missing after-hours score as a fault."
+    },
+    {
+      "id": "SIZE-REMOVED-0930-01",
+      "issue": 216,
+      "family": "BUY_SIZE_POLICY",
+      "found": "owner 2026-11-30 after the strategy effectiveness study: reward/risk and market-score buy-limit reduction must leave the policy",
+      "category": "OWNER_POLICY_CHANGE",
+      "title": "Buy-limit reduction by reward/risk (rr_size) and by market score / regime table is removed; ratio and would-be factor stay recorded",
+      "evidence": "study 2026-11-30 section 12: actual -66,656 vs all-100 % -93,731 but return on invested -0.40 % vs -0.42 % (exposure effect only); ui_tests/test_v0930_sizing_removed.py (10); older tests run the removed rule with SIZING_ENABLED switched on",
+      "root": "OWNER_DECISION; no defect. NEW-entry blocks (regime high-score no-buy, coin +40 block, AT score gate) are separate rules and unchanged",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.3",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/rr_size_v0340.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_regime_v0290.py",
+        "ARTITRADE_ANDROID/app/src/main/python/trend_partial_entry_v094.py",
+        "ARTITRADE_ANDROID/app/src/main/python/reference_1118_runtime.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "AT_SURGE_FILTER_V0290": "OK: the +20 % surge filter decides entries (allow / skip) from price action and the AT up-market exception; it never reads the size factor. regime.ma_trend_decision still returns the same `block`; only `factor` is 1 now (test_v0930)",
+        "STOCK_AT": "OK: reference_1118_runtime still evaluates rr (ratio / loss / would-be factor stored in intent); the buy amount uses factor 1.0; top-ups use rr_size_v0340.topup_factor (1.0 while removed); AT score gate (at_market_score_gate_v107) is a block, unchanged (test_v0930, test_v0340 with the rule switched on)",
+        "COIN_MA": "OK: ma_v067_coin_runtime sizes with size.decision().factor (now 1) and rr['factor'] (now 1.0); stored rr factor of older positions ignored by stored_coin_factor",
+        "COIN_TREND": "OK: market_trend_wallet_v054 / trend_partial_entry_v094 / market_trend_preplan_v099 read the same two choke points; coin +40 block (buy_record_v0430.coin_score_block) unchanged",
+        "ENTRY_CONTEXT_V0370": "OK: entry_ctx and the ratio fields are still stored (evaluate keeps ratio, loss_pct, gain_pct); `applied` is False and reason RR_SIZING_REMOVED_OWNER_20261130, `would_be_factor` is new",
+        "MARKET_SCORE_SIZE_V0200": "OK: size.decision / factor / limit_krw unchanged in code; factor is FULL from market_regime_v0290; `factor_would_be` carries the table value",
+        "STOCK_MA": "OK: ma_v067_stock_runtime clamps the vendor quantity with size.factor (1) and rr factor (1.0): the clamp becomes the plain per-symbol limit; evidence recorded as before",
+        "ENTRY_RR_HISTORY_V0540": "OK: planned reward/risk is still stored and shown (ratio / gain_pct / loss_pct unchanged; only the factor is not applied)"
+      },
+      "nodes": [
+        "RR_SIZE_AND_GEN_RTE_V0340",
+        "MARKET_REGIME_V0290",
+        "MARKET_SCORE_SIZE_V0200"
+      ],
+      "tests": [
+        "test_v0930_sizing_removed.py",
+        "test_v0340_rr_size_and_gen_rte.py",
+        "test_v0200_market_score_half_limit.py",
+        "test_v0290_market_regime_and_at_surge.py"
+      ],
+      "notes": "Hub / history rows keep showing the planned reward/risk (entry_rr_v0540). Positions bought earlier keep their stored factor in the sidecar but top-ups ignore it (rr_size_v0340.topup_factor). The vendor stock-MA quantity clamp reads size.factor and now gets 1."
     }
   ],
   "known_normal": [
