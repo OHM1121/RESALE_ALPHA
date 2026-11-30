@@ -33,6 +33,8 @@ python3 -I tools/artitrade/analysis/<script>.py        # run from anywhere; scri
 | 4 score | `regime.py` | export, `d200/` | market long-term trend × score sign × outcome; sizing rule effect (C9, C10, C13) |
 | 5 other | `rr.py` | export | planned reward / risk vs realised result (C13) |
 | 5 other | `fib.py`, `fibsim.py` | `days/`, `d200/` | Fibonacci depth vs result; next-level target simulation (C14) |
+| 5 other | `fibint.py`, `fibint2.py`, `fibstock.py` | `fib.pkl`, `candles/` | Fibonacci buy / sell points combined with the strategies vs plain limit / fixed-target controls (C17) |
+| 6 patterns | `lossmine.py` | `coinpat.pkl`, `posfeat.pkl` | pre-entry patterns with a high loss rate per strategy, with chronological halves and a multiple-testing warning (C18) |
 
 ## Known limits (do not "fix" by trusting them)
 * `sim*.py` / `xstop.py` use 1-minute bars: ties inside a minute are resolved stop-first, and the staged trailing exit of the live engine is NOT reproducible from bars (failed attempt: +0.5k..20k simulated vs +38k actual). Use them for relative comparisons of a stop / target / time rule only.

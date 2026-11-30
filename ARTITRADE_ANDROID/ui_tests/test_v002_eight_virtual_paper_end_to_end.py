@@ -95,7 +95,8 @@ class EightRealPaperWallets(unittest.TestCase):
             # (gain/loss = 3 % / 30.8 % = 0.0975 <= 0.5) -> buy x 0.195: 76 shares -> 14 (5+5+4).
             # 0.3.7 (owner 2026-11-26): the stop is now BUY price - bar range = 2,600 - 700 = 1,900 (-26.9 %),
             # gain/loss = 3 % / 26.9 % = 0.1115 -> buy x 0.223: 76 shares -> 17 (6+6+5).
-            self.assertEqual([x['qty'] for x in rows[1:]],[6,6,5])
+            # 0.9.3 (owner 2026-11-30): the reward/risk size reduction is removed from the policy -> the full 76 shares (23+27+26).
+            self.assertEqual([x['qty'] for x in rows[1:]],[23,27,26])
             self.assertEqual(sum(x['qty'] for x in rows[1:]),initial)
             self.assertEqual(c.execute('SELECT qty FROM positions WHERE id=?',(pid,)).fetchone()[0],0)
 
