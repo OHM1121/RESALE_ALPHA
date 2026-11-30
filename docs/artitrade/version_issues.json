@@ -3668,7 +3668,7 @@
       "root": "OWNER_DECISION; no defect. NEW-entry blocks (regime high-score no-buy, coin +40 block, AT score gate) are separate rules and unchanged",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.3",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46376453534, source 04fc4a0, apk sha256 4b87a50bfbabb80f71e6b43bb4f20ad6f4ffd54a7a3e49df3f020b57246dac14, signer 37967ed6...f723c6 same as 0.9.2)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/rr_size_v0340.py",
