@@ -274,6 +274,35 @@
     "NOT reviewed: other cards that read realtime / local_records caches (dashboard totals)"
    ],
    "check_first": "Compare realtime.<market>.updated_at, artitrade_link_status_v0760.at and market_score_plane_v005_at with the clock before trusting what a screen says."
+  },
+  {
+   "id": "IMPACT_NOT_REVIEWED",
+   "title": "A change is made without reviewing the functions that depend on what it touches (data coupling: files, SQL tables)",
+   "keywords": [
+    "관계도",
+    "도식화",
+    "영향",
+    "연관",
+    "impact",
+    "dependency",
+    "의존",
+    "원장 건드",
+    "side effect",
+    "관계성"
+   ],
+   "history": [
+    "0.8.4 #203/#205: ledger repair wrote its backup into the folder the anti-rollback guard walks: all trading stopped.",
+    "0.8.4 -> 0.8.8 #208: the same leftover broke the research export (android_ledger_backup.py, a module that was in no node).",
+    "0.8.9 #210 -> 0.9.0 #211: derived 30m/60m bars were written into the shared bars table (INSERT OR IGNORE displaces the official broker bar); found only when the new impact review was run on the change."
+   ],
+   "why_recurred": "The map had module edges only and was last drawn for 0.0.20; 41 % of code files had no node; the validator never required a review of dependents; nodes were added to satisfy the validator instead of being used.",
+   "root_fix": "R20: impact_check.py (curated dependents + table writers/readers + whole-folder walkers + importers) before and after every change, a verdict per consumer group in the entry, enforced by the validator; generated map incl. data coupling; every code file owned by a node.",
+   "coverage": [
+    "all 209 code files owned; entries from 0.8.9 enforced",
+    "NOT covered: dynamic runtime edges (monkeypatch chains, vendor engine inside the assets zip are not scanned for tables)",
+    "retroactive review of the 0.8.3-0.8.8 ledger repairs: guard (fixed 0.8.5), exporter (fixed 0.8.8); post-exit / follow-up sidecars keyed on SELL rows not yet verified"
+   ],
+   "check_first": "python3 tools/artitrade/impact_check.py --files <your files>; then read the consumers, not the node names."
   }
  ]
 }

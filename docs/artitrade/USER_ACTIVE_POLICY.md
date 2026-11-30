@@ -617,3 +617,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "시장 점수 미출력 오류 수정", "주식 연결 오류라는데 첫번째 사진에는 정상 연결인 것처럼 보이는 이유 오류 수정", "이 이력 부족은 ... 원인 수정해".
 - **Decision:** the stock feed card follows the fresher of its cache and the link monitor and shows 상태 갱신 지연 when its data is older than 20 s; the market score lane has its own ticker and a late score is shown with its age (10 min) instead of blank; stock MarketTrend closed 30m / 60m history is derived from live 5m bars during the session and armed / held pairs get the REST priority the coin lap has had since 0.6.9. Entry rules unchanged.
 - **예상 결함:** why the engine stalled at 10:16 is unknown; stocks without live 5m bars still wait for the broker (throttled).
+
+## 2026-11-30: The relationship map is generated, complete and enforced (owner, 0.9.0 #211)
+- **Owner:** "모든 기능들 간의 관계성 및 도식화 꾸준히 업데이트 하고 있는 거 맞아? ... 원장을 건드렸으면 원장과 관계있는 모든 기능에 문제가 없는지 파악하고 ... 너 스스로 그걸 확인하면서 작업하랬는데 왜 안 되고 있지?"
+- **Decision:** rule R20 (USER_STANDING_RULES): impact_check.py before and after every change, verdicts in the entry, generated map with data coupling, validator enforcement from 0.8.9. 0.8.9's own review found that its derived bars would displace official bars: fixed in 0.9.0 (in-memory).
+- **예상 결함:** the scan is static (regex over source): dynamic monkeypatch chains and the vendor engine inside the assets archive are not covered; a verdict can still be wrong, the validator only enforces that one exists.

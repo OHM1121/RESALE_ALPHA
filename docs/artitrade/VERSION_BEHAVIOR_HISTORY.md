@@ -223,3 +223,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 0.8.9 (#209 #210) stale screens + stock MarketTrend history
 - 10:16 (app 0.8.7): stock card "LIVE 실시간 연결됨" with the link chip 📈 ✕; market score "전달 지연 · 자료 미수신". **Normal after 0.8.9:** the card shows "상태 갱신 지연 N초" or "연결 끊김 확인" instead of LIVE when its data is old or the link monitor is newer; a late score shows "N초 전 값" (up to 10 minutes).
 - Stock MarketTrend: `OPERATIONAL_WATCH_HISTORY_MISSING` after a 30m boundary should fall from ~144 to the stocks without live 5m bars (the app derives the 30m / 60m bars of the others itself, `mt_history_v0550.json` stat `derived_refreshed`). RSI <= 30 days are the test: a watch can start without waiting for the broker.
+
+## 0.9.0 (#211) impact discipline + in-memory derived bars
+- Stock MarketTrend history rows derived from live 5m bars now exist only in memory (`derived_from` key, source LOCAL_KRX_VERIFIED); 0.8.9 had written them into `bars` (official bar could be displaced). **Normal:** `mt_history_v0550.json` `derived_refreshed` grows during the session; `bars` rows with source `WARMUP_DERIVED_COMPLETE_5M` come from the engine's start-up derivation only.

@@ -1,4 +1,4 @@
-"""0.8.9 (#210): stock MarketTrend closed-bar history during the session.
+"""0.8.9 (#210): stock MarketTrend closed-bar history during the session (built IN MEMORY, never written to the shared bars table).
 
 Owner 2026-11-30 ("이력 부족 ... 원인 수정해"): right after every 30m boundary 144 of 153 stocks had no closed history (`OPERATIONAL_WATCH_HISTORY_MISSING`), because
 (1) today's regular-session 30m / 60m bars were never built during the session (the engine's 5m -> 30m/60m derivation ran only at start-up),
@@ -24,29 +24,29 @@ CODE = "090710"
 
 
 class Fake:
-    """Coordinator + runner with a real in-memory bars table; `_derive_higher_from_5m` writes a derived 30m bar like the engine does."""
+    """Coordinator + runner with a real in-memory bars table (no derivation hook: the module builds the rows itself and never writes the table)."""
 
-    def __init__(self, derive_to=None):
+    def __init__(self):
         self.conn = sqlite3.connect(":memory:", check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("CREATE TABLE bars(code TEXT,market TEXT,frame TEXT,ts TEXT,open REAL,high REAL,low REAL,close REAL,volume REAL,source TEXT)")
-        self.derived_calls = []
-        self.derive_to = derive_to
         store = types.SimpleNamespace(connect=lambda: base._Conn(self.conn))
-        self.runner = types.SimpleNamespace(store=store, market_map={CODE: ("KOSDAQ", "x")}, _derive_higher_from_5m=self._derive)
+        self.runner = types.SimpleNamespace(store=store, market_map={CODE: ("KOSDAQ", "x")})
         self.co = types.SimpleNamespace(rt=types.SimpleNamespace(stock_runner=self.runner), lock=threading.RLock(), _history={}, stop_event=threading.Event(),
                                         _nl1118_watches={}, _positions={})
 
-    def add(self, frame, stamp, close=100.0, source="LIVE_WS_0B"):
-        self.conn.execute("INSERT INTO bars VALUES(?,?,?,?,?,?,?,?,?,?)", (CODE, "KOSDAQ", frame, stamp, close, close + 1, close - 1, close, 1000, source))
+    def add(self, frame, stamp, close=100.0, source="LIVE_WS_0B", high=None, low=None):
+        self.conn.execute("INSERT INTO bars VALUES(?,?,?,?,?,?,?,?,?,?)", (CODE, "KOSDAQ", frame, stamp, close, high if high is not None else close + 1, low if low is not None else close - 1, close, 1000, source))
         self.conn.commit()
 
-    def _derive(self, code, market, now):
-        self.derived_calls.append((code, market))
-        if self.derive_to:
-            self.add("30m", self.derive_to, 101.0, "WARMUP_DERIVED_COMPLETE_5M")
-            self.derive_to = None
-        return 1
+    def add_5m(self, day, first_hhmm, count, base=100.0):
+        h0, m0 = int(first_hhmm[:2]), int(first_hhmm[2:])
+        for i in range(count):
+            minutes = h0 * 60 + m0 + 5 * i
+            self.add("5m", "%s%02d%02d00" % (day, minutes // 60, minutes % 60), base + i)
+
+    def count(self, frame):
+        return self.conn.execute("SELECT COUNT(*) FROM bars WHERE frame=?", (frame,)).fetchone()[0]
 
 
 def seed_history(fake, last_hhmm_exclusive_day="20261127"):
@@ -64,29 +64,64 @@ def seed_history(fake, last_hhmm_exclusive_day="20261127"):
 class Derive(unittest.TestCase):
     NOW = dt.datetime(2026, 11, 30, 9, 31, 0, tzinfo=KST)
 
-    def test_a_just_completed_derived_bar_reaches_the_history_at_once(self):
-        fake = Fake(derive_to="20261130090000")
+    def test_a_just_completed_bar_is_built_in_memory_from_six_complete_5m_bars(self):
+        fake = Fake()
         seed_history(fake)
-        fake.add("5m", "20261130092500")                                               # a live 5m bar: the stock is streamed
-        before = None
+        fake.add_5m("20261130", "0900", 6)                                              # 09:00 .. 09:25 : the 09:00 30m bar, ended 09:30
         n = h.derive_pass(fake.co, self.NOW)
         self.assertEqual(n, 1)
         rows = fake.co._history[("stock", CODE, "30m")]
-        self.assertEqual(rows[-1]["end"], dt.datetime(2026, 11, 30, 9, 30, tzinfo=KST))     # the 09:00 bar, ended 09:30
-        self.assertEqual(rows[-1]["close"], 101.0)
-        self.assertEqual(fake.derived_calls, [(CODE, "KOSDAQ")])
+        self.assertEqual(rows[-1]["end"], dt.datetime(2026, 11, 30, 9, 30, tzinfo=KST))
+        self.assertEqual(rows[-1]["close"], 105.0)                                        # the close of the last 5m bar
+        self.assertEqual(rows[-1]["source"], "LOCAL_KRX_VERIFIED")                      # the stock entry path accepts only these two labels for its last 21 bars
+        self.assertIn("derived_from", rows[-1])
 
-    def test_a_stock_without_live_bars_is_not_derived_and_nothing_is_invented(self):
-        fake = Fake(derive_to="20261130090000")
+    def test_the_derived_row_passes_the_source_check_of_the_stock_entry_path(self):
+        import inspect
+        import market_trend_1118_runtime as nl
+        self.assertIn('("LOCAL_KRX_VERIFIED","KIWOOM_VERIFIED")', inspect.getsource(nl))
+        fake = Fake()
         seed_history(fake)
-        self.assertEqual(h.derive_pass(fake.co, self.NOW), 0)                            # no 5m bar of this stock: only the broker can fill it
-        self.assertEqual(fake.derived_calls, [])
+        fake.add_5m("20261130", "0900", 6)
+        h.derive_pass(fake.co, self.NOW)
+        self.assertIn(fake.co._history[("stock", CODE, "30m")][-1]["source"], ("LOCAL_KRX_VERIFIED", "KIWOOM_VERIFIED"))
+
+    def test_nothing_is_written_to_the_shared_bars_table(self):
+        # PRIMARY KEY(code, frame, ts) + INSERT OR IGNORE everywhere: a derived row would displace the official broker bar (and its volume) that arrives later.
+        fake = Fake()
+        seed_history(fake)
+        fake.add_5m("20261130", "0900", 6)
+        before = fake.count("30m"), fake.count("60m"), fake.count("5m")
+        h.derive_pass(fake.co, self.NOW)
+        self.assertEqual((fake.count("30m"), fake.count("60m"), fake.count("5m")), before)
+
+    def test_a_missing_5m_bar_means_no_bar_and_nothing_is_filled(self):
+        fake = Fake()
+        seed_history(fake)
+        fake.add_5m("20261130", "0900", 3)
+        fake.add_5m("20261130", "0920", 2)                                              # 09:15 is missing
+        self.assertEqual(h.derive_pass(fake.co, self.NOW), 0)
+        self.assertNotIn(("stock", CODE, "30m"), fake.co._history)
+
+    def test_the_official_bar_wins_when_it_is_already_there(self):
+        fake = Fake()
+        seed_history(fake)
+        fake.add("30m", "20261130090000", 777.0, "FIX15_VERIFIED_KIWOOM_REST")           # the official 09:00 bar
+        fake.add_5m("20261130", "0900", 6)
+        h.derive_pass(fake.co, self.NOW)
+        rows = fake.co._history.get(("stock", CODE, "30m"))
+        self.assertIsNone(rows)                                                           # nothing newer than the official bar: no derived row, history untouched
+
+    def test_a_stock_without_live_5m_bars_is_not_derived(self):
+        fake = Fake()
+        seed_history(fake)
+        self.assertEqual(h.derive_pass(fake.co, self.NOW), 0)
         self.assertNotIn(("stock", CODE, "30m"), fake.co._history)
 
     def test_an_older_derived_series_never_replaces_a_newer_history(self):
         fake = Fake()
         seed_history(fake)
-        fake.add("5m", "20261130092500")
+        fake.add_5m("20261130", "0900", 6)
         newer = [{"start": self.NOW, "end": self.NOW + dt.timedelta(hours=1), "close": 1.0, "high": 1.0, "low": 1.0, "source": "KIWOOM_VERIFIED"}] * 30
         fake.co._history[("stock", CODE, "30m")] = newer
         h.derive_pass(fake.co, self.NOW)

@@ -226,42 +226,78 @@ def streaming_codes(runner, now, minutes=90):
         return []
 
 
-def derive_pass(co, now=None):
-    """0.8.9 (owner 2026-11-30, "마켓트렌드 이력 부족 원인 수정"): today's completed 30m / 60m bars of the stocks the app receives live are built from their complete 5-minute bars
-    (the engine's own `_derive_higher_from_5m`: six / twelve consecutive 5m bars, a missing bar is never filled) and put into the MarketTrend history right away.
+def derived_rows(runner, code, frame, now, newest_local_end):
+    """Completed 30m / 60m bars built IN MEMORY from the stock's own complete 5-minute regular-session bars (six / twelve consecutive 5m bars; a missing 5m bar means no bar, nothing is
+    filled or interpolated; the 15:00 bucket is skipped exactly as the engine's `_derive_higher_from_5m` does). Only buckets newer than the newest local (official) bar are returned.
+    The entry path (`market_trend_1118_runtime`, stock) refuses a series whose last 21 rows are not `LOCAL_KRX_VERIFIED` / `KIWOOM_VERIFIED`; the engine's own `WARMUP_DERIVED_COMPLETE_5M` rows are read
+    by `local_rows` under that label as well, so a derived row carries it too and says where it comes from in `derived_from`.
+    NOTHING is written to the shared `bars` table: that table has PRIMARY KEY(code, frame, ts) and every writer uses INSERT OR IGNORE, so a derived row would silently displace the official
+    broker bar (and its volume) that arrives later for AT / MA / research."""
+    from d_engine import bucket, bar_end
+    import krx_session_v041 as krx
+    mt = _mt()
+    stamp = now.strftime("%Y%m%d%H%M%S")
+    since = (now - dt.timedelta(hours=8)).strftime("%Y%m%d%H%M%S")
+    with runner.store.connect() as c:
+        rows = c.execute("SELECT ts,close,high,low FROM bars WHERE code=? AND frame='5m' AND ts>=? AND ts<=? ORDER BY ts", (code, since, stamp)).fetchall()
+    buckets = {}
+    for row in rows:
+        ts = str(row["ts"])
+        try:
+            moment = dt.datetime.strptime(ts[:14], "%Y%m%d%H%M%S").replace(tzinfo=mt.KST)
+            if not krx.in_regular_clock(moment, "KRX"):
+                continue
+            buckets.setdefault(bucket(ts[:14], frame), {})[ts[:14]] = row
+        except (ValueError, TypeError, KeyError):
+            continue
+    out = []
+    for start, children in buckets.items():
+        if start[8:12] == "1500":
+            continue
+        length = 6 if frame == "30m" else 12
+        first = dt.datetime.strptime(start, "%Y%m%d%H%M%S")
+        ordered = [(first + dt.timedelta(minutes=5 * i)).strftime("%Y%m%d%H%M%S") for i in range(length)]
+        if not all(k in children for k in ordered):
+            continue
+        end = dt.datetime.strptime(bar_end(start, frame), "%Y%m%d%H%M%S").replace(tzinfo=mt.KST)
+        if end > now or (newest_local_end is not None and end <= newest_local_end):
+            continue
+        bars = [children[k] for k in ordered]
+        out.append({"start": end - dt.timedelta(seconds=mt.FRAME_SECS[frame]), "end": end, "close": float(bars[-1]["close"]),
+                    "high": max(float(b["high"]) for b in bars), "low": min(float(b["low"]) for b in bars), "source": "LOCAL_KRX_VERIFIED", "derived_from": "LIVE_5M_COMPLETE_SIX_OR_TWELVE"})
+    return sorted(out, key=lambda x: x["end"])
 
-    Before, that derivation ran only once at start-up. During the session the series of every stock ended at the previous session, so right after each bar boundary `_closed_series`
-    found a hole (`OPERATIONAL_WATCH_HISTORY_MISSING`, 144 of 153 stocks after the 09:30 bar on 2026-11-30) until the throttled broker history (1 call / s) had caught up pair by pair.
+
+def derive_pass(co, now=None):
+    """0.8.9 (owner 2026-11-30, "마켓트렌드 이력 부족 원인 수정"): the closed 30m / 60m bars of the stocks the app receives live reach the MarketTrend history at once (in memory, see `derived_rows`).
+
+    Before, the engine's 5m -> 30m/60m derivation ran only once at start-up. During the session the series of every stock ended at the previous session, so right after each bar boundary
+    `_closed_series` found a hole (`OPERATIONAL_WATCH_HISTORY_MISSING`, 144 of 153 stocks after the 09:30 bar on 2026-11-30) until the throttled broker history (1 call / s) had caught up pair by pair.
     Returns the number of history slots refreshed."""
     runner = getattr(co.rt, "stock_runner", None)
     if runner is None:
         return 0
     now = now or _now()
-    derive = getattr(runner, "_derive_higher_from_5m", None)
-    if derive is None:
-        return 0
-    market_map = getattr(runner, "market_map", {}) or {}
     refreshed = 0
     for code in streaming_codes(runner, now):
         if co.stop_event.is_set():
             break
-        try:
-            derive(code, market_map[code][0], now)
-        except Exception:
-            continue
         for frame in DERIVE_FRAMES:
             key = ("stock", code, frame)
             try:
-                rows = local_rows(co, code, frame, now)
+                local = local_rows(co, code, frame, now)
+                newest = local[-1]["end"] if local else None
+                extra = derived_rows(runner, code, frame, now, newest)
             except Exception:
                 continue
-            if len(rows) < MIN_BARS:
+            if not extra or len(local) + len(extra) < MIN_BARS:
                 continue
+            rows = (local + extra)[-80:]
             with co.lock:
                 have = co._history.get(key, ())
                 if have and have[-1]["end"] >= rows[-1]["end"]:
                     continue
-                co._history[key] = rows[-80:]
+                co._history[key] = rows
             refreshed += 1
     with _STATE["lock"]:
         _STATE["stats"]["derived_refreshed"] = _STATE["stats"].get("derived_refreshed", 0) + refreshed

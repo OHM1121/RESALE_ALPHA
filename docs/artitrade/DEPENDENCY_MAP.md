@@ -2,7 +2,9 @@
 
 **Single source of truth for maintained critical flows:** [dependency_graph.json](dependency_graph.json). **Version/error status:** [version_issues.json](version_issues.json) and the repository [GitHub Issues](https://github.com/OHM1121/RESALE_ALPHA/issues?q=is%3Aissue+ARTITRADE).
 
-## Main interdependencies (updated for 0.0.20)
+> **2026-11-30:** this hand-drawn diagram was last updated for 0.0.20 and is HISTORICAL. The maintained map is the generated `DEPENDENCY_MAP_GENERATED.md` (module graph + data coupling, rebuilt by `tools/artitrade/render_dependency_map.py` and checked by the validator); the review tool is `tools/artitrade/impact_check.py` (rule R20).
+
+## Main interdependencies (0.0.20, historical)
 
 ```mermaid
 flowchart TD

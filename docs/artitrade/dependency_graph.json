@@ -1,7 +1,7 @@
 {
   "schema": "ARTITRADE_CRITICAL_DEPENDENCY_GRAPH_V007",
   "source_baseline": "0.0.18 11.18 rev1 source candidate from 0.0.17 exact release SHA 85b20dc39f247c9d7883c86977af62eab4ac5098; original 82 vendor modules retained; original 8 wallet flows protected; native 0.0.18 CI ongoing; DEVICE_VERIFIED=false.",
-  "updated": "2026-11-27",
+  "updated": "2026-11-30",
   "semantics": "Manual dynamic runtime edges (static import graph is generated separately every CI run). Unverified brokers/Android dependencies are not asserted operational.",
   "verified_on_device": false,
   "nodes": [
@@ -19,7 +19,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_stock_runtime.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyRuntimeBridge.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_wait_v0770.py"
       ],
       "depends_on": [
         "COIN_FEED",
@@ -44,7 +45,26 @@
       "id": "ACTIVITY_UI",
       "kind": "java",
       "files": [
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AiAnalysisVisualV040.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AiEvidenceVisualV046.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ColumnQueryV036.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DashboardCountPolicyV0570.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HistoryPager.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MarketRegimeGraphicView.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ResearchBandSelection.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ResearchScoreGrid.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ResearchScoreMatrixView.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyDashboardScope.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategySwipeThreshold.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/TradeExplanation.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/TradeGeometryView.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/TradeRangeView.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/WonFormat.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PremiumUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/RealizedTrend.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MainActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PolicyHistoryScope.java"
       ],
       "depends_on": [
         "SERVICE",
@@ -69,7 +89,12 @@
       "id": "SERVICE",
       "kind": "java",
       "files": [
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/RealtimeState.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LinkStatusBridgeV0760.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MaWaitBridgeV0770.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/SyncStatusV036.java",
+        "ARTITRADE_ANDROID/app/src/main/python/link_status_v0760.py"
       ],
       "depends_on": [
         "FRESH_EPOCH",
@@ -99,7 +124,8 @@
       "kind": "java",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/FreshEpochGateV106.java",
-        "ARTITRADE_ANDROID/app/src/main/python/fresh_epoch_reset_v106.py"
+        "ARTITRADE_ANDROID/app/src/main/python/fresh_epoch_reset_v106.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MigrationJournalIO.java"
       ],
       "depends_on": [],
       "issues": [
@@ -143,7 +169,8 @@
       "id": "PYTHON_RUNTIME",
       "kind": "python",
       "files": [
-        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py"
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/app/src/main/python/chaquopy_bootstrap.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -193,7 +220,9 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyRuntimeBridge.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LargeRecordStoreV087.java",
+        "ARTITRADE_ANDROID/app/src/main/python/android_sqlite_reader.py"
       ],
       "depends_on": [
         "HUB_DECORATORS",
@@ -230,7 +259,8 @@
         "ARTITRADE_ANDROID/ui_tests/patch_v065_post_session_lookback.py",
         "ARTITRADE_ANDROID/app/src/main/python/after_hours_bars_v0660.py",
         "ARTITRADE_ANDROID/app/src/main/python/krx_session_v041.py",
-        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py"
+        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
+        "ARTITRADE_ANDROID/app/src/main/python/offhours_prework_v0530.py"
       ],
       "depends_on": [],
       "issues": [
@@ -318,7 +348,10 @@
         "ARTITRADE_ANDROID/app/src/main/python/stock_at_policy_reconcile_v091.py",
         "ARTITRADE_ANDROID/ui_tests/patch_v065_post_session_lookback.py",
         "ARTITRADE_ANDROID/app/src/main/python/after_hours_bars_v0660.py",
-        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py"
+        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
+        "ARTITRADE_ANDROID/app/src/main/python/at_hold_diagnostic_v035.py",
+        "ARTITRADE_ANDROID/app/src/main/python/stock_at_catchup_v086.py",
+        "ARTITRADE_ANDROID/app/src/main/python/stock_forward_high_v041.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -364,7 +397,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_policy.py",
         "ARTITRADE_ANDROID/ui_tests/patch_v065_post_session_lookback.py",
         "ARTITRADE_ANDROID/app/src/main/python/krx_session_v041.py",
-        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py"
+        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v062_stock_live_lane.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -426,7 +460,9 @@
         "ARTITRADE_ANDROID/app/src/main/python/gmo_resting_tp_v0560.py",
         "ARTITRADE_ANDROID/ui_tests/patch_v065_post_session_lookback.py",
         "ARTITRADE_ANDROID/app/src/main/python/krx_session_v041.py",
-        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py"
+        "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_entry_time_v036.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_partial_entry_v094.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -550,7 +586,12 @@
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_policy.py",
         "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
         "ARTITRADE_ANDROID/app/src/main/python/mt_coin_boundary_v0690.py",
-        "ARTITRADE_ANDROID/app/src/main/python/coin_book_gate_v0690.py"
+        "ARTITRADE_ANDROID/app/src/main/python/coin_book_gate_v0690.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_epoch_v062.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_epoch_v067.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v061_fast_entry.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v061_rules.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v062_ai_scope.py"
       ],
       "depends_on": [
         "COIN_FEED",
@@ -617,7 +658,9 @@
       "kind": "python",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/market_research_v033.py",
-        "ARTITRADE_ANDROID/app/src/main/python/at_market_score_gate_v107.py"
+        "ARTITRADE_ANDROID/app/src/main/python/at_market_score_gate_v107.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/SignedMarketScore.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MarketResearchScoreLookup.java"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -636,7 +679,17 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LedgerAntiRollbackV002.java",
-        "ARTITRADE_ANDROID/app/src/main/python/legacy_purge_v012.py"
+        "ARTITRADE_ANDROID/app/src/main/python/legacy_purge_v012.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_live_position_guard_v049.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_manual_paper_sell_v085.py",
+        "ARTITRADE_ANDROID/app/src/main/python/buy_execution_recovery_v082.py",
+        "ARTITRADE_ANDROID/app/src/main/python/kiwoom_fill_reconcile_v082.py",
+        "ARTITRADE_ANDROID/app/src/main/python/entry_failure_audit_v075.py",
+        "ARTITRADE_ANDROID/app/src/main/python/execution_entry_plans_v107.py",
+        "ARTITRADE_ANDROID/app/src/main/python/execution_evidence_v074.py",
+        "ARTITRADE_ANDROID/app/src/main/python/partial_entry_v094.py",
+        "ARTITRADE_ANDROID/app/src/main/python/real_parity_v0500.py",
+        "ARTITRADE_ANDROID/app/src/main/python/reference_integrity_v059.py"
       ],
       "depends_on": [
         "ANTI_ROLLBACK"
@@ -683,7 +736,11 @@
       "kind": "python+java",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/android_daily_paper_backup_v003.py",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DailyBackupStoreV003.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DailyBackupStoreV003.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/SyncStore.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PcLiveSyncPolicy.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HubServer.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HubService.java"
       ],
       "depends_on": [
         "EXECUTION",
@@ -700,7 +757,9 @@
       "id": "POST_EXIT",
       "kind": "python",
       "files": [
-        "ARTITRADE_ANDROID/app/src/main/python/post_exit_runtime_v053.py"
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_runtime_v053.py",
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_high_v053.py",
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py"
       ],
       "depends_on": [
         "EXECUTION",
@@ -719,7 +778,23 @@
       "kind": "python",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/market_research_v033.py",
-        "ARTITRADE_ANDROID/app/src/main/python/ai_live_book_v058.py"
+        "ARTITRADE_ANDROID/app/src/main/python/ai_live_book_v058.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_approved_collect_v048.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_approved_metrics_v048.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_comprehensive_sources_v052.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_comprehensive_v052.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_entry_context_v047.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_market_data_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_pattern_diagnosis_v042.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_research_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_strategy_analysis_v037.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_strategy_analysis_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_trade_lifecycle_v042.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ai_trend_analysis_v047.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_ai_evidence_export_v046.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_research_audit.py",
+        "ARTITRADE_ANDROID/app/src/main/python/research_evidence_v036.py",
+        "ARTITRADE_ANDROID/app/src/main/python/trade_history_evidence_v057.py"
       ],
       "depends_on": [
         "POST_EXIT",
@@ -771,7 +846,11 @@
         "ARTITRADE_ANDROID/app/src/main/python/market_trend_runtime_v043.py",
         "ARTITRADE_ANDROID/app/src/main/python/market_trend_1118_runtime.py",
         "ARTITRADE_ANDROID/app/src/main/python/unified_recovery_v092.py",
-        "ARTITRADE_ANDROID/app/src/main/python/post_exit_runtime_v053.py"
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_runtime_v053.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_closed_entry_v107.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_v043.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_wallet_v043.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_watch_v054.py"
       ],
       "depends_on": [
         "STOCK_TREND",
@@ -833,7 +912,10 @@
         "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyRuntimeBridge.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/BrokerApiProbe.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/BrokerSecretStore.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/SecureBox.java"
       ],
       "depends_on": [
         "EXECUTION",
@@ -927,7 +1009,8 @@
       "kind": "java",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LocalHubClient.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LocalHubClient.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DailyRecoveryV003.java"
       ],
       "depends_on": [
         "SERVICE",
@@ -1430,7 +1513,8 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/android_research_bundle.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
-        "ARTITRADE_ANDROID/ui_tests/test_v0880_export_not_a_database.py"
+        "ARTITRADE_ANDROID/ui_tests/test_v0880_export_not_a_database.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_ledger_backup.py"
       ],
       "depends_on": [
         "HISTORY_EXPORT_PART_LIMIT_V0100"
@@ -1862,7 +1946,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/trend_partial_entry_v094.py",
         "ARTITRADE_ANDROID/app/src/main/python/position_view_v0200.py",
         "ARTITRADE_ANDROID/app/src/main/python/trade_decision_basis_v095.py",
-        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_stock_runtime.py"
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_stock_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/entry_rr_v0540.py"
       ],
       "depends_on": [
         "COIN_GENERAL",

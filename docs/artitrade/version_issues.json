@@ -3350,6 +3350,20 @@
       "fix_version": "0.8.9",
       "ci": "CI_VERIFIED (run 46334721847, source 08217d6, apk sha256 18594a55d1061a4d07bb827bbf744d2637f6baa9e0eb4e593930247600af6089)",
       "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "BROKER_SELL_READONLY_V008": "OK: read-only sell path; the change only reads link prefs / the realtime cache for a card and adds a score-lane ticker thread, no sell or ledger code is touched",
+        "DAILY_REMOTE_BACKUP_PROTOCOL_V009": "OK: the daily-backup scheduling stays in the monitor loop (unchanged); the new daemon ticker only calls scheduleMarketScoreV005 and stops when the service stops",
+        "HOLDING_FRAME_BADGE_V012": "N/A: holding badges are not on the feed card or the score screen",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: preload reads its own prefs; neither the feed card text nor the score plane is used there",
+        "PRELOAD_VERIFIED_V016": "N/A: preload progress screen unchanged; the feed card still shows the stage text when the data is fresh",
+        "TREND_SHARED_OWNERSHIP": "N/A: Trend ownership registry is Python-side; no Java screen reads it in this change"
+      },
       "nodes": [
         "ACTIVITY_UI",
         "SERVICE",
@@ -3373,6 +3387,55 @@
       "fix_version": "0.8.9",
       "ci": "CI_VERIFIED (run 46334721847, source 08217d6, apk sha256 18594a55d1061a4d07bb827bbf744d2637f6baa9e0eb4e593930247600af6089)",
       "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_history_v0550.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_runtime_v043.py"
+      ],
+      "data_touch": ["bars"],
+      "creates_files": false,
+      "impact_reviewed": {
+        "AI_RESEARCH": "FIXED: 0.8.9 wrote derived 30m/60m rows into the shared bars table (PRIMARY KEY(code,frame,ts), INSERT OR IGNORE elsewhere) which would displace the official bar and its volume this module reads; 0.9.0 builds them in memory only (IMPACT-0900-01, test 'nothing is written to the shared bars table')",
+        "AT_HISTORY_RECOVERY": "FIXED: 0.8.9 wrote derived 30m/60m rows into the shared bars table (PRIMARY KEY(code,frame,ts), INSERT OR IGNORE elsewhere) which would displace the official bar and its volume this module reads; 0.9.0 builds them in memory only (IMPACT-0900-01, test 'nothing is written to the shared bars table')",
+        "AT_SURGE_FILTER_V0290": "FIXED: 0.8.9 wrote derived 30m/60m rows into the shared bars table (PRIMARY KEY(code,frame,ts), INSERT OR IGNORE elsewhere) which would displace the official bar and its volume this module reads; 0.9.0 builds them in memory only (IMPACT-0900-01, test 'nothing is written to the shared bars table')",
+        "BLIND_STAGE_FIX_V0850": "N/A: ledger repair reads ledgers, never bars or Trend history",
+        "COIN_TREND": "OK: armed / lap / retry rules were coin-only and are now shared by stock with the same code path; ui_tests test_v0690_mt_coin_entry (coin lap contract) still passes",
+        "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "N/A: heartbeat / depth logic unchanged",
+        "ENTRY_CONTEXT_V0370": "N/A: entry context recorder reads the buy-time snapshot, not history rows",
+        "GMO_0D_RESTART_V009": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "GMO_AND_AT_NATIVE_CLOSECLOCK_V010": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "GMO_D1_PRICE_OR_PAPER_PROOF_V010": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "GMO_D1_RECOVERY_V008": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "KRX_PARENT_COVERAGE_V009": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "MARKET_REGIME_V0290": "N/A: regime gate unchanged (decides after the history exists)",
+        "MARKET_SCORE": "N/A: score computation unchanged",
+        "MARKET_SCORE_SIZE_V0200": "N/A: score-based sizing unchanged",
+        "MA_TICK_QUEUE": "N/A: MA queue untouched",
+        "NIGHT_FUTURES_GATE_V0260": "N/A: night-futures gate unchanged",
+        "NL1118_PAPER_RESTING_V011": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: the verified-low stop uses the closed-bar rows of the same series; derived rows only add bars that the official source also produces later",
+        "POST_EXIT": "N/A: post-exit tracking reads ledger SELL rows; if it reads bars it is covered by the bars verdict",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "PRELOAD_VERIFIED_V016": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "PYTHON_RUNTIME": "OK: one extra daemon thread (5 s, regular session only); stops with the coordinator stop_event",
+        "RR_SIZE_AND_GEN_RTE_V0340": "N/A: reward/risk sizing reads the lookback low at BUY; the lookback source is unchanged",
+        "SERVICE": "N/A: no Java change in this entry",
+        "STOCK_AT": "FIXED: 0.8.9 wrote derived 30m/60m rows into the shared bars table (PRIMARY KEY(code,frame,ts), INSERT OR IGNORE elsewhere) which would displace the official bar and its volume this module reads; 0.9.0 builds them in memory only (IMPACT-0900-01, test 'nothing is written to the shared bars table')",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013": "N/A: score root unchanged",
+        "STOCK_CLOSE": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "STOCK_GMO": "FIXED: 0.8.9 wrote derived 30m/60m rows into the shared bars table (PRIMARY KEY(code,frame,ts), INSERT OR IGNORE elsewhere) which would displace the official bar and its volume this module reads; 0.9.0 builds them in memory only (IMPACT-0900-01, test 'nothing is written to the shared bars table')",
+        "STOCK_HISTORY_REST_CIRCUIT_V009": "OK: priority only changes WHEN rest_allowed lets a call through (0.35 s / 5 s for armed and held pairs); the broker call and its circuit breaker are the same `original` path",
+        "STOCK_MA": "N/A: not a reader of the bars table and not on the Trend history path; 0.8.9 changed only the MarketTrend history, its REST priority and the stock lap rules",
+        "STOCK_NEAR_SIGNAL_COVERAGE_V0260": "N/A: near-signal pinning of subscriptions unchanged; more complete history only makes RSI evaluable earlier",
+        "STOCK_PENDING_NATIVE_RETRY_V017": "N/A: pending retries of AT, not Trend",
+        "STOCK_SHARED_WS_OWNER": "N/A: no socket or subscription change",
+        "STOCK_SUBSCRIPTION_PLANNER_V0200": "N/A: subscription planner unchanged; derivation only uses stocks already streamed",
+        "STOCK_TREND_AT_UNIVERSE_V0200": "N/A: universe selection (AT ranking) unchanged; history is per universe symbol",
+        "STRATEGY_PAUSE_V0730": "OK: _prefetch still filters stopped trend frames before the lap (unchanged); the in-memory derivation is data preparation only and creates no entry, candidate or row",
+        "TREND_COST_PROVENANCE_V016": "N/A: cost provenance is written at BUY time from the entry price, not from history rows",
+        "TREND_ENTRY_RULE_1120": "FIXED: the stock entry refuses a series whose last 21 rows are not LOCAL_KRX_VERIFIED / KIWOOM_VERIFIED; derived rows carry LOCAL_KRX_VERIFIED + derived_from (0.9.0, test added); entry rules themselves unchanged",
+        "TREND_PIXEL_ANGLE_V008": "OK: slope angle is computed from the same closes; derived closes are real last prices of complete 5m bars",
+        "TREND_SHARED_OWNERSHIP": "OK: ownership registry untouched; history slots are per (market, code, frame)"
+      },
       "nodes": [
         "STOCK_TREND",
         "STOCK_FEED"
@@ -3383,6 +3446,50 @@
         "test_v0690_mt_coin_entry.py"
       ],
       "notes": "Derivation covers stocks with live 5m bars (26 of 62 complete for the 09:00 bar today); the others wait for the broker as before (1 call/s; armed / held pairs 0.35 s / 5 s). Entry rules unchanged. Not verified on a device."
+    },
+    {
+      "id": "IMPACT-0900-01",
+      "issue": 211,
+      "family": "IMPACT_NOT_REVIEWED",
+      "found": "owner 2026-11-30: is the feature relationship map maintained and used? (0.8.4 ledger repair broke the guard and the export; 0.8.9 derived bars displace official bars)",
+      "category": "PROCESS_AND_SIDE_EFFECT",
+      "title": "Dependency map stale (0.0.20), module edges only, 41 % of code files unowned, nobody reviewed consumers; found by the new review: 0.8.9 wrote derived 30m/60m bars into the shared bars table (INSERT OR IGNORE displaces the official broker bar)",
+      "evidence": "impact_check.py on the 0.8.4-0.8.9 changes; 85 of 209 code files unowned (incl. android_ledger_backup.py); bars PRIMARY KEY(code,frame,ts) + INSERT OR IGNORE in d_live / d_multiframe_recovery_fix14 / d_pending_audit_fix13 / offhours_*; ui_tests/test_v0890_mt_stock_history.py (12)",
+      "root": "CONFIRMED in source and by measurement",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.0",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_history_v0550.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "BLIND_STAGE_FIX_V0850": "N/A: ledger repair reads ledgers, never bars or Trend history",
+        "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "N/A: heartbeat / depth logic unchanged",
+        "ENTRY_CONTEXT_V0370": "N/A: entry context recorder reads the buy-time snapshot, not history rows",
+        "MARKET_REGIME_V0290": "N/A: regime gate unchanged (decides after the history exists)",
+        "NIGHT_FUTURES_GATE_V0260": "N/A: night-futures gate unchanged",
+        "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: the verified-low stop uses the closed-bar rows of the same series; derived rows only add bars that the official source also produces later",
+        "PYTHON_RUNTIME": "OK: the derive thread stops with the coordinator stop_event; no new lock order (co.lock held only for the dict assignment)",
+        "RR_SIZE_AND_GEN_RTE_V0340": "N/A: reward/risk sizing reads the lookback low at BUY; the lookback source is unchanged",
+        "STOCK_NEAR_SIGNAL_COVERAGE_V0260": "N/A: near-signal pinning of subscriptions unchanged; more complete history only makes RSI evaluable earlier",
+        "STOCK_SUBSCRIPTION_PLANNER_V0200": "N/A: subscription planner unchanged; derivation only uses stocks already streamed",
+        "STOCK_TREND_AT_UNIVERSE_V0200": "N/A: universe selection (AT ranking) unchanged; history is per universe symbol",
+        "STRATEGY_PAUSE_V0730": "OK: _prefetch still filters stopped trend frames before the lap (unchanged); the in-memory derivation is data preparation only and creates no entry, candidate or row",
+        "TREND_COST_PROVENANCE_V016": "N/A: cost provenance is written at BUY time from the entry price, not from history rows",
+        "TREND_ENTRY_RULE_1120": "FIXED: the stock entry refuses a series whose last 21 rows are not LOCAL_KRX_VERIFIED / KIWOOM_VERIFIED; derived rows carry LOCAL_KRX_VERIFIED + derived_from (0.9.0, test added); entry rules themselves unchanged",
+        "TREND_PIXEL_ANGLE_V008": "OK: slope angle is computed from the same closes; derived closes are real last prices of complete 5m bars",
+        "TREND_SHARED_OWNERSHIP": "OK: ownership registry untouched; history slots are per (market, code, frame)"
+      },
+      "nodes": [
+        "STOCK_TREND"
+      ],
+      "tests": [
+        "test_v0890_mt_stock_history.py"
+      ],
+      "notes": "Rule R20: impact_check.py before and after every change, verdicts in impact_reviewed, validator enforces it from 0.8.9. Derived rows written by 0.8.9 stay in today's bars table (not distinguishable from the engine's own start-up derivation, same source name)."
     }
   ],
   "known_normal": [

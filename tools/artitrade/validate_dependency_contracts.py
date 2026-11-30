@@ -105,6 +105,7 @@ def validate_registry():
                 fail("Missing code fix/regression evidence for "+e["id"])
         for n in e["nodes"]:
             if n not in known:fail(e["id"]+" points at absent graph node "+n)
+    validate_impact_discipline(graph,journal)
     for name in ("AGENTS.md","CLAUDE.md","GEMINI.md",".agents/rules/artitrade-root-cause.md",".github/copilot-instructions.md",
                  ".github/ISSUE_TEMPLATE/artitrade-root-cause.yml",
                  ".github/PULL_REQUEST_TEMPLATE.md","docs/artitrade/ISSUE_HISTORY.md"):
@@ -114,6 +115,44 @@ def validate_registry():
     if any(s.lower() not in policy for s in required):
         fail("Cross-AI root-cause policy is incomplete")
     return len(nodes),len(journal["entries"])
+
+
+IMPACT_FROM=(0,8,9)
+VERDICT_PREFIXES=("OK:","N/A:","FIXED:")
+
+
+def version_tuple(text):
+    try:return tuple(int(x) for x in str(text).split(".")[:3])
+    except ValueError:return (0,0,0)
+
+
+def validate_impact_discipline(graph,journal):
+    """Owner standing rule R20 (2026-11-30): (1) every code file belongs to a curated node (an unowned module is invisible to every impact review: android_ledger_backup.py was, and the
+    0.8.4 ledger repair broke its export); (2) the generated map is current; (3) every version-issue entry with fix_version >= 0.8.9 lists its changed `files`, the tables it writes
+    (`data_touch`), whether it creates / renames / deletes files (`creates_files`) and a verdict for EVERY consumer group `impact_check.py --entry <id>` requires."""
+    sys.path.insert(0,str(REPO/"tools/artitrade"))
+    import impact_check as ic
+    own=ic.owners(graph)
+    unowned=sorted(ic.rel(p) for p in ic.code_files() if ic.rel(p) not in own)
+    if unowned:fail("Code files without an owning dependency node (add them to dependency_graph.json): "+", ".join(Path(f).name for f in unowned[:12]))
+    import render_dependency_map as rdm
+    current=rdm.OUT.read_text(encoding="utf8") if rdm.OUT.exists() else ""
+    if current!=rdm.build():fail("docs/artitrade/DEPENDENCY_MAP_GENERATED.md is stale: run python3 tools/artitrade/render_dependency_map.py")
+    for e in journal["entries"]:
+        if version_tuple(e.get("fix_version"))<IMPACT_FROM:continue
+        if not e.get("files"):fail(e["id"]+": `files` (the changed source files) is required from 0.8.9")
+        for f in e["files"]:
+            if not (REPO/f).is_file():fail(e["id"]+": changed file does not exist: "+f)
+            if f not in own:fail(e["id"]+": changed file has no owning node: "+f)
+        if not isinstance(e.get("data_touch"),list) or not isinstance(e.get("creates_files"),bool):
+            fail(e["id"]+": `data_touch` (list of tables written) and `creates_files` (bool) are required from 0.8.9 (`impact_check.py --since <rev>` suggests them)")
+        need=ic.required_review(e,graph)
+        have=e.get("impact_reviewed") or {}
+        missing=sorted(x for x in need if x not in have)
+        if missing:fail(e["id"]+": impact_reviewed lacks a verdict for: "+", ".join(missing[:15])+(" ..." if len(missing)>15 else ""))
+        for key,verdict in have.items():
+            if not str(verdict).startswith(VERDICT_PREFIXES) or len(str(verdict))<14:
+                fail(e["id"]+": impact_reviewed["+key+"] must start with OK: / N/A: / FIXED: and give the reason")
 
 
 def optional_branch_impact(base):
