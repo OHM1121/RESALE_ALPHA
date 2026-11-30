@@ -30,7 +30,7 @@ CLOSE_START_HHMM = "1505"
 CLOSE_STOP_HHMM = "1519"
 CLOSE_PER_CODE_SECONDS = 60.0
 
-_STATE = {"installed": False, "lock": threading.Lock(), "last_call": 0.0, "cache": {}, "done": {}, "threads": set(),
+_STATE = {"installed": False, "lock": threading.Lock(), "last_call": 0.0, "cache": {}, "done": {}, "nofire": {}, "closes": {}, "threads": set(),
           "stats": {"inquiries": 0, "ok": 0, "invalid": 0, "price_outside_book": 0, "errors": 0, "throttled_cached": 0,
                     "ma_ticks": 0, "trend_renewed": 0, "close_renewed": 0}}
 
@@ -163,6 +163,27 @@ def ensure_ma_worker(runner):
     return queue
 
 
+def screening_codes(runner, service):
+    """0.8.7 (#207): the stocks the clock pass screens = EVERY KRX-verified stock with a known last trade today, plus the codes the MA service already watches.
+
+    The pass of 0.5.8..0.8.6 iterated `service.watched_codes()` only. That set is `StockMAService._active_codes` = stocks with a PENDING candidate or an OPEN position, i.e. the
+    stocks that ALREADY have an MA entry: a stock whose rule fires for the first time (the only case the pass exists for) was never in it, so a quiet stock was never inquired.
+    Real device data 2026-11-23..30: in the regular session only ~30 MA rule evaluations were recorded against ~30,000 after the close (tick-driven vs minute-driven path)."""
+    codes = set()
+    try:
+        codes |= set(service.watched_codes())
+    except Exception:
+        pass
+    market_map = getattr(runner, "market_map", None) or {}
+    try:
+        with runner._quote_lock:
+            known = list(runner._latest_krx_trades.keys())
+    except Exception:
+        known = []
+    codes |= {c for c in known if c in market_map}
+    return codes
+
+
 # ---------------------------------------------------------------- MA (stock): quiet stocks inside the close-minus-10..2 s entry window
 def ma_pass(runner, now=None):
     """One pass over the watched stocks. Returns the number of ticks offered to the MA entry worker."""
@@ -192,10 +213,7 @@ def ma_pass(runner, now=None):
                 _STATE["done"][token] = None
                 mastock._record_v076_stock_ma("__ENGINE__", frame, finish.isoformat(), "MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE")
         return 0
-    try:
-        codes = sorted(service.watched_codes())
-    except Exception:
-        return 0
+    codes = sorted(screening_codes(runner, service))
     for code in codes:
         with runner._quote_lock:
             last = runner._latest_krx_trades.get(code)
@@ -211,8 +229,20 @@ def ma_pass(runner, now=None):
             token = ("MA", code, frame, finish.isoformat())
             if token in _STATE["done"]:
                 continue
-            prices = _slope_closes(service, code, frame, now)
+            nofire = ("NOFIRE", code, frame, finish.isoformat(), str(last[4]))
+            if nofire in _STATE["nofire"]:
+                continue                                     # evaluated at this very price in this bar: nothing new to decide
+            ckey = ("CLOSES", code, frame, finish.isoformat())
+            prices = _STATE["closes"].get(ckey)
+            if prices is None:
+                prices = _slope_closes(service, code, frame, now)
+                if len(_STATE["closes"]) > 20000:
+                    _STATE["closes"].clear()
+                _STATE["closes"][ckey] = prices
             if mastock.policy.upward_transition_on_forming(prices, last[4], remain).get("kind") != "REVERSAL_UP":
+                if len(_STATE["nofire"]) > 40000:
+                    _STATE["nofire"].clear()
+                _STATE["nofire"][nofire] = 1
                 continue                                     # the rule does not fire at the last price: no inquiry
             snap = confirm(runner, code, last[4], token, now)
             if snap is None:

@@ -57,6 +57,8 @@ class Inquiry(unittest.TestCase):
         rbc._STATE["last_call"] = 0.0
         rbc._STATE["cache"].clear()
         rbc._STATE["done"].clear()
+        rbc._STATE["nofire"].clear()
+        rbc._STATE["closes"].clear()
         for key in rbc._STATE["stats"]:
             rbc._STATE["stats"][key] = 0
 
@@ -197,6 +199,31 @@ class MaQuietStock(unittest.TestCase):
             rbc.ma_pass(self.runner, NOW)
             rbc.ma_pass(self.runner, NOW)
         self.assertEqual([r[3] for r in self.rows], ["MA_CLOCK_REST_BOOK_NOT_USABLE"])
+
+    def test_a_stock_without_any_candidate_or_position_is_screened_too(self):
+        # 0.8.7 (#207): the pass iterated service.watched_codes() = stocks that ALREADY have a pending candidate / open position, so a first-time signal on a quiet stock was never inquired.
+        self.runner.ma = types.SimpleNamespace(watched_codes=lambda: set())
+        self.runner.market_map = {CODE: "KOSDAQ"}
+        with self.rule("REVERSAL_UP"):
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 1)
+        self.assertEqual(len(self.runner.api.calls), 1)
+        self.assertEqual(self.offered[0][0], CODE)
+
+    def test_a_code_outside_the_verified_market_map_is_not_screened(self):
+        self.runner.ma = types.SimpleNamespace(watched_codes=lambda: set())
+        self.runner.market_map = {"005930": "KOSPI"}
+        with self.rule("REVERSAL_UP"):
+            self.assertEqual(rbc.ma_pass(self.runner, NOW), 0)
+        self.assertEqual(self.runner.api.calls, [])
+
+    def test_a_non_firing_stock_is_evaluated_once_per_bar_and_price(self):
+        self.runner.ma = types.SimpleNamespace(watched_codes=lambda: set())
+        self.runner.market_map = {CODE: "KOSDAQ"}
+        calls = []
+        with self.rule("NO_MATCH"), mock.patch("ma_v061_stock_runtime._slope_closes", lambda *a, **k: calls.append(1) or [1, 2, 3]):
+            for _ in range(5):
+                rbc.ma_pass(self.runner, NOW)
+        self.assertEqual(len(calls), 1)                      # one history read for the whole window, not one per 0.5 s pass
 
     def test_no_known_price_today_means_no_inquiry(self):
         self.runner._latest_krx_trades.clear()

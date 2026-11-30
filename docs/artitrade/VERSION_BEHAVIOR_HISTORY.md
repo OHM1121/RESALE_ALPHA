@@ -212,3 +212,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.8.6 (#206) remainder replay of repaired positions
 - KRW-DKA 5m after 0.8.5: stage 1 08:59:01 @3.70 +1,046, remainder 09:20 @3.55 -2,961 (total -1,915). The public trade list shows 09:00:46 @3.66 (<= entry 3.63 +1 %): the remainder belongs there. **Normal after 0.8.6:** exit reason `MA_V065_UP_AFTER_FIRST_ENTRY_PLUS_1` / `NL1118_AFTER_FIRST_PLUS_1_STOP` at an earlier time than the old exit; only for stages inserted by the repair; positions whose stage the app recorded itself, user manual exits (KRW-PIEVERSE) and fragmented stage records are unchanged; an exit within 120 s (candles 10 min) of the breach is unchanged.
+
+## 0.8.7 (#207) stock MA screening set
+- Export 2026-11-30 09:40 (app 0.8.6): stock MA regular session 34 real rule evaluations in 8 days (after-hours ~30,000); 09:30 30m close audit rows for all top-50 stocks (`NO_FRESH...` 29 / `OUTCOME_NOT_RECORDED` 21). **Normal after 0.8.7:** `MA_PREWATCH_*` / `UP_RULE_*` / `UP_CANDIDATE_REGISTERED...` rows in the regular session; the audit rows stay (they only mean "no decision recorded for that stock in the last 2 s", also true for every stock whose rule simply does not fire).
+- 2026-11-30 stock MarketTrend: no stock with RSI20 <= 30 by recomputation (lowest 30.6) = no candidate; separately 153 stocks per 30m boundary lack closed history (`OPERATIONAL_WATCH_HISTORY_MISSING`, open).

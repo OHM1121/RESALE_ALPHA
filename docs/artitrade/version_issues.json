@@ -3293,6 +3293,28 @@
         "test_v0840_coin_ledger_repair.py"
       ],
       "notes": "Engines replayed: coin MA, coin reference, coin and stock MarketTrend, only after stages the repair inserted (a stage the app recorded keeps the app's own exit). User manual exits and positions with > 20 stage fills are not rewritten (KRW-PIEVERSE: 0.8.5 would have lowered it by 6,777). Stock MA has another rule (midpoint cross) and is not replayed; the closed-bar lookback stop needs the bar-close observer and is not replayed; the live recovery of OPEN positions (0.8.3) books stages at their time but the remainder is judged at the current price. Not verified on a device."
+    },
+    {
+      "id": "STOCK-MA-SCREEN-0870-01",
+      "issue": 207,
+      "family": "QUIET_SYMBOL_NOT_EVALUATED",
+      "found": "owner 2026-11-30 question (stock MA / MarketTrend not buying: no suitable candidate or code defect?) + stock error export 2026-11-30 09:40 (app 0.8.6)",
+      "category": "WRONG_SCREENING_SET",
+      "title": "Stock MA clock pass iterated StockMAService.watched_codes() (stocks that already have a pending candidate / open position): a first-time signal on a quiet stock was never evaluated in the regular session",
+      "evidence": "export decisions 2026-11-23..30: regular session 23,567 NO_FRESH + 420 OUTCOME_NOT_RECORDED watchdog rows vs 34 real rule evaluations, after the close ~30,000 evaluations and 139 candidates; 09:30 30m close: rule fires for 030530 / 007810 with the app's stored bars, no decision recorded; ui_tests/test_v0580_rest_book_confirm.py (+3)",
+      "root": "CONFIRMED in source (rest_book_confirm_v0580.ma_pass + native stock_ma_engine._active_codes); the missed entries of 2026-11-30 are INFERRED from stored bars, not from a recorded decision",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.7",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "STOCK_MA",
+        "STOCK_FEED"
+      ],
+      "tests": [
+        "test_v0580_rest_book_confirm.py"
+      ],
+      "notes": "Open: stock MarketTrend history starvation (153 stocks per 30m boundary have no closed history; today no stock had RSI20 <= 30 by recomputation, lowest 30.6). Throttle: REST inquiry 0.5 s apart, about 16 firing stocks per 8 s window. Not verified on a device."
     }
   ],
   "known_normal": [

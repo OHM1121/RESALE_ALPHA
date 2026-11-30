@@ -602,3 +602,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** screenshot of the repaired KRW-DKA card: "1차 매도를 한 이후라면 손절가가 매수타점으로 잡히는 거 아냐?"
 - **Decision:** rule unchanged (after the first sale everything is sold at entry +1 %, after the second at the first target). For a stage the REPAIR inserts (the app never knew it), the repair replays the stop along the exchange record (trade list, else candle low) up to the recorded exit; a stage 2 that the market reached only after the stop is not booked. A stage the app recorded itself keeps the app's own exit. A manual exit of the user and a position with more than 20 stage fills are never rewritten (found on KRW-PIEVERSE: the 0.8.5 repair would have lowered its profit by 6,777).
 - **예상 결함:** the bid at the time may differ from the trade price; stock MA (midpoint rule) and the closed-bar lookback stop are not replayed; the live recovery of OPEN positions judges the remainder at the current price.
+
+## 2026-11-30: Stock MA clock pass screens the whole verified universe (owner question, 0.8.7 #207)
+- **Owner:** "주식 MA 마켓트렌드 매수 안하는게 적합후보가 없어서 그런거야 아니면 코드 결함이야" (with the stock error export).
+- **Decision:** answer from the data first (MA: code defect; MarketTrend: no candidate today plus a history defect), fix the proven one. Entry rules unchanged; the clock pass now visits every KRX-verified stock with a known last trade today instead of only stocks that already have a candidate / position.
+- **예상 결함:** the REST inquiry is throttled to 0.5 s apart (about 16 firing stocks per 8 s window); stock MarketTrend history starvation is still open.
