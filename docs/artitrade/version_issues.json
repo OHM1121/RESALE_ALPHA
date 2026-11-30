@@ -3327,7 +3327,7 @@
       "root": "CONFIRMED in source and reproduced; WHICH file on the phone is UNKNOWN (most likely a partial pre_v0840_repair_*.sqlite3 left in the ledger tree by 0.8.4)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.8",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46333845799, source 5566408, apk sha256 7364fbb76ad0014d77bae1cf1690728ce54699b0b67eab2fac3d55adba6a170c)",
       "device": "UNVERIFIED",
       "nodes": [
         "LEDGER_BACKUP_SPLIT_V0110"
