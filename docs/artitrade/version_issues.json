@@ -3539,7 +3539,7 @@
       "root": "growth CONFIRMED in post_exit_sources_v053._actual / Tracker.record_batch; header overwrite writer INFERRED (socket write on a reused file descriptor), not identified",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.2",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46374672192, source 85b56f4, apk sha256 825e25382f4770aa893f7e535899ac631aa28bda873aa186e10ca7fb8eee21a2, signer 37967ed6...f723c6 same as 0.9.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/post_exit_store_v092.py",
@@ -3586,7 +3586,7 @@
       "root": "CONFIRMED in source (no quote column or table at the BUY)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.2",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46374672192, source 85b56f4, apk sha256 825e25382f4770aa893f7e535899ac631aa28bda873aa186e10ca7fb8eee21a2, signer 37967ed6...f723c6 same as 0.9.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/fill_quote_v092.py",
@@ -3628,7 +3628,7 @@
       "root": "CONFIRMED (missing age / session in the record; closed-text display inside the window); the 16:00-20:00 after-market scores on the device are UNVERIFIED (export ended 13:19)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.2",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46374672192, source 85b56f4, apk sha256 825e25382f4770aa893f7e535899ac631aa28bda873aa186e10ca7fb8eee21a2, signer 37967ed6...f723c6 same as 0.9.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/market_research_v033.py",
