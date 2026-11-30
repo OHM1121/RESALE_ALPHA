@@ -297,6 +297,13 @@ class TrendWalletV054:
                         pos.__dict__['position_id']=int(cur.lastrowid)
                         c.execute('UPDATE positions SET payload=? WHERE id=?',
                                   (json.dumps(pos.to_dict(),ensure_ascii=False),pos.position_id))
+                        try:
+                            # 0.9.2 (#213): the ask (and its size) the fill used; the bid is not passed to this path (record only, never raises).
+                            import fill_quote_v092 as fq
+                            fq.record_buy(c,market,pos.position_id,symbol,'trend',frame,stamp,real_price,real_qty,ask=ask,ask_qty=ask_size,
+                                          source='TREND_ASK_AT_FILL')
+                        except Exception:
+                            pass
                         c.execute('''INSERT INTO executions(event_key,position_id,tf,symbol,at,side,qty,
                           price,fees,tax,net_pnl,cash_after,execution_mode,broker_order_id,reason)
                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',

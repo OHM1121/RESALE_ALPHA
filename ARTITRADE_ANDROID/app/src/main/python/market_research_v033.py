@@ -854,7 +854,11 @@ class _MarketWorker:
             fresh=ledger.score_at("stock",stamp,max_age_seconds=self.AFTER_HOURS_MAX_AGE)
             score=finite(fresh)
             if score is None:
-                return snapshot
+                # 0.9.2 (#213): inside the after-hours window a missing score is a FAULT of the fetch, not "market closed": say so (the display used to stay on the closed text).
+                gap=dict(snapshot or {})
+                gap.update(score=None,active_band=None,stale=True,after_hours_gap=True,
+                           status=str(getattr(self,"_after_hours_status","") or "시간외 점수 미수신 (10분 이상)"))
+                return gap
             out=dict(snapshot or {})
             out.update(score=score,active_band=market_band(score),stale=False,session="AFTER_HOURS",
                        status="시간외 점수 (3분마다 갱신)")

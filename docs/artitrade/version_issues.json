@@ -3527,6 +3527,135 @@
         "test_v0910_dashboard_holding.py"
       ],
       "notes": "Unknown live price -> the sum shows '—' (no partial sums). Coin dashboards unchanged (the coin engine mark and the cards share one source). Live marks not verified on a device."
+    },
+    {
+      "id": "POST-EXIT-0920-01",
+      "issue": 213,
+      "family": "RESEARCH_STORE_DAMAGE",
+      "found": "owner 2026-11-30 all-ledger export (app 0.8.x): POST_EXIT_HIGH_V053.sqlite3 2.38 GB, header damaged ('file is not a database')",
+      "category": "RESEARCH_STORE_GROWTH_AND_HEADER_DAMAGE",
+      "title": "The post-exit research store grew to 2.38 GB (one fragmented position = 1,578 cases x the same minute path) and its header was overwritten by a TLS record",
+      "evidence": "export analysis: 2,099 cases, 10,474,215 minute_path rows (UPBIT_PUBLIC_RECEIPT), 711,974 high_history rows, header bytes 5..28 = 17 03 03 00 13 + 19 bytes; repair + rebuild run on the real file: header rebuilt, 2,099 -> 519 cases, 2.38 GB -> 238 MB, integrity_check ok; ui_tests/test_v0920_post_exit_store.py (12)",
+      "root": "growth CONFIRMED in post_exit_sources_v053._actual / Tracker.record_batch; header overwrite writer INFERRED (socket write on a reused file descriptor), not identified",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_store_v092.py",
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_high_v053.py",
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py"
+      ],
+      "data_touch": [
+        "cases",
+        "minute_path",
+        "high_history",
+        "errors"
+      ],
+      "creates_files": true,
+      "impact_reviewed": {
+        "AI_RESEARCH": "OK: the tracker keeps its table names and columns; ai_strategy_analysis reads `report()` only; a damaged store now yields a repaired / quarantined store instead of an exception",
+        "HUB_DECORATORS": "N/A: no hub decorator changed; post-exit stays research only (never an order source)",
+        "ANTI_ROLLBACK": "OK: the store lives at the ledger ROOT (not under coin/ or stock/, which the guard walks) and is not an execution table; temporary and quarantined files go to files/ARTITRADE_REPAIR_BACKUPS (.part / .bak), never inside the guarded tree",
+        "BACKUP": "OK: the exporter's `snapshot_any` (0.8.8) already copies an unreadable file raw; after 0.9.2 the file is also much smaller (2.38 GB -> about 0.24 GB on the exported copy)",
+        "FRESH_EPOCH": "N/A: epoch witness files untouched",
+        "HISTORY_RESET_V0140": "OK: it deletes minute_path / high_history children by table name; the tables and their columns are unchanged",
+        "CANDIDATE_RESET_V0150": "N/A: touches stock_shadow_* tables only",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: size of the store drops; the part splitter sees the same file name",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: a smaller store cannot exceed a part limit that the 2.4 GB file already fit under",
+        "LEDGER_UNBLOCK_V0850": "N/A: unblock logic is about the guarded ledgers; the store is outside them",
+        "ACTIVITY_UI": "N/A: no screen reads the store directly; the AI / post-exit report text is unchanged",
+        "BROKER_SELL_READONLY_V008": "N/A: no broker path"
+      },
+      "nodes": [
+        "POST_EXIT"
+      ],
+      "tests": [
+        "test_v0920_post_exit_store.py"
+      ],
+      "notes": "Original SELL ledgers are never read for writing. A store that cannot be repaired is moved to files/ARTITRADE_REPAIR_BACKUPS (one copy kept). The oversized-store rebuild runs once in the worker thread; the tick path (`quote`) returns False meanwhile. Old burst cases of a store are dropped by the rebuild; peak / trough / sample statistics of every kept case are unchanged."
+    },
+    {
+      "id": "FILL-QUOTE-0920-01",
+      "issue": 214,
+      "family": "FILL_EVIDENCE_MISSING",
+      "found": "strategy effectiveness study 2026-11-30: 23 of 33 stock AT entries returned to the entry price within 10 minutes; spread at the fill could not be analysed",
+      "category": "EVIDENCE_NOT_RECORDED",
+      "title": "The PAPER fill kept no bid / ask / spread / book age; entry-quality analysis was impossible",
+      "evidence": "executions columns hold price / qty / fee only; depth samples cover a few codes; ui_tests/test_v0920_fill_quote.py (15)",
+      "root": "CONFIRMED in source (no quote column or table at the BUY)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/fill_quote_v092.py",
+        "ARTITRADE_ANDROID/app/src/main/python/reference_1118_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_trend_wallet_v054.py"
+      ],
+      "data_touch": [
+        "fill_quote_v092"
+      ],
+      "creates_files": false,
+      "impact_reviewed": {
+        "ANTI_ROLLBACK": "OK: `fill_quote_v092` is not in ledger_rollback_guard_v002.EXECUTION_TABLES (test); no file created",
+        "BACKUP": "OK: a table inside the wallet database travels with the normal snapshot; android_ledger_backup lists tables generically",
+        "COIN_MA": "OK: the record is written AFTER `_record_buy_size`, inside the same connection, in try/except; the BUY, cash and sizing are unchanged",
+        "EXECUTION": "OK: record only; a recorder that raises leaves the position, execution, nl1118 intent and resting sells exactly as before (test)",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013": "OK: the score lookup stays in `score_info` (buy_record_v0430.score_snapshot), read only",
+        "MARKET_SCORE": "OK: reads the published score; never gates",
+        "TREND_SHARED_OWNERSHIP": "OK: written after the trend position and payload exist, in the same transaction, swallowed on any error",
+        "HISTORY_RESET_V0140": "N/A: not a table that reset removes; the next reset keeps the research table like the other sidecars",
+        "AI_RESEARCH": "N/A: no AI module reads the new table yet; analysis scripts in tools/artitrade/analysis read it"
+      },
+      "nodes": [
+        "FILL_QUOTE_V092"
+      ],
+      "tests": [
+        "test_v0920_fill_quote.py"
+      ],
+      "notes": "Stock MA (vendor stock_ma_engine) and the legacy 5m stock path have no overlay buy hook with a book in scope: not covered. MarketTrend passes only the ask to its buy path (bid NULL, note says so). SELL quotes are not recorded (PAPER sells are resting-order semantics)."
+    },
+    {
+      "id": "SCORE-FRESH-0920-01",
+      "issue": 215,
+      "family": "UI_STALE_SNAPSHOT",
+      "found": "strategy effectiveness study 2026-11-30: evening NXT stock entries carried the 15:28 score (age 1,900-16,000 s)",
+      "category": "SCORE_AGE_NOT_RECORDED",
+      "title": "The BUY record did not say how old its market score was; an after-hours window without a fresh score looked like a closed market",
+      "evidence": "export: stock score_events 08:00-08:30 on 11-30 = 10 AFTER_HOURS rows (0.6.4 / 0.6.5 works in the pre-market); evening entries analysed were from app versions before 0.6.4; ui_tests/test_v0920_fill_quote.py (ScoreFreshnessAtTheBuy 3, AfterHoursGapIsVisible 3)",
+      "root": "CONFIRMED (missing age / session in the record; closed-text display inside the window); the 16:00-20:00 after-market scores on the device are UNVERIFIED (export ended 13:19)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/market_research_v033.py",
+        "ARTITRADE_ANDROID/app/src/main/python/fill_quote_v092.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "MARKET_SCORE": "OK: only `_after_hours_display` changes and only when the window is open and no score is fresh: score stays None (as before), stale True, status = the fetch status, `after_hours_gap` True",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013": "OK: `score_evidence` reads the same snapshot fields (score None / stale) -> same gate result",
+        "MARKET_SCORE_SIZE_V0200": "OK: unknown score is not -10 (unchanged)",
+        "COIN_TREND": "N/A: coin MarketTrend entry logic untouched; the display change only applies to the stock after-hours window",
+        "STOCK_TREND": "N/A: stock MarketTrend gate reads the same snapshot fields (score None while unknown, unknown is not -10)",
+        "STOCK_AT": "OK: AT buy gate `score_evidence` unchanged; stale True with score None gives the same MARKET_SCORE_NOT_FRESH result as before",
+        "FILL_QUOTE_V092": "OK: reads score_snapshot / session only to store them; nothing flows back",
+        "MARKET_REGIME_V0290": "N/A: regime table and factors untouched",
+        "PYTHON_RUNTIME": "N/A: worker thread layout unchanged; one dict is built where the snapshot was returned",
+        "AI_RESEARCH": "OK: score_events and band accounting untouched",
+        "ACTIVITY_UI": "OK: the screen shows the status text it already shows"
+      },
+      "nodes": [
+        "MARKET_SCORE"
+      ],
+      "tests": [
+        "test_v0920_fill_quote.py"
+      ],
+      "notes": "Not a new defect: the evening score gap of the study was fixed in 0.6.4 / 0.6.5. 0.9.2 only makes its age and session visible at every BUY and shows a missing after-hours score as a fault."
     }
   ],
   "known_normal": [

@@ -1072,6 +1072,13 @@ def install():
             if pos:
                 _on_real_buy(self,c,pos)
                 _record_buy_size(c,pos['id'],score_at_buy,size_factor,rr)
+                try:
+                    # 0.9.2 (#213): keep the Upbit best bid / ask the fill saw (record only, never raises).
+                    import fill_quote_v092 as fq
+                    fq.record_buy(c,'coin',pos['id'],order['market'],'ma',order['tf'],str(pos['entry_at']),pos['entry'],pos['qty0'],
+                                  source='UPBIT_BOOK_AT_FILL',**fq.from_coin_book(book))
+                except Exception:
+                    pass
         return res
     ma.MACoinLedger._buy=buy
 

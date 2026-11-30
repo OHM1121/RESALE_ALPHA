@@ -113,10 +113,28 @@ class Tracker:
         self._error=""
         self._last_stock_watch_gap=0
         self._last_coin_watch_gap=0
+        self._maintaining=False
+        self._path_cases=None            # None = write minute_path for every case (unit tests / before the first watch refresh)
+        self._store_actions=[]
+        self._guard_store()
         self._init()
         self._refresh_watch()
 
+    def _guard_store(self,compact=False):
+        """0.9.2 (#213): a damaged header is rebuilt (or the store quarantined) BEFORE any connection; `compact` also rebuilds an oversized store. Never raises."""
+        try:
+            import post_exit_store_v092 as store
+            actions=store.ensure_store(self.path,allow_compact=compact)
+        except Exception as e:
+            actions=["GUARD_ERROR:"+type(e).__name__]
+        if actions:
+            self._store_actions=(self._store_actions+actions)[-8:]
+            self._error="STORE:"+";".join(a[:60] for a in actions)
+        return actions
+
     def _connect(self,read_only=False):
+        if self._maintaining:
+            raise sqlite3.OperationalError("POST_EXIT_STORE_MAINTENANCE")
         if read_only:
             con=sqlite3.connect(self.path.resolve().as_uri()+"?mode=ro",
                                 uri=True,timeout=4)
@@ -230,13 +248,20 @@ class Tracker:
                     (row["case_id"],row["exit_ts"],row["until_ts"]))
             self._positions_by_symbol=groups
             self._watch={m:set(by) for m,by in groups.items()}
+            try:
+                import post_exit_store_v092 as store
+                rows=[dict(r) for r in con.execute("""SELECT case_id,market,symbol,strategy,frame,cohort,exit_ts,status
+                    FROM cases WHERE status IN ('TRACKING','PENDING_NO_QUOTES')""")]
+                self._path_cases=store.leaders(rows,tracking_only=True)
+            except Exception:
+                self._path_cases=None
 
     def active_symbols(self,market):
         with self._lock:return set(self._watch.get(market,()))
 
     def quote(self,market,symbol,price,when,source,received_at=None):
         """Nonblocking inbound mark. No broker or original-ledger interaction."""
-        if market not in ("stock","coin"):return False
+        if market not in ("stock","coin") or self._maintaining:return False
         value=finite_positive(price)
         stamp=parsed_at(when)
         if value is None or stamp is None:return False
@@ -275,23 +300,24 @@ class Tracker:
                     ret=(value/entry-1)*100
                     # Source-minute highs have their real observed *tick* times.
                     bucket=ts//60
-                    con.execute("""INSERT INTO minute_path VALUES(
-                        ?,?,?,?,?,?,?,?,?,?,?,1)
-                        ON CONFLICT(case_id,source,bucket_epoch) DO UPDATE SET
-                        first_at=MIN(minute_path.first_at,excluded.first_at),
-                        last_at=MAX(minute_path.last_at,excluded.last_at),
-                        high=MAX(minute_path.high,excluded.high),
-                        high_at=CASE WHEN excluded.high>minute_path.high
-                            THEN excluded.high_at ELSE minute_path.high_at END,
-                        low=MIN(minute_path.low,excluded.low),
-                        low_at=CASE WHEN excluded.low<minute_path.low
-                            THEN excluded.low_at ELSE minute_path.low_at END,
-                        high_from_buy_pct=MAX(minute_path.high_from_buy_pct,
-                            excluded.high_from_buy_pct),
-                        low_from_buy_pct=MIN(minute_path.low_from_buy_pct,
-                            excluded.low_from_buy_pct),
-                        samples=minute_path.samples+1""",
-                        (case,source,bucket,ts,ts,value,ts,value,ts,ret,ret))
+                    if self._path_cases is None or case in self._path_cases:
+                        con.execute("""INSERT INTO minute_path VALUES(
+                            ?,?,?,?,?,?,?,?,?,?,?,1)
+                            ON CONFLICT(case_id,source,bucket_epoch) DO UPDATE SET
+                            first_at=MIN(minute_path.first_at,excluded.first_at),
+                            last_at=MAX(minute_path.last_at,excluded.last_at),
+                            high=MAX(minute_path.high,excluded.high),
+                            high_at=CASE WHEN excluded.high>minute_path.high
+                                THEN excluded.high_at ELSE minute_path.high_at END,
+                            low=MIN(minute_path.low,excluded.low),
+                            low_at=CASE WHEN excluded.low<minute_path.low
+                                THEN excluded.low_at ELSE minute_path.low_at END,
+                            high_from_buy_pct=MAX(minute_path.high_from_buy_pct,
+                                excluded.high_from_buy_pct),
+                            low_from_buy_pct=MIN(minute_path.low_from_buy_pct,
+                                excluded.low_from_buy_pct),
+                            samples=minute_path.samples+1""",
+                            (case,source,bucket,ts,ts,value,ts,value,ts,ret,ret))
                     high_new=row["peak"] is None or value>float(row["peak"])
                     low_new=row["trough"] is None or value<float(row["trough"])
                     if high_new:
@@ -351,6 +377,8 @@ class Tracker:
     def scan_sources(self,now=None):
         from post_exit_sources_v053 import scan
         instant=int(time.time() if now is None else now)
+        if self._guard_store() and any(a.startswith("QUARANTINE") for a in self._store_actions[-2:]):
+            self._init()                                  # the unreadable store was moved away: start a new one
         signature=self._source_signature_now()
         changed=signature!=self._source_signature
         scans,problems=scan(self.root,instant) if changed else ([],[])
@@ -385,6 +413,7 @@ class Tracker:
 
     def _run(self):
         # Separate research-only worker never waits on a brokerage order.
+        self._maintain()
         while not self._stop.is_set():
             if time.monotonic()-self._last_scan>=20:
                 try:self.scan_sources()
@@ -400,9 +429,28 @@ class Tracker:
             finally:
                 for _ in events:self._queue.task_done()
 
+    def _maintain(self):
+        """0.9.2 (#213): an oversized store is rebuilt once, in this worker thread, with the tick path switched off (`quote` returns False) - never under `self._lock`."""
+        try:
+            if self.path.exists() and self.path.stat().st_size>320*1024*1024:
+                self._maintaining=True
+                try:
+                    self._guard_store(compact=True)
+                finally:
+                    self._maintaining=False
+                self._init()
+                self._refresh_watch()
+        except Exception as e:
+            self._maintaining=False
+            self._error="MAINTAIN:"+type(e).__name__+":"+str(e)[:100]
+
     def start(self):
         if self._thread and self._thread.is_alive():return
-        self.scan_sources()
+        try:
+            oversized=self.path.exists() and self.path.stat().st_size>320*1024*1024
+        except OSError:
+            oversized=False
+        if not oversized:self.scan_sources()          # an oversized store is rebuilt first (worker thread), then scanned
         self._stop.clear()
         self._thread=threading.Thread(target=self._run,
             name="artitrade-v053-postsale-research",daemon=True)
@@ -449,6 +497,7 @@ class Tracker:
             "unsubscribed_coin_tracking_symbols":self._last_coin_watch_gap,
             "errors_in_journal":error_count,
             "last_error":self._error,
+            "store_actions":list(self._store_actions),
             "raw_research_db":self.path.relative_to(self.root).as_posix(),
             "original_trade_databases_untouched":True,
             "sell_timestamp_required":True,
@@ -472,6 +521,12 @@ def _ma_v062_post_exit_report(root,market,limit):
                 else {"ok":False,"schema":SCHEMA,"reason":"MA_TRACKER_NOT_STARTED"})
     cutoff=int(dt.datetime.fromisoformat(stamp).timestamp())
     path=Path(root)/FILE
+    try:
+        import post_exit_store_v092 as store
+        if path.is_file() and store.header_state(path)=="DAMAGED":
+            store.ensure_store(path)
+    except Exception:
+        pass
     if not path.is_file():
         return {"ok":True,"schema":SCHEMA,"cohorts":[],"cases":[],
                 "total_cases":0,"ma_epoch_started_at":stamp,

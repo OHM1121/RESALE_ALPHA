@@ -759,7 +759,8 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/post_exit_runtime_v053.py",
         "ARTITRADE_ANDROID/app/src/main/python/post_exit_high_v053.py",
-        "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py"
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py",
+        "ARTITRADE_ANDROID/app/src/main/python/post_exit_store_v092.py"
       ],
       "depends_on": [
         "EXECUTION",
@@ -769,7 +770,8 @@
       "issues": [
         60,
         69,
-        70
+        70,
+        213
       ],
       "contract": "Post-sale high tracking is research, never a broker fill/auto-sell."
     },
@@ -2186,6 +2188,21 @@
         205
       ],
       "contract": "0.8.5 (#204): repair backups live outside the guarded ledger tree (files/ARTITRADE_REPAIR_BACKUPS); LedgerAntiRollbackV002.verify releases a stored block only after ledger_unblock_v0850 moved old in-tree repair backups out and the unchanged guard verify_and_checkpoint(require_existing=True) passed; transient EXECUTION_DB_UNREADABLE retried twice; a genuine rollback, replaced first fill or missing checkpoint stays blocked."
+    },
+    {
+      "id": "FILL_QUOTE_V092",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/fill_quote_v092.py"
+      ],
+      "depends_on": [
+        "EXECUTION",
+        "MARKET_SCORE"
+      ],
+      "issues": [
+        214
+      ],
+      "contract": "Record-only evidence written with a PAPER BUY (bid / ask / spread / book age / score age and session) into fill_quote_v092 of the same wallet database; never gates, sizes or changes a fill; failures are swallowed."
     }
   ],
   "audit_scope": {

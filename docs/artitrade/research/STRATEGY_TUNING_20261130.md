@@ -1,5 +1,8 @@
 # 전략별 목표·보유·추적 기간 최적화 및 개선 정리 (2026-11-30)
 
+> **ERRATA (added 2026-11-30 with 0.9.2, #215):** sections 5, 15 and 19 describe the stock market score as "not refreshed in the evening NXT session (value of 15:28 reused, age 1,900-16,000 s)". That is true only for the app versions that wrote the ledgers of 11-23..11-27 (before 0.6.4 / 0.6.5). The 11-30 export already holds AFTER_HOURS score events every 3 minutes (08:00-08:30, 10 rows), so "fix the stale evening score" is NOT an open defect. What 0.9.2 adds is the score age / session stored with every BUY (`fill_quote_v092`). The 16:00-20:00 after-market scores on the device are still unverified. Strategy conclusions based on the 11-24 evening entries ("extreme good score" group of 22 stocks) therefore describe stale-score entries and are one market day, not evidence about the current score logic.
+
+
 원장 근거: 2026-11-30 13:18 전체 원장 백업(코인 213건 종결 포지션 + 주식 34건). 코인은 포지션별 업비트 1분봉 경로(213개)로 목표 g·손절 s·시간제한 H를 다시 적용해 계산(왕복 수수료 0.10% 반영, 부트스트랩 95% CI, 시간순 전/후반 분할).
 **한계(반드시 읽을 것):** 9일·한 번의 시장 국면. 표본이 작은 구간은 "제안"이지 "확정"이 아님. 모의투자 정책 변경은 오너 승인 후에만 적용(자동 변경 없음).
 

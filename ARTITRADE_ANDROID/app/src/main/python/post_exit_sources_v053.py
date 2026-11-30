@@ -124,11 +124,21 @@ def _actual(root,market,strategy,relative,problems):
                 target_price=p.get("target"),notes="Source-confirmed final SELL"))
         # OPEN means ALL actually executed SELLs are partial. CLOSED means
         # every SELL EXCEPT the confirmed final event is a partial exit.
+        candidates=[]
         for when,sale in sells:
             fillid=str(sale.get("id") or "")
             if (not fillid or fillid==final_id or
                 finite_positive(sale.get("qty")) is None):
                 continue
+            candidates.append((when,sale))
+        # 0.9.2 (#213): one SELL per micro-fill (a fragmented position had 1,578 of them 1-2 s apart) is ONE observation window, not 1,578 copies of the same price path.
+        try:
+            import post_exit_store_v092 as store
+            candidates=store.partial_filter(candidates,market)
+        except Exception:
+            pass
+        for when,sale in candidates:
+            fillid=str(sale.get("id") or "")
             output.append(dict(market=market,strategy=strategy,frame=tf,
                 symbol=symbol,cohort="ACTUAL_FILLED",execution_mode=mode,
                 entry_price=price,exit_at=when.isoformat(),

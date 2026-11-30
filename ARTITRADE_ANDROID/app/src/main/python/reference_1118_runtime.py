@@ -290,6 +290,14 @@ def install():
                 if plan is not None:
                     import rr_size_v0340 as rrs
                     _save(c,rrs.record(plan,rr))
+            try:
+                # 0.9.2 (#213): keep the venue 0D best bid / ask the fill saw (record only, never raises).
+                import fill_quote_v092 as fq
+                fq.record_buy(c,"stock",p["id"],p["code"],"at",p["tf"],str(p["entry_ts"]),p["entry_price"],p["entry_qty"],venue=venue,
+                              observed_trade_price=observed_trade_price,observed_trade_qty=observed_trade_qty,
+                              source="D19_0D_BOOK_AT_FILL",**fq.from_stock_book(self.book,p["code"],venue,when))
+            except Exception:
+                pass
         _BUY_CTX.positive=True
         return result
     d_v19_portfolio.D19PaperEngine._buy_limit_depth=buy_d19
@@ -384,6 +392,13 @@ def install():
                     if plan is not None:
                         import rr_size_v0340 as rrs
                         _save(c,rrs.record(plan,rr))
+                try:
+                    # 0.9.2 (#213): keep the Upbit best bid / ask the fill saw (record only, never raises).
+                    import fill_quote_v092 as fq
+                    fq.record_buy(c,"coin",p["id"],order["market"],"reference",order["tf"],str(p["entry_at"]),p["entry"],p["qty0"],
+                                  source="UPBIT_BOOK_AT_FILL",**fq.from_coin_book(book))
+                except Exception:
+                    pass
         finally:
             _BUY_CTX.positive=True
         return bought
