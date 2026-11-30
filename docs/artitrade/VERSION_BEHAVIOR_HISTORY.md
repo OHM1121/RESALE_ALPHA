@@ -219,3 +219,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.8.8 (#208) export tolerates a non-SQLite file
 - 2026-11-30 phone: research ZIP "DatabaseError: file is not a database" (error ZIP fine). **Normal after 0.8.8:** the export completes; `analysis/bundle_index.json` `sources[<file>].warning = NOT_A_SQLITE_FILE_COPIED_RAW` names the odd file (send that name, not the file); `pre_v0840_repair*` / `pre_v0850_repair*` files are not part of the export.
+
+## 0.8.9 (#209 #210) stale screens + stock MarketTrend history
+- 10:16 (app 0.8.7): stock card "LIVE 실시간 연결됨" with the link chip 📈 ✕; market score "전달 지연 · 자료 미수신". **Normal after 0.8.9:** the card shows "상태 갱신 지연 N초" or "연결 끊김 확인" instead of LIVE when its data is old or the link monitor is newer; a late score shows "N초 전 값" (up to 10 minutes).
+- Stock MarketTrend: `OPERATIONAL_WATCH_HISTORY_MISSING` after a 30m boundary should fall from ~144 to the stocks without live 5m bars (the app derives the 30m / 60m bars of the others itself, `mt_history_v0550.json` stat `derived_refreshed`). RSI <= 30 days are the test: a watch can start without waiting for the broker.

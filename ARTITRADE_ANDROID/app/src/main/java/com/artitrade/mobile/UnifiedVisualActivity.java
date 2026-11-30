@@ -3074,6 +3074,15 @@ public final class UnifiedVisualActivity extends Activity {
         return panel;
     }
 
+    private JSONObject lateScore(JSONObject kept,long ageMs,String label){
+        try{
+            JSONObject copy=new JSONObject(kept.toString());
+            String old=copy.optString("status","");
+            copy.put("status",label+" 시장점수 전달 지연 · "+(ageMs/1000)+"초 전 값"+(old.isEmpty()?"":" · "+old));
+            return copy;
+        }catch(Exception e){return kept;}
+    }
+
     private void renderMarket(){
         TextView title=text("시장 점수",21);
         title.setTypeface(null,Typeface.BOLD);
@@ -3092,6 +3101,11 @@ public final class UnifiedVisualActivity extends Activity {
             if(written>0L&&age>=-3000L&&age<=25000L){
                 stock=scorePlane.optJSONObject("stock");
                 coin=scorePlane.optJSONObject("coin");
+            }else if(written>0L&&age>25000L&&age<=600000L&&scorePlane.optJSONObject("stock")!=null
+                    &&scorePlane.optJSONObject("coin")!=null){
+                // 0.8.9: a late delivery shows the last delivered score WITH its age instead of a blank "자료 미수신".
+                stock=lateScore(scorePlane.optJSONObject("stock"),age,"주식");
+                coin=lateScore(scorePlane.optJSONObject("coin"),age,"코인");
             }else{
                 stock=new JSONObject();
                 coin=new JSONObject();
@@ -4322,17 +4336,42 @@ public final class UnifiedVisualActivity extends Activity {
         row.addView(tile,lp);
     }
 
+    /** 0.8.9: the independent link monitor's state (Python thread, 10 s cadence) with its write time as "_at", or null when older than 90 s. */
+    private JSONObject linkStateFresh(){
+        try{
+            android.content.SharedPreferences p=getSharedPreferences(LinkStatusBridgeV0760.PREFS,MODE_PRIVATE);
+            long at=p.getLong("at",0L);
+            if(System.currentTimeMillis()-at>=90000L)return null;
+            JSONObject o=new JSONObject(p.getString("state","{}"));
+            o.put("_at",at);
+            return o;
+        }catch(Throwable ignored){return null;}
+    }
+
     private View feedCard(String m,String title){
         LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(13),0,dp(13),0);
         c.setBackground(bg(PremiumUi.SURFACE,PremiumUi.LINE,14));
         JSONObject rt=copyCache().optJSONObject("realtime");JSONObject r=rt==null?null:rt.optJSONObject(m);boolean on=r!=null&&r.optBoolean("connected",false);
+        // 0.8.9: this card reads a cached snapshot written by the service monitor loop; while the Python engine is busy / frozen that loop stands still and the card kept saying
+        // "LIVE" although the independent link monitor (10 s, own thread) already showed the feed as down. The card now follows the FRESHER of the two and says when its own data is old.
+        String staleNote="";
+        long rtUpdated=r==null?0L:r.optLong("updated_at",0L),nowMs=System.currentTimeMillis();
+        JSONObject linkNow=linkStateFresh();
+        long linkAt=linkNow==null?0L:linkNow.optLong("_at",0L);
+        String linkState=linkNow==null?"":linkNow.optString("stock".equals(m)?"kiwoom":"upbit","");
+        if(on&&linkAt>rtUpdated+5000L&&("down".equals(linkState)||"bad".equals(linkState))){
+            on=false;staleNote="연결 끊김 확인 (링크 점검 "+((nowMs-linkAt)/1000)+"초 전)";
+        }else if(on&&rtUpdated>0L&&nowMs-rtUpdated>20000L&&!(linkAt>rtUpdated&&"ok".equals(linkState))){
+            on=false;staleNote="상태 갱신 지연 "+((nowMs-rtUpdated)/1000)+"초 · 마지막 확인값 표시 중";
+        }
         TextView dot=text("●",10);dot.setTextColor(on?Color.rgb(86,214,170):Color.rgb(255,176,92));c.addView(dot,new LinearLayout.LayoutParams(dp(20),dp(34)));
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setGravity(Gravity.CENTER_VERTICAL);
         TextView t=text(title,13);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(220,226,239));copy.addView(t);
         String d=r==null?"연결 확인 중":r.optString("detail","");int n=r==null?0:r.optInt("subscribed",0);
+        if(!staleNote.isEmpty())d=staleNote;
         JSONObject runtime=copyCache().optJSONObject("strategy_runtime");
         JSONObject feed=runtime==null?null:runtime.optJSONObject("stock_feed");
-        if("stock".equals(m)&&!on&&feed!=null){
+        if("stock".equals(m)&&!on&&feed!=null&&staleNote.isEmpty()){
             String stage=feed.optString("stage",""),reason=feed.optString("detail","");
             if(!stage.isEmpty())d=stage+(reason.isEmpty()?"":" · "+reason);
         }

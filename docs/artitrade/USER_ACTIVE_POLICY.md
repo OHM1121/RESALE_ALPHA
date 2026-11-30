@@ -612,3 +612,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** screenshot "연구 ZIP 저장 실패 · DatabaseError: file is not a database" + "원장 이력 추출 안 되는 오류 수정".
 - **Decision:** every file is snapshotted on its own; a file that is not SQLite is copied raw and flagged `NOT_A_SQLITE_FILE_COPIED_RAW` in `analysis/bundle_index.json`; other failures name the file; ledger-repair safety backups are not exported as ledgers. Nothing is deleted or repaired by the exporter.
 - **예상 결함:** which file was bad on the phone is unknown until the next export is read; a damaged SQLite file with a valid header still stops the export (now with its name).
+
+## 2026-11-30: Screens say when their data is old; stock MarketTrend history is built during the session (owner, 0.8.9 #209 #210)
+- **Owner:** "시장 점수 미출력 오류 수정", "주식 연결 오류라는데 첫번째 사진에는 정상 연결인 것처럼 보이는 이유 오류 수정", "이 이력 부족은 ... 원인 수정해".
+- **Decision:** the stock feed card follows the fresher of its cache and the link monitor and shows 상태 갱신 지연 when its data is older than 20 s; the market score lane has its own ticker and a late score is shown with its age (10 min) instead of blank; stock MarketTrend closed 30m / 60m history is derived from live 5m bars during the session and armed / held pairs get the REST priority the coin lap has had since 0.6.9. Entry rules unchanged.
+- **예상 결함:** why the engine stalled at 10:16 is unknown; stocks without live 5m bars still wait for the broker (throttled).

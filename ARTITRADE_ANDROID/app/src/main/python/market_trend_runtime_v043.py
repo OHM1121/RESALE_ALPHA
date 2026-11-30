@@ -541,16 +541,16 @@ class Coordinator:
             # 0.6.9: for coins the pairs that can become a BUY at the next completed candle (held + armed RSI watches)
             # are fetched FIRST and the lap restarts at every candle boundary (the just-closed candle used to arrive 45-80 s late).
             import mt_coin_boundary_v0690 as boundary
-            armed=(boundary.armed_pairs(getattr(self,"_nl1118_watches",{}),market) if market=="coin" else set())
-            lap_started_token=(boundary.lap_token(dt.datetime.now(mt.KST),lambda n,f:_end_clock(n,market,f))
-                               if market=="coin" else None)
+            # 0.8.9: the same boundary rules now apply to stock (before: coin only; the stock lap refreshed armed watches / held pairs no earlier than any other pair).
+            armed=boundary.armed_pairs(getattr(self,"_nl1118_watches",{}),market)
+            lap_started_token=boundary.lap_token(dt.datetime.now(mt.KST),lambda n,f:_end_clock(n,market,f))
             pairs.sort(key=lambda p:boundary.order_key(p,held_set,armed,missing,mt.FRAMES.index))
             if not pairs:
                 self.stop_event.wait(1)
                 continue
             for code,frame in pairs:
                 if self.stop_event.is_set():return
-                if market=="coin" and boundary.lap_token(dt.datetime.now(mt.KST),
+                if boundary.lap_token(dt.datetime.now(mt.KST),
                         lambda n,f:_end_clock(n,market,f))!=lap_started_token:
                     break                                          # a candle boundary passed: restart with the new order
                 key=(market,code,frame)
@@ -558,7 +558,7 @@ class Coordinator:
                     rows_now=self._history.get(key,())
                     complete=len(rows_now)>=21
                 retry_after=45 if complete else 12
-                if market=="coin" and complete:
+                if complete:
                     finish_now=_end_clock(dt.datetime.now(mt.KST),market,frame)
                     if finish_now is not None and boundary.history_is_behind(rows_now,finish_now,mt.FRAME_SECS[frame]):
                         retry_after=boundary.retry_after(True,True,(code,frame) in armed or (code,frame) in held_set)

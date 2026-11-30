@@ -107,14 +107,33 @@ def local_rows(co, code, frame, now):
     return sorted(converted.values(), key=lambda x: x["end"])
 
 
-def rest_allowed(key, now_mono=None):
-    """One broker history call at a time per second overall and one per key per cooldown."""
+IMPORTANT_REST_GAP = 0.35          # 0.8.9: held positions and armed RSI watches need the just-closed bar at once (the coin lap of 0.6.9 did that; the stock path did not)
+IMPORTANT_KEY_COOLDOWN = 5.0
+
+
+def important_pairs(co):
+    """{(symbol, frame)} that can become a BUY / SELL at the next completed bar: armed RSI watches and held stock pairs."""
+    out = set()
+    try:
+        import mt_coin_boundary_v0690 as boundary
+        out |= boundary.armed_pairs(getattr(co, "_nl1118_watches", {}) or {}, "stock")
+        with co.lock:
+            out |= {(p.symbol, p.frame) for p in co._positions.values() if p.market == "stock"}
+    except Exception:
+        pass
+    return out
+
+
+def rest_allowed(key, now_mono=None, important=False):
+    """One broker history call at a time per second overall and one per key per cooldown. 0.8.9: an `important` pair uses a short gap and a short cooldown."""
     now_mono = time.monotonic() if now_mono is None else now_mono
+    gap = IMPORTANT_REST_GAP if important else REST_MIN_GAP
+    cooldown = IMPORTANT_KEY_COOLDOWN if important else REST_KEY_COOLDOWN
     with _STATE["lock"]:
-        if now_mono - _STATE["last_rest"] < REST_MIN_GAP:
+        if now_mono - _STATE["last_rest"] < gap:
             _STATE["stats"]["rest_throttled"] += 1
             return False
-        if now_mono - _STATE["key_rest"].get(key, -1e9) < REST_KEY_COOLDOWN:
+        if now_mono - _STATE["key_rest"].get(key, -1e9) < cooldown:
             _STATE["stats"]["rest_throttled"] += 1
             return False
         _STATE["last_rest"] = now_mono
@@ -147,7 +166,7 @@ def make_raw_history(original):
                     _STATE["stats"]["carry_over_served"] += 1
                 return local[-80:]
         # Genuinely short or stale during the session: ask the broker, but never in a burst.
-        if not rest_allowed(key):
+        if not rest_allowed(key, important=(code, frame) in important_pairs(self)):
             return local[-80:]
         return original(self, market, code, frame)
     _raw_history.__wrapped_v0550__ = original
@@ -191,6 +210,75 @@ def preload(co, now=None):
     return filled
 
 
+DERIVE_PERIOD = 5.0
+DERIVE_FRAMES = ("30m", "60m")
+
+
+def streaming_codes(runner, now, minutes=90):
+    """Stocks the app has live 5-minute bars of during the last `minutes` (the stocks it really receives; the others cannot be derived and wait for the broker)."""
+    try:
+        since = (now - dt.timedelta(minutes=minutes)).strftime("%Y%m%d%H%M%S")
+        with runner.store.connect() as c:
+            rows = c.execute("SELECT DISTINCT code FROM bars WHERE frame='5m' AND ts>=?", (since,)).fetchall()
+        market_map = getattr(runner, "market_map", {}) or {}
+        return [str(r[0]) for r in rows if str(r[0]) in market_map]
+    except Exception:
+        return []
+
+
+def derive_pass(co, now=None):
+    """0.8.9 (owner 2026-11-30, "마켓트렌드 이력 부족 원인 수정"): today's completed 30m / 60m bars of the stocks the app receives live are built from their complete 5-minute bars
+    (the engine's own `_derive_higher_from_5m`: six / twelve consecutive 5m bars, a missing bar is never filled) and put into the MarketTrend history right away.
+
+    Before, that derivation ran only once at start-up. During the session the series of every stock ended at the previous session, so right after each bar boundary `_closed_series`
+    found a hole (`OPERATIONAL_WATCH_HISTORY_MISSING`, 144 of 153 stocks after the 09:30 bar on 2026-11-30) until the throttled broker history (1 call / s) had caught up pair by pair.
+    Returns the number of history slots refreshed."""
+    runner = getattr(co.rt, "stock_runner", None)
+    if runner is None:
+        return 0
+    now = now or _now()
+    derive = getattr(runner, "_derive_higher_from_5m", None)
+    if derive is None:
+        return 0
+    market_map = getattr(runner, "market_map", {}) or {}
+    refreshed = 0
+    for code in streaming_codes(runner, now):
+        if co.stop_event.is_set():
+            break
+        try:
+            derive(code, market_map[code][0], now)
+        except Exception:
+            continue
+        for frame in DERIVE_FRAMES:
+            key = ("stock", code, frame)
+            try:
+                rows = local_rows(co, code, frame, now)
+            except Exception:
+                continue
+            if len(rows) < MIN_BARS:
+                continue
+            with co.lock:
+                have = co._history.get(key, ())
+                if have and have[-1]["end"] >= rows[-1]["end"]:
+                    continue
+                co._history[key] = rows[-80:]
+            refreshed += 1
+    with _STATE["lock"]:
+        _STATE["stats"]["derived_refreshed"] = _STATE["stats"].get("derived_refreshed", 0) + refreshed
+    return refreshed
+
+
+def _derive_loop(co):
+    from krx_session_v041 import is_regular_open
+    while not co.stop_event.is_set():
+        try:
+            if is_regular_open():
+                derive_pass(co)
+        except Exception:
+            pass
+        co.stop_event.wait(DERIVE_PERIOD)
+
+
 def _write_state(co):
     try:
         path = Path(co.rt.root) / "stock" / STATE_FILE
@@ -225,6 +313,7 @@ def install():
         if id(self) not in _STATE["preload_threads"]:
             _STATE["preload_threads"].add(id(self))
             threading.Thread(target=_preload_loop, args=(self,), name="ARTITRADE_V0550_MT_HISTORY_PRELOAD", daemon=True).start()
+            threading.Thread(target=_derive_loop, args=(self,), name="ARTITRADE_V0890_MT_HISTORY_DERIVE", daemon=True).start()
         return result
     runtime.Coordinator.start = start
     _STATE["installed"] = True

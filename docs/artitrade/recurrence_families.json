@@ -69,7 +69,8 @@
     "0.6.8 #187: one freshness rule, 'alive' window 115 s. Side effect: the patched exchange_stamp_is_fresh made the 0.5.8 pass skip stocks whose last print was 3..115 s old.",
     "0.7.9 #198: coin MA entry only ran on a tick/book of that coin -> clock scan with public REST price + book.",
     "0.8.0 #199: stock pass uses the strict 3 s test again.",
-    "0.8.7 #207 (stock MA, 11-30): the 0.5.8 clock pass iterated StockMAService.watched_codes() = stocks that ALREADY have a candidate/position, so it never screened a first-time signal; regular session 34 real evaluations in 8 days vs ~30,000 after the close."
+    "0.8.7 #207 (stock MA, 11-30): the 0.5.8 clock pass iterated StockMAService.watched_codes() = stocks that ALREADY have a candidate/position, so it never screened a first-time signal; regular session 34 real evaluations in 8 days vs ~30,000 after the close.",
+    "0.8.9 #210 (stock MarketTrend, 11-30): 144 of 153 stocks without closed history after every 30m boundary; derivation ran only at start-up, armed / held pairs had no REST priority (coin had since 0.6.9)."
    ],
    "why_recurred": "Freshness was redefined globally (0.6.8) without re-checking every module that used the old definition to mean 'a message is arriving now'; coin never had the 0.5.8 clock pass. The pass itself looked at the wrong stock set since 0.5.8; every fix only changed the freshness test.",
    "root_fix": "Decisions are clock-driven (close-7..-3 s) with the exchange's current price/book fetched at that time; after ANY freshness change grep every user of exchange_stamp_is_fresh / print_ok / book_ok. Count what a pass actually visits (a screening pass iterates the whole verified universe with a known price, never the set of stocks that already have a trade).",
@@ -78,7 +79,7 @@
     "coin MA: 0.7.9",
     "stock/coin MarketTrend: coordinator clock (uses alive window)",
     "coin reference: not reviewed",
-    "OPEN: stock MarketTrend closed-history starvation (OPERATIONAL_WATCH_HISTORY_MISSING, 153 stocks per 30m boundary)"
+    "stock MarketTrend closed history: 0.8.9 (derive from live 5m bars + boundary priority); stocks without live 5m bars still wait for the broker"
    ]
   },
   {
@@ -243,6 +244,36 @@
     "NOT: a damaged SQLite file with a valid header still fails the export, now with its name"
    ],
    "check_first": "Open analysis/bundle_index.json of the last export: sources[*].warning lists every file that was copied raw."
+  },
+  {
+   "id": "UI_STALE_SNAPSHOT",
+   "title": "A screen shows an old snapshot as current (LIVE card, blank score) because its writer (the service monitor loop) stands still while the Python engine is busy / frozen",
+   "keywords": [
+    "전달 지연",
+    "자료 미수신",
+    "시장 점수",
+    "시장점수",
+    "LIVE",
+    "연결 오류",
+    "정상 연결",
+    "상태 갱신",
+    "stale",
+    "monitor",
+    "realtime",
+    "링크"
+   ],
+   "history": [
+    "0.2.2 #136 / 0.3.1 #146: engine frozen, monitor loop held by synchronized snapshot(); an independent engine supervisor was added.",
+    "0.7.6: link monitor = its own Python thread (three symbols).",
+    "0.8.9 #209 (11-30 10:16, app 0.8.7): stock card LIVE while the link chip showed Kiwoom down; market score blank for both markets."
+   ],
+   "why_recurred": "Every screen has its own cache and writer; the engine supervisor fixed the freeze, not the screens that read the monitor's cache, and no screen checked the age of what it displays.",
+   "root_fix": "A screen shows the freshest independent source, says when its own data is old, keeps the last delivered value with its age instead of blanking, and the score lane has its own ticker.",
+   "coverage": [
+    "stock/coin feed card, market score screen: 0.8.9",
+    "NOT reviewed: other cards that read realtime / local_records caches (dashboard totals)"
+   ],
+   "check_first": "Compare realtime.<market>.updated_at, artitrade_link_status_v0760.at and market_score_plane_v005_at with the clock before trusting what a screen says."
   }
  ]
 }

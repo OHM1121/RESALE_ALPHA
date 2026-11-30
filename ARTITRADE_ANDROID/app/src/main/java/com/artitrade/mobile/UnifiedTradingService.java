@@ -239,6 +239,16 @@ public final class UnifiedTradingService extends Service {
                 priceOnlyPublisher.setDaemon(true);
                 priceOnlyPublisher.setPriority(Thread.MIN_PRIORITY+1);
                 priceOnlyPublisher.start();
+                // 0.8.9: the market-score lane used to be scheduled only from the monitor loop, which stands still while snapshot() waits for a busy / frozen Python engine
+                // (screen: "시장점수 전달 지연" for both markets). Its own ticker; the lane itself is unchanged and de-duplicates (5 s, one collector).
+                Thread scoreLaneTicker=new Thread(()->{
+                    while(running.get()){
+                        try{scheduleMarketScoreV005();}catch(Throwable ignored){}
+                        try{Thread.sleep(5000L);}catch(InterruptedException e){Thread.currentThread().interrupt();break;}
+                    }
+                },"artitrade-v089-score-lane-ticker");
+                scoreLaneTicker.setDaemon(true);
+                scoreLaneTicker.start();
                 // 0.3.1 (#146): independent of the bridge monitor, so it still runs while the
                 // Python engine is frozen and snapshot() holds that monitor.
                 engineSupervisor=new Thread(this::engineSupervisorLoop,"artitrade-v0310-engine-supervisor");

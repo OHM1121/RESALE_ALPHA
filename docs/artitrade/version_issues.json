@@ -3336,6 +3336,53 @@
         "test_v0880_export_not_a_database.py"
       ],
       "notes": "A non-SQLite file is copied raw and flagged NOT_A_SQLITE_FILE_COPIED_RAW in analysis/bundle_index.json; repair backups are no longer exported as ledgers; nothing is deleted. Not verified on a device."
+    },
+    {
+      "id": "UI-STALE-0890-01",
+      "issue": 209,
+      "family": "UI_STALE_SNAPSHOT",
+      "found": "owner 2026-11-30 10:16-10:17 screenshots (app 0.8.7): stock feed card LIVE while the link monitor shows Kiwoom down; market score blank (전달 지연) for stock and coin",
+      "category": "UI_STALE_CACHE",
+      "title": "Screens read snapshots that only the service monitor loop refreshes (it stands still while the Python engine is busy / frozen) and never checked their age: stale LIVE card, blank market score",
+      "evidence": "source: feedCard reads RealtimeState written by the monitor loop, link chip is an independent Python thread; scheduleMarketScoreV005 called only from the monitor loop; UI blanks the plane after 25 s; export 11-30 09:40 scores normal, engine_hang_dump rows 11-23..27; ui_tests/test_v0890_ui_staleness.py (6 source-contract checks)",
+      "root": "CONFIRMED in source; the stall on the phone at 10:16 is INFERRED (no export of that minute)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "ACTIVITY_UI",
+        "SERVICE",
+        "SERVICE_MONITOR_LOOP_V0182"
+      ],
+      "tests": [
+        "test_v0890_ui_staleness.py"
+      ],
+      "notes": "Feed card follows the fresher of cache and link monitor and says 상태 갱신 지연 after 20 s; score lane has its own ticker; a late score is shown with its age for 10 minutes. Why the engine stalled at 10:16 is not known. Not verified on a device."
+    },
+    {
+      "id": "MT-STOCK-HISTORY-0890-01",
+      "issue": 210,
+      "family": "QUIET_SYMBOL_NOT_EVALUATED",
+      "found": "owner 2026-11-30: '원인 수정해' (stock MarketTrend history gap, export 2026-11-30 09:40)",
+      "category": "HISTORY_STARVATION",
+      "title": "Stock MarketTrend had no closed history for 144 of 153 stocks after every 30m boundary: today's 30m / 60m bars were never built during the session and armed watches / held pairs had no REST priority",
+      "evidence": "OPERATIONAL_WATCH_HISTORY_MISSING 160 (144 at 30m, clustered after 09:30), mt_history_v0550.json local_served 66,346 / carry_over 45,387 / rest_throttled 1,278; _derive_higher_from_5m called only at start-up; ui_tests/test_v0890_mt_stock_history.py (9)",
+      "root": "CONFIRMED in source and data; entry impact on 2026-11-30 none by recomputation (no stock with RSI20 <= 30)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.8.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "nodes": [
+        "STOCK_TREND",
+        "STOCK_FEED"
+      ],
+      "tests": [
+        "test_v0890_mt_stock_history.py",
+        "test_v0550_mt_history_preload.py",
+        "test_v0690_mt_coin_entry.py"
+      ],
+      "notes": "Derivation covers stocks with live 5m bars (26 of 62 complete for the 09:00 bar today); the others wait for the broker as before (1 call/s; armed / held pairs 0.35 s / 5 s). Entry rules unchanged. Not verified on a device."
     }
   ],
   "known_normal": [
