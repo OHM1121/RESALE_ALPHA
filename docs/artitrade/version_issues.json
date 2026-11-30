@@ -3817,7 +3817,7 @@
       "root": "OWNER_DECISION on a confirmed rule effect (not a defect): a spike candle lifts MA120 so a strong first-forming reversal is refused by the MA120-down condition",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.6",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46435559042, source 7e97342, apk sha256 4ced74a344b7f06efe031e5a16c4fa8b53f136eaf250c1b46b9ca11081ea3220, signer 37967ed6...f723c6 same as 0.9.5)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/ma_v067_policy.py",
