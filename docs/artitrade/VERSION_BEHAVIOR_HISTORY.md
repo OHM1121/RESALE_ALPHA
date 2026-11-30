@@ -216,3 +216,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 0.8.7 (#207) stock MA screening set
 - Export 2026-11-30 09:40 (app 0.8.6): stock MA regular session 34 real rule evaluations in 8 days (after-hours ~30,000); 09:30 30m close audit rows for all top-50 stocks (`NO_FRESH...` 29 / `OUTCOME_NOT_RECORDED` 21). **Normal after 0.8.7:** `MA_PREWATCH_*` / `UP_RULE_*` / `UP_CANDIDATE_REGISTERED...` rows in the regular session; the audit rows stay (they only mean "no decision recorded for that stock in the last 2 s", also true for every stock whose rule simply does not fire).
 - 2026-11-30 stock MarketTrend: no stock with RSI20 <= 30 by recomputation (lowest 30.6) = no candidate; separately 153 stocks per 30m boundary lack closed history (`OPERATIONAL_WATCH_HISTORY_MISSING`, open).
+
+## 0.8.8 (#208) export tolerates a non-SQLite file
+- 2026-11-30 phone: research ZIP "DatabaseError: file is not a database" (error ZIP fine). **Normal after 0.8.8:** the export completes; `analysis/bundle_index.json` `sources[<file>].warning = NOT_A_SQLITE_FILE_COPIED_RAW` names the odd file (send that name, not the file); `pre_v0840_repair*` / `pre_v0850_repair*` files are not part of the export.

@@ -215,6 +215,34 @@
     "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked"
    ],
    "check_first": "Before touching any ledger file: read ledger_rollback_guard_v002.py + LedgerAntiRollbackV002.java; run guard on a copy of the export."
+  },
+  {
+   "id": "EXPORT_ABORT_ON_ONE_FILE",
+   "title": "Research / full-ledger export aborts completely because of one unreadable file",
+   "keywords": [
+    "내보내기",
+    "추출",
+    "백업 실패",
+    "file is not a database",
+    "DatabaseError",
+    "export",
+    "zip",
+    "연구이력",
+    "원장 백업",
+    "bundle"
+   ],
+   "history": [
+    "0.1.1 #119: full ledger backup wrote one ZIP above 30 MB (split into <= 29 MB parts).",
+    "0.7.x: sqlite backup stalled at 18 % on a busy WAL (bounded retry + specific diagnostic).",
+    "0.8.8 #208 (11-30): one `*.sqlite3` that is not an SQLite file aborted the whole export (DatabaseError is not caught by the OperationalError handler) and the message did not name the file."
+   ],
+   "why_recurred": "Each fix handled the failure that had just been seen; the exporter still treats 'one bad file' as 'no export' and does not say which file.",
+   "root_fix": "Every file is snapshotted independently: a non-SQLite file is copied raw and flagged in the bundle index, any other failure names the file; ledger-repair safety backups are never exported as ledgers; nothing is deleted or repaired by the exporter.",
+   "coverage": [
+    "research bundle + full ledger backup share android_ledger_backup.snapshot_any (0.8.8)",
+    "NOT: a damaged SQLite file with a valid header still fails the export, now with its name"
+   ],
+   "check_first": "Open analysis/bundle_index.json of the last export: sources[*].warning lists every file that was copied raw."
   }
  ]
 }

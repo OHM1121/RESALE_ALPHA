@@ -607,3 +607,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "주식 MA 마켓트렌드 매수 안하는게 적합후보가 없어서 그런거야 아니면 코드 결함이야" (with the stock error export).
 - **Decision:** answer from the data first (MA: code defect; MarketTrend: no candidate today plus a history defect), fix the proven one. Entry rules unchanged; the clock pass now visits every KRX-verified stock with a known last trade today instead of only stocks that already have a candidate / position.
 - **예상 결함:** the REST inquiry is throttled to 0.5 s apart (about 16 firing stocks per 8 s window); stock MarketTrend history starvation is still open.
+
+## 2026-11-30: A history export is never aborted by one bad file (owner, 0.8.8 #208)
+- **Owner:** screenshot "연구 ZIP 저장 실패 · DatabaseError: file is not a database" + "원장 이력 추출 안 되는 오류 수정".
+- **Decision:** every file is snapshotted on its own; a file that is not SQLite is copied raw and flagged `NOT_A_SQLITE_FILE_COPIED_RAW` in `analysis/bundle_index.json`; other failures name the file; ledger-repair safety backups are not exported as ledgers. Nothing is deleted or repaired by the exporter.
+- **예상 결함:** which file was bad on the phone is unknown until the next export is read; a damaged SQLite file with a valid header still stops the export (now with its name).

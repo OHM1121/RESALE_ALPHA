@@ -71,6 +71,8 @@ def _candidate(root: Path, file: Path) -> bool:
             return False
         if ".pre_pc_import_" in lower or ".pre_close_repair_" in lower:
             return False
+        if lower.startswith(("pre_v0840_repair", "pre_v0850_repair")):
+            return False                                  # 0.8.8: safety backups of a ledger repair are not ledgers (0.8.4 wrote them next to the ledger)
     return True
 
 
@@ -181,6 +183,36 @@ def _db_snapshot(source: Path, target: Path, check_cancel=None,
         complete=visible_total if visible_total is not None else 1
         on_progress(complete,complete,101)
     return counts
+
+
+SQLITE_MAGIC = b"SQLite format 3\x00"
+
+
+def _has_sqlite_header(path: Path) -> bool:
+    try:
+        with path.open("rb") as handle:
+            head = handle.read(16)
+    except OSError:
+        return True                                        # unreadable: let the normal path report the real error
+    return head == SQLITE_MAGIC or head == b""             # an empty file is a valid empty database
+
+
+def snapshot_any(original: Path, target: Path, check_cancel=None, on_progress=None):
+    """(tables or None, kind, warning).
+
+    0.8.8 (owner 2026-11-30, screenshot "전체 원장 백업 실패 ... DatabaseError: file is not a database"): ONE file with a database suffix that is not an SQLite file used to abort the whole
+    export (sqlite3.DatabaseError is not caught by the OperationalError handler of `_db_snapshot`) and the message did not name the file. Now:
+    * a file whose first bytes are not the SQLite header is copied byte for byte as a plain file and flagged `NOT_A_SQLITE_FILE_COPIED_RAW` (nothing is hidden, nothing is repaired or deleted);
+    * any other SQLite failure names the file."""
+    if not _has_sqlite_header(original):
+        _copy_checked(original, target, check_cancel=check_cancel)
+        return None, "file", "NOT_A_SQLITE_FILE_COPIED_RAW"
+    try:
+        return _db_snapshot(original, target, check_cancel=check_cancel, on_progress=on_progress), "sqlite", ""
+    except sqlite3.DatabaseError as error:
+        if target.exists():
+            target.unlink()
+        raise RuntimeError("SQLITE_DATABASE_ERROR_SOURCE_UNCHANGED: " + original.name + ": " + str(error)) from error
 
 
 def _research_class(table):
@@ -310,9 +342,9 @@ def make_backup(root_path: str, output_path: str, reports_json=None,
                 announce(10+int(48*idx/max(1,len(sources))),"SQLite/WAL 스냅샷",
                          idx,len(sources),rel)
                 saved=stage_root/rel
+                warning=""
                 if original.suffix.lower() in (".sqlite3", ".sqlite", ".db"):
-                    rows=_db_snapshot(original,saved)
-                    kind="sqlite"
+                    rows,kind,warning=snapshot_any(original,saved)
                 else:
                     _copy_checked(original,saved)
                     rows=None
@@ -321,6 +353,8 @@ def make_backup(root_path: str, output_path: str, reports_json=None,
                     "sha256":_sha256(saved),"size":saved.stat().st_size,
                     "kind":kind,"tables":rows
                 }
+                if warning:
+                    manifest["strategy_files"][rel]["warning"]=warning
             announce(60,"ZIP 원본 준비",len(sources),len(sources),
                      "스냅샷 완료, 압축 파일 작성")
             if reports is not None:

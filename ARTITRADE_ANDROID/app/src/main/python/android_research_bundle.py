@@ -19,7 +19,7 @@ from pathlib import Path
 
 from android_ledger_backup import (
     MAX_EXPANDED, MAX_FILES, MIN_FREE, _candidate, _copy_checked,
-    _db_snapshot, _reports_from_json, _sha256, _source_catalog
+    _db_snapshot, snapshot_any, _reports_from_json, _sha256, _source_catalog
 )
 
 SCHEMA="ARTITRADE_RESEARCH_BUNDLE_V1"
@@ -267,16 +267,17 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                              serial,len(originals),
                              rel+" · "+str(copied)+"/"+str(pages)+
                              " 페이지 · SQLite 상태 "+str(status))
-                tables=_db_snapshot(original,target,check_cancel=check_cancel,
-                                    on_progress=report_page)
-                kind="sqlite"
+                tables,kind,warning=snapshot_any(original,target,check_cancel=check_cancel,
+                                                 on_progress=report_page)
             else:
                 _copy_checked(original,target,check_cancel=check_cancel)
                 tables=None
                 kind="file"
+                warning=""
             record={"path":rel,"serial":serial,"sha256":_sha256(target,check_cancel),
                     "size":target.stat().st_size,"kind":kind,
                     "tables":tables,"fragments":[]}
+            if warning:record["warning"]=warning
             source_records[rel]=record
             all_records[rel]=record
         catalog=_source_catalog({"strategy_files":source_records})
