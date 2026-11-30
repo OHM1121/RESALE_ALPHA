@@ -390,7 +390,7 @@ def _new_up_candidate(self,book,now):
                 reason='MA_PREWATCH_NO_VERIFIED_TICK'
             else:
                 history=_prior_verified_closes(tf,symbol,now)
-                preview=policy.prewatch_upward_alignment(history,trade)
+                preview=policy.prewatch_upward_alignment(history,trade,ma120_down=policy.ma120_down_required('coin'))
                 reason='MA_PREWATCH_'+str(preview.get('reason') or 'UNKNOWN')
                 evidence.update({k:preview[k] for k in ('ma_120_delta','ma_60_delta','ma120_down_tolerance') if k in preview})
                 evidence['trade_price']=str(trade)
@@ -430,7 +430,7 @@ def _new_up_candidate(self,book,now):
         if key in self._ma_v067_up_keys:continue
         remaining,_=_bar_close(now,tf)
         history=_prior_verified_closes(tf,symbol,now)
-        verdict=policy.upward_transition_on_forming(history,price,remaining)
+        verdict=policy.upward_transition_on_forming(history,price,remaining,ma120_down=policy.ma120_down_required('coin'))
         if verdict.get('kind')!='REVERSAL_UP':
             reason=str(verdict.get('reason') or 'NO_MATCH')
             _record_v074_ma_observation(symbol,tf,end.isoformat(),
@@ -457,7 +457,7 @@ def _new_up_candidate(self,book,now):
             _record_v074_ma_observation(symbol,tf,end.isoformat(),
                                         'UP_LAST_RECHECK_BOOK_STALE')
             continue
-        checked=policy.upward_transition_on_forming(history,final_price,submit_remaining)
+        checked=policy.upward_transition_on_forming(history,final_price,submit_remaining,ma120_down=policy.ma120_down_required('coin'))
         if checked.get('kind')!='REVERSAL_UP':
             _record_v074_ma_observation(symbol,tf,end.isoformat(),
                                         'UP_LAST_RECHECK_ALIGNMENT_LOST',

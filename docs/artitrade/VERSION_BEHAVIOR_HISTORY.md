@@ -248,3 +248,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - **Normal after 0.9.5:** `files/ARTITRADE_REPAIR_BACKUPS/header_guard_v095.jsonl` has one line per repaired file (`outcome REPAIRED`, `tls_record_signature true`) and `<name>.header_<time>.bak` (100 bytes); the screen resumes within about two minutes without a restart; an engine start may wait a few seconds when a database is busy (up to 4 retries per file). A file that is not an SQLite file at all is reported (`UNREPAIRABLE`) and still stops the engine start, as before.
 - **Not a defect / still open:** the writer of the TLS bytes is not identified (two files hit on one day); repeated lines in the journal mean the writer is active, send the export.
 
+## 0.9.6 (#219) Coin MA entry without the MA120 slope condition
+- Owner decision 2026-11-30 after KRW-EUL (decision row 11-30 09:29:54 `UP_RULE_NO_SIMULTANEOUS_SHORT4_UP_120_DOWN`, ma_120_delta +0.725). **Normal after 0.9.6:** coin MA rows with reason `NO_SIMULTANEOUS_SHORT4_UP` / `SHORT4_NOT_BELOW_120` / `UPWARD_ALIGNMENT_ALREADY_EXISTED` / `NOT_CLOSE_MINUS_TEN_TO_TWO_SECONDS` / `MA_NO_FRESH_...` are refusals by the other conditions; a coin whose four short lines jump ABOVE MA120 on a spike bar is still refused (`SHORT4_NOT_BELOW_120`); the MA waiting tab lists coins with a rising MA120 too (stock list unchanged); `evidence.ma120_down_required` is `false` for coin entries.
+- **Not a defect:** stock MA still needs the MA120 slope down; a coin first evaluated mid-bar is judged only from the next bar close.
+

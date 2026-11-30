@@ -644,3 +644,11 @@ a new instruction appears different. Cross-check original
 - **Evidence and its limits:** 16 of 34 AT positions had ATR10 >= 10 %: -48,338 KRW (-2.20 % each) vs -14,084 KRW (-0.58 %); a -10 % fall within 72 h in 59 % vs 6 %. 30m 11 vs 16 positions, 60m 4 vs 2, 5m 1 vs 0. In-sample, 9 days, falling market; the average-return difference is not significant and the halves disagree. Re-measure with the next export (`FINDINGS_INDEX.md` C19).
 - **예상 결함:** fewer entries on volatile small caps (also the possible winners: of the 16, 1 was a manual win); the first days after a listing (< 10 daily bars) are not blocked; the threshold uses the daily bars of the app's own table, which can differ from the HTS ATR.
 
+## 2026-11-30: Coin MA entry no longer requires the MA120 slope to be down (owner, issue #219, version 0.9.6)
+- **Owner instruction:** "코인 MA 이거 왜 매수 안한 원인 ... 120선 기울기가 상승으로 되어있어서라면 그거는 제거해. 나머지 조건만 살려둬" (KRW-EUL screenshots).
+- **기존 기준 (v065 contract, owner sheet 11.20):** REVERSAL_UP = the MA120 slope is down (delta < 0) AND the four short lines 5/10/20/60 all rise AND all four are below MA120, first forming, at close-10 .. close-2 s.
+- **Now active (coin MA, every coin frame that is not stopped):** REVERSAL_UP = the four short lines 5/10/20/60 all rise AND all four are below MA120, first forming (the first bar where this holds), at close-10 .. close-2 s. The MA120 slope is not checked. Reason codes of a refused bar read `NO_SIMULTANEOUS_SHORT4_UP` (not `..._120_DOWN`) for coin.
+- **Unchanged:** stock MA (still MA120 down; the owner named coin), the forced SELL rule (120 up / four lines above and down), targets, stops, fills, sizing (full limit since 0.9.3), the stopped scopes (coin MA 5m).
+- **Evidence:** KRW-EUL 30m 11-30 09:29:54 `UP_RULE_NO_SIMULTANEOUS_SHORT4_UP_120_DOWN` with ma_120_delta +0.725; replay on the public candles: only the MA120 slope refused the 09:00 bar (close 1,082). The 5m case of 11-29 22:20 was MA60 still falling (MA120 down): not changed, the 22:25 bar qualified.
+- **예상 결함:** more coin MA entries, including continuation entries under a rising MA120 and spike candles (EUL +17 % bars: the fill is at the spike price); nothing measures them yet; the entry can also be refused later by book / fill rules (15 s fill deadline).
+

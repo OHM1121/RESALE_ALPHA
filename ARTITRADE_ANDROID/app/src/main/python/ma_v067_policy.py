@@ -120,34 +120,45 @@ def in_ma_prewatch_window(seconds_before_close):
         Decimal(UP_SUBMIT_BEFORE_CLOSE_SECONDS)<sec<=Decimal(MA_PREWATCH_BEFORE_CLOSE_SECONDS))
 
 
-def prewatch_upward_alignment(prior_closed, price):
-    """Non-executable verified-price snapshot. The final entry rechecks this."""
+# 0.9.6 (owner 2026-11-30, KRW-EUL 30m 09:29:54: `UP_RULE_NO_SIMULTANEOUS_SHORT4_UP_120_DOWN`, MA120 delta +0.725 because the spike candle itself lifted MA120): the coin MA entry no longer
+# requires the MA120 slope to be down. Everything else of the REVERSAL_UP rule is unchanged (the four short lines 5/10/20/60 all rising AND all below MA120, first forming). Stock MA keeps the rule
+# until the owner says otherwise; the forced SELL rule (120 up / four lines above and down) is untouched.
+MA120_DOWN_REQUIRED_FOR_ENTRY={'coin':False,'stock':True}
+
+
+def ma120_down_required(market):
+    return MA120_DOWN_REQUIRED_FOR_ENTRY.get(str(market),True)
+
+
+def prewatch_upward_alignment(prior_closed, price, ma120_down=True):
+    """Non-executable verified-price snapshot. The final entry rechecks this. `ma120_down=False` (coin, 0.9.6): the MA120 slope is not part of the entry rule."""
     if len(prior_closed)<121:
         return {'kind':None,'reason':'SMA_HISTORY_REQUIRED'}
     prev=slopes(prior_closed)
     cur=slopes(list(prior_closed)+[price])
     if prev is None or cur is None:
         return {'kind':None,'reason':'INVALID_SMA_DATA'}
-    qualifies=lambda m:ma120_down_for_entry(m) and all(
+    qualifies=lambda m:(not ma120_down or ma120_down_for_entry(m)) and all(
         m[k]['delta']>0 and m[k]['value']<m[120]['value'] for k in SHORT)
     fields={'ma_120_delta':str(cur[120]['delta']),
             'ma_60_delta':str(cur[60]['delta']),
             'ma120_down_tolerance':str(MA120_DOWN_TOLERANCE),
+            'ma120_down_required':bool(ma120_down),
             'short4_below120':all(cur[k]['value']<cur[120]['value'] for k in SHORT)}
     if not fields['short4_below120']:
         return {'kind':None,'reason':'SHORT4_NOT_BELOW_120',**fields}
     if not qualifies(cur):
-        return {'kind':None,'reason':'NO_SIMULTANEOUS_SHORT4_UP_120_DOWN',**fields}
+        return {'kind':None,'reason':('NO_SIMULTANEOUS_SHORT4_UP_120_DOWN' if ma120_down else 'NO_SIMULTANEOUS_SHORT4_UP'),**fields}
     if qualifies(prev):
         return {'kind':None,'reason':'UPWARD_ALIGNMENT_ALREADY_EXISTED',**fields}
     return {'kind':'REVERSAL_UP','reason':'FIRST_FORMING_SHORT4_UP_OBSERVED',**fields}
 
 
-def upward_transition_on_forming(prior_closed,price,seconds_before_close):
+def upward_transition_on_forming(prior_closed,price,seconds_before_close,ma120_down=True):
     """Only genuine near-close prices: 10 to 2 seconds, no forward lookahead."""
     if not in_up_entry_window(seconds_before_close):
         return {'kind':None,'reason':'NOT_CLOSE_MINUS_TEN_TO_TWO_SECONDS'}
-    verdict=prewatch_upward_alignment(prior_closed,price)
+    verdict=prewatch_upward_alignment(prior_closed,price,ma120_down=ma120_down)
     if verdict.get('kind')=='REVERSAL_UP':
         return dict(verdict,reason='FIRST_FORMING_SHORT4_UP_AT_MINUS_10_TO_2')
     return verdict

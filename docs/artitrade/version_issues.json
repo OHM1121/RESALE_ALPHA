@@ -3805,6 +3805,55 @@
         "test_v074_entry_forensics.py"
       ],
       "notes": "R14 plan: A (chosen) one generic header guard called at the three places that failed (journal connect, UI refresh, anti-rollback guard) + a bounded retry for a busy database; B repair only POST_EXIT and market_trend_v043 by name: rejected, the 0.9.2 fix did exactly that and the next file was hit the same day; C find and stop the TLS writer first: not possible from the export (INFERRED only). Downside of A: it rewrites bytes 0..31 of a file the app owns (original 100 bytes kept outside the tree; accepted only when the file then reads); a damaged ledger header is now repaired in place (before, the engine could not start at all); a file that is not a SQLite file at all is still fail-closed. Not covered: other file types, damage beyond the header, the writer."
+    },
+    {
+      "id": "MA120-ENTRY-0960-01",
+      "issue": 219,
+      "family": "MA_ENTRY_NOT_TAKEN",
+      "found": "owner 2026-11-30 screenshots of KRW-EUL (5m 11-29 22:20, 30m 11-30 09:30): why did the coin MA not buy",
+      "category": "OWNER_POLICY_CHANGE_ENTRY_RULE",
+      "title": "Coin MA entry refused because the MA120 slope was up (spike candle itself lifted MA120); the MA120-down condition is removed for coin, everything else kept",
+      "evidence": "export 22:33: 11-30 09:29:54 KRW-EUL 30m UP_RULE_NO_SIMULTANEOUS_SHORT4_UP_120_DOWN ma_120_delta +0.725; replay of ma_v067_policy on the public Upbit candles: 09:00 bar close 1,082 four short lines all rising and below MA120, only MA120 slope up; 09:30 bar SHORT4_NOT_BELOW_120 (kept); 5m 22:20 MA120 down, MA60 still falling (kept), 22:25 qualified; ui_tests/test_v0960_coin_ma120_entry.py (9, real EUL closes)",
+      "root": "OWNER_DECISION on a confirmed rule effect (not a defect): a spike candle lifts MA120 so a strong first-forming reversal is refused by the MA120-down condition",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.6",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_policy.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_wait_v0770.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "BLIND_STAGE_FIX_V0850": "OK: reads only the exit / stage / target helpers of ma_v067_policy (apply_up_fill, up_exit, up_stage_quantities, up_targets, number: grep of the module), never prewatch_upward_alignment / upward_transition_on_forming",
+        "COIN_LEDGER_REPAIR_V0840": "OK: reads only the exit / stage / target helpers of ma_v067_policy (apply_up_fill, up_exit, up_stage_quantities, up_targets, number: grep of the module), never prewatch_upward_alignment / upward_transition_on_forming",
+        "COIN_TARGET_RECOVERY_V0830": "OK: reads only the exit / stage / target helpers of ma_v067_policy (apply_up_fill, up_exit, up_stage_quantities, up_targets, number: grep of the module), never prewatch_upward_alignment / upward_transition_on_forming",
+        "RR_SIZE_AND_GEN_RTE_V0340": "OK: rr_size_v0340 uses policy.up_targets only (the first target for the ratio); the MA entry rule is not read; the ratio sizing is removed anyway since 0.9.3",
+        "MA_COIN_HELD_EXIT_PRIORITY_V018": "OK: held-position exits (ma_fast_held_exit_v018 does not import the policy entry functions); the forced SELL rule 120-up / four lines above and down is untouched (test_the_forced_sell_rule_is_untouched); a coin bought under a rising MA120 starts with its four lines BELOW MA120, so that exit cannot fire at the buy",
+        "ENTRY_CONTEXT_V0370": "OK: ma_v067_coin_runtime stores verdict['ma_120_delta'] / ma_60_delta in the position state; both stay in the verdict fields of REVERSAL_UP (test: ma120_down_required key added, nothing removed); entry_ctx trend / MA fields are read from bars, not from this rule",
+        "MARKET_REGIME_V0290": "OK: the regime table runs after a signal exists (no-new-buy block) and does not read the MA120 slope condition; unchanged",
+        "MARKET_SCORE_SIZE_V0200": "OK: size factor is read at the buy (always the full limit since 0.9.3); not part of the entry signal",
+        "NL1118_OLD_POLICY_RETIRE_V011": "OK: reference-bar / old-policy retirement; the MA entry rule has no old-policy fallback and the change keeps the NEW LEGACY entry conditions except the MA120 slope",
+        "NL1118_PAPER_LEGACY_PURGE_V012": "N/A: one-time PAPER purge of historical rows; no entry rule involved",
+        "NL1118_PAPER_RESTING_V011": "OK: the resting 30 % / 35 % sells are created after a native BUY fill; the entry change only decides whether a candidate is registered, the fill, the resting rows and the fees are the unchanged native path",
+        "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: stop at the verified low is computed from the bars at the buy; independent of the MA120 slope",
+        "NL1120_LOOKBACK_STOP_V0120": "OK: lookback-low stop computed at the buy; independent of the entry signal conditions",
+        "COIN_UNIVERSE_V0800": "OK: the symbols scanned (top 50) are unchanged; more of them can pass the rule; the clock scan still makes one public REST ticker call per bar (ma_clock_entry_v0790)",
+        "STRATEGY_PAUSE_V0730": "OK: a stopped scope (coin MA 5m, owner 2026-11-30) is checked before the entry functions run and in ma_wait_v0770.collect (is_paused); the change does not touch the pause gate (test_the_switch / wait list tests keep paused frames out)",
+        "CFG_SINGLE_PAPER_CLEANUP_V015": "N/A: one-time CFG cleanup of PAPER rows",
+        "PYTHON_RUNTIME": "OK: no new import; default argument ma120_down=True keeps every caller that does not pass the flag on the old rule (test_defaults_keep_the_old_rule_for_every_caller_that_does_not_pass_the_flag); stock MA calls are byte-identical (test asserts no ma120_down= in ma_v067_stock_runtime)"
+      },
+      "nodes": [
+        "COIN_MA",
+        "MA_CLOCK_ENTRY_V0790"
+      ],
+      "tests": [
+        "test_v0960_coin_ma120_entry.py"
+      ],
+      "notes": "R14 plan: A (chosen) a per-market switch in ma_v067_policy (coin False, stock True) passed by the four coin call sites; B delete the condition in the shared function: rejected, it would silently change the stock MA the owner did not name; C only lower MA120_DOWN_TOLERANCE: rejected, the delta of a spike candle is arbitrarily large. Downside of A: more coin MA entries, including entries in a rising MA120 (an uptrend continuation, no longer only reversals under a falling MA120) - the 11-30 study had coin MA 30/60 at +63,473 KRW over 13 trades with that condition, nothing measures the new ones yet; hindsight: found on one coin. The 5m EUL case is NOT explained by MA120 (MA120 was down, MA60 still falling) and stays refused until MA60 turns up (22:25 qualified). The forced SELL rule (120 up / four lines above and down) is unchanged."
     }
   ],
   "known_normal": [

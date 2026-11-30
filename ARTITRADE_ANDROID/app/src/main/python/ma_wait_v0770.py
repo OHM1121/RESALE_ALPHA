@@ -42,7 +42,7 @@ def cached_closes(prefix, code, frame, now, loader, budget):
     return closes
 
 
-def evaluate(closes, price, min_up=MIN_UP):
+def evaluate(closes, price, min_up=MIN_UP, ma120_down=True):
     """None unless MA120 slopes down and >= min_up of MA5/10/20/60 slope up (all four below MA120, as the buy rule requires)."""
     try:
         c = [float(x) for x in closes]
@@ -60,7 +60,7 @@ def evaluate(closes, price, min_up=MIN_UP):
         return sum(c[n - k:]) / k
 
     d120 = cur(120) - prev(120)
-    if not d120 < 0:
+    if ma120_down and not d120 < 0:
         return None
     m120 = cur(120)
     up = [k for k in SHORT if cur(k) - prev(k) > 0]
@@ -92,7 +92,7 @@ def collect(market, symbols, names, closes_fn, price_fn, is_paused, cap):
                 closes = closes_fn(code, frame)
             except Exception:
                 continue
-            hit = evaluate(closes, price) if closes else None
+            hit = evaluate(closes, price, ma120_down=(market != "coin")) if closes else None
             if hit:
                 out.append(row(market, str(code), names.get(code) if isinstance(names, dict) else None, frame, hit))
     out.sort(key=lambda r: (-r["ma_up"], r["tf"], r["code"]))

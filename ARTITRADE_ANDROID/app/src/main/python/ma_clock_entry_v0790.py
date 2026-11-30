@@ -107,7 +107,7 @@ def aligned_markets(history_of, symbols, prices, remain, policy, tf, now):
         if len(history) < 121:
             continue
         try:
-            verdict = policy.upward_transition_on_forming(history, price, remain)
+            verdict = policy.upward_transition_on_forming(history, price, remain, ma120_down=policy.ma120_down_required('coin'))
         except Exception:
             continue
         if verdict.get("kind") == "REVERSAL_UP":

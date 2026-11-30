@@ -422,6 +422,35 @@
     "ATR10 >= 10 % no-buy: stock AT only (0.9.4); coin reference, MA, MarketTrend NOT covered"
    ],
    "check_first": "python3 -m unittest ui_tests/test_v0930_sizing_removed.py; a position with rr_size.reason RR_SIZING_REMOVED_OWNER_20261130 was bought after 0.9.3."
+ },
+ {
+   "id": "MA_ENTRY_NOT_TAKEN",
+   "title": "A MA setup the owner sees on the chart was not bought (which of the entry conditions refused it)",
+   "keywords": [
+     "매수 안한",
+     "매수안한",
+     "MA",
+     "120선",
+     "기울기",
+     "EUL",
+     "NO_SIMULTANEOUS_SHORT4_UP_120_DOWN",
+     "SHORT4_NOT_BELOW_120",
+     "UPWARD_ALIGNMENT_ALREADY_EXISTED"
+   ],
+   "history": [
+     "0.7.9 #198: quiet coins were never evaluated (clock scan added).",
+     "0.8.1 #200: a coin ranked 51+ was never scanned (top 50).",
+     "0.8.7 #207: stock MA first-time screening set.",
+     "0.9.6 #219 (11-30): KRW-EUL 30m 09:29:54 refused only by the MA120-slope-down condition (+0.725, the spike candle lifted MA120); the owner removed that condition for coin."
+   ],
+   "why_recurred": "The MA entry is a conjunction of independent conditions (four short lines rising and below MA120, MA120 slope, first forming, close-10..-2 s window, fresh book, universe rank, pause); every missed-buy report is a different one of them, and the answer lies in the decision row, not in the chart.",
+   "root_fix": "Diagnose in this order: (1) execution_decisions_v074 rows of the symbol / frame / bar (reason code, ma_120_delta, ma_60_delta), (2) replay ma_v067_policy.prewatch_upward_alignment on the public candles (bar close = decision price), (3) universe rank / pause. Rule changes only by owner decision, per market (ma_v067_policy.MA120_DOWN_REQUIRED_FOR_ENTRY).",
+   "coverage": [
+     "coin MA 30m / 60m / day: MA120 slope condition removed 0.9.6",
+     "stock MA: unchanged (MA120 must be down); the owner named coin only",
+     "coin MA 5m: stopped by the owner 2026-11-30"
+   ],
+   "check_first": "SELECT at,frame,reason,payload FROM decisions WHERE symbol=? AND strategy='ma' ORDER BY at (execution_decisions_v074.sqlite3); a symbol with no rows was not in the top 50 at that time."
  }
  ]
 }
