@@ -207,12 +207,14 @@
     "백업"
    ],
    "history": [
+   "0.9.5 #218 (11-30 20:25): the guard treated a BUSY database (app update restart) as unreadable: EXECUTION_DB_UNREADABLE_STOP_NO_RESTORE:OperationalError, engine start failed, no decisions 20:20-20:27.",
     "0.8.4 #203 → #205 (2026-11-29 23:26): repair backup pre_v0840_repair_*.sqlite3 written INSIDE guarded coin tree; phone showed 원장 무결성 오류 · 매매 중단 (trigger inferred, not proven).",
     "Earlier ledger changes (0.1.2 / 0.1.3 / 0.1.5) used the guard protocol (witness before, checkpoint REBASED after) and never blocked."
    ],
    "why_recurred": "New repair code was written without reading ledger_rollback_guard_v002 (R19/R17 not applied to the guard). The guard tracks EVERY *.sqlite3 under the tree, turns any read error into a PERMANENT SharedPreferences block, and refuses before any migration can run.",
    "root_fix": "Never create/rename/delete *.sqlite3 inside ARTITRADE_PHONE_MAIN_V070/coin|stock; backups go to files/ARTITRADE_REPAIR_BACKUPS; run guard.verify_and_checkpoint after every ledger change; 0.8.5 ledger_unblock_v0850 releases a stored block only after the unchanged guard re-proves the ledgers; transient unreadable errors retried.",
    "coverage": [
+   "0.9.5: a busy database is retried 4 times, a TLS-record-damaged header is repaired once before measuring; any other read error stays fail-closed",
     "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked"
    ],
    "check_first": "Before touching any ledger file: read ledger_rollback_guard_v002.py + LedgerAntiRollbackV002.java; run guard on a copy of the export."
@@ -345,19 +347,24 @@
    "file is not a database",
    "2.4GB",
    "헤더",
-   "손상"
+   "손상",
+   "먹통",
+   "TLS",
+   "DatabaseError"
   ],
   "history": [
    "0.5.3: the tracker stores a minute_path row per tick PER CASE.",
    "0.8.8 #208: the exporter stops aborting on one unreadable file (the damaged POST_EXIT_HIGH file was the odd one).",
-   "0.9.2 #213: 1,578 cases from one fragmented position made the file 2.38 GB; header bytes 5..28 were a TLS record."
+   "0.9.2 #213: 1,578 cases from one fragmented position made the file 2.38 GB; header bytes 5..28 were a TLS record.",
+  "0.9.5 #218 (11-30 22:09): the same TLS record (24 bytes = one TLS 1.3 close_notify) overwrote bytes 5..28 of market_trend_v043.sqlite3, the MarketTrend journal read by the hub: the screen froze (owner: 먹통) although the engine kept deciding."
   ],
   "why_recurred": "A store written by a per-tick, per-case loop had no size bound or header check; every consumer assumed the file was valid, and the 0.8.8 fix only hid the failure in the exporter.",
   "root_fix": "Check the header before every open (repair deterministically or quarantine outside the ledger folder); one window per burst of fills; minute rows only for the leading cases of a group; rebuild an oversized store once.",
   "coverage": [
    "POST_EXIT_HIGH_V053.sqlite3: 0.9.2",
-   "NOT reviewed: other sidecar stores written per tick (AI_RESEARCH_V040, market_research_v033) for size and header damage",
-   "writer of the TLS bytes (descriptor reuse) not identified"
+  "EVERY SQLite file of the app (header check + in-place repair of bytes 0..31): 0.9.5 sqlite_header_guard_v095 via TrendJournal.connect, the UI refresh (every 2 min) and the anti-rollback guard",
+   "NOT reviewed: SIZE growth of other sidecar stores written per tick (AI_RESEARCH_V040, market_research_v033, execution_decisions_v074 377 MB); header damage is covered since 0.9.5",
+   "writer of the TLS bytes (descriptor reuse of a closed TLS socket, INFERRED) STILL not identified: two files hit on one day; files/ARTITRADE_REPAIR_BACKUPS/header_guard_v095.jsonl records every repair (file, time, bytes) so the next export shows how often and which files"
   ],
   "check_first": "Look at the file size and the first 16 bytes of every sqlite file at the ledger root before reading it; `errors` rows of the store (COMPACT, STORE) say what the guard did."
  },
