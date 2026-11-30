@@ -3502,7 +3502,7 @@
       "root": "CONFIRMED in source; the 13:16 position itself is INFERRED (no export)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.1",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46352757602, source 375771c, apk sha256 2f05902dbb7d810ee7fe4b5dae3506b57f268efe58c5380dede6d8bd45e3a47e)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
