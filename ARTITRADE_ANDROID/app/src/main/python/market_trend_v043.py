@@ -385,6 +385,12 @@ class TrendJournal:
             """)
 
     def connect(self):
+        try:
+            # 0.9.5 (#218): the journal (WAL) lost its header to a TLS record on 2026-11-30 22:09 and the screen stopped refreshing
+            import sqlite_header_guard_v095 as _hg
+            _hg.ensure_throttled(self.path,every=20.0,wal=True)
+        except Exception:
+            pass
         c=sqlite3.connect(str(self.path),timeout=10,factory=_AutoClosingSqlite)
         c.row_factory=sqlite3.Row
         c.execute("PRAGMA busy_timeout=10000")

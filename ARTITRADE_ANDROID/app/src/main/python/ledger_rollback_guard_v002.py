@@ -100,7 +100,31 @@ def _identity(row):
     return hashlib.sha256(json.dumps(result,ensure_ascii=False,
         default=str,sort_keys=True,separators=(",",":")).encode("utf8")).hexdigest()
 
+BUSY_RETRIES=4
+BUSY_SLEEP=1.0
+
 def _measure(db,epoch_time):
+    """0.9.5 (#218): a database that is only BUSY (an old process still shutting down during an app update restart: 2026-11-30 20:25:27) is retried
+    instead of stopping the engine start; a header damaged by the TLS-record overwrite is repaired once (sqlite_header_guard_v095, bytes 0..31 only).
+    Anything else is still fail-closed exactly as before."""
+    for attempt in range(BUSY_RETRIES+1):
+        try:
+            return _measure_once(db,epoch_time)
+        except RollbackBlocked as exc:
+            text=str(exc)
+            if text.endswith(":OperationalError") and attempt<BUSY_RETRIES:
+                import time as _time
+                _time.sleep(BUSY_SLEEP*(attempt+1))
+                continue
+            if text.endswith(":DatabaseError") and attempt==0:
+                try:
+                    import sqlite_header_guard_v095 as _hg
+                    if _hg.ensure(db)=="REPAIRED":continue
+                except Exception:
+                    pass
+            raise
+
+def _measure_once(db,epoch_time):
     # SQLite mode=ro participates in WAL snapshots. NEVER use immutable=1:
     # that option ignores fresh committed WAL transactions.
     uri="file:"+quote(str(db),safe="/")+"?mode=ro"
@@ -187,6 +211,11 @@ def _write_checkpoint(path,obj):
 
 def verify_and_checkpoint(root,require_existing=False):
     root=_root(root)
+    try:
+        import sqlite_header_guard_v095 as _hg
+        _hg.maybe_sweep(root,every=30.0)         # 0.9.5: a TLS-record-damaged header is repaired BEFORE the guard opens every ledger
+    except Exception:
+        pass
     epoch,started=_epoch(root)
     proof=root.parent/CHECKPOINT
     prior=_read_checkpoint(proof,epoch)

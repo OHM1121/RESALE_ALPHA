@@ -1941,7 +1941,23 @@ def hub_records_ui_v104():
     runtime=getattr(_core,'_RUNTIME',None)
     if runtime is None or not getattr(runtime,'started',False):
         return '{}'
-    return runtime.hub_records(for_ui=True)
+    root=getattr(runtime,'root',None)
+    try:
+        # 0.9.5 (#218): header check of every SQLite file at most every 2 minutes (100 bytes per file), repaired in place
+        import sqlite_header_guard_v095 as _hg
+        if root is not None:_hg.maybe_sweep(root,every=120.0)
+    except Exception:
+        pass
+    try:
+        return runtime.hub_records(for_ui=True)
+    except sqlite3.DatabaseError:
+        # the first refresh after a header damage: repair now and read once more (a second failure is raised as before)
+        try:
+            import sqlite_header_guard_v095 as _hg
+            if root is not None:_hg.sweep(root)
+        except Exception:
+            pass
+        return runtime.hub_records(for_ui=True)
 
 
 def score_snapshot_v005():

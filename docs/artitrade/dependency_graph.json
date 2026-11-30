@@ -1848,6 +1848,23 @@
       ]
     },
     {
+      "id": "SQLITE_HEADER_GUARD_V095",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/sqlite_header_guard_v095.py"
+      ],
+      "depends_on": [
+        "LEDGER_UNBLOCK_V0850"
+      ],
+      "issues": [
+        218
+      ],
+      "contract": "0.9.5 (#218): every SQLite file of the app is checked for the TLS-record header damage (bytes 5..28 = 17 03 03 00 13 + 19 bytes, one TLS 1.3 close_notify written to a reused file descriptor, INFERRED) and repaired in place: only bytes 0..31 are rebuilt (page size tried 4096 first, version-valid-for -> change counter, page count from the size), accepted only if the schema and the first row of every table read and (below 256 MB) quick_check is ok, otherwise the original bytes are put back; the original 100 bytes + a jsonl line go to files/ARTITRADE_REPAIR_BACKUPS (outside the guarded tree). Called by TrendJournal.connect (20 s throttle, wal=True), hub_records_ui_v104 (sweep every 120 s and once more on DatabaseError) and ledger_rollback_guard_v002.verify_and_checkpoint / _measure (busy database retried 4 times, DatabaseError repaired once, everything else still fail-closed). Never creates / renames / deletes a file inside coin/ or stock/, never quarantines a ledger.",
+      "tests": [
+        "test_v0950_header_guard.py"
+      ]
+    },
+    {
       "id": "AT_SURGE_FILTER_V0290",
       "kind": "python-runtime",
       "files": [

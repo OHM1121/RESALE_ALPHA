@@ -1526,7 +1526,13 @@ class Coordinator:
         # broker, TrendJournal latch, or one-second executable order windows.
         ma_watch={'stock':[],'coin':[]}
         ma_watch_keys={'stock':set(),'coin':set()}
-        for x in forensic+self.journal.events_recent(350):
+        try:
+            journal_events=self.journal.events_recent(350)
+        except (sqlite3.Error,OSError) as exc:
+            # 0.9.5 (#218): an unreadable journal must not stop the whole hub refresh (it did from 2026-11-30 22:09)
+            journal_events=[]
+            self._last_fetch_error['stock']='JOURNAL_READ:'+type(exc).__name__
+        for x in forensic+journal_events:
             identity=str(x["event_key"])
             if identity.startswith(("MT74:AUDIT:","MA74:AUDIT:")):
                 m=str(x["market"])

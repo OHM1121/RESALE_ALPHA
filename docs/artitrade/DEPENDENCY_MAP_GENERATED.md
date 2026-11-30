@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 92 nodes) + a static source scan of 212 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 93 nodes) + a static source scan of 213 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -211,6 +211,7 @@ flowchart LR
   SERVICE --> UI_RECORDS
   SERVICE_MONITOR_LOOP_V0182 --> ANTI_ROLLBACK
   SERVICE_MONITOR_LOOP_V0182 --> STRATEGY_BRIDGE
+  SQLITE_HEADER_GUARD_V095 --> LEDGER_UNBLOCK_V0850
   STOCK_AT --> EXECUTION
   STOCK_AT --> MARKET_SCORE
   STOCK_AT --> STOCK_FEED
@@ -334,7 +335,7 @@ flowchart LR
 | KRX_PARENT_COVERAGE_V009 | 2 | AT_HISTORY_RECOVERY, STOCK_AT, STOCK_FEED | - | #80, #86 |
 | LEDGER_BACKUP_SPLIT_V0110 | 4 | HISTORY_EXPORT_PART_LIMIT_V0100 | - | #119, #208 |
 | LEDGER_RESET_V0130 | 2 | - | HISTORY_RESET_V0140 | #121 |
-| LEDGER_UNBLOCK_V0850 | 4 | ANTI_ROLLBACK, COIN_LEDGER_REPAIR_V0840 | BLIND_STAGE_FIX_V0850 | #205 |
+| LEDGER_UNBLOCK_V0850 | 4 | ANTI_ROLLBACK, COIN_LEDGER_REPAIR_V0840 | BLIND_STAGE_FIX_V0850, SQLITE_HEADER_GUARD_V095 | #205 |
 | LEDGER_VIEW_OFF_BRIDGE_V0330 | 4 | ENGINE_HANG_SUPERVISOR_V0310 | - | #148 |
 | MARKET_REGIME_V0290 | 1 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, MARKET_SCORE, MARKET_SCORE_SIZE_V0200, STOCK_AT, STOCK_MA, STOCK_TREND | AT_SURGE_FILTER_V0290 | #144, #145, #146 |
 | MARKET_SCORE | 4 | COIN_FEED, STOCK_FEED | ACTIVITY_UI, AI_RESEARCH, COIN_TREND, FILL_QUOTE_V092, MARKET_REGIME_V0290, PYTHON_RUNTIME, STOCK_AT, STOCK_AT_SIGNED_SCORE_ROOT_V013, STOCK_TREND | #60, #63, #97 |
@@ -358,6 +359,7 @@ flowchart LR
 | RR_SIZE_AND_GEN_RTE_V0340 | 11 | COIN_GENERAL, COIN_MA, COIN_TREND, MARKET_SCORE_SIZE_V0200, STOCK_AT, STOCK_MA, STOCK_TREND | - | #149, #150 |
 | SERVICE | 6 | ANTI_ROLLBACK, BACKUP, COIN_FEED, FRESH_EPOCH, SERVICE_MONITOR_LOOP_V0182, STOCK_FEED, STRATEGY_BRIDGE, UI_RECORDS | ACTIVITY_UI, BROKER_SELL_READONLY_V008, DAILY_REMOTE_BACKUP_PROTOCOL_V009, PRELOAD_VERIFIED_V016, TREND_SHARED_OWNERSHIP | #70, #75, #111, #209 |
 | SERVICE_MONITOR_LOOP_V0182 | 4 | ANTI_ROLLBACK, STRATEGY_BRIDGE | SERVICE | #111, #209 |
+| SQLITE_HEADER_GUARD_V095 | 1 | LEDGER_UNBLOCK_V0850 | - | #218 |
 | STOCK_AT | 9 | EXECUTION, MARKET_SCORE, STOCK_FEED, STOCK_SHARED_WS_OWNER | AT_HISTORY_RECOVERY, AT_PENDING_STALL_AUDIT_TOOL, AT_SURGE_FILTER_V0290, DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360, ENTRY_CONTEXT_V0370, GMO_AND_AT_NATIVE_CLOSECLOCK_V010, KRX_PARENT_COVERAGE_V009, MARKET_REGIME_V0290, NIGHT_FUTURES_GATE_V0260, NL1118_OLD_POLICY_RETIRE_V011, NL1118_PAPER_LEGACY_PURGE_V012, NL1118_PAPER_RESTING_V011, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STOCK_AT_PER_SYMBOL_CAP_V0183, STOCK_AT_SIGNED_SCORE_ROOT_V013, STOCK_HISTORY_REST_CIRCUIT_V009, STOCK_PENDING_LIMIT_EXCLUSION_V0200, STOCK_SUBSCRIPTION_PLANNER_V0200, STOCK_TREND_AT_UNIVERSE_V0200, STRATEGY_PAUSE_V0730 | #184, #185, #186, #187 |
 | STOCK_AT_PER_SYMBOL_CAP_V0183 | 1 | OPERATION_CONFIG, STOCK_AT | - | #115, #117 |
 | STOCK_AT_SIGNED_SCORE_ROOT_V013 | 4 | EXECUTION, MARKET_SCORE, STOCK_AT, STOCK_FEED | STOCK_PENDING_NATIVE_RETRY_V017 | #97, #104 |
@@ -433,7 +435,7 @@ flowchart LR
 | wallets | blind_stage_fix_v0850.py, cfg_single_paper_cleanup_v015.py, coin_ledger_repair_v0840.py, coin_partial_entry_v094.py, ledger_reset_v0130.py, market_trend_wallet_v043.py | android_runtime_v078.py |
 | watch_observations | market_trend_v043.py | android_ai_evidence_export_v046.py |
 
-Modules that walk a whole data folder (they see every file another module creates, renames or deletes): DailyBackupStoreV003.java, StrategyRuntimeBridge.java, SyncStore.java, UnifiedVisualActivity.java, ai_comprehensive_v052.py, android_ledger_backup.py, android_research_bundle.py, candidate_reset_v0150.py, fresh_epoch_reset_v106.py, history_reset_v0140.py, ledger_rollback_guard_v002.py, ledger_unblock_v0850.py, post_exit_store_v092.py, repair_backup_v0850.py
+Modules that walk a whole data folder (they see every file another module creates, renames or deletes): DailyBackupStoreV003.java, StrategyRuntimeBridge.java, SyncStore.java, UnifiedVisualActivity.java, ai_comprehensive_v052.py, android_ledger_backup.py, android_research_bundle.py, candidate_reset_v0150.py, fresh_epoch_reset_v106.py, history_reset_v0140.py, ledger_rollback_guard_v002.py, ledger_unblock_v0850.py, post_exit_store_v092.py, repair_backup_v0850.py, sqlite_header_guard_v095.py
 
 ## 3. Code files without an owning node
 
