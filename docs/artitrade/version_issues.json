@@ -3712,7 +3712,7 @@
       "root": "OWNER_DECISION; no defect. Replaces the proposed 50 % limit cut for this situation (limit cuts stay removed, 0.9.3 #216)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.4",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46385687725, source dce4157, apk sha256 4c3dc827421ca5827b4d5fb0e3cf0a3dee88fe8a73c9c1bf7325ef0c883ffc0f, signer 37967ed6...f723c6 same as 0.9.3)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/at_atr_filter_v094.py",
