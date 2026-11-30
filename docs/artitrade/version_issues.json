@@ -3348,7 +3348,7 @@
       "root": "CONFIRMED in source; the stall on the phone at 10:16 is INFERRED (no export of that minute)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.9",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46334721847, source 08217d6, apk sha256 18594a55d1061a4d07bb827bbf744d2637f6baa9e0eb4e593930247600af6089)",
       "device": "UNVERIFIED",
       "nodes": [
         "ACTIVITY_UI",
@@ -3371,7 +3371,7 @@
       "root": "CONFIRMED in source and data; entry impact on 2026-11-30 none by recomputation (no stock with RSI20 <= 30)",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.9",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46334721847, source 08217d6, apk sha256 18594a55d1061a4d07bb827bbf744d2637f6baa9e0eb4e593930247600af6089)",
       "device": "UNVERIFIED",
       "nodes": [
         "STOCK_TREND",
