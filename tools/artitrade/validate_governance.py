@@ -35,6 +35,11 @@ def verify(strict=False):
                  ".github/PULL_REQUEST_TEMPLATE.md",
                  "docs/artitrade/USER_STANDING_RULES.md"):
         if not (ROOT/file).is_file():fail(errors,"CONTRIBUTOR_GOVERNANCE_MISSING:"+file)
+    for file in ("docs/artitrade/research/ANALYSIS_PLAYBOOK.md","docs/artitrade/research/FINDINGS_INDEX.md",
+                 "docs/artitrade/research/STRATEGY_TUNING_20261130.md","tools/artitrade/analysis/README.md","tools/artitrade/analysis/load.py"):
+        if not (ROOT/file).is_file():fail(errors,"R21_RESEARCH_FILE_MISSING:"+file)
+    for file in ("AGENTS.md","CLAUDE.md"):
+        if (ROOT/file).is_file() and "R21" not in (ROOT/file).read_text("utf8"):fail(errors,"R21_RULE_MISSING_IN:"+file)
     rules=(ROOT/"docs/artitrade/USER_STANDING_RULES.md")
     if rules.is_file():
         text=rules.read_text("utf8")
