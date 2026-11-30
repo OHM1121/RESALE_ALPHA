@@ -3305,7 +3305,7 @@
       "root": "CONFIRMED in source (rest_book_confirm_v0580.ma_pass + native stock_ma_engine._active_codes); the missed entries of 2026-11-30 are INFERRED from stored bars, not from a recorded decision",
       "status": "SOURCE_FIXED",
       "fix_version": "0.8.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46331524327, source 457b621, apk sha256 c10625f8bfbb54693ecbec4482a461012b96f66d4f6c83ece1dfd5278c7de123)",
       "device": "UNVERIFIED",
       "nodes": [
         "STOCK_MA",
