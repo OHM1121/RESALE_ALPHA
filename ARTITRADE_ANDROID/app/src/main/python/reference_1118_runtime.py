@@ -37,7 +37,14 @@ def _up_market(market,symbol=None,frame=None,conn=None):
 def _surge_reason(c,tf,code,ref_ts):
     try:
         import at_surge_filter_v0290 as surge
-        return surge.stock_check(c,tf,code,ref_ts)
+        found=surge.stock_check(c,tf,code,ref_ts)
+        if found:return found
+    except Exception:
+        pass
+    try:
+        # 0.9.4 (owner 2026-11-30): no stock AT buy at ATR10 >= 10 % (every timeframe)
+        import at_atr_filter_v094 as atr
+        return atr.stock_check(c,code)
     except Exception:
         return None
 

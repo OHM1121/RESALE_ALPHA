@@ -3700,6 +3700,58 @@
         "test_v0290_market_regime_and_at_surge.py"
       ],
       "notes": "Hub / history rows keep showing the planned reward/risk (entry_rr_v0540). Positions bought earlier keep their stored factor in the sidecar but top-ups ignore it (rr_size_v0340.topup_factor). The vendor stock-MA quantity clamp reads size.factor and now gets 1."
+    },
+    {
+      "id": "ATR-NOBUY-0940-01",
+      "issue": 217,
+      "family": "BUY_SIZE_POLICY",
+      "found": "owner 2026-11-30 after the limit-cut proposal: stock reference-bar (AT) buy forbidden at ATR10 >= 10 %",
+      "category": "OWNER_POLICY_CHANGE",
+      "title": "Stock AT buy refused when ATR10 (10 completed daily bars before today) is 10 % or more, every timeframe",
+      "evidence": "study 2026-11-30: 16 of 34 AT positions ATR10 >= 10 %: -48,338 KRW (-2.20 % each) vs -14,084 KRW (-0.58 %); -10 % fall within 72 h 59 % vs 6 %; by timeframe 30m 11 vs 16 (-1.08 % vs -0.62 %), 60m 4 vs 2 (-1.74 % vs -0.26 %), 5m 1 vs 0; in-sample, halves disagree on the average return (owner decided anyway); ui_tests/test_v0940_at_atr_filter.py (10) incl. D19 buy with the real engine and a mutation check",
+      "root": "OWNER_DECISION; no defect. Replaces the proposed 50 % limit cut for this situation (limit cuts stay removed, 0.9.3 #216)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.4",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/at_atr_filter_v094.py",
+        "ARTITRADE_ANDROID/app/src/main/python/reference_1118_runtime.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "AT_HISTORY_RECOVERY": "OK: recovery rebuilds bars / pending rows; it never calls the buy filter; a blocked order simply stays PENDING exactly like a surge-blocked one",
+        "AT_PENDING_STALL_AUDIT_TOOL": "OK: read-only aggregate classifier; ATR-blocked pending orders are counted with the other still-pending rows (same as surge / night-gate blocks); no change to its queries",
+        "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "OK: depth fallback / heartbeat do not touch the AT buy decision; the night-futures gate is an independent refusal earlier in the same buy path",
+        "ENTRY_CONTEXT_V0370": "OK: entry_ctx is written only by a fill that happened; a refused buy writes nothing",
+        "GMO_AND_AT_NATIVE_CLOSECLOCK_V010": "N/A: venue clock / residual-day logic; the filter reads daily bars by date only",
+        "KRX_PARENT_COVERAGE_V009": "OK: the filter reads the `bars` frame 'day' rows already present; it does not request or synthesise parents; missing days -> no block (fail open, counted)",
+        "MARKET_REGIME_V0290": "OK: regime / score gate and the surge filter untouched; ATR check runs after them and only refuses",
+        "NIGHT_FUTURES_GATE_V0260": "OK: independent refusal in the same buy path; both can refuse, neither changes the other",
+        "NL1118_OLD_POLICY_RETIRE_V011": "OK: reference_1118_runtime still wraps the same native functions; no old exit path re-enabled",
+        "NL1118_PAPER_LEGACY_PURGE_V012": "N/A: purge / anti-rollback concerns executions; nothing written by the filter",
+        "NL1118_PAPER_RESTING_V011": "OK: resting SELL rows are created after a native BUY; a refused BUY creates none; held positions unchanged",
+        "PYTHON_RUNTIME": "OK: import is lazy inside try/except in reference_1118_runtime; any import or runtime failure returns None (no block)",
+        "RR_SIZE_AND_GEN_RTE_V0340": "OK: `_surge_reason` is evaluated before rr_size.at_stock; a refused buy never reaches sizing; sizing stays removed (0.9.3)",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: unrelated to the per-symbol budget; diagnostic counts unchanged",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013": "OK: score root resolution untouched; ATR check runs after the score gate",
+        "STOCK_HISTORY_REST_CIRCUIT_V009": "OK: no REST call; reads the local SQLite bars table only",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: exclusion moves pending orders above the per-symbol limit to EXCLUDED_ABOVE_SYMBOL_LIMIT; an ATR-refused order is not excluded, it stays PENDING and is retried on the next touch",
+        "STOCK_SUBSCRIPTION_PLANNER_V0200": "OK: a blocked pending order keeps its subscription slot like a surge-blocked one (no new load); slots unchanged",
+        "STOCK_TREND_AT_UNIVERSE_V0200": "N/A: MarketTrend universe; the filter is AT-only",
+        "STRATEGY_PAUSE_V0730": "OK: pause logic stops NEW signals; the filter applies only at a buy that is allowed to happen"
+      },
+      "nodes": [
+        "AT_SURGE_FILTER_V0290",
+        "STOCK_AT"
+      ],
+      "tests": [
+        "test_v0940_at_atr_filter.py",
+        "test_v0290_market_regime_and_at_surge.py",
+        "test_v002_eight_virtual_paper_end_to_end.py"
+      ],
+      "notes": "R14 plan: A (chosen) extend the existing `_surge_reason` choke point (same fail-open semantics, covers the D19 depth buy and the legacy buy, every timeframe, one place). B hook in at_market_score_gate.buy_allowed: rejected, that gate decides by score and runs before the reference bar is known. Downside of A: ATR10 needs 10 completed daily bars in the stock `bars` table (younger listings are not blocked, counted in at_atr_filter_v094.UNVERIFIED_COUNT); a pending order of a blocked symbol stays PENDING and is re-evaluated each tick like a surge-blocked one. Coin reference bar, MA and MarketTrend are not covered (the study found coin reference 5m better at high ATR)."
     }
   ],
   "known_normal": [

@@ -239,3 +239,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - Owner decision 2026-11-30. **Normal after 0.9.3:** every MA / MarketTrend / AT buy uses the full per-symbol limit; positions show `rr_size.reason RR_SIZING_REMOVED_OWNER_20261130`, `applied false`, `would_be_factor` (the old factor) and the planned ratio as before. Hub / history reward/risk numbers are unchanged. Buys can still be blocked by the high-score no-new-buy rule of the regime table, the coin +40 block and the AT score gate (not part of the removal).
 - **Not a defect:** larger buy amounts in a falling market; positions bought before 0.9.3 keep their old factor in the sidecar but their top-ups ignore it.
 
+## 0.9.4 (#217) Stock AT buy refused at ATR10 >= 10 %
+- Owner decision 2026-11-30. **Normal after 0.9.4:** a stock reference-bar order of a symbol whose ATR10 (10 completed daily bars before today) is 10 % or more stays PENDING and no position opens; the D19 buy returns reason `AT_ATR10_10PCT_OR_MORE_NO_BUY_V0940:<code>:ATR10=<x>%`. Fewer AT entries than before on volatile symbols is expected. Orders of symbols with fewer than 10 daily bars are not blocked.
+- **Not a defect:** coin reference bars, MA and MarketTrend are not filtered; positions held before 0.9.4 are untouched.
+

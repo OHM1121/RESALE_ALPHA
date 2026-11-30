@@ -404,13 +404,15 @@
      "0.2.0 #132: half limit at score <= -10 (MA / MarketTrend)",
      "0.2.9 / 0.3.0 #144 #145: regime table sizing",
      "0.3.4 / 0.3.5 #149 #150: reward/risk <= 1:0.5 sizing, coin and stock (+ no refill above the sized amount)",
-     "0.9.3 #216: all removed from the policy (owner 2026-11-30, study section 12: saved money only by investing less)"
+     "0.9.3 #216: all removed from the policy (owner 2026-11-30, study section 12: saved money only by investing less)",
+    "0.9.4 #217: instead of a limit cut, stock AT buy refused at ATR10 >= 10 % (owner 2026-11-30)"
    ],
    "why_recurred": "Not a defect: each layer was an owner decision on top of the previous one; a removal must reach every layer and every top-up path (stored factors, vendor stock-MA clamp).",
    "root_fix": "SIZING_ENABLED switches in rr_size_v0340 and market_regime_v0290 (the two choke points every buyer reads); stored factors are ignored by topup_factor / stored_coin_factor; the ratio and would-be factors stay recorded.",
    "coverage": [
      "stock AT / MA / MarketTrend, coin reference / MA / MarketTrend: covered 0.9.3",
-     "NOT removed (different rules, entry blocks): regime high-score no-new-buy, coin +40 block, AT score gate"
+     "NOT removed (different rules, entry blocks): regime high-score no-new-buy, coin +40 block, AT score gate",
+    "ATR10 >= 10 % no-buy: stock AT only (0.9.4); coin reference, MA, MarketTrend NOT covered"
    ],
    "check_first": "python3 -m unittest ui_tests/test_v0930_sizing_removed.py; a position with rr_size.reason RR_SIZING_REMOVED_OWNER_20261130 was bought after 0.9.3."
  }
