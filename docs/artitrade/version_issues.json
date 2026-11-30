@@ -3458,7 +3458,7 @@
       "root": "CONFIRMED in source and by measurement",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.0",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46335838779, source 50c890a, apk sha256 fe408df6726be83de13d5f5b8d3a5528d932f3c1b4f6ba29dc0b51adc7badbbe)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/market_trend_history_v0550.py"
