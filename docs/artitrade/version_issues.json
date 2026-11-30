@@ -3490,6 +3490,43 @@
         "test_v0890_mt_stock_history.py"
       ],
       "notes": "Rule R20: impact_check.py before and after every change, verdicts in impact_reviewed, validator enforces it from 0.8.9. Derived rows written by 0.8.9 stay in today's bars table (not distinguishable from the engine's own start-up derivation, same source name)."
+    },
+    {
+      "id": "DASH-HOLD-0910-01",
+      "issue": 212,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-11-30 13:16 screenshot (app 0.9.0): stock MA frame card 보유 1 but 확정 0원 / 보유 0원; 'check that all other functions link to the dashboard and ledger'",
+      "category": "DASHBOARD_VALUATION_MISMATCH",
+      "title": "Dashboard valued the holding of stock AT / MA / close / MarketTrend from the engine's stored mark (0 for a quiet or just-bought stock) while the holdings cards use the live quote; only supply-demand was reconciled",
+      "evidence": "source: stock_quote_truth_v066 purges paper_pnl / last_price from stock rows; stock_ma_engine.snapshot holding = qty*(last_price-entry); calculateStats reconciled only gmo, calculateStatsTf never; ledger_dashboard_audit.py 0 findings on coin + stock export copies; ui_tests/test_v0910_dashboard_holding.py (4)",
+      "root": "CONFIRMED in source; the 13:16 position itself is INFERRED (no export)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.9.1",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "impact_reviewed": {
+        "BROKER_SELL_READONLY_V008": "N/A: read-only broker sell path; the change only values holdings for display, no sell or ledger code touched",
+        "HOLDING_FRAME_BADGE_V012": "N/A: the badge text is unchanged; the card and the dashboard now call the same tradePnL for the profit",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: preload screens do not show holding profit",
+        "UI_RECORDS": "OK: records (positions rows with stock_quote_* fields) are read exactly as before; the dashboard now reads the same fields the holdings cards read",
+        "POSITION_VIEW_V0200": "OK: position cards use tradePnL; the dashboard now calls the same function (test: one tradePnL definition)",
+        "HUB_DECORATORS": "OK: stock_quote_truth_v066 still purges the engine's paper_pnl from the UI rows; Python side unchanged, the Java side no longer depends on the engine holding for stock",
+        "COIN_MA": "N/A: coin dashboards untouched (reconcileStockHolding returns for any market except stock); coin engine mark and cards share one source",
+        "EXECUTION": "OK: ledger_dashboard_audit.py on the exported ledgers: realized == sum of SELL net profit, cash == cash_after, OPEN qty > 0, 0 findings; no ledger write in this change"
+      },
+      "nodes": [
+        "ACTIVITY_UI",
+        "UI_DASHBOARD_CARDS_V0240"
+      ],
+      "tests": [
+        "test_v0910_dashboard_holding.py"
+      ],
+      "notes": "Unknown live price -> the sum shows '—' (no partial sums). Coin dashboards unchanged (the coin engine mark and the cards share one source). Live marks not verified on a device."
     }
   ],
   "known_normal": [

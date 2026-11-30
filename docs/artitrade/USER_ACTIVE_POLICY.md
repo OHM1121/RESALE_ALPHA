@@ -622,3 +622,8 @@ a new instruction appears different. Cross-check original
 - **Owner:** "모든 기능들 간의 관계성 및 도식화 꾸준히 업데이트 하고 있는 거 맞아? ... 원장을 건드렸으면 원장과 관계있는 모든 기능에 문제가 없는지 파악하고 ... 너 스스로 그걸 확인하면서 작업하랬는데 왜 안 되고 있지?"
 - **Decision:** rule R20 (USER_STANDING_RULES): impact_check.py before and after every change, verdicts in the entry, generated map with data coupling, validator enforcement from 0.8.9. 0.8.9's own review found that its derived bars would displace official bars: fixed in 0.9.0 (in-memory).
 - **예상 결함:** the scan is static (regex over source): dynamic monkeypatch chains and the vendor engine inside the assets archive are not covered; a verdict can still be wrong, the validator only enforces that one exists.
+
+## 2026-11-30: Dashboard holding profit follows the holdings cards for every stock strategy (owner, 0.9.1 #212)
+- **Owner:** "주식 전략들 보유중 종목 대시보드 연동 안되는 오류 수정 / 나머지 기능들 대시보드 및 원장에 잘 연동되는지 확인 후 필요사항 수정".
+- **Decision:** one valuation (the holdings cards' `tradePnL`) for AT / MA / close / MarketTrend / gmo at strategy and frame level; unknown price shows "—"; ledger invariants audited on export copies (`ledger_dashboard_audit.py`): 0 findings.
+- **예상 결함:** live marks not verified on a device; GMO / close ledgers were empty in the exports.

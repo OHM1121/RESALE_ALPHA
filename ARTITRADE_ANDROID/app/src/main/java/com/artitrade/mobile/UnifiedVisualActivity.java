@@ -2388,6 +2388,25 @@ public final class UnifiedVisualActivity extends Activity {
             ledger.has("total_pnl");
     }
 
+    /** 0.9.1 (#212): EVERY stock strategy (AT, MA, close, MarketTrend, supply-demand) values its holding on the dashboard exactly as the holdings cards do (live quote, else the display price).
+     * Until now only supply-demand did; for the others the dashboard showed the engine's own wallet.holding / holding_won, which is based on a stored mark that a quiet stock never updates
+     * (and the quote overlay removes the engine's paper_pnl from the rows), so a held stock showed "보유 0원" while its card showed the real profit. An unknown price makes the sum unknown
+     * ("—"), never a partial sum. Frame level and strategy level use this same function. */
+    private void reconcileStockHolding(Stats st,String m){
+        if(!"stock".equals(m)||st.positions==null||st.positions.length()==0)return;
+        double reconciled=0;
+        boolean complete=true;
+        for(int i=0;i<st.positions.length();i++){
+            JSONObject held=st.positions.optJSONObject(i);
+            if(held==null){complete=false;break;}
+            double value=tradePnL(held,"positions");
+            if(!finite(value)){complete=false;break;}
+            reconciled+=value;
+        }
+        st.unrealized=complete?reconciled:Double.NaN;
+        st.total=finite(st.realized)&&complete?st.realized+reconciled:Double.NaN;
+    }
+
     private void normalizeFreshZeroPnl(Stats st){
         if(!st.sourceReady)return;
         // With no CLOSED SELL a verified new wallet's realized P&L is
@@ -2498,6 +2517,7 @@ public final class UnifiedVisualActivity extends Activity {
             st.bought=bought;st.closed=sold;
             st.flowPending=st.pending.length();st.flowHolding=st.positions.length();
             st.flowBought=bought;st.flowSold=sold;st.flowKnown=true;
+            reconcileStockHolding(st,m);                                   // 0.9.1: same valuation as the holdings cards
             normalizeFreshZeroPnl(st);
             return st;
         }
@@ -2531,7 +2551,7 @@ public final class UnifiedVisualActivity extends Activity {
         if(finite(st.realized)&&finite(st.unrealized))st.total=st.realized+st.unrealized;
         else st.total=num(l,"total_pnl","net_pnl","profit","total_profit");
 
-        if("stock".equals(m)&&"gmo".equals(s)){
+        if("stock".equals(m)){                                       // 0.9.1: every stock strategy, not only supply-demand
             // EXACT same per-position valuation as the holdings cards.
             // Engine wallet.holding is based on a DIFFERENT saved mark and
             // must never be mixed with the verified UI mark in dashboards.
@@ -2687,6 +2707,7 @@ public final class UnifiedVisualActivity extends Activity {
             st.flowSold=st.closed;
             st.flowBought=Math.max(st.flowHolding+st.flowSold,st.bought);
         }
+        reconcileStockHolding(st,m);
         normalizeFreshZeroPnl(st);
         return st;
     }

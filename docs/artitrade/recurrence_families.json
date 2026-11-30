@@ -303,6 +303,34 @@
     "retroactive review of the 0.8.3-0.8.8 ledger repairs: guard (fixed 0.8.5), exporter (fixed 0.8.8); post-exit / follow-up sidecars keyed on SELL rows not yet verified"
    ],
    "check_first": "python3 tools/artitrade/impact_check.py --files <your files>; then read the consumers, not the node names."
+  },
+  {
+   "id": "DASHBOARD_LEDGER_LINK",
+   "title": "A dashboard number is built from a different source than the card / ledger it summarises (stored engine mark vs live quote, wallet vs executions)",
+   "keywords": [
+    "대시보드",
+    "연동",
+    "보유",
+    "미실현",
+    "확정",
+    "holding",
+    "dashboard",
+    "원장",
+    "reconcile",
+    "보유 0원"
+   ],
+   "history": [
+    "0.3.x supply-demand (gmo): dashboard and holdings cards must use the same valuation (Java reconciled gmo only).",
+    "0.9.1 #212 (11-30 13:16): stock MA frame card 보유 1 but 보유 0원: AT / MA / close / MarketTrend were never reconciled; only visible now because stock MA bought for the first time after 0.8.7."
+   ],
+   "why_recurred": "The fix of 0.3.x was written for one strategy; the other stock strategies had no holdings to show (no buys), so the gap stayed invisible.",
+   "root_fix": "One valuation function (tradePnL) for cards and dashboard for every stock strategy, strategy and frame level; an unknown price is '—', never a partial sum; tools/artitrade/ledger_dashboard_audit.py checks ledger invariants on every export.",
+   "coverage": [
+    "stock AT / MA / close / MarketTrend / gmo: 0.9.1 (Java)",
+    "coin: engine mark = card mark (unchanged)",
+    "ledger invariants (realized, cash chain, qty): audit tool on exports, 0 findings"
+   ],
+   "check_first": "python3 tools/artitrade/ledger_dashboard_audit.py <restored export>; then compare the card's profit with the dashboard's holding for the same position."
   }
  ]
 }

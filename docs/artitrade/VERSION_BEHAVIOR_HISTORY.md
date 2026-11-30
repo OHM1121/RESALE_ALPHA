@@ -226,3 +226,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.9.0 (#211) impact discipline + in-memory derived bars
 - Stock MarketTrend history rows derived from live 5m bars now exist only in memory (`derived_from` key, source LOCAL_KRX_VERIFIED); 0.8.9 had written them into `bars` (official bar could be displaced). **Normal:** `mt_history_v0550.json` `derived_refreshed` grows during the session; `bars` rows with source `WARMUP_DERIVED_COMPLETE_5M` come from the engine's start-up derivation only.
+
+## 0.9.1 (#212) dashboard holding
+- 13:16 (0.9.0): stock MA 30분 card 보유 1 but "보유 0원". **Normal after 0.9.1:** the frame card, the strategy total and the integrated total show the same holding profit as the 보유종목 cards (live quote); "—" while a held stock has no price yet.
