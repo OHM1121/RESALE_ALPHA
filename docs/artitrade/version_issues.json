@@ -3765,7 +3765,7 @@
       "root": "CONFIRMED: damaged header + unguarded hub read of the journal + guard that treats a busy DB as damaged; INFERRED (unchanged since 0.9.2): the writer is a TLS socket closed on a reused file descriptor, not identified",
       "status": "SOURCE_FIXED",
       "fix_version": "0.9.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 46431979868, source 8993b5d, apk sha256 d957dfaa0fb01fbc8ca16178d89623880c7617e6591864c1b952670d0079540d, signer 37967ed6...f723c6 same as 0.9.4)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/sqlite_header_guard_v095.py",
