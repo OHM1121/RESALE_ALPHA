@@ -6213,7 +6213,7 @@
       "root": "The short strategies had one on / off flag for the whole loop and fixed wallet seeds. They now have the same two controls as the Upbit strategies, per strategy and per time frame. The pause keeps the held virtual positions on their exit rules (the Upbit meaning); a paused strategy makes no new signal and its pending virtual orders are cancelled.",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_control_v125.py",
@@ -6304,7 +6304,7 @@
       "root": "Every tap sent the request and then, after 1.1 s, DISMISSED the dialog and built a new one (showStrategyPauseDialog(current) dismissed `previous` and re-created it), which looked like a flicker and put the scroll position back to the top. The dialog is now built once; after a tap the answer of the engine is applied to the existing check boxes in place (a flag stops the programmatic change from sending a second request).",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
