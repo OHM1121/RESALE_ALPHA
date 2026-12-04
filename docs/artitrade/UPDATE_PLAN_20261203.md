@@ -41,4 +41,6 @@ Data limit: the newest export in the session is 2026-11-30 22:33 (error history)
 | 0.9.9 | #222 | delivered, CI_VERIFIED; U1, U2, U3/U4 (hour / weekday / frame; no market-score or BTC split yet) |
 | 0.10.0 | #223 | delivered, CI_VERIFIED; U5 (assumed RSI(20) >= 70), U6, research I5-I7 (STRATEGY_TUNING 27, C21), I14 design (28) |
 
+| 0.10.1 | #224 | owner decision 12-04: duplicate 1 (strategy page 확정/보유 bars) deleted, duplicate 2 (integrated ranking bars) kept |
+
 See the Issue of each version. Items that could not be completed are listed in the owner message of that version, never silently dropped.

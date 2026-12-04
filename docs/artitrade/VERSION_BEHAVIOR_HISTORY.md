@@ -272,3 +272,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - **Normal after 0.10.0:** a coin reference-bar candidate or still-pending order can disappear without any price reason when BTC (same time frame) had Wilder RSI(20) >= 70 in the bar before, at or after the reference bar: the candidate decision reads `BTC_OVERBOUGHT` (`BTC_OVERBOUGHT_NEAR_REFERENCE_NO_BUY_V0100`). The "overbought" definition (RSI(20) >= 70) is an ASSUMPTION. Bar +1 is judged only when it has completed before the fill. Unknown BTC data never blocks.
 - **Normal:** `coin/base/coin_btc_follow_v0100.sqlite3` grows by one row per (coin, frame, BTC bar with |change| >= 2 %); a coin name shows "BTC추종 / BTC반대 / BTC무관 x/n" only after 3 observations and no tie; the label is the current cumulative majority and can change.
 - **Not a defect / open:** the 11-30 ledger holds a single trade with BTC overbought, so the rule has no historical proof; the label is not frozen at the buy; nothing was seen on a device.
+
+## 0.10.1 (#224) Duplicate card removed
+- **Normal after 0.10.1:** the per-strategy dashboard has no 확정 / 보유 bar card between the buy / sell counts and the realized trend (owner decision 12-04); the figures stay in the 누적손익 card and in the per-frame cards. The integrated page keeps "전략별 누적손익 비교" (owner: keep).

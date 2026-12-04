@@ -4318,6 +4318,55 @@
         "test_v1000_btc_context.py"
       ],
       "notes": "R14 plan: A (chosen) check at registration (bars -1, 0) and again at the fill (bar +1 completed); B delay registration until bar +1 closes: rejected (changes entry timing). Downsides: one cached BTC candle request per frame and bar bucket; bar +1 only judged when the order is still pending after it; the overbought definition is an assumption (one constant RSI_OVERBOUGHT). The label is the current cumulative majority, not frozen at the buy (open question to the owner)."
+    },
+    {
+      "id": "DASHBOARD-DUP-1010-01",
+      "issue": 224,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: delete duplicate 1 (strategy page 확정/보유 bars), keep duplicate 2",
+      "category": "OWNER_UI_DECISION_REMOVE_DUPLICATE",
+      "title": "Per-strategy dashboard: duplicate confirmed / holding bar card removed",
+      "evidence": "Java grep of the removed block; test_v0250_dashboard_merge_and_fold.py, test_v012_legacy_purge_and_holding_frame.py unchanged and passing",
+      "root": "OWNER_DECISION (duplicate information on one screen)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.10.1",
+      "ci": "CI_PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: the per-strategy dashboard no longer builds the 확정 / 보유 HorizontalStrategyBarsView card (Java grep: splitItems / splitCard / splitView had no other user); the 누적손익 card, the counts and the frame cards (PnlSplitView) are unchanged; the integrated page keeps its ranking bars (owner: keep)",
+        "UI_DASHBOARD_CARDS_V0240": "FIXED: the per-strategy dashboard no longer builds the 확정 / 보유 HorizontalStrategyBarsView card (Java grep: splitItems / splitCard / splitView had no other user); the 누적손익 card, the counts and the frame cards (PnlSplitView) are unchanged; the integrated page keeps its ranking bars (owner: keep)",
+        "HOLDING_FRAME_BADGE_V012": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "TREND_COST_PROVENANCE_V016": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "MA_CLOCK_ENTRY_V0790": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "ENGINE_HANG_SUPERVISOR_V0310": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "BROKER_SELL_READONLY_V008": "N/A: owners of this file by node membership only; no line of theirs changed (the diff is one removed display block)",
+        "AI_RESEARCH": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "ANTI_ROLLBACK": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "BACKUP": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "CANDIDATE_RESET_V0150": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "FRESH_EPOCH": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "HISTORY_RESET_V0140": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "LEDGER_UNBLOCK_V0850": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "POST_EXIT": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new",
+        "SQLITE_HEADER_GUARD_V095": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); the folder walkers see nothing new"
+      },
+      "tests": [
+        "test_v0250_dashboard_merge_and_fold.py"
+      ],
+      "notes": "R14 plan: A (chosen) delete; B fold it: rejected (owner asked to delete). Integrated ranking bars kept by owner decision."
     }
   ],
   "known_normal": [

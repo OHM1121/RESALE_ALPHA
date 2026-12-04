@@ -4509,17 +4509,7 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(65));
         ap.setMargins(0,dp(7),0,0);content.addView(activity,ap);
 
-        // Realized vs evaluated P&L as bars, then the realized-P&L trend line right below.
-        java.util.ArrayList<HorizontalStrategyBarsView.Item> splitItems=new java.util.ArrayList<>();
-        splitItems.add(new HorizontalStrategyBarsView.Item("확정",selected.realized));
-        splitItems.add(new HorizontalStrategyBarsView.Item("보유",selected.unrealized));
-        LinearLayout splitCard=card();
-        splitCard.setPadding(dp(6),dp(6),dp(6),dp(6));
-        HorizontalStrategyBarsView splitView=new HorizontalStrategyBarsView(this);
-        splitView.setItems(splitItems);
-        splitCard.addView(splitView,new LinearLayout.LayoutParams(-1,dp(2*36+16)));
-        LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,-2);
-        splitLp.setMargins(0,dp(6),0,0);content.addView(splitCard,splitLp);
+        // 0.10.1 (#224, owner): the 확정 / 보유 bar card repeated the figures of the 누적손익 card above and is removed.
         TextView firstTrendTitle=text("⌁  "+strategyName(market,strategy)+" · 실현손익 추세",16);
         firstTrendTitle.setTypeface(null,Typeface.BOLD);
         firstTrendTitle.setTextColor(Color.rgb(213,228,245));
