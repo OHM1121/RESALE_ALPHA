@@ -192,10 +192,11 @@
    "history": [
     "0.1.2 legacy purge / 11-19 invalid-exit cleanup authorization: invalid cycles removed.",
     "0.8.4 #203: coin MA positions with missed take-profit stages rebuilt (not removed), cash / realized / cash_after shifted, backup + witness.",
-    "0.8.5 #204: the other four engines + candle evidence for positions older than 7 days; the 0.8.4 repair left no trace when it did not apply on the phone."
+    "0.8.5 #204: the other four engines + candle evidence for positions older than 7 days; the 0.8.4 repair left no trace when it did not apply on the phone.",
+    "1.0.6 #230: PJ전자 12-03 supply-demand ladder made under the 0.5.1 rule (L2 4,880 / L3 4,780 never touched) put right under the 12-04 rule by gmo_ladder_repair_v105 - engine's own fill / cancel inside the engine lock, ledger evidence only, quiet hours, one run per entry (the earlier ledger repairs that froze the app held the ledger gate for tens of seconds)."
    ],
    "why_recurred": "A ledger entry written under a missing-evidence condition is never revisited by later fixes. A fail-closed repair that records nothing cannot be diagnosed on a device: every skip must leave an issue row.",
-   "root_fix": "Every recovery fix ships with a repair pass over existing positions (backup, rollback witness, recomputed account totals).",
+   "root_fix": "Every recovery fix ships with a repair pass over existing positions (backup, rollback witness, recomputed account totals). 1.0.6: a ledger correction is done through the owner of the data (the engine's own functions), evidence from the ledger, milliseconds under its own lock, marker + state copy, never during the regular session.",
    "coverage": [
     "coin MA, coin reference, coin MarketTrend, stock MarketTrend, stock MA: 0.8.5",
     "NOT covered: stock AT, stock GMO history; positions without any candle / bar evidence"

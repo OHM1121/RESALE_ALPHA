@@ -2991,6 +2991,17 @@ except Exception as _srg_exc:
     except Exception:
         pass
 
+# 1.0.6 (#230): the supply-demand ladder entries of earlier days are put into the ledger as the 0.5 % / 2 % rule would have made them - once, outside the regular session, through the engine's own fill / cancel (no file edit).
+try:
+    import os as _os_v106
+    import gmo_ladder_repair_v105 as _gmo_ladder_repair_v105
+    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_gmo_ladder_repair_v105.start()
+except Exception as _glr_exc:
+    try:
+        _core.__dict__.setdefault('_v106_ladder_repair_error',repr(_glr_exc)[:200])
+    except Exception:
+        pass
+
 # 0.5.8 (#176): stock MA, close-betting and MarketTrend confirm the CURRENT book with one ka10004 inquiry per stock and window when the stream is quiet
 # (was: a stream message within 3 s was required). Installed last so it wraps the MarketTrend entry window the 11.18 runtime installed. Failure-tolerant.
 try:
