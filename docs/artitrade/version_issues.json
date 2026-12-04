@@ -5290,6 +5290,8 @@
         "SHORT_FULL_MIRROR_V111"
       ],
       "impact_reviewed": {
+        "LEDGER_RESET_V114": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
+        "SHORT_HUB_V115": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "ACTIVITY_UI": "OK: new separate ledger files (own SQLite, own connection, no shared lock); no existing ledger table, shared file, engine object or trading rule is changed",
         "AI_RESEARCH": "OK: new separate ledger files (own SQLite, own connection, no shared lock); no existing ledger table, shared file, engine object or trading rule is changed",
         "ANTI_ROLLBACK": "OK: the rollback guard checks the existing execution ledgers; the short ledgers are separate and carry no live-order evidence",
@@ -5455,6 +5457,10 @@
       ],
       "notes": "R14 plans. A (chosen) publish the short ledgers in the coin ledger shape and add two entries to the strategy list; the screens (holdings, fills, frame charts, dashboards that loop over the strategy list) follow without a second code path. B separate screens for the short strategies: rejected (every dashboard would need a second integration). Downsides: totals of a short strategy add up six independent wallets (the table shows the split); prices are USDT and are shown without the won sign on the short cards, money stays in won; holdings of a short have no stop / target map (the existing price map assumes a long); no force-sell button (virtual, no order exists); a pause / resume button (flag file, both short strategies together) is part of this version; the stock ledger gate split follows in 1.1.6; Java compiles only in CI; not device-verified.",
       "impact_reviewed": {
+        "INTEGRATED_BOARD_V118": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
+        "LEDGER_RESET_V114": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
+        "SHORT_BOARD_V117": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
+        "SHORT_SHADOW_V108": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: two strategy tabs, a six-rule table with trade details, USDT price text and no force-sell button on virtual short cards; the other strategies' code paths are unchanged (guards test the wiring)",
         "AI_RESEARCH": "OK: not edited; the new short strategies are added beside the existing ones, read from their own hub node, with no change to this group's ledger, rule, engine or file. Where the screens loop over the strategy list (dashboards, histories) the two new rows are included by that loop.",
         "ANTI_ROLLBACK": "OK: not edited; the new short strategies are added beside the existing ones, read from their own hub node, with no change to this group's ledger, rule, engine or file. Where the screens loop over the strategy list (dashboards, histories) the two new rows are included by that loop.",
@@ -5757,6 +5763,7 @@
       ],
       "notes": "R14 plans. A (chosen) own board class for the two tabs (the generic Activity code is only branched once); B restyle the generic frame cards: rejected (they add the rules together per frame). Downsides: the two tabs no longer show the generic per-frame charts and the feed card (the board has its own link chip); the integrated dashboards still list the strategy as one row (the sum of its six wallets); the curve keeps the latest 60 closed trades; Java compiled only in CI; not device-verified.",
       "impact_reviewed": {
+        "INTEGRATED_BOARD_V118": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: one branch in renderHome for the two short tabs; the old rule-table code is removed; the other strategies' screens are unchanged",
         "AI_RESEARCH": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
         "ANTI_ROLLBACK": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",

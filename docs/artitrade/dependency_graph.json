@@ -2305,7 +2305,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
       ],
       "depends_on": [
-        "SHORT_FULL_MIRROR_V111"
+        "SHORT_FULL_MIRROR_V111",
+        "SHORT_LEDGER_V120"
       ],
       "issues": [
         232,
@@ -2365,7 +2366,9 @@
         "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v114.py",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LedgerAntiRollbackV002.java"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "SHORT_LEDGER_V120"
+      ],
       "issues": [
         238
       ],
@@ -2380,7 +2383,9 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_hub_v115.py"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "SHORT_LEDGER_V120"
+      ],
       "issues": [
         239
       ],
@@ -2410,7 +2415,9 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "SHORT_HUB_V115"
+      ],
       "issues": [
         242
       ],
@@ -2426,7 +2433,10 @@
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "SHORT_BOARD_V117",
+        "SHORT_HUB_V115"
+      ],
       "issues": [
         243
       ],
