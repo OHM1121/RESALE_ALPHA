@@ -73,11 +73,13 @@ class FoldState(unittest.TestCase):
 
 class TrendWinRate(unittest.TestCase):
     def test_trend_path_computes_the_win_rate_before_returning(self):
-        trend = UI[UI.index('int bought=0,sold=0,knownPnl=0,winSells=0;'):]
+        # 0.2.5: the MarketTrend path must compute the win rate before it returns.
+        # 0.9.8 (#221): the rule is now per POSITION (DashboardCountPolicyV0980), no longer per SELL row.
+        trend = UI[UI.index('int bought=0,sold=0;'):]
         trend = trend[:trend.index('return st;')]
-        self.assertIn('if(knownPnl>0)st.win=winSells*100.0/knownPnl;', trend)
-        self.assertIn('"net_profit","net_realized","net_pnl","pnl","profit"', trend)
-
+        self.assertIn('st.win=DashboardCountPolicyV0980.positionWinRate(st.executions);', trend)
+        policy = (JAVA / 'DashboardCountPolicyV0980.java').read_text(encoding='utf-8')
+        self.assertIn('"net_profit", "net_realized", "net_pnl", "pnl", "profit"', policy)
 
 if __name__ == '__main__':
     unittest.main()

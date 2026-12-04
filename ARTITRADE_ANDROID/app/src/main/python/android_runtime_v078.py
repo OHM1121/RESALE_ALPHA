@@ -442,6 +442,12 @@ def _closed_position_win_rate(positions, executions):
     return round(sum(1 for pid in evaluated if pnl.get(pid,0)>0)*100.0/len(evaluated),2)
 
 
+def _frame_win_rate(all_positions, executions, tf):
+    """0.9.8 (#221): win rate of the CLOSED positions of ONE frame (a position wins when its SELL rows add up to a profit)."""
+    return _closed_position_win_rate([p for p in all_positions or [] if str(p.get('tf') or '')==str(tf)],
+                                     executions)
+
+
 def _target_summary(rows, mode):
     hit=miss=pending=0
     for p in rows or []:
@@ -1061,7 +1067,8 @@ def _stock_at_v19_full(self, base):
                 'total_trades':bought,'bought_count':bought,'open_count':open_count,
                 'closed_count':closed,'pending_count':pending_count,
                 'actual_target_rate_pct':tgt['rate_pct'],'actual_target_evaluated':tgt['evaluated'],
-                'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending']
+                'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending'],
+                'win_rate':_frame_win_rate(all_positions,executions,tf)
             }
             accounts.append({'tf':tf,'strategy':'at','cash':w.get('cash',0),
                 'seed':w.get('seed',2_000_000),'realized_pnl':round(realized),
@@ -1173,7 +1180,8 @@ def _stock_ma_full(self):
         tgt=_target_summary([p for p in all_positions if str(p.get('tf') or '')==tf],'stock_ma')
         perf.setdefault(tf,{})
         perf[tf].update({'actual_target_rate_pct':tgt['rate_pct'],'actual_target_evaluated':tgt['evaluated'],
-                         'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending']})
+                         'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending'],
+                         'win_rate':_frame_win_rate(all_positions,full_exec,tf)})
         accounts.append({'tf':tf,'strategy':'ma','cash':w.get('cash',0),'seed':w.get('seed',2_000_000),
                          'realized_pnl':(perf.get(tf) or {}).get('realized_won',0),
                          'unrealized_pnl':(perf.get(tf) or {}).get('holding_won',0),
@@ -1345,7 +1353,8 @@ def _coin_full(ledger):
                 'total_trades':bought,'bought_count':bought,'open_count':open_count,
                 'closed_count':closed,'pending_count':pending_count,
                 'actual_target_rate_pct':tgt['rate_pct'],'actual_target_evaluated':tgt['evaluated'],
-                'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending']}
+                'actual_target_hit':tgt['hit'],'actual_target_miss':tgt['miss'],'actual_target_pending':tgt['pending'],
+                'win_rate':_frame_win_rate(all_positions,executions,tf)}
             accounts.append({'tf':tf,'cash':frame.get('cash',0),'seed':frame.get('seed',2_000_000),
                 'realized_pnl':round(realized),'unrealized_pnl':round(holding),
                 'max_positions':frame.get('max_positions',4)})

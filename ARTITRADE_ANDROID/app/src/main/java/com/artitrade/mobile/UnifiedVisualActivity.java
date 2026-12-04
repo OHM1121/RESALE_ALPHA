@@ -1884,7 +1884,7 @@ public final class UnifiedVisualActivity extends Activity {
             Map<String,java.util.List<HistoryRow>> histories=recordChanged
                 ?prepareHistories(preparedTotals):previous.histories;
             Map<String,RealizedTrend.Series> trends=recordChanged
-                ?prepareTrends(preparedTotals):previous.trends;
+                ?prepareTrends(preparedTotals,preparedFrames):previous.trends;
             // Research UI removed v107: do not build thousands of orphaned
             // score-grid rows. Raw SQLite and AI-analysis sources remain intact.
             Map<String,ResearchScoreGrid> researchGrids=java.util.Collections.emptyMap();
@@ -2005,7 +2005,9 @@ public final class UnifiedVisualActivity extends Activity {
         return buckets;
     }
 
-    private Map<String,RealizedTrend.Series> prepareTrends(Map<String,Stats> totals){
+    private Map<String,RealizedTrend.Series> prepareTrends(Map<String,Stats> totals,Map<String,Stats> frames){
+        final long queryTime=System.currentTimeMillis();
+        double integratedRealized=0;boolean integratedKnown=true;
         java.util.List<RealizedTrend.Event> integratedEvents=new java.util.ArrayList<>();
         // In v0.7.17 trends were indexed only by market, which merged AT+MA+GMO+CLOSE.
         Map<String,RealizedTrend.Series> ready=new HashMap<>();
@@ -2035,11 +2037,17 @@ public final class UnifiedVisualActivity extends Activity {
                 String frame=timeFrameOf(row);
                 if(grouped.containsKey(frame))grouped.get(frame).add(event);
             }
-            for(Map.Entry<String,java.util.List<RealizedTrend.Event>> e:grouped.entrySet())
+            // 0.9.8 (#221): every line ends at the CURRENT confirmed P&L of the same card (strategy or frame), as of this query.
+            if(finite(source.getValue().realized))integratedRealized+=source.getValue().realized;else integratedKnown=false;
+            for(Map.Entry<String,java.util.List<RealizedTrend.Event>> e:grouped.entrySet()){
+                Stats reference="all".equals(e.getKey())?source.getValue():frames.get(m+"/"+strategyName+"/"+e.getKey());
                 ready.put(StrategyDashboardScope.trend(m,strategyName,e.getKey()),
-                    RealizedTrend.cumulative(e.getValue(),100));
+                    RealizedTrend.anchored(RealizedTrend.cumulative(e.getValue(),100),
+                        reference==null?Double.NaN:reference.realized,queryTime));
+            }
         }
-        ready.put("integrated/all",RealizedTrend.cumulative(integratedEvents,180));
+        ready.put("integrated/all",RealizedTrend.anchored(RealizedTrend.cumulative(integratedEvents,180),
+            integratedKnown?integratedRealized:Double.NaN,queryTime));
         return ready;
     }
 
@@ -2498,25 +2506,33 @@ public final class UnifiedVisualActivity extends Activity {
                     st.research.put(observation);
             }
             st.candidates=st.research.length();
-            int bought=0,sold=0,knownPnl=0,winSells=0;
+            int bought=0,sold=0;
             for(int i=0;i<st.executions.length();i++){
                 JSONObject x=st.executions.optJSONObject(i);
                 if(x==null)continue;
                 String side=x.optString("side","");
                 if("BUY".equalsIgnoreCase(side))bought++;
-                if("SELL".equalsIgnoreCase(side)){
-                    sold++;
-                    // 0.2.5: the MarketTrend path returned here without ever computing the win rate, so the
-                    // 실현손익 승률 stayed "—" for stock and coin MarketTrend even with 13 sells. Same rule as
-                    // every other strategy: SELL fills with a known net result, wins / known.
-                    double sellPnl=num(x,"net_profit","net_realized","net_pnl","pnl","profit");
-                    if(finite(sellPnl)){knownPnl++;if(sellPnl>0)winSells++;}
-                }
+                if("SELL".equalsIgnoreCase(side))sold++;
             }
-            if(knownPnl>0)st.win=winSells*100.0/knownPnl;
+            // 0.9.8 (#221): win rate per POSITION (see positionWinRate); counts of the dashboard come from the hub's whole-ledger
+            // frame block when it has one (the execution rows are a 1,500-row preview and a SELL row is not a closed position).
+            st.win=DashboardCountPolicyV0980.positionWinRate(st.executions);
             st.bought=bought;st.closed=sold;
             st.flowPending=st.pending.length();st.flowHolding=st.positions.length();
             st.flowBought=bought;st.flowSold=sold;st.flowKnown=true;
+            JSONObject trendPerf=l.optJSONObject("performance_by_frame");
+            if(trendPerf!=null){
+                int fb=0,fh=0,fs=0;boolean any=false;
+                java.util.Iterator<String> tk=trendPerf.keys();
+                while(tk.hasNext()){
+                    String k=tk.next();if("all".equals(k))continue;
+                    JSONObject q=trendPerf.optJSONObject(k);if(q==null||!q.has("bought_count"))continue;
+                    any=true;
+                    fb+=q.optInt("bought_count",0);fh+=q.optInt("open_count",0);fs+=q.optInt("closed_count",0);
+                }
+                if(any){st.flowBought=fb;st.flowHolding=fh;st.flowSold=fs;st.bought=fb;st.closed=fs;
+                    double hubWin=DashboardCountPolicyV0980.frameWinRate(trendPerf);if(finite(hubWin))st.win=hubWin;}
+            }
             reconcileStockHolding(st,m);                                   // 0.9.1: same valuation as the holdings cards
             normalizeFreshZeroPnl(st);
             return st;
@@ -2584,6 +2600,7 @@ public final class UnifiedVisualActivity extends Activity {
             buy=counts[0];sell=counts[1];
         }
         st.closed=sell;if(known>0)st.win=wins*100.0/known;
+        double positionWin=DashboardCountPolicyV0980.positionWinRate(st.executions);if(finite(positionWin))st.win=positionWin;   // 0.9.8: per position, not per SELL row
         double remoteWin=num(l,"win_rate","win_rate_pct");if(finite(remoteWin))st.win=remoteWin;
 
         JSONObject actual=l.optJSONObject("actual_target");
@@ -2700,6 +2717,8 @@ public final class UnifiedVisualActivity extends Activity {
             }
         }
         st.closed=sell;if(known>0)st.win=wins*100.0/known;
+        double frameWin=DashboardCountPolicyV0980.positionWinRate(st.executions);if(finite(frameWin))st.win=frameWin;           // 0.9.8: per position, not per SELL row
+        if(p!=null){double hubFrameWin=num(p,"win_rate");if(finite(hubFrameWin))st.win=hubFrameWin;}   // whole-ledger rate of the hub wins over the 10,000-row preview
         st.candidates=0;st.bought=0;st.confirmed=0;st.hits=0;
         if(!st.flowKnown){
             st.flowPending=st.pending.length();
@@ -2823,7 +2842,10 @@ public final class UnifiedVisualActivity extends Activity {
         else if("home".equals(page))renderHome();
         else if("positions".equals(page))renderList("보유 종목",stats(market,strategy).positions,"positions");
         else if("pending".equals(page)){
-            if("trend".equals(strategy))renderTrendWatchPending();
+            // 0.9.8 (#221): the stock MarketTrend wait window uses the same card list as the other strategies and holds only armed
+            // watches (real buy candidates); the coin window keeps the RSI pre-observation list.
+            if("trend".equals(strategy)&&"stock".equals(market))renderList("매수 대기 · 중심선 상향 마감 대기",stats(market,strategy).pending,"pending");
+            else if("trend".equals(strategy))renderTrendWatchPending();
             else if("ma".equals(strategy))renderMaEntryObservations();
             else renderList("매수 대기",stats(market,strategy).pending,"pending");
         }
@@ -2835,6 +2857,28 @@ public final class UnifiedVisualActivity extends Activity {
         else if("errors".equals(page))renderHome(); // no error history table
         else if("policyHistory".equals(page))renderPolicyHistory();
         else renderMore();
+        // 0.9.8 (#221): soft entrance of the dashboard-type pages (not holdings / waiting / fills lists), once per page, not at every refresh
+        if(!"positions".equals(page)&&!"pending".equals(page)&&!"executions".equals(page))
+            entranceMotion((integratedMode?"I":market+"/"+strategy)+"/"+page);
+    }
+
+    private String lastEntranceKey="";
+    /** Cards fade and rise a few dp one after another. Skipped when the system animation scale is 0; a refresh of the same page does not replay it. */
+    private void entranceMotion(String key){
+        if(content==null||key.equals(lastEntranceKey))return;
+        lastEntranceKey=key;
+        float scale;
+        try{scale=android.provider.Settings.Global.getFloat(getContentResolver(),
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f);}catch(Exception ignored){scale=1f;}
+        if(scale<=0f)return;
+        int count=Math.min(content.getChildCount(),12);
+        for(int i=0;i<count;i++){
+            View card=content.getChildAt(i);
+            card.setAlpha(0f);
+            card.setTranslationY(dp(10));
+            card.animate().alpha(1f).translationY(0f).setStartDelay(i*26L).setDuration(220L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
     }
 
     // 0.7.7: MA waiting tab = the reference-bar style cards. Real waiting orders first, then every symbol whose MA120 slopes down while at least
@@ -3306,25 +3350,10 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);
         h.setMargins(0,dp(7),0,0);content.addView(hero,h);
 
-        // Visual summary: realized vs evaluated, then every strategy's P&L on one shared scale.
-        TextView splitTitle=text("손익 구성 · 확정 vs 보유",15);
-        splitTitle.setTypeface(null,Typeface.BOLD);
-        splitTitle.setPadding(dp(2),dp(13),0,dp(4));
-        content.addView(splitTitle);
-        java.util.ArrayList<HorizontalStrategyBarsView.Item> compItems=new java.util.ArrayList<>();
-        compItems.add(new HorizontalStrategyBarsView.Item("확정",knownR>0?realized:Double.NaN));
-        compItems.add(new HorizontalStrategyBarsView.Item("보유",knownU>0?unrealized:Double.NaN));
-        compItems.add(new HorizontalStrategyBarsView.Item("합계",complete?realized+unrealized:Double.NaN));
-        LinearLayout compCard=card();
-        compCard.setPadding(dp(6),dp(6),dp(6),dp(6));
-        HorizontalStrategyBarsView compView=new HorizontalStrategyBarsView(this);
-        compView.setItems(compItems);
-        compCard.addView(compView,new LinearLayout.LayoutParams(-1,dp(3*36+16)));
-        content.addView(compCard,new LinearLayout.LayoutParams(-1,-2));
-
+        // 0.9.8 (#221, owner): the card "손익 구성 · 확정 vs 보유" repeated the two figures of the hero card right above it and is removed.
         TextView rankTitle=text("전략별 누적손익 비교",15);
         rankTitle.setTypeface(null,Typeface.BOLD);
-        rankTitle.setPadding(dp(2),dp(13),0,dp(4));
+        rankTitle.setPadding(dp(2),dp(8),0,dp(3));
         content.addView(rankTitle);
         java.util.ArrayList<HorizontalStrategyBarsView.Item> rankItems=new java.util.ArrayList<>();
         for(String rm:new String[]{"stock","coin"})
@@ -3342,15 +3371,15 @@ public final class UnifiedVisualActivity extends Activity {
 
         TextView allTrend=text("전 전략 실현손익 추세",15);
         allTrend.setTypeface(null,Typeface.BOLD);
-        allTrend.setPadding(dp(2),dp(13),0,dp(4));
+        allTrend.setPadding(dp(2),dp(8),0,dp(3));
         content.addView(allTrend);
         LinearLayout graph=integratedTrend(uiSnapshot.trends.get("integrated/all"),
-            "주식 + 코인 · 실현손익 합산",151);
-        content.addView(graph,new LinearLayout.LayoutParams(-1,dp(151)));
+            "주식 + 코인 · 실현손익 합산",128);
+        content.addView(graph,new LinearLayout.LayoutParams(-1,dp(128)));
 
         TextView strategyTitle=text("전략별 실적 · 확정 / 보유 손익",15);
         strategyTitle.setTypeface(null,Typeface.BOLD);
-        strategyTitle.setPadding(dp(2),dp(13),0,dp(6));
+        strategyTitle.setPadding(dp(2),dp(8),0,dp(4));
         content.addView(strategyTitle);
         // One shared scale for every 확정/보유 bar on this page.
         double splitScale=1;
@@ -3420,7 +3449,7 @@ public final class UnifiedVisualActivity extends Activity {
                 chart.setSeries(series==null?
                     new RealizedTrend.Series(new long[0],new double[0]):series,
                     "확정 "+(finite(v.realized)?WonFormat.signed(v.realized):"—"));
-                tile.addView(chart,new LinearLayout.LayoutParams(-1,dp(108)));
+                tile.addView(chart,new LinearLayout.LayoutParams(-1,dp(88)));
                 tile.setContentDescription(scopeTitle(m,s)+" · 손익 "+
                     (finite(v.total)?WonFormat.signed(v.total):(v.sourceError?"원장 조회 오류":"원장 확인 중"))+
                     " · 확정 "+(finite(v.realized)?WonFormat.signed(v.realized):"—")+
@@ -4149,10 +4178,10 @@ public final class UnifiedVisualActivity extends Activity {
             LinearLayout.LayoutParams olp=new LinearLayout.LayoutParams(-1,dp(149));
             olp.setMargins(0,dp(7),0,0);content.addView(overview,olp);
         }else{
-            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(-1,dp(150));
-            plp.setMargins(0,dp(7),0,0);content.addView(pnl,plp);
-            LinearLayout.LayoutParams hrp=new LinearLayout.LayoutParams(-1,dp(124));
-            hrp.setMargins(0,dp(6),0,0);content.addView(hero,hrp);
+            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(-1,dp(140));
+            plp.setMargins(0,dp(5),0,0);content.addView(pnl,plp);
+            LinearLayout.LayoutParams hrp=new LinearLayout.LayoutParams(-1,dp(104));
+            hrp.setMargins(0,dp(5),0,0);content.addView(hero,hrp);
         }
 
         // Counts double as direct navigation; the entire card is a touch target.
@@ -4257,7 +4286,7 @@ public final class UnifiedVisualActivity extends Activity {
             chart.setSeries(series,tfLabel(tf)+" 실현손익 추세");
             chart.setContentDescription(tfLabel(tf)+" 실현손익 추세, 최근 "+
                 (series.values.length>0?WonFormat.signed(series.values[series.values.length-1]):"체결기록 없음"));
-            box.addView(chart,new LinearLayout.LayoutParams(-1,dp(136)));
+            box.addView(chart,new LinearLayout.LayoutParams(-1,dp(116)));
         }
         box.setContentDescription(tfLabel(tf)+" · 누적손익 "+money(q.total)+" · 확정 "+money(q.realized)+
             " · 보유 "+money(q.unrealized)+" · "+(folded?"접힘":"펼침")+" · 탭하면 "+(folded?"펼치기":"접기"));
@@ -4305,15 +4334,15 @@ public final class UnifiedVisualActivity extends Activity {
         chart.setSeries(series,label);
         chart.setContentDescription(label+" 실현손익 추세, 최근 "+
             (series.values.length>0?WonFormat.signed(series.values[series.values.length-1]):"체결기록 없음"));
-        panel.addView(chart,new LinearLayout.LayoutParams(-1,dp(136)));
+        panel.addView(chart,new LinearLayout.LayoutParams(-1,dp(116)));
         return panel;
     }
 
     private void addTrendCard(String frame,String label,String pairedFrame){
         if(pairedFrame==null){
             LinearLayout full=chartView(frame,label);
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(152));
-            params.setMargins(0,dp(6),0,0);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(132));
+            params.setMargins(0,dp(5),0,0);
             content.addView(full,params);
             return;
         }
@@ -5381,7 +5410,7 @@ public final class UnifiedVisualActivity extends Activity {
                     waitPrice=r.optString("gmo_buy_wait_label","");
                 tradeMetricTile(figures,"매수대기",waitPrice,true);
                 tradeMetricTile(figures,"목표가",formatMaybePrice(r,"first_target","target","target_price"),false);
-                tradeMetricTile(figures,"상태",r.optString("status",r.optString("state","확인 중")),false);
+                tradeMetricTile(figures,"상태",r.optString("status_label",r.optString("status",r.optString("state","확인 중"))),false);   // 0.9.8: readable label of a MarketTrend watch
             }else if(isSell){
                 double buyPerShare=usefulNumber(r,"buy_price","entry_price");
                 tradeMetricTile(figures,"매수가",finite(buyPerShare)?WonFormat.price(buyPerShare):"미기록",true);

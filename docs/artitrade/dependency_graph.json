@@ -64,7 +64,8 @@
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PremiumUi.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/RealizedTrend.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MainActivity.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PolicyHistoryScope.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PolicyHistoryScope.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DashboardCountPolicyV0980.java"
       ],
       "depends_on": [
         "SERVICE",
@@ -81,9 +82,10 @@
         104,
         106,
         112,
-        209
+        209,
+        221
       ],
-      "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB."
+      "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB. 0.9.8 (#221): win rate per POSITION (DashboardCountPolicyV0980, hub frame win_rate), realized line ends at the card figure (RealizedTrend.anchored), the duplicate \"손익 구성\" card is gone, dashboard-page entrance motion; display only."
     },
     {
       "id": "SERVICE",
@@ -522,7 +524,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/market_trend_preplan_v099.py",
         "ARTITRADE_ANDROID/app/src/main/python/krx_session_v041.py",
         "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
-        "ARTITRADE_ANDROID/app/src/main/python/mt_armed_audit_v097.py"
+        "ARTITRADE_ANDROID/app/src/main/python/mt_armed_audit_v097.py",
+        "ARTITRADE_ANDROID/app/src/main/python/mt_wait_rows_v098.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -553,9 +556,10 @@
         185,
         187,
         210,
-        220
+        220,
+        221
       ],
-      "contract": "New BUY 30m/60m/day only; 5m old holdings remain exit-eligible. 0.5.5 (#170): market_trend_history_v0550 (installed from android_runtime_v078, failure-tolerant) wraps market_trend_runtime_v043.Coordinator._raw_history (stock: local bars first, previous session last bar is current until the first bar of today completes, broker history only for a really missing bar at one call per second overall / 120 s per symbol-frame) and Coordinator.start (preload thread: local bars into empty _history slots every 30 s); entry rules unchanged; no order, fill or ledger write. 0.6.2 (#181): entry_ctx_backfill_v0620.run (offhours_prework_v0530 thread, 20:05-07:45) completes entry_ctx (MA 5/10/20/60/120 above/below + slope, trend, market score with its age, RR copy; reference-bar coin RR recomputed from the stored plan) in coin/base nl1118_reference_positions.intent_json, coin/ma_epoch_v067 ma_v067_positions.state_json and coin/trend positions.payload from official public Upbit candles (one request per position, 0.5 s pace); entry_ctx_backfill_v0600 now also reads the last recorded stock score (market_research_v033.score_events) with its age; unresolved list coin/entry_ctx_backfill_v0620.json. 0.6.6 (#185): entry scan, outage and missed-entry loops use is_tradable_session; _end_clock continues the 30m / 60m grid through POST (last end 20:00). 0.6.8 (#187): the 3 second book / print tests of this node use fresh_rule_v0680 (book: 3 s or, while the real-time line is alive, 2 min; print: 3 s or, while alive, 115 s; dead line = 3 s); engine sha 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c. 0.9.7 (#220): mt_armed_audit_v097 (part of this node) wraps Coordinator._preclose_candidates AFTER the original returned (stock only, >=20 s apart) and writes one MT_ARMED_* evidence row per armed watch / frame / bar / reason through _record_entry_block; its classify() mirrors market_trend_1118_runtime._entry_window read-only, so a change of the 11.20 rule must change classify() and test_v0970_mt_armed_audit.py in the same commit; it never changes an entry, order or exit."
+      "contract": "New BUY 30m/60m/day only; 5m old holdings remain exit-eligible. 0.5.5 (#170): market_trend_history_v0550 (installed from android_runtime_v078, failure-tolerant) wraps market_trend_runtime_v043.Coordinator._raw_history (stock: local bars first, previous session last bar is current until the first bar of today completes, broker history only for a really missing bar at one call per second overall / 120 s per symbol-frame) and Coordinator.start (preload thread: local bars into empty _history slots every 30 s); entry rules unchanged; no order, fill or ledger write. 0.6.2 (#181): entry_ctx_backfill_v0620.run (offhours_prework_v0530 thread, 20:05-07:45) completes entry_ctx (MA 5/10/20/60/120 above/below + slope, trend, market score with its age, RR copy; reference-bar coin RR recomputed from the stored plan) in coin/base nl1118_reference_positions.intent_json, coin/ma_epoch_v067 ma_v067_positions.state_json and coin/trend positions.payload from official public Upbit candles (one request per position, 0.5 s pace); entry_ctx_backfill_v0600 now also reads the last recorded stock score (market_research_v033.score_events) with its age; unresolved list coin/entry_ctx_backfill_v0620.json. 0.6.6 (#185): entry scan, outage and missed-entry loops use is_tradable_session; _end_clock continues the 30m / 60m grid through POST (last end 20:00). 0.6.8 (#187): the 3 second book / print tests of this node use fresh_rule_v0680 (book: 3 s or, while the real-time line is alive, 2 min; print: 3 s or, while alive, 115 s; dead line = 3 s); engine sha 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c. 0.9.7 (#220): mt_armed_audit_v097 (part of this node) wraps Coordinator._preclose_candidates AFTER the original returned (stock only, >=20 s apart) and writes one MT_ARMED_* evidence row per armed watch / frame / bar / reason through _record_entry_block; its classify() mirrors market_trend_1118_runtime._entry_window read-only, so a change of the 11.20 rule must change classify() and test_v0970_mt_armed_audit.py in the same commit; it never changes an entry, order or exit. 0.9.8 (#221): mt_wait_rows_v098 replaces the stock wait list (every RSI20<=35 reading) by the armed 11.20 watches with the exact buy line (mean of the previous 19 closes); market_trend_wallet_v054.snapshot frame block carries bought_count / open_count / closed_count / win_rate from SQL over the whole ledger."
     },
     {
       "id": "COIN_GENERAL",

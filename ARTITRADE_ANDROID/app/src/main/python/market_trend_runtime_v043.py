@@ -1437,6 +1437,12 @@ class Coordinator:
         except (ValueError,TypeError):return raw
         out["market_trend_status"]=self.snapshot()
         out["market_trend_watch"]={m:self.watch.snapshot(m) for m in ('stock','coin')}
+        try:
+            # 0.9.8 (#221): the stock wait window lists only armed watches (real buy candidates), not every RSI20 <= 35 reading
+            from mt_wait_rows_v098 import armed_rows
+            out["market_trend_watch"]["stock"]=armed_rows(self,"stock")
+        except Exception:
+            pass
         for m in ('stock','coin'):
             node=out.setdefault(m,{})
             ledger=self.standalone_wallet.snapshot(m)
@@ -1452,7 +1458,7 @@ class Coordinator:
                     'status':'WATCH_PENDING',
                     'external_order_pending':False,
                     'ledger_is_virtual_only':False,
-                    'reason':'RSI20 관측 · 실제 매수주문 없음'})
+                    'reason':observation.get('reason') or 'RSI20 관측 · 실제 매수주문 없음'})
             ledger.setdefault('pending',[]).extend(watches)
             ledger['pending_count']=len(ledger.get('pending') or [])
             node['trend']={'ledger':ledger}

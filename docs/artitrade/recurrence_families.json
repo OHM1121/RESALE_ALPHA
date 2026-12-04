@@ -321,18 +321,27 @@
     "dashboard",
     "원장",
     "reconcile",
-    "보유 0원"
+    "보유 0원",
+    "승률",
+    "매수건수",
+    "선차트",
+    "집계"
    ],
    "history": [
     "0.3.x supply-demand (gmo): dashboard and holdings cards must use the same valuation (Java reconciled gmo only).",
-    "0.9.1 #212 (11-30 13:16): stock MA frame card 보유 1 but 보유 0원: AT / MA / close / MarketTrend were never reconciled; only visible now because stock MA bought for the first time after 0.8.7."
+    "0.9.1 #212 (11-30 13:16): stock MA frame card 보유 1 but 보유 0원: AT / MA / close / MarketTrend were never reconciled; only visible now because stock MA bought for the first time after 0.8.7.",
+    "0.9.8 #221 (owner 12-03): coin MA 5m win rate counted SELL ROWS (110 of 1,726 = 6 %; one position has 1,566 rows) while 43 of 99 closed positions won; the realized line chart was summed from the loaded SELL rows and ended at a value different from the card's confirmed P&L; coin MarketTrend frames showed 0 buys because the hub frame block had no bought_count; MarketTrend sold counts were SELL rows of a 1,500-row preview."
    ],
    "why_recurred": "The fix of 0.3.x was written for one strategy; the other stock strategies had no holdings to show (no buys), so the gap stayed invisible.",
    "root_fix": "One valuation function (tradePnL) for cards and dashboard for every stock strategy, strategy and frame level; an unknown price is '—', never a partial sum; tools/artitrade/ledger_dashboard_audit.py checks ledger invariants on every export.",
    "coverage": [
     "stock AT / MA / close / MarketTrend / gmo: 0.9.1 (Java)",
     "coin: engine mark = card mark (unchanged)",
-    "ledger invariants (realized, cash chain, qty): audit tool on exports, 0 findings"
+    "ledger invariants (realized, cash chain, qty): audit tool on exports, 0 findings",
+    "win rate per POSITION (Java DashboardCountPolicyV0980 + hub frame win_rate): coin general / MA, stock AT / MA, MarketTrend 0.9.8; close and supply-demand keep their hub rate",
+    "realized line chart ends at the card's confirmed P&L (RealizedTrend.anchored): strategy, frame and integrated lines 0.9.8",
+    "bought / sold / open counts of MarketTrend frames from SQL over the whole ledger 0.9.8; other strategies already did (0.5.7)",
+    "NOT covered: counts and rates that the hub computes from LIMIT 10000 rows (coin / stock MA win rate), supply-demand per-frame counts"
    ],
    "check_first": "python3 tools/artitrade/ledger_dashboard_audit.py <restored export>; then compare the card's profit with the dashboard's holding for the same position."
   },

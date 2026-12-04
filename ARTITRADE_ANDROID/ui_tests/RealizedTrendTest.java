@@ -25,6 +25,16 @@ public final class RealizedTrendTest {
         ok(last.values.length==2&&last.values[0]==300&&last.values[1]==600,
             "window preserves older cumulative sum");
         ok(RealizedTrend.cumulative(Collections.emptyList(),100).values.length==0,"empty");
+        // 0.9.8: the line ends at the current confirmed P&L of the card
+        RealizedTrend.Series anchoredLine=RealizedTrend.anchored(s,-1000,t2+5000);
+        ok(anchoredLine.values.length==3,"one point added at the query time");
+        ok(anchoredLine.values[2]==-1000&&anchoredLine.timestamps[2]==t2+5000,"last point = current confirmed P&L");
+        ok(anchoredLine.values[1]==-1000&&anchoredLine.values[0]==-800,"whole line moved by one shift, shape kept (100,-100 -> -800,-1000)");
+        RealizedTrend.Series sameTime=RealizedTrend.anchored(s,-1000,t2);
+        ok(sameTime.values.length==2&&sameTime.values[1]==-1000,"a line that already ends at the query time is not extended");
+        ok(RealizedTrend.anchored(s,Double.NaN,t2+5000)==s,"unknown current figure: line untouched");
+        ok(RealizedTrend.anchored(RealizedTrend.cumulative(Collections.emptyList(),100),0,t2).values.length==0,"empty line and 0 stays empty");
+        ok(RealizedTrend.anchored(null,250,t2).values[0]==250,"empty line and a figure becomes one point");
         System.out.println("REALIZED_TREND_TEST_PASS");
     }
 }

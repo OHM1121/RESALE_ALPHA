@@ -508,6 +508,16 @@ class TrendWalletV054:
             executions=[dict(r) for r in c.execute('SELECT * FROM executions ORDER BY id DESC LIMIT 1500')]
             position_total=int(c.execute('SELECT COUNT(*) FROM positions').fetchone()[0])
             execution_total=int(c.execute('SELECT COUNT(*) FROM executions').fetchone()[0])
+            # 0.9.8 (#221): per-frame counts and win rate come from the WHOLE ledger (SQL), never from the 500-row / 1500-row UI preview.
+            # Before, the frame block had no bought_count at all, so the dashboard showed 0 buys for every coin MarketTrend frame.
+            frame_counts={}
+            for r in c.execute("SELECT tf,COUNT(*),SUM(CASE WHEN status='TREND_OPEN' AND qty>0 THEN 1 ELSE 0 END) FROM positions GROUP BY tf"):
+                frame_counts[str(r[0])]=(int(r[1] or 0),int(r[2] or 0))
+            frame_wins={}
+            for r in c.execute("""SELECT p.tf,COUNT(*),SUM(CASE WHEN s>0 THEN 1 ELSE 0 END) FROM (
+                SELECT p.tf AS tf,SUM(e.net_pnl) AS s FROM positions p JOIN executions e ON e.position_id=p.id
+                WHERE e.side='SELL' AND NOT (p.status='TREND_OPEN' AND p.qty>0) GROUP BY p.id) p GROUP BY p.tf"""):
+                frame_wins[str(r[0])]=(int(r[1] or 0),int(r[2] or 0))
             # The original MT54 position is the ONLY authoritative BUY cost.
             # Even if a SELL is older than the 500-row CLOSED view, join its
             # own native PK. Never link by symbol, price or reference candle.
@@ -587,8 +597,13 @@ class TrendWalletV054:
             verified=all(p.get('paper_pnl') is not None for p in held)
             frame_perf[frame]={'realized_won':a['realized'],
                'holding_won':sum(p['paper_pnl'] for p in held) if verified else None,
-               'open_count':len(held),
-               'closed_count':sum(1 for p in positions if p['tf']==frame and p['status']!='TREND_OPEN')}
+               'open_count':frame_counts.get(str(frame),(0,len(held)))[1],
+               'bought_count':frame_counts.get(str(frame),(len(held),len(held)))[0],
+               'total_trades':frame_counts.get(str(frame),(len(held),len(held)))[0],
+               'closed_count':frame_counts.get(str(frame),(0,0))[0]-frame_counts.get(str(frame),(0,0))[1],
+               'win_rate':(round(100.0*frame_wins[str(frame)][1]/frame_wins[str(frame)][0],2)
+                           if frame_wins.get(str(frame),(0,0))[0]>0 else None),
+               'win_rate_n':frame_wins.get(str(frame),(0,0))[0]}
         unsettled=[p for p in positions if p['status']=='TREND_OPEN' and p['qty']>0]
         all_valuations_valid=all(p.get('paper_pnl') is not None for p in unsettled)
         return {'accounts':accounts,'positions':positions,'executions':executions,
