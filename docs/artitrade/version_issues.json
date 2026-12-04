@@ -5118,9 +5118,9 @@
       "title": "Holding period of stock and coin cards as DD:HH:MM (n/limit); coin limit from the position's hold_until",
       "evidence": "screenshot: '... (12-24) 시초 매도' cut off at the left (value too long for the half-width cell); coin positions carry hold_until (positions table, reference / MA wallets); HoldSessionsTest",
       "root": "The 1.0.7 text packed a count, a date and a rule into one cell; the coin card was never moved to the engine's own unit (the holding limit of the position).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.0",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47295032338, source e1116e54, apk sha256 683ee7d75d5217eab39013219d3c90c0814d410b018131a283cf6fa89e1a6a37, signer same as 1.0.9)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
