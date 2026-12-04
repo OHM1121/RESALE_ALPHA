@@ -323,3 +323,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.2 (#236) virtual short: six named legs
 - **Normal after 1.1.2:** the analysis-tab block shows two groups of three tiles (전매: 롱 / 기존(숏) / 거울(숏); 분할: 롱 / 기존(숏) / 거울(숏)); filled trades have six `exit` rows; 일봉 signals appear after the first daily bars load. Results recorded by 1.1.1 use a more pessimistic stop fill and are not comparable.
 - **Not a defect / open:** 분할 거울(숏) loses in rising markets in small stages and wins once in one step when the price falls to the long's stop distance; a long wait with no 일봉 signal is normal.
+
+## 1.2.0 (#237) ledgers of 기준봉(S) / MA(S)
+- **Normal after 1.2.0:** two new files appear after the first start under `coin/short_ref/` and `coin/short_ma/` (about 100 KB: 24 wallets each); after the first filled virtual trade each rule has its own position row and an `OPEN` execution (side SELL for the shorts, BUY for the longs); a closed trade leaves cash = seed + realized in every wallet; `buy_score` / `sell_score` are empty when the score journal has no value within an hour. Nothing is visible on a screen yet.
+- **Not a defect / open:** the staged rules have several execution rows per position; the stock ledger split has not been started.

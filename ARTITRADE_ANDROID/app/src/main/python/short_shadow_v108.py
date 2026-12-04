@@ -30,6 +30,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import short_full_mirror_v111 as M
+import short_ledger_v120 as LG
 
 VERSION = "SHORT_SHADOW_V108"
 UTC = dt.timezone.utc
@@ -86,7 +87,26 @@ class Shadow:
         self._last_status = 0.0
         self._dirty = False
         self._summary_due = True
+        self.ledgers = {}
         self._load_state()
+        self._open_ledgers(root)
+
+    def _open_ledgers(self, root):
+        """1.2.0: the ledgers of 기준봉(S) / MA(S). A ledger that cannot be opened is left out - the shadow goes on without it."""
+        scorer = None
+        try:
+            import trade_score_v104 as _ts
+            scorer = lambda epoch: _ts.score_at(root, "coin", epoch)
+        except Exception:
+            pass
+        for kind in LG.STRATEGIES:
+            try:
+                self.ledgers[kind] = LG.Ledger(root, kind, scorer)
+            except Exception as exc:
+                self._error(exc)
+
+    def _ledger(self, trade):
+        return self.ledgers.get(trade["kind"])
 
     # ------------------------------------------------------------------ files
     def _load_state(self):
@@ -310,6 +330,12 @@ class Shadow:
                 trade["legs"][leg] = full
             except Exception as exc:                                              # a leg that cannot be built is left out, the others go on
                 self._error(exc)
+        led = self._ledger(trade)
+        if led is not None:
+            for leg, L in trade["legs"].items():
+                pid = led.open_position(trade, leg, L["entry"])
+                if pid:
+                    L["pid"] = pid
         self.state["counters"]["fills"] += 1
         self._dirty = True
         self._row({"ev": "fill", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "at_bar": _iso(ms),
@@ -323,6 +349,9 @@ class Shadow:
         fees = TAKER + (MAKER if maker else TAKER)
         net = gross - fees + L["funding_pct"]
         L.update(open=False, exit=price, reason=reason, exit_ms=ms, net_pct=round(net, 4), ambiguous=bool(ambiguous))
+        led = self._ledger(trade)
+        if led is not None:
+            led.record_sale(trade, leg, ms, 1.0, price, gross, MAKER if maker else TAKER, reason, final=True, funding_pct=L["funding_pct"])
         self._agg_add(trade, leg, net, (ms - trade["filled_ms"]) / 60000.0, ambiguous)
         self.state["counters"]["exits"] += 1
         self._dirty = True
@@ -354,7 +383,12 @@ class Shadow:
             L = trade["legs"].get(leg)
             if not L or not L["open"]:
                 continue
-            for sale in M.step(L, bar, half, STEP[trade["frame"]]):
+            sales = M.step(L, bar, half, STEP[trade["frame"]])
+            led = self._ledger(trade)
+            for i, sale in enumerate(sales):
+                if led is not None:
+                    led.record_sale(trade, leg, bar[0], sale["frac"], sale["price"], sale["gross_pct"], sale["fee_pct"], sale["reason"].replace("NL1118_", "").replace("NL1120_", ""),
+                                    final=(not L["open"]) and i == len(sales) - 1, funding_pct=L["funding_pct"])
                 self._row({"ev": "partial", "id": trade["id"], "leg": leg, "reason": sale["reason"], "frac": round(sale["frac"], 4), "price": round(sale["price"], 10), "maker": sale["maker"], "at_bar": _iso(bar[0])})
             if not L["open"]:
                 self._close_full(trade, leg, bar[0])
@@ -460,7 +494,10 @@ class Shadow:
         for leg in FULL_LEGS:
             L = trade["legs"].get(leg)
             if L and L["open"]:
-                M.force_close(L, price, half, reason)
+                sale = M.force_close(L, price, half, reason)
+                led = self._ledger(trade)
+                if led is not None and sale is not None:
+                    led.record_sale(trade, leg, ms, sale["frac"], sale["price"], sale["gross_pct"], sale["fee_pct"], reason, final=True, funding_pct=L["funding_pct"])
                 self._close_full(trade, leg, ms)
 
     def poll(self, now):

@@ -143,11 +143,13 @@ def step(leg, bar, half, frame_seconds):
             elif reason == "NL1118_TP2":
                 p["stage"] = 2
                 p["stage2_filled"] = float(p.get("stage2_filled", 0.0)) + take
-            leg["gross"] += take * ((entry - fill) / entry if swap else (fill / entry - 1.0)) * 100.0
-            leg["fees"] += take * (MAKER if maker else TAKER)
+            gross_i = take * ((entry - fill) / entry if swap else (fill / entry - 1.0)) * 100.0
+            fee_i = take * (MAKER if maker else TAKER)
+            leg["gross"] += gross_i
+            leg["fees"] += fee_i
             leg["reasons"].append(reason.replace("NL1118_", "").replace("NL1120_", ""))
             leg["events"] += 1
-            sales.append({"reason": reason, "frac": take, "price": fill, "maker": maker})
+            sales.append({"reason": reason, "frac": take, "price": fill, "maker": maker, "gross_pct": gross_i, "fee_pct": fee_i})
             if p["qty"] <= MIN_FRACTION or float(frac) >= 1.0:
                 leg["open"] = False
                 leg["rem"] = 0.0
@@ -160,21 +162,21 @@ def force_close(leg, price, half, reason="TIME"):
     if not leg["open"]:
         return None
     p, entry, short = leg["pol"], leg["E"], leg["short"]
+    take = float(p["qty"])
     if leg.get("swap"):
         fp = price * (1.0 + half)
-        take = float(p["qty"])
-        leg["gross"] += take * (entry - fp) / entry * 100.0
+        gross_i = take * (entry - fp) / entry * 100.0
     else:
         fp = _adverse(reflect(price, entry) if short else price, entry, short, half)
-        take = float(p["qty"])
-        leg["gross"] += take * (fp / entry - 1.0) * 100.0
+        gross_i = take * (fp / entry - 1.0) * 100.0
+    leg["gross"] += gross_i
     leg["fees"] += take * TAKER
     leg["reasons"].append(reason)
     p["qty"] = 0.0
     leg["rem"] = 0.0
     leg["open"] = False
     leg["events"] += 1
-    return {"reason": reason, "frac": take, "price": fp, "maker": False}
+    return {"reason": reason, "frac": take, "price": fp, "maker": False, "gross_pct": gross_i, "fee_pct": take * TAKER}
 
 
 def net_pct(leg):
