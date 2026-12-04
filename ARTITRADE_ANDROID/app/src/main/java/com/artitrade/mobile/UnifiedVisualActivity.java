@@ -4552,7 +4552,7 @@ public final class UnifiedVisualActivity extends Activity {
             for(int idx:groups.get(key))if(finite(pnls[idx])){sub+=pnls[idx];any=true;}
             if(any){subtotal.put(key,sub);maxSub=Math.max(maxSub,Math.abs(sub));}
         }
-        // 1.3.0 (#249): donut of the holdings per strategy + the summed result with three shape counters (was two text-and-bar rows and the fold buttons)
+        // 1.2.4 (#249): donut of the holdings per strategy + the summed result with three shape counters (was two text-and-bar rows and the fold buttons)
         java.util.ArrayList<HoldingsOverviewUi.Slice> slices=new java.util.ArrayList<>();
         for(String key:groups.keySet()){
             String[] d=groupDef.get(key);
@@ -4711,7 +4711,7 @@ public final class UnifiedVisualActivity extends Activity {
         View feedCardView=feedCard(market,feedName);
         content.addView(feedCardView,new LinearLayout.LayoutParams(-1,feedCardView.getTag()!=null?-2:dp(46)));
 
-        // 1.3.0 (#249, owner: free UI): the strategy home as one compact board (result, count chips, time-frame chips, curve) instead of the stack of foldable cards
+        // 1.2.4 (#249, owner: free UI): the strategy home as one compact board (result, count chips, time-frame chips, curve) instead of the stack of foldable cards
         final String boardId=market+"/"+strategy;
         java.util.Map<String,Float> boardMemory=strategyBoardMemory.get(boardId);
         if(boardMemory==null){boardMemory=new java.util.HashMap<>();strategyBoardMemory.put(boardId,boardMemory);}

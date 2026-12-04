@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 1.3.0 (#249): top of the integrated holdings page: a donut of the holdings per strategy (the sweep grows once per visit, the centre number glides) and
+ * 1.2.4 (#249): top of the integrated holdings page: a donut of the holdings per strategy (the sweep grows once per visit, the centre number glides) and
  * next to it the summed holding result with three shape counters (profit / loss / not valued). Replaces the two text-and-bar rows. Presentation only.
  */
 final class HoldingsOverviewUi {

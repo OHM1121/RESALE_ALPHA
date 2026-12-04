@@ -21,24 +21,21 @@ class Removed(unittest.TestCase):
         self.assertNotIn('flowBar', HOME)
 
     def test_win_rate_donut_stays_alone(self):
-        self.assertIn('win.setMetric("실현손익 승률"', HOME)
-        self.assertEqual(HOME.count('new DonutMetricView('), 1)
-
+        # 1.2.4: the win rate is one ring of the strategy board (IntegratedBoardUi.Ring), shown once
+        board = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java").read_text("utf8")
+        self.assertEqual(board.count("new IntegratedBoardUi.Ring(c)"), 1)
     def test_hero_figures_have_no_clipped_caption_and_normal_height(self):
         self.assertNotIn('매도 완료 · 금액 확정', UI)
         self.assertNotIn('보유 중 · 시세 따라 변동', UI)
-        # 0.10.3 (#226): the 확정 / 보유 tiles wrap their content; the fixed 55 dp height clipped them on the owner's phone
-        self.assertIn('pnl.addView(split,new LinearLayout.LayoutParams(-1,-2));', HOME)
-
+        # 1.2.4: the hero of the strategy board is one result line with two pill figures (no caption under them)
+        board = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java").read_text("utf8")
+        self.assertIn('pill("확정", all.realized', board)
 
 class MergedFrames(unittest.TestCase):
     def test_performance_and_trend_are_one_section(self):
-        self.assertIn('시간봉별 성과 · 추세', HOME)
-        self.assertNotIn('"시간봉별 성과",17', HOME)
-        self.assertNotIn('시간봉별 실현손익 추세', HOME)
+        # 1.2.4: result per time frame (chip) and its curve are one board, not a stack of cards
         self.assertNotIn('TimeframeAccountFlowView', HOME)
-        self.assertIn('for(String tf:frames)addFrameCard(tf,frameScale);', HOME)
-
+        self.assertIn('new StrategyBoardUi(this,boardId', HOME)
     def test_every_frame_card_keeps_its_bars_when_folded(self):
         card = block('private void addFrameCard(', 'private void addDashboardKpi(')
         bars = card.index('PnlSplitView split=new PnlSplitView(this);')
@@ -49,9 +46,7 @@ class MergedFrames(unittest.TestCase):
         self.assertIn('"tf/"+market+"/"+strategy+"/"+tf', card)
 
     def test_fold_all_and_unfold_all(self):
-        self.assertIn('시간봉 모두 접기', HOME)
-        self.assertIn('모두 펼치기', HOME)
-
+        self.assertNotIn('시간봉 모두 접기', HOME)                      # 1.2.4: no foldable frame cards any more
     def test_every_frame_of_every_strategy_is_listed(self):
         self.assertIn('new String[]{"30m","60m","day"}', HOME)          # MarketTrend
         self.assertIn('new String[]{"5m","30m","60m","day"}', HOME)     # the others

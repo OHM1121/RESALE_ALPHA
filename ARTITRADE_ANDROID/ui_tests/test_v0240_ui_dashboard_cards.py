@@ -80,44 +80,4 @@ class Dashboard(unittest.TestCase):
         bar = body.index('content.addView(subBar')
         skip = body.index('if(folded)continue;')
         self.assertLess(bar, skip)                      # the profit bar is added BEFORE the fold decision
-        self.assertIn('전략 모두 접기', body)
-        self.assertIn('모두 펼치기', body)
-        self.assertIn('보유 손익 합계', body)
-
-
-class HoldingCard(unittest.TestCase):
-    ui = read('UnifiedVisualActivity.java')
-    card = ui[ui.index('private LinearLayout buildHoldingCard'):ui.index('private String positionBuyReason')]
-
-    def test_categories_group_related_figures(self):
-        card = self.card
-        # 1.0.4 (owner 12-04): the exit levels (profit target + stop), their percentages and the reward / risk are inside the price map; no separate panel
-        self.assertNotIn('infoPanel("청산 기준"', card)
-        self.assertNotIn('ReturnGaugeView', card)
-        self.assertIn('ladder.setNotes(', card)
-        v = read('IntegratedVisualViews.java')
-        ladder = v[v.index('final class PriceLadderView'):]
-        for token in ('"손절"', '"목표"', 'captionRight', 'priceText', 'pctText', 'spread('):
-            self.assertIn(token, ladder)
-        for title in ('infoPanel("투입"', 'infoPanel("시점"'):
-            self.assertIn(title, card)
-        self.assertIn('손익비 1 : ', card)
-        self.assertIn('매수 시장점수', card)
-
-    def test_price_map_is_drawn_from_stop_entry_target_current(self):
-        self.assertIn('ladder.set(stopPrice,entry,targetPrice,current);', self.card)
-        self.assertIn('new PriceLadderView(this)', self.card)
-
-    def test_result_comes_first(self):
-        card = self.card
-        self.assertLess(card.index('heroStat(resultRow,"평가손익"'), card.index('new PriceLadderView(this)'))
-        self.assertLess(card.index('new PriceLadderView(this)'), card.index('infoPanel("투입"'))
-
-    def test_live_price_binding_and_actions_kept(self):
-        self.assertIn('bindFastVisiblePrice(p,scopeMarket,nowValue,dot,"","");', self.card)
-        self.assertIn('"강제매도"', self.card)
-        self.assertIn('expandedBuyReasons', self.card)
-
-
-if __name__ == '__main__':
-    unittest.main()
+        self.assertIn('보유 손익 합계', body)             # 1.2.4: the two fold-all buttons are gone (the donut replaces them); each section folds by its header

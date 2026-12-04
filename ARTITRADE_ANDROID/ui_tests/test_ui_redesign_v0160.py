@@ -51,8 +51,9 @@ class UiRedesignV0160(unittest.TestCase):
         self.assertIn("Double.isNaN(pct)", v)  # unknown return draws only the empty track
         ui = read("UnifiedVisualActivity.java")
         body = ui[ui.index("private void renderIntegratedPositions()"):ui.index("private void renderHome()")]
-        self.assertIn('knownN+"/"+count+" 평가"', body)
+        self.assertIn("knownN>0,profitN,lossN,unknownN", body)          # 1.2.4: the donut screen counts the not valued holdings as their own counter, an unknown sum shows "—"
         self.assertIn("unknownN++", body)
+        self.assertIn('sumKnown ? "0" : "—"', read("HoldingsOverviewUi.java"))
 
     def test_no_slow_rendering_in_charts(self):
         for name in ("ChartStyle.java", "IntegratedVisualViews.java", "ArtitradeVisualViews.java"):

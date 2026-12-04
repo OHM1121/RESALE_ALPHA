@@ -2444,6 +2444,25 @@
       "tests": [
         "test_v1180_integrated_board.py"
       ]
+    },
+    {
+      "id": "STRATEGY_BOARD_V124",
+      "kind": "java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldingsOverviewUi.java"
+      ],
+      "depends_on": [
+        "INTEGRATED_BOARD_V118",
+        "SHORT_BOARD_V117"
+      ],
+      "issues": [
+        249
+      ],
+      "contract": "1.2.4 (#249, owner: free UI over the whole program, shapes / graphs over text): StrategyBoardUi = the home of one strategy as one board: result that glides, confirmed / held pills, win-rate ring, four count chips with circle glyphs that open the held / waiting / bought / sold lists, time-frame chips with result and bar on one scale, the curve of the chosen scope that draws itself; it replaces the stack of foldable time-frame cards. HoldingsOverviewUi = the top of the integrated holdings page: donut of the holdings per strategy plus the summed result and three shape counters. Reuses Ring / Bar (IntegratedBoardUi) and SparkView (ShortBoardUi). Once-per-visit entrance, values glide from the last shown value, motion off at animation scale 0. Presentation only.",
+      "tests": [
+        "test_v1240_strategy_board.py"
+      ]
     }
   ],
   "audit_scope": {

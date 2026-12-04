@@ -5763,6 +5763,7 @@
       ],
       "notes": "R14 plans. A (chosen) own board class for the two tabs (the generic Activity code is only branched once); B restyle the generic frame cards: rejected (they add the rules together per frame). Downsides: the two tabs no longer show the generic per-frame charts and the feed card (the board has its own link chip); the integrated dashboards still list the strategy as one row (the sum of its six wallets); the curve keeps the latest 60 closed trades; Java compiled only in CI; not device-verified.",
       "impact_reviewed": {
+        "STRATEGY_BOARD_V124": "N/A: added with 1.2.4 (#249): this node did not exist when this change was made; the strategy home board and the holdings overview are presentation of the same Stats and hub records the old cards used and are not read or written by the files of this entry",
         "INTEGRATED_BOARD_V118": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: one branch in renderHome for the two short tabs; the old rule-table code is removed; the other strategies' screens are unchanged",
         "AI_RESEARCH": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
@@ -5821,6 +5822,7 @@
       ],
       "notes": "R14 plans. A (chosen) own board class for the integrated home (the Activity only prepares the numbers); B patch the old list: rejected (it cannot show rule columns). Downsides: the per-strategy realised / held split bars and sparklines of the old tiles are gone from this page (still on every strategy page); the combined realised trend chart stays below the groups; the integrated holdings, daily profit and analysis pages are unchanged; the ring shows the win rate of closed positions; not device-verified.",
       "impact_reviewed": {
+        "STRATEGY_BOARD_V124": "N/A: added with 1.2.4 (#249): this node did not exist when this change was made; the strategy home board and the holdings overview are presentation of the same Stats and hub records the old cards used and are not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: renderIntegratedHome now prepares three groups and hands them to the board; the strategy pages and the other integrated pages are unchanged",
         "AI_RESEARCH": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
         "ANTI_ROLLBACK": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
@@ -6072,6 +6074,7 @@
       ],
       "notes": "R14 plans. A (chosen) filter in the hub record (one place), the ledgers keep recording all six rules so the comparison stays possible; B stop recording the long rules: rejected (the comparison of the shorts with the long line is the point of the experiment). Downsides: the long rules have no holdings / fills page entry (they are on the board only, under 참고); the stored wallets of the long rules still hold cash that is not counted; the ring / win rate / counts of a short strategy are of the four short rules; not device-verified.",
       "impact_reviewed": {
+        "STRATEGY_BOARD_V124": "N/A: added with 1.2.4 (#249): this node did not exist when this change was made; the strategy home board and the holdings overview are presentation of the same Stats and hub records the old cards used and are not read or written by the files of this entry",
         "AT_HISTORY_RECOVERY": "OK: not edited; the short strategies' record leaves the two long reference rules out of its figures and lists, with no change to this group's ledger, rule, engine or files.",
         "INTEGRATED_BOARD_V118": "FIXED: the long columns are grey, labelled 롱·참고 and never marked as the best rule",
         "SHORT_BOARD_V117": "FIXED: totals, closed / win figures and the ranking use the short rules; the long rows are grey with the tag 참고 and come last"
@@ -6106,6 +6109,7 @@
       ],
       "notes": "R14 plans. A (chosen) exclude in the integrated home only (hero + combined curve), as ordered; B exclude from every integrated page: not ordered. Downsides: the integrated daily-profit calendar, the analysis page and the integrated holdings page still include the short strategies (the owner asked for the dashboard only); the coin group totals shown elsewhere are unchanged; not device-verified.",
       "impact_reviewed": {
+        "STRATEGY_BOARD_V124": "N/A: added with 1.2.4 (#249): this node did not exist when this change was made; the strategy home board and the holdings overview are presentation of the same Stats and hub records the old cards used and are not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: hero sums and the combined curve skip the short strategies; other pages unchanged",
         "AI_RESEARCH": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
         "ANTI_ROLLBACK": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
@@ -6127,6 +6131,66 @@
         "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
         "TREND_COST_PROVENANCE_V016": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged."
+      }
+    },
+    {
+      "id": "STRATEGY-BOARD-1240-01",
+      "issue": 249,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-05: UI freedom for the whole program - animation, premium design, compact, graphs / lines / shapes rather than text and numbers",
+      "category": "OWNER_UI_REDESIGN_PROGRAM_STEP1",
+      "title": "Step 1 of the program-wide UI: strategy home board and integrated holdings overview",
+      "evidence": "test_v1240_strategy_board.py (9): the home hands the Stats of the whole strategy and of every time frame to the board, no frame-card stack / fold-all buttons, the four counts still open their lists, ring / bar / curve / glyph components, once-per-visit motion and the animation-scale switch, the strategy specific blocks before the board (recovery caption, close-betting diagnostic, feed card, short branch) kept; holdings: donut + counters replace the two text-and-bar rows, every strategy with holdings is a slice, sections below unchanged; five old source-text tests that pinned the old layout were updated to the new design",
+      "root": "The most visited pages were stacks of text, numbers and foldable cards. They are now boards of shapes: ring (win rate), bars (result on one scale), curve (result over time), glyph chips (counts that open the lists), donut (holdings per strategy). The numbers are the same Stats as before, so nothing a page showed is lost. The remaining pages (daily profit, analysis, market, lists) follow in later steps.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.4",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldingsOverviewUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "none (presentation only)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "STRATEGY_BOARD_V124",
+        "ACTIVITY_UI",
+        "UI_DASHBOARD_CARDS_V0240",
+        "UI_REDESIGN_V0160"
+      ],
+      "tests": [
+        "test_v1240_strategy_board.py",
+        "test_ui_redesign_v0160.py",
+        "test_v0240_ui_dashboard_cards.py",
+        "test_v0250_dashboard_merge_and_fold.py"
+      ],
+      "notes": "R14 plans. A (chosen) new board classes for the two most visited pages, the old card code stays in the Activity (unused) so a page can be switched back; B restyle every page in one delivery: rejected (unreviewable without a device, and a layout mistake would hit every page at once). Downsides: the per-time-frame fold state is not used any more; the old per-frame 확정/보유 split bars are not shown (the pills of the whole strategy and the chips of each frame carry the result); the remaining pages are still in the old style; Java compiled in CI only; not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: renderHome hands its numbers to StrategyBoardUi, renderIntegratedPositions to HoldingsOverviewUi; the strategy specific blocks before the board and the sections below the overview are unchanged",
+        "AI_RESEARCH": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "BACKUP": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "FIXED: the frame-card layout of 0.2.4 is replaced; its source-text tests are updated to the new design",
+        "STRATEGY_BOARD_V124": "FIXED: new view classes (board, count chips, glyphs, donut) with once-per-visit motion"
       }
     }
   ],

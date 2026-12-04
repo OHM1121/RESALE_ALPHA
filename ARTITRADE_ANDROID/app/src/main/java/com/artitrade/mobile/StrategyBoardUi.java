@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 1.3.0 (#249): the home page of one strategy as a compact board: the result (glides) with the confirmed / held pills and the win-rate ring, four count
+ * 1.2.4 (#249): the home page of one strategy as a compact board: the result (glides) with the confirmed / held pills and the win-rate ring, four count
  * chips that open the lists (held / waiting / bought / sold, each a small circle glyph and a number), the time-frame chips (result + bar on one scale),
  * and for the chosen scope the result curve (draws itself). It replaces the stack of foldable time-frame cards. Presentation only: the numbers are the
  * Stats the old cards used; nothing is written. Motion (rise-in once per visit, values gliding from the last shown value, ring / bar / curve growing) is

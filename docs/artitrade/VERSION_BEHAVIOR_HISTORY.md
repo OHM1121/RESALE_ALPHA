@@ -368,3 +368,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.2.3 (#248) shorts out of the integrated sums
 - **Normal after 1.2.3:** the integrated total / 확정 / 보유 equal the sum of the stock and Upbit strategies only; the short group header reads "코인 숏 · Bybit 가상 (합계 제외)" with its own total.
+
+## 1.2.4 (#249) strategy home board and holdings overview
+- **Normal after 1.2.4:** a strategy home shows the board (no foldable frame cards); the four chips open positions / pending / executions; tapping a time-frame chip changes the curve below without redrawing the page; the integrated holdings page starts with a donut and three counters.
+- **Not a defect / open:** the other pages are still in the old style (next steps).

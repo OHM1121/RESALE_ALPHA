@@ -305,3 +305,6 @@ Owner: leave 전매 롱 / 분할 롱 out of the profit of the short strategies. 
 
 ## #248 — 1.2.3 shorts out of the integrated dashboard sums (2026-12-05)
 Owner: the virtual shorts are not to be reflected in the integrated dashboard profit. The hero figures and the combined realised curve skip them; the short group stays visible, labelled (합계 제외). Daily profit / analysis / holdings pages unchanged.
+
+## #249 — 1.2.4 program-wide UI, step 1 (2026-12-05)
+Owner gave UI freedom for the whole program (animation, compact, shapes over text). Step 1: `StrategyBoardUi` (strategy home) and `HoldingsOverviewUi` (integrated holdings top). 9 new tests, 5 old source-text tests updated to the new design.

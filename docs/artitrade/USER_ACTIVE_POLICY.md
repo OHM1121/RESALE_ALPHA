@@ -803,3 +803,11 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none.
 - **Now active (1.2.3):** the hero (전체 손익, 확정, 보유) and the combined realised curve of the integrated home use the real strategies only; the short group is still shown (labelled "합계 제외") with its own total.
 - **예상 결함:** the integrated daily profit, analysis and integrated holdings pages still include the shorts (the order was for the dashboard).
+
+## 2026-12-05: program-wide UI freedom, step 1 (owner, issue #249, version 1.2.4)
+- **Owner instruction:** UI freedom for the whole program: animation, premium design, compact, graphs / lines / shapes rather than text and numbers.
+- **기존 기준설정일 / 기존 기준:** strategy home = stack of foldable time-frame cards; integrated holdings top = two text-and-bar rows + fold buttons.
+- **새 지시와 충돌하는 부분:** the 0.2.4 / 0.2.5 / 0.10.x "frame cards + fold all" layout is replaced (its tests updated).
+- **Now active (1.2.4):** the strategy home is one board: result (glides) with 확정 / 보유 pills and the win-rate ring, four glyph chips (held / waiting / bought / sold) that open the lists, time-frame chips with result and bar, the curve of the chosen scope (draws itself); integrated holdings top = donut per strategy + summed result + profit / loss / not valued counters. Entrance once per visit; no motion when the system animation scale is 0.
+- **Next steps (not done yet):** daily profit calendar, analysis, market page, the list pages (holdings of one strategy, pending, fills), the operation page, the drawer.
+- **예상 결함:** the per-frame fold state is unused; per-frame split bars are gone from the home; not device-verified.

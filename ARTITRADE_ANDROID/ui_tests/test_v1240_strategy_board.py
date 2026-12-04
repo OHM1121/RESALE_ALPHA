@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1.3.0 (#249): the strategy home as one compact board (result, count chips, time-frame chips, curve) instead of the stack of foldable cards."""
+"""1.2.4 (#249): the strategy home as one compact board (result, count chips, time-frame chips, curve) instead of the stack of foldable cards."""
 import unittest
 from pathlib import Path
 
