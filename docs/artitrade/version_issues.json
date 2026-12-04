@@ -5266,9 +5266,9 @@
       "title": "Ledgers of 기준봉(S) and MA(S): wallets (4 frames x 6 rules), positions, fills, market score at buy and sell - separate files, own writer, no shared lock",
       "evidence": "test_v1200_short_ledger.py (23); the screens (tabs, holdings, fills, dashboards, integrated views, daily profit) follow in 1.1.4 / 1.1.5 / 1.1.6 - not part of this version",
       "root": "The experiment lived only in files and an analysis block; the owner wants the strategies in the same ledger / tab structure as the others. The ledger is the first step and is built so that it cannot repeat the earlier freezes (one shared lock held for tens of seconds): own file, own connection, one writer, short transactions, readers on their own read-only connection.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.3",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (source f1894b45: run 47332546174 ran all tests incl. test_v1200_short_ledger and built the signed APK, its publish step failed only because release 1.1.3 already existed; the released APK is from run 47332523102 of the same source, apk sha256 5968da4fa20b7c1eb91256cc9c3f7146824dd5ca54fdd6b80737cc843886c7b1, signer same as 1.1.2; that first run listed the test file under a wrong name, so the ledger tests are verified by the second run)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_ledger_v120.py",
