@@ -6356,7 +6356,7 @@
       "root": "The board showed STALE (no Bybit answer for 3 minutes) from `last_ok_at`, which was set only when a WHOLE scan cycle (50 symbols x 4 frames) ended and written at most every 60 s. After a restart the old status file of before the stop stayed on disk until the first cycle ended (minutes), and after a failed cycle (no network) the loop paused 5 s x 2^n up to 5 minutes, so the link stayed 'no answer' for minutes after the network was back. Now every answered Bybit request stamps the time, the status file gets the link time every 10 s from inside the scan, a restart starts from an empty (waiting) status and the pause after failures is at most 40 s.",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.6",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
