@@ -4507,6 +4507,9 @@ public final class UnifiedVisualActivity extends Activity {
         return actualReason;
     }
 
+    private final java.util.Map<String,Float> holdingsBoardMemory=new java.util.HashMap<>();
+    private String holdingsBoardKey="";
+
     private void renderIntegratedPositions(){
         // 1.0.4 (owner 12-04): the link state lives only in the header; the extra row at the top of this page is removed
         java.util.List<IntegratedHolding> all=integratedHoldings();
@@ -4549,45 +4552,19 @@ public final class UnifiedVisualActivity extends Activity {
             for(int idx:groups.get(key))if(finite(pnls[idx])){sub+=pnls[idx];any=true;}
             if(any){subtotal.put(key,sub);maxSub=Math.max(maxSub,Math.abs(sub));}
         }
-        LinearLayout overview=card();
-        overview.setPadding(dp(12),dp(10),dp(12),dp(8));
-        SegmentBarView share=new SegmentBarView(this);
-        share.setData("전략별 보유 분포",count+"종목",byStrategy);
-        overview.addView(share,new LinearLayout.LayoutParams(-1,dp(SegmentBarView.heightDp(byStrategy.size()))));
-        java.util.ArrayList<SegmentBarView.Segment> mood=new java.util.ArrayList<>();
-        mood.add(new SegmentBarView.Segment("수익",profitN,ChartStyle.UP));
-        mood.add(new SegmentBarView.Segment("손실",lossN,ChartStyle.DOWN));
-        mood.add(new SegmentBarView.Segment("미확인",unknownN,Color.rgb(120,132,150)));
-        SegmentBarView moodBar=new SegmentBarView(this);
-        moodBar.setData("수익 · 손실 종목",knownN+"/"+count+" 평가",mood);
-        LinearLayout.LayoutParams moodLp=new LinearLayout.LayoutParams(-1,dp(SegmentBarView.heightDp(3)));
-        moodLp.setMargins(0,dp(6),0,0);
-        overview.addView(moodBar,moodLp);
-        TextView sumLine=text("보유 손익 합계 "+(knownN>0?WonFormat.signed(sumPnl):"—")+
-            (knownN<count?"  ("+knownN+"/"+count+"종목 반영)":""),14);
-        sumLine.setTypeface(null,Typeface.BOLD);
-        if(knownN>0)paintProfit(sumLine,sumPnl);
-        sumLine.setPadding(0,dp(6),0,0);
-        overview.addView(sumLine);
+        // 1.3.0 (#249): donut of the holdings per strategy + the summed result with three shape counters (was two text-and-bar rows and the fold buttons)
+        java.util.ArrayList<HoldingsOverviewUi.Slice> slices=new java.util.ArrayList<>();
+        for(String key:groups.keySet()){
+            String[] d=groupDef.get(key);
+            if(groups.get(key).isEmpty())continue;
+            slices.add(new HoldingsOverviewUi.Slice(scopeTitle(d[0],d[1]),groups.get(key).size(),IntegratedPalette.strategy(d[0],d[1])));
+        }
+        String holdVisit="holdings/"+page;
+        if(!holdVisit.equals(holdingsBoardKey)){holdingsBoardMemory.clear();holdingsBoardKey=holdVisit;}
+        HoldingsOverviewUi overview=new HoldingsOverviewUi(this,slices,count,sumPnl,knownN>0,profitN,lossN,unknownN,holdingsBoardMemory);
         LinearLayout.LayoutParams overviewLp=new LinearLayout.LayoutParams(-1,-2);
         overviewLp.setMargins(0,0,0,dp(8));
-        content.addView(overview,overviewLp);
-
-        // Fold / unfold every strategy at once. A folded strategy still shows its profit bar.
-        final java.util.ArrayList<String> sectionKeys=new java.util.ArrayList<>();
-        for(String key:groups.keySet())if(!groups.get(key).isEmpty())sectionKeys.add("pos/"+key);
-        LinearLayout foldRow=new LinearLayout(this);
-        Button foldAll=button("전략 모두 접기",false,()->setGroupsCollapsed(sectionKeys,true));
-        foldAll.setTextSize(12);
-        foldRow.addView(foldAll,new LinearLayout.LayoutParams(0,dp(36),1));
-        Button unfoldAll=button("모두 펼치기",false,()->setGroupsCollapsed(sectionKeys,false));
-        unfoldAll.setTextSize(12);
-        LinearLayout.LayoutParams ufLp=new LinearLayout.LayoutParams(0,dp(36),1);
-        ufLp.setMargins(dp(6),0,0,0);
-        foldRow.addView(unfoldAll,ufLp);
-        LinearLayout.LayoutParams foldLp=new LinearLayout.LayoutParams(-1,-2);
-        foldLp.setMargins(0,0,0,dp(4));
-        content.addView(foldRow,foldLp);
+        content.addView(overview.view(),overviewLp);
 
         for(String key:groups.keySet()){
             java.util.ArrayList<Integer> list=groups.get(key);
@@ -4734,117 +4711,42 @@ public final class UnifiedVisualActivity extends Activity {
         View feedCardView=feedCard(market,feedName);
         content.addView(feedCardView,new LinearLayout.LayoutParams(-1,feedCardView.getTag()!=null?-2:dp(46)));
 
-        // A single performance strip on landscape; no stacked 167dp+142dp panels.
-        final boolean wide=getResources().getConfiguration().screenWidthDp>=680;
-        LinearLayout pnl=card();
-        TextView pl=text("◆  누적손익",13);
-        pl.setTextColor(Color.rgb(160,180,213));
-        pnl.addView(pl,new LinearLayout.LayoutParams(-1,dp(22)));
-        TextView totalValue=text(WonFormat.signed(selected.total),37);
-        totalValue.setTypeface(null,Typeface.BOLD);
-        autoSingle(totalValue,19,37);paintProfit(totalValue,selected.total);
-        pnl.addView(totalValue,new LinearLayout.LayoutParams(-1,dp(53)));
-        LinearLayout split=new LinearLayout(this);split.setOrientation(LinearLayout.HORIZONTAL);
-        addLargeMoneyMetric(split,"●","확정 손익",selected.realized,Color.rgb(176,190,208));
-        addLargeMoneyMetric(split,"○","보유 손익",selected.unrealized,Color.rgb(184,190,208));
-        pnl.addView(split,new LinearLayout.LayoutParams(-1,-2));
-        pnl.setContentDescription(strategyName(market,strategy)+" 누적손익 "+
-            money(selected.total)+", 실현손익 "+money(selected.realized)+
-            ", 평가손익 "+money(selected.unrealized));
-
-        LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout winCard=card();DonutMetricView win=new DonutMetricView(this);
-        win.setMetric("실현손익 승률",selected.win,pct(selected.win));
-        winCard.addView(win,new LinearLayout.LayoutParams(-1,-1));
-        hero.addView(winCard,new LinearLayout.LayoutParams(0,-1,1));
-
-        if(wide){
-            LinearLayout overview=new LinearLayout(this);
-            overview.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(0,dp(149),1.12f);
-            overview.addView(pnl,plp);
-            LinearLayout.LayoutParams hrp=new LinearLayout.LayoutParams(0,dp(149),1f);
-            hrp.setMargins(dp(7),0,0,0);
-            overview.addView(hero,hrp);
-            LinearLayout.LayoutParams olp=new LinearLayout.LayoutParams(-1,dp(149));
-            olp.setMargins(0,dp(7),0,0);content.addView(overview,olp);
-        }else{
-            // 0.10.3 (#226): the 누적손익 card wraps its content (a fixed height clipped the 확정 / 보유 tiles); the win-rate donut sits LEFT of the four count tiles
-            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(-1,-2);
-            plp.setMargins(0,dp(5),0,0);content.addView(pnl,plp);
-            LinearLayout mid=new LinearLayout(this);
-            mid.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams donutLp=new LinearLayout.LayoutParams(0,-1,1f);
-            hero.setPadding(0,0,0,0);
-            mid.addView(hero,donutLp);
-            LinearLayout grid=new LinearLayout(this);
-            grid.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout rowA=new LinearLayout(this);rowA.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout rowB=new LinearLayout(this);rowB.setOrientation(LinearLayout.HORIZONTAL);
-            addDashboardKpi(rowA,"positions","보유",selected.positions.length(),"positions");
-            addDashboardKpi(rowA,"pending","대기",selected.pending.length(),"pending");
-            addDashboardKpi(rowB,"buy","매수",selected.flowBought,"executions");
-            addDashboardKpi(rowB,"sell","매도",selected.flowSold,"executions");
-            grid.addView(rowA,new LinearLayout.LayoutParams(-1,dp(64)));
-            LinearLayout.LayoutParams rowBLp=new LinearLayout.LayoutParams(-1,dp(64));
-            rowBLp.setMargins(0,dp(5),0,0);
-            grid.addView(rowB,rowBLp);
-            LinearLayout.LayoutParams gridLp=new LinearLayout.LayoutParams(0,-1,1.75f);
-            gridLp.setMargins(dp(5),0,0,0);
-            mid.addView(grid,gridLp);
-            LinearLayout.LayoutParams midLp=new LinearLayout.LayoutParams(-1,dp(133));
-            midLp.setMargins(0,dp(5),0,0);
-            content.addView(mid,midLp);
-        }
-
-        if(wide){
-        // Counts double as direct navigation; the entire card is a touch target.
-        LinearLayout activity=new LinearLayout(this);activity.setOrientation(LinearLayout.HORIZONTAL);
-        addDashboardKpi(activity,"positions","보유",selected.positions.length(),"positions");
-        addDashboardKpi(activity,"pending","대기",selected.pending.length(),"pending");
-        addDashboardKpi(activity,"buy","매수",selected.flowBought,"executions");
-        addDashboardKpi(activity,"sell","매도",selected.flowSold,"executions");
-        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(65));
-        ap.setMargins(0,dp(7),0,0);content.addView(activity,ap);
-        }
-
-        // 0.10.1 (#224, owner): the 확정 / 보유 bar card repeated the figures of the 누적손익 card above and is removed.
-        TextView firstTrendTitle=text("⌁  "+strategyName(market,strategy)+" · 실현손익 추세",16);
-        firstTrendTitle.setTypeface(null,Typeface.BOLD);
-        firstTrendTitle.setTextColor(Color.rgb(213,228,245));
-        firstTrendTitle.setPadding(dp(2),dp(10),0,dp(3));content.addView(firstTrendTitle);
-        addTrendCard("all",strategyName(market,strategy)+" 누적",null);
-
-        // One card per time frame: performance and realized-P&L trend together, foldable. The confirmed/holding
-        // bars stay visible when the card is folded.
+        // 1.3.0 (#249, owner: free UI): the strategy home as one compact board (result, count chips, time-frame chips, curve) instead of the stack of foldable cards
+        final String boardId=market+"/"+strategy;
+        java.util.Map<String,Float> boardMemory=strategyBoardMemory.get(boardId);
+        if(boardMemory==null){boardMemory=new java.util.HashMap<>();strategyBoardMemory.put(boardId,boardMemory);}
+        String boardVisit=boardId+"/"+page;
+        if(!boardVisit.equals(strategyBoardKey)){boardMemory.remove("entered");strategyBoardKey=boardVisit;}
+        java.util.ArrayList<StrategyBoardUi.Scope> boardScopes=new java.util.ArrayList<>();
+        boardScopes.add(boardScope("all","전체",selected,null));
         if(StrategyDashboardScope.showFrameCharts(strategy)){
-            final String[] frames="trend".equals(strategy)?new String[]{"30m","60m","day"}
-                :new String[]{"5m","30m","60m","day"};
-            TextView sec=text("시간봉별 성과 · 추세",17);
-            sec.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
-            sec.setTextColor(PremiumUi.TEXT);
-            sec.setPadding(dp(2),dp(10),0,dp(5));
-            content.addView(sec);
-            final java.util.ArrayList<String> frameKeys=new java.util.ArrayList<>();
-            for(String tf:frames)frameKeys.add("tf/"+market+"/"+strategy+"/"+tf);
-            LinearLayout foldRow=new LinearLayout(this);
-            Button foldAll=button("시간봉 모두 접기",false,()->setGroupsCollapsed(frameKeys,true));
-            foldAll.setTextSize(12);
-            foldRow.addView(foldAll,new LinearLayout.LayoutParams(0,dp(36),1));
-            Button unfoldAll=button("모두 펼치기",false,()->setGroupsCollapsed(frameKeys,false));
-            unfoldAll.setTextSize(12);
-            LinearLayout.LayoutParams ufLp=new LinearLayout.LayoutParams(0,dp(36),1);
-            ufLp.setMargins(dp(6),0,0,0);
-            foldRow.addView(unfoldAll,ufLp);
-            content.addView(foldRow,new LinearLayout.LayoutParams(-1,-2));
-            double frameScale=1;
-            for(String tf:frames){
-                Stats q=statsTf(market,strategy,tf);
-                if(finite(q.realized))frameScale=Math.max(frameScale,Math.abs(q.realized));
-                if(finite(q.unrealized))frameScale=Math.max(frameScale,Math.abs(q.unrealized));
-            }
-            for(String tf:frames)addFrameCard(tf,frameScale);
+            String[] boardFrames="trend".equals(strategy)?new String[]{"30m","60m","day"}:new String[]{"5m","30m","60m","day"};
+            for(String tf:boardFrames)boardScopes.add(boardScope(tf,tfLabel(tf),statsTf(market,strategy,tf),tf));
         }
+        StrategyBoardUi homeBoard=new StrategyBoardUi(this,boardId,IntegratedPalette.strategy(market,strategy),boardScopes,
+            strategyBoardSel.get(boardId),boardMemory,new StrategyBoardUi.Host(){
+                @Override public void go(String destination){page=destination;persistNavigation();showShell();}
+                @Override public void remember(String key){strategyBoardSel.put(boardId,key);}
+            });
+        content.addView(homeBoard.view(),new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private final java.util.Map<String,java.util.Map<String,Float>> strategyBoardMemory=new java.util.HashMap<>();
+    private final java.util.Map<String,String> strategyBoardSel=new java.util.HashMap<>();
+    private String strategyBoardKey="";
+
+    /** The numbers of one board scope (the whole strategy or one time frame) from the same Stats the old cards used. */
+    private StrategyBoardUi.Scope boardScope(String key,String label,Stats q,String frame){
+        StrategyBoardUi.Scope sc=new StrategyBoardUi.Scope();
+        sc.key=key;sc.label=label;
+        sc.total=q.total;sc.realized=q.realized;sc.unrealized=q.unrealized;sc.win=q.win;
+        sc.holding=q.flowKnown||frame!=null?q.flowHolding:q.positions.length();
+        sc.pending=frame!=null?q.flowPending:q.pending.length();
+        sc.bought=q.flowBought;sc.sold=q.flowSold;
+        if(frame==null)sc.holding=q.positions.length();
+        RealizedTrend.Series series=uiSnapshot.trends.get(StrategyDashboardScope.trend(market,strategy,frame==null?"all":frame));
+        if(series!=null)sc.series=series.values;
+        return sc;
     }
 
     /** One time frame: header (fold state), confirmed/holding bars (always visible), then counts and trend. */
