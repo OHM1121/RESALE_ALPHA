@@ -3864,9 +3864,9 @@
       "title": "A quiet coin kept its last ledger mark (refresh now clock-driven); the stock MarketTrend armed-watch skips, the process state before an exit, and the supply-demand scan coverage had no evidence",
       "evidence": "11-30 export: 144 of 154 armed stock MarketTrend watches have no execution row (bare continue in _entry_window); gmo_scan of D 11-18..11-27: ~200 codes evaluated in the first ~8 min after the close, the rest hours later or next morning 07h (11-20: 164 codes on 11-23 07h; candidates saved 11-23 07:57-07:59); 2,390 FLOW_SCAN_ERROR '15 or more earlier personal net flows missing'; closing bet NO_FRESH_ORDERBOOK 94 of 96; error history: self restart after a 265 s hang, RSS near 1 GB. No export after 11-30 exists in the session (BERA 12-01, PJ전자 12-02/03 not verified). ui_tests/test_v0970_coin_mark_refresh.py (9), test_v0970_mt_armed_audit.py (3), test_v0970_runtime_breadcrumb.py (3)",
       "root": "BERA: positions.mark is written only when a ticker / book message of that coin reaches the runner (INFERRED; first cause not provable without a 12-01 export). Skips: bare continue statements without a row. Supply-demand: scan coverage (open, not fixed)",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.9.7",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47234863856, source 7624866, apk sha256 491113b53869d7715f04693fb616dee103e7e943f83f9d57eca96d01ab2e2e3a, signer 37967ed6...f723c6 same as 0.9.6; the first run 47234447341 failed in test_v0950 because the new breadcrumb thread wrote into the test folder: fixed by the ARTITRADE_DISABLE_BREADCRUMB switch)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/coin_mark_refresh_v097.py",
