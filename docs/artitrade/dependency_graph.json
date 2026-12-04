@@ -2463,6 +2463,25 @@
       "tests": [
         "test_v1240_strategy_board.py"
       ]
+    },
+    {
+      "id": "SHORT_CONTROL_V125",
+      "kind": "python+java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_control_v125.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortControl.java"
+      ],
+      "depends_on": [
+        "SHORT_SHADOW_V108",
+        "SHORT_LEDGER_V120"
+      ],
+      "issues": [
+        250
+      ],
+      "contract": "1.2.5 (#250, owner): operation settings of the virtual-short strategies 기준봉(S) / MA(S): pause of the whole strategy or of one time frame and the wallet seed per time frame, in one small JSON file coin/short_control_v125.json written by the phone screens (ShortControl.java: temp file + rename) and read by the short loop at every cycle (short_control_v125.Control, re-read on a changed modification time; unreadable / out-of-range values ignored, last good values stay). Pause = no new signal / pending order of the stopped strategy or frame, pending virtual orders cancelled (CANCELLED, reason STRATEGY_STOPPED), open positions keep being followed and closed by their rules (same meaning as the Upbit pause). Seed = wallet money per time frame: Ledger.set_seed moves seed and cash of all rules of that frame by the same amount, realised results and open positions stay; range 10,000 - 2,000,000,000 won.",
+      "tests": [
+        "test_v1250_short_control.py"
+      ]
     }
   ],
   "audit_scope": {

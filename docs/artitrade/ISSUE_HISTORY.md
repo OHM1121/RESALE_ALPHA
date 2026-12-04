@@ -308,3 +308,9 @@ Owner: the virtual shorts are not to be reflected in the integrated dashboard pr
 
 ## #249 — 1.2.4 program-wide UI, step 1 (2026-12-05)
 Owner gave UI freedom for the whole program (animation, compact, shapes over text). Step 1: `StrategyBoardUi` (strategy home) and `HoldingsOverviewUi` (integrated holdings top). 9 new tests, 5 old source-text tests updated to the new design.
+
+## #250 — 1.2.5 short strategies in operation settings and strategy stop (2026-12-05)
+Owner: add 기준봉(S) / MA(S) to the amount settings and to the stop dialog. New control file coin/short_control_v125.json (screens write, short loop reads); Ledger.set_seed; pause cancels pending virtual orders, open positions keep exits. 25 tests.
+
+## #251 — 1.2.5 stop dialog flicker / jump to top (2026-12-05)
+Cause: every tap dismissed and rebuilt the dialog after 1.1 s. Now built once and updated in place; button moved under 운용 설정 in the drawer.

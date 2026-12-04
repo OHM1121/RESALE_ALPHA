@@ -132,6 +132,27 @@ class Ledger:
         except Exception:
             return None, None
 
+    def set_seed(self, tf, seed):
+        """1.2.5: the wallet money of one time frame (all rules): `seed` and `cash` move by the same amount, realised results and open positions stay. Returns the number of wallets changed."""
+        try:
+            cx = self._connect()
+            seed = int(seed)
+            changed = 0
+            cx.execute("BEGIN IMMEDIATE")
+            try:
+                for w in cx.execute("SELECT rule, seed FROM wallets WHERE tf=?", (tf,)).fetchall():
+                    if int(w["seed"]) == seed:
+                        continue
+                    cx.execute("UPDATE wallets SET seed=?, cash=cash+? WHERE tf=? AND rule=?", (seed, seed - int(w["seed"]), tf, w["rule"]))
+                    changed += 1
+                cx.execute("COMMIT")
+            except Exception:
+                cx.execute("ROLLBACK")
+                raise
+            return changed
+        except Exception as exc:
+            return self._fail(exc)
+
     # ---------------------------------------------------------------- events
     def open_position(self, trade, rule, entry, qty_note=None):
         """A leg was filled. Returns the position id (the same id for a repeated call), None on failure or a wallet without cash."""

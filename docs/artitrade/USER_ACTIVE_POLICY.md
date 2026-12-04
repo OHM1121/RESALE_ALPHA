@@ -811,3 +811,10 @@ a new instruction appears different. Cross-check original
 - **Now active (1.2.4):** the strategy home is one board: result (glides) with 확정 / 보유 pills and the win-rate ring, four glyph chips (held / waiting / bought / sold) that open the lists, time-frame chips with result and bar, the curve of the chosen scope (draws itself); integrated holdings top = donut per strategy + summed result + profit / loss / not valued counters. Entrance once per visit; no motion when the system animation scale is 0.
 - **Next steps (not done yet):** daily profit calendar, analysis, market page, the list pages (holdings of one strategy, pending, fills), the operation page, the drawer.
 - **예상 결함:** the per-frame fold state is unused; per-frame split bars are gone from the home; not device-verified.
+
+## 2026-12-05: short strategies in the operation settings and the stop dialog; stop dialog no longer flickers (owner, issues #250 / #251, version 1.2.5)
+- **Owner instruction:** add 기준봉(S) / MA(S) to 운용설정(금액) and to 운영중단; the stop window keeps refreshing / jumping to the top / flickering; move the 운영중단 button directly under 운용설정 in the drawer.
+- **기존 기준설정일 / 기존 기준:** the short loop had one on/off flag for the whole loop and fixed wallet seeds; the stop dialog was dismissed and rebuilt 1.1 s after every tap; the stop button was the last button of the drawer.
+- **새 지시와 충돌하는 부분:** none (the whole-loop flag file still works and is cleared by the board button).
+- **Now active (1.2.5):** per strategy and per time frame pause and wallet seed for the shorts, in coin/short_control_v125.json, read by the short loop each cycle. Pause = no new signals, pending virtual orders cancelled, held virtual positions keep their exit rules. Seed change moves seed and cash of that frame's wallets by the same amount. The stop dialog is built once and the check marks are updated in place. The stop row sits directly under the operation setting row.
+- **예상 결함:** takes effect at the next short cycle (seconds); a seed change also reaches the two long reference wallets of that frame; no max-holding field for the shorts; not device-verified.

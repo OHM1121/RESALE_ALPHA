@@ -372,3 +372,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.4 (#249) strategy home board and holdings overview
 - **Normal after 1.2.4:** a strategy home shows the board (no foldable frame cards); the four chips open positions / pending / executions; tapping a time-frame chip changes the curve below without redrawing the page; the integrated holdings page starts with a donut and three counters.
 - **Not a defect / open:** the other pages are still in the old style (next steps).
+
+## 1.2.5 (#250 / #251) short strategies in operation settings and stop dialog
+- **Normal after 1.2.5:** the stop dialog has a "코인 숏 · Bybit 가상" section (전체 + four frames per strategy); ticking changes the marks after about 1 s without closing or scrolling the window; a stopped short strategy gets no new virtual entries and its pending virtual orders show CANCELLED (STRATEGY_STOPPED) while held positions still close by their rules; the operation page has seed cards for 기준봉(S) / MA(S) per frame (10,000 - 2,000,000,000).
+- **Not a defect / open:** change is applied at the next short cycle; not device-verified.

@@ -5041,6 +5041,7 @@
         "PYTHON_RUNTIME"
       ],
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "ACTIVITY_UI": "OK: no Java file changes in this version; the new files are Python only and nothing in them is shown in the UI yet (analysis tab is 1.0.9)",
         "AI_RESEARCH": "OK: the new coin/short_shadow_v108*.json[l] files are read by the AI-research export only as plain files; no table, no column and no existing file changes",
         "ANTI_ROLLBACK": "OK: the rollback guard reads SQLite files only (suffix check); the shadow writes .json / .jsonl, never an execution table",
@@ -5093,6 +5094,7 @@
         "SHORT_SHADOW_V108"
       ],
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "ACTIVITY_UI": "FIXED: one new block at the top of the analysis tab (scope all / coin); the other analysis blocks, tabs and refresh paths are unchanged; a missing summary file shows an empty-state card",
         "AI_RESEARCH": "OK: the AI-research export may include the small summary file as a plain file; no table or column changes",
         "ANTI_ROLLBACK": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
@@ -5196,6 +5198,7 @@
         "SHORT_SHADOW_SCREEN_V109"
       ],
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "ACTIVITY_UI": "FIXED: the virtual-short block shows two tile groups and a five-column table; nothing else on the tab changes",
         "AI_RESEARCH": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
         "ANTI_ROLLBACK": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
@@ -5249,6 +5252,7 @@
         "SHORT_SHADOW_SCREEN_V109"
       ],
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "ACTIVITY_UI": "FIXED: texts and tile groups of the virtual-short block only",
         "PYTHON_RUNTIME": "OK: no change in android_runtime_v078",
         "SHORT_FULL_MIRROR_V111": "FIXED: swap legs (분할 거울(숏)) added and fills now use the candle open for gaps (tests: 13, incl. role-swap fall = whole short profit at the level, staged stop-outs, MA lookback close stop = take profit, gap fills, expiry / force close; the random-path equality of long and reflected short still holds)",
@@ -5290,6 +5294,7 @@
         "SHORT_FULL_MIRROR_V111"
       ],
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "LEDGER_RESET_V114": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "SHORT_HUB_V115": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "ACTIVITY_UI": "OK: new separate ledger files (own SQLite, own connection, no shared lock); no existing ledger table, shared file, engine object or trading rule is changed",
@@ -5457,6 +5462,7 @@
       ],
       "notes": "R14 plans. A (chosen) publish the short ledgers in the coin ledger shape and add two entries to the strategy list; the screens (holdings, fills, frame charts, dashboards that loop over the strategy list) follow without a second code path. B separate screens for the short strategies: rejected (every dashboard would need a second integration). Downsides: totals of a short strategy add up six independent wallets (the table shows the split); prices are USDT and are shown without the won sign on the short cards, money stays in won; holdings of a short have no stop / target map (the existing price map assumes a long); no force-sell button (virtual, no order exists); a pause / resume button (flag file, both short strategies together) is part of this version; the stock ledger gate split follows in 1.1.6; Java compiles only in CI; not device-verified.",
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "INTEGRATED_BOARD_V118": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "LEDGER_RESET_V114": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
         "SHORT_BOARD_V117": "N/A: dependency edge added with 1.1.8 (map review): the short-strategy chain is read-only presentation / one-time reset code and is not read or written by the files of this entry",
@@ -5876,6 +5882,7 @@
       ],
       "notes": "R14 plans. A (chosen) write the ticker last price of each poll (every 15 s) into the open legs; B use the close of the last closed 1-minute candle: rejected (older by up to a minute, the ticker is already fetched). Downsides: the price on the card is the last poll (up to ~15 s old, longer when many trades are open or the exchange is slow), not a tick; the exit decisions still use closed 1-minute candles only (unchanged); not device-verified.",
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "LEDGER_RESET_V114": "N/A: added with 1.1.9 (#244): this node did not exist when this change was made; the price update of an open virtual position is one UPDATE of the short ledger by its single writer and is not read or written by the files of this entry",
         "SHORT_HUB_V115": "N/A: added with 1.1.9 (#244): this node did not exist when this change was made; the price update of an open virtual position is one UPDATE of the short ledger by its single writer and is not read or written by the files of this entry",
         "ACTIVITY_UI": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
@@ -5925,6 +5932,7 @@
       ],
       "notes": "R14 plans. A (chosen) tests through the real caller chain + a caller check for every writer + rule R22; B only fix the mark: rejected (it repeats the cause). Downsides: the caller check is textual (it proves a call exists, the chain test proves the value moves); the older ledgers have no such test yet (listed as not covered in the family); not device-verified.",
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "PYTHON_RUNTIME": "N/A: added with 1.2.0 (#245): this node did not exist when this change was made; the virtual-short holding card and the claim-check tests are presentation / test code and are not read or written by the files of this entry",
         "SHORT_SHADOW_SCREEN_V109": "N/A: added with 1.2.0 (#245): this node did not exist when this change was made; the virtual-short holding card and the claim-check tests are presentation / test code and are not read or written by the files of this entry",
         "ACTIVITY_UI": "FIXED: virtual short card has no won price map and says entry (진입) instead of buy; other cards unchanged",
@@ -5986,6 +5994,7 @@
       ],
       "notes": "R14 plans. A (chosen) a 3 s price lane in the same thread (single ledger writer kept) with one request per held symbol; B a second thread / websocket: rejected for this step (a second writer on the ledger, battery and connection upkeep) and offered to the owner as the next step; C one all-symbol ticker request every 3 s: rejected (hundreds of kilobytes per request on mobile data). Downsides: the screen refresh (about 6.5 s) is the next limit of what the owner sees; a held symbol costs one request per 3 s (a few per second at most); exits are still decided on closed 1-minute candles; not device-verified.",
       "impact_reviewed": {
+        "SHORT_CONTROL_V125": "N/A: added with 1.2.5 (#250): this node did not exist when this change was made; the control file of the virtual-short strategies is read only by the short loop and written only by the operation screens; nothing this entry touched uses it",
         "ACTIVITY_UI": "FIXED: the card says how old the shown price is",
         "AI_RESEARCH": "OK: not edited; the short shadow writes the price of its own open ledger rows more often and the card shows its age; this group's code, rules, ledgers and files are unchanged.",
         "ANTI_ROLLBACK": "OK: not edited; the short shadow writes the price of its own open ledger rows more often and the card shows its age; this group's code, rules, ledgers and files are unchanged.",
@@ -6191,6 +6200,149 @@
         "TREND_COST_PROVENANCE_V016": "OK: not edited; only the drawing of the strategy home and the top of the integrated holdings page changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
         "UI_DASHBOARD_CARDS_V0240": "FIXED: the frame-card layout of 0.2.4 is replaced; its source-text tests are updated to the new design",
         "STRATEGY_BOARD_V124": "FIXED: new view classes (board, count chips, glyphs, donut) with once-per-visit motion"
+      }
+    },
+    {
+      "id": "SHORT-CONTROL-1250-01",
+      "issue": 250,
+      "family": "STRATEGY_PAUSE_LEAK",
+      "found": "owner 2026-12-05: add the virtual-short strategies to the operation settings (amount) and to the operation stop (운영중단)",
+      "category": "OWNER_OPERATION_SETTINGS_SHORT",
+      "title": "기준봉(S) / MA(S) in the operation settings (seed per time frame) and in the strategy stop dialog (whole strategy or one time frame)",
+      "evidence": "test_v1250_short_control.py (25): reader (defaults, whole / frame pause, bad values ignored, half-written file keeps the last good values), seed move (seed and cash by the same amount, realised result and other frames untouched, same value = nothing), shadow (stopping a strategy cancels its pending orders and makes no new one but not for the other strategy, an open position keeps its exits, a seed change reaches the wallets once), Java / Python agreement on file name, kinds, frames, default seeds and seed range, wiring of the dialog and the operation page",
+      "root": "The short strategies had one on / off flag for the whole loop and fixed wallet seeds. They now have the same two controls as the Upbit strategies, per strategy and per time frame. The pause keeps the held virtual positions on their exit rules (the Upbit meaning); a paused strategy makes no new signal and its pending virtual orders are cancelled.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.5",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_control_v125.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_ledger_v120.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortControl.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "coin/short_control_v125.json (new, written by the screens)",
+        "short_paper.sqlite3 wallets.seed / wallets.cash (seed change), positions untouched"
+      ],
+      "creates_files": true,
+      "nodes": [
+        "SHORT_CONTROL_V125",
+        "SHORT_SHADOW_V108",
+        "SHORT_LEDGER_V120",
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1250_short_control.py",
+        "test_v1150_short_screens.py"
+      ],
+      "notes": "R14 plans. A (chosen) one control file read by the short loop (no service call, no new lock, the single ledger writer stays the shadow thread); B send the requests through UnifiedTradingService and strategy_pause_hooks_v0730: rejected (those hooks know only the Upbit / stock engines and run in the trading service); C keep the whole-loop flag: rejected (cannot stop one strategy or frame). Downsides: the effect is at the next short cycle (a few seconds); a seed change is applied to all rules of the frame, the two long reference wallets included; the old whole-loop flag file short_shadow_v108_off still stops the loop completely and is cleared by the board button; the Upbit strategies' max-holding field has no counterpart (short wallets use 10 % of the seed per position); not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: pause dialog section and operation page sections for the short strategies; the board button writes the same control file for its own strategy",
+        "AI_RESEARCH": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "AT_SURGE_FILTER_V0290": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "BACKUP": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "BLIND_STAGE_FIX_V0850": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "CFG_SINGLE_PAPER_CLEANUP_V015": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_FEED": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_LEDGER_REPAIR_V0840": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_MA": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_MARK_REFRESH_V097": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_TARGET_RECOVERY_V0830": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "COIN_TREND": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "ENTRY_CONTEXT_V0370": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "EXECUTION": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "HUB_DECORATORS": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "LEDGER_RESET_V0130": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "LEDGER_RESET_V114": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "MARKET_SCORE_SIZE_V0200": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "NIGHT_FUTURES_GATE_V0260": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "NL1118_OLD_POLICY_RETIRE_V011": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "NL1118_PAPER_RESTING_V011": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "NL1120_LOOKBACK_STOP_V0120": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "POSITION_VIEW_V0200": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "POST_EXIT": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "PYTHON_RUNTIME": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "SHORT_CONTROL_V125": "FIXED: new module and file; 25 tests",
+        "SHORT_HUB_V115": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "SHORT_SHADOW_SCREEN_V109": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "SHORT_SHADOW_V108": "FIXED: a paused strategy / frame makes no new signal, its pending orders are cancelled, open positions keep their exits; control applied once per change",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "STOCK_AT": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "STOCK_CLOSE": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "STOCK_FEED": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "TREND_SHARED_OWNERSHIP": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; the short loop reads one more control file and its ledger gets a seed setter; this group's code, rules and files are unchanged."
+      }
+    },
+    {
+      "id": "PAUSE-DIALOG-1250-02",
+      "issue": 251,
+      "family": "UI_STALE_SNAPSHOT",
+      "found": "owner 2026-12-05: opening the 운영중단 (strategy stop) window it keeps refreshing, jumps back to the top or the pop-up flickers",
+      "category": "OWNER_UI_DEFECT_PAUSE_DIALOG",
+      "title": "Strategy stop dialog stays open and is updated in place (no dismiss / rebuild after every tap); the button sits directly under the operation setting row",
+      "evidence": "test_v1250_short_control.py: the dialog code has no dismiss and no re-show after a tap, a programmatic check mark never sends a request (pauseSyncing guard), the engine's answer is applied to the existing check boxes, the dialog is never rebuilt while showing; the button is a row directly under the 운용 설정 row of the drawer and the old bottom button is gone",
+      "root": "Every tap sent the request and then, after 1.1 s, DISMISSED the dialog and built a new one (showStrategyPauseDialog(current) dismissed `previous` and re-created it), which looked like a flicker and put the scroll position back to the top. The dialog is now built once; after a tap the answer of the engine is applied to the existing check boxes in place (a flag stops the programmatic change from sending a second request).",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.5",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "none"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI",
+        "STRATEGY_PAUSE_V0730"
+      ],
+      "tests": [
+        "test_v1250_short_control.py"
+      ],
+      "notes": "R14 plans. A (chosen) one dialog, in-place update; B keep the rebuild but restore the scroll position: rejected (the flicker stays). Downsides: the check marks follow the engine's answer about 1 s after a tap (as before); the dialog is built after the 1.1 s state read as before; not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: dialog built once and synced in place; drawer row moved under the operation setting row",
+        "AI_RESEARCH": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "BACKUP": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged."
       }
     }
   ],

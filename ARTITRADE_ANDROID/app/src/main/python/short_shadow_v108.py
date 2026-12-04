@@ -90,6 +90,8 @@ class Shadow:
         self._dirty = False
         self._summary_due = True
         self.ledgers = {}
+        import short_control_v125 as _ctl
+        self.control = _ctl.Control(root)
         self._load_state()
         self._open_ledgers(root)
 
@@ -257,6 +259,8 @@ class Shadow:
             self._error(exc)
         lb_low = min(b["low"] for b in history[-50:]) if history else None
         for kind, cand in candidates:
+            if self.control.paused(kind, frame):                                 # 1.2.5: a stopped strategy / time frame makes no new signal (held positions keep their exits)
+                continue
             made += self._open_pending(kind, symbol, frame, cand, now, float(lb_low) if lb_low is not None else None)
         return made
 
@@ -556,7 +560,7 @@ class Shadow:
                     self._dirty = True
             except Exception as exc:
                 self._error(exc)
-        closed = [k for k, t in self.state["trades"].items() if t["state"] in ("CLOSED", "EXPIRED")]
+        closed = [k for k, t in self.state["trades"].items() if t["state"] in ("CLOSED", "EXPIRED", "CANCELLED")]
         if len(closed) > 300:                                                  # the rows live in the jsonl; keep the state small
             for k in closed[:-300]:
                 self.state["trades"].pop(k, None)
@@ -594,9 +598,24 @@ class Shadow:
                 self._error(exc)
 
     # ------------------------------------------------------------------ cycle
+    def _apply_control(self):
+        """Settings from the phone screens (short_control_v125.json): seeds into the wallets, pending orders of a stopped strategy / frame cancelled. Cheap when nothing changed."""
+        vals = self.control.refresh()
+        if self.control.take_changed():
+            for kind, led in self.ledgers.items():
+                for frame, seed in (vals.get(kind, {}).get("seed") or {}).items():
+                    led.set_seed(frame, seed)
+        for trade in self.state["trades"].values():
+            if trade["state"] == "PENDING" and self.control.paused(trade["kind"], trade["frame"]):
+                trade["state"] = "CANCELLED"
+                self.state["counters"]["cancelled"] = self.state["counters"].get("cancelled", 0) + 1
+                self._dirty = True
+                self._row({"ev": "cancelled", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "why": "STRATEGY_STOPPED"})
+
     def step(self, now, now_mono):
         self.status["cycles"] += 1
         try:
+            self._apply_control()
             if not self.universe or now_mono - self.universe_at >= UNIVERSE_EVERY:
                 self.refresh_universe(now_mono)
             loads = 0

@@ -1417,6 +1417,10 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout manage=card();
         TextView opRow=text("운용 설정   ·   전 전략 시드 / 최대보유",12);opRow.setTypeface(null,Typeface.BOLD);opRow.setPadding(dp(4),dp(7),dp(4),dp(7));opRow.setOnClickListener(v->{page="operation";closeSettingsDrawer();main.postDelayed(this::showShell,190);});manage.addView(opRow,new LinearLayout.LayoutParams(-1,dp(44)));
         manage.addView(divider(),new LinearLayout.LayoutParams(-1,dp(1)));
+        TextView pauseRow=text("전략 운영 (중단/실행)   ·   전략·시간봉별 켜기/끄기",12);pauseRow.setTypeface(null,Typeface.BOLD);pauseRow.setPadding(dp(4),dp(7),dp(4),dp(7));
+        pauseRow.setOnClickListener(v->{closeSettingsDrawer();main.postDelayed(this::openStrategyPauseDialog,230);});
+        manage.addView(pauseRow,new LinearLayout.LayoutParams(-1,dp(44)));
+        manage.addView(divider(),new LinearLayout.LayoutParams(-1,dp(1)));
         TextView scoreRow=text("엔진 점수 비교   ·   미선정 후보 포함",12);scoreRow.setTypeface(null,Typeface.BOLD);scoreRow.setPadding(dp(4),dp(7),dp(4),dp(7));scoreRow.setOnClickListener(v->{page="scores";closeSettingsDrawer();main.postDelayed(this::showShell,190);});manage.addView(scoreRow,new LinearLayout.LayoutParams(-1,dp(44)));
         TextView policyRow=text("정책이력   ·   실제 체결과 매도 판단 근거",12);
         policyRow.setPadding(dp(4),dp(7),dp(4),dp(7));
@@ -1585,11 +1589,6 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout.LayoutParams secondLp=new LinearLayout.LayoutParams(-1,dp(43));
         secondLp.setMargins(0,dp(5),0,0);
         tools.addView(secondActions,secondLp);
-        Button strategyPause=button("전략 운영 (중단/실행)",false,this::openStrategyPauseDialog);
-        strategyPause.setTextSize(12);
-        LinearLayout.LayoutParams strategyPauseLp=new LinearLayout.LayoutParams(-1,dp(37));
-        strategyPauseLp.setMargins(0,dp(5),0,0);
-        tools.addView(strategyPause,strategyPauseLp);
         Button advanced=button("기타 관리 도구",false,this::advancedServerTools);
         advanced.setTextSize(12);
         LinearLayout.LayoutParams advancedLp=new LinearLayout.LayoutParams(-1,dp(37));
@@ -3837,7 +3836,8 @@ public final class UnifiedVisualActivity extends Activity {
         final String scope=strategy;
         JSONObject l=ledger(market,scope);
         final java.io.File offFlag=new java.io.File(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin"),"short_shadow_v108_off");
-        boolean paused=offFlag.exists();
+        final String boardKind=ShortControl.kindOf(scope);
+        boolean paused=offFlag.exists()||ShortControl.paused(ShortControl.read(this),boardKind);
         ShadowShortSummary link=ShadowShortSummary.read(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin/short_shadow_v108_summary.json"));
         String state=link==null?"NONE":link.linkState(System.currentTimeMillis());
         java.util.Map<String,Float> memory=shortBoardMemory.get(scope);
@@ -3851,9 +3851,10 @@ public final class UnifiedVisualActivity extends Activity {
             @Override public void remember(String r,String f){shortBoardSel.put(scope,r+"|"+f);}
             @Override public void togglePause(){
                 try{
-                    if(offFlag.exists()){offFlag.delete();}
-                    else{java.io.File dir=offFlag.getParentFile();if(dir!=null)dir.mkdirs();offFlag.createNewFile();}
-                }catch(Exception ignored){}
+                    if(offFlag.exists())offFlag.delete();                                     // the legacy whole-loop flag of 1.0.8 is cleared as well
+                    boolean now=ShortControl.paused(ShortControl.read(UnifiedVisualActivity.this),boardKind);
+                    ShortControl.setPaused(UnifiedVisualActivity.this,boardKind,null,!now);
+                }catch(Throwable ignored){}
                 render();
             }
         });
@@ -8698,6 +8699,46 @@ public final class UnifiedVisualActivity extends Activity {
         }
     }
 
+    /** 1.2.5 (#250): wallet seed of a virtual-short strategy per time frame (the short loop moves seed and cash of all rules of that frame by the change). */
+    private LinearLayout operationShortCard(String stg,String tf,JSONObject control){
+        String kind=ShortControl.kindOf(stg);
+        long seed=ShortControl.seed(control,kind,tf);
+        LinearLayout c=card();
+        LinearLayout head=new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tfv=text(tfLabel(tf),18);tfv.setTypeface(null,Typeface.BOLD);
+        tfv.setTextColor(Color.rgb(218,214,255));
+        head.addView(tfv,new LinearLayout.LayoutParams(0,dp(28),1));
+        TextView acct=text("가상 지갑",10);acct.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        acct.setTextColor(Color.rgb(113,123,145));
+        head.addView(acct,new LinearLayout.LayoutParams(dp(64),dp(28)));
+        c.addView(head);
+        String key="coin."+stg+"."+tf;
+        TextView sl=text("운용시드",12);sl.setTextColor(Color.rgb(150,169,194));
+        c.addView(sl,new LinearLayout.LayoutParams(-1,dp(24)));
+        EditText seedEdit=operationInput(operationDraft(key,"seed",String.valueOf(seed)),"2,000,000");
+        trackOperationDraft(seedEdit,key+".seed");
+        c.addView(seedEdit,new LinearLayout.LayoutParams(-1,dp(43)));
+        operationFields.put(key,new EditText[]{seedEdit});
+        return c;
+    }
+
+    private void addShortOperationSection(String title,String stg){
+        TextView h=text(title,19);h.setTypeface(null,Typeface.BOLD);h.setTextColor(Color.rgb(224,226,236));h.setPadding(0,dp(18),0,dp(7));content.addView(h);
+        JSONObject control=ShortControl.read(this);
+        for(int row=0;row<(ShortControl.FRAMES.length+1)/2;row++){
+            LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);
+            for(int col=0;col<2;col++){
+                if(row*2+col>=ShortControl.FRAMES.length)break;
+                LinearLayout card=operationShortCard(stg,ShortControl.FRAMES[row*2+col],control);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(110),1);
+                if(col>0)lp.setMargins(dp(8),0,0,0);line.addView(card,lp);
+            }
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(110));if(row>0)rp.setMargins(0,dp(8),0,0);content.addView(line,rp);
+        }
+    }
+
     private long operationLong(EditText e,String label){
         long v=Long.parseLong(e.getText().toString().replace(",","").trim());
         if(label.contains("시드")){
@@ -8736,6 +8777,15 @@ public final class UnifiedVisualActivity extends Activity {
                     }
                     marketObj.put(stg,new JSONObject().put("frames",frames));
                 }
+                // 1.2.5 (#250): the virtual-short wallets (own file, validated before anything is committed)
+                for(String stg:new String[]{"sref","sma"}){
+                    java.util.LinkedHashMap<String,Long> seeds=new java.util.LinkedHashMap<>();
+                    for(String tf:ShortControl.FRAMES){
+                        EditText[] e=operationFields.get("coin."+stg+"."+tf);if(e==null)continue;
+                        seeds.put(tf,operationLong(e[0],"시드"));
+                    }
+                    if(!seeds.isEmpty())ShortControl.setSeeds(this,ShortControl.kindOf(stg),seeds);
+                }
             }
             if(!getSharedPreferences("unified_operation_v076",MODE_PRIVATE).edit()
                 .putString("settings",all.toString()).commit())
@@ -8770,6 +8820,8 @@ public final class UnifiedVisualActivity extends Activity {
             addFrameOperationSection("기준봉", "coin","general",settings);
             addFrameOperationSection("MA", "coin","ma",settings);
             addFrameOperationSection("마켓트렌드", "coin","trend",settings);
+            addShortOperationSection("기준봉(S) · Bybit 가상 숏","sref");
+            addShortOperationSection("MA(S) · Bybit 가상 숏","sma");
         }
 
         Button save=button("현재 "+("stock".equals(market)?"주식":"코인")+" 전체 계좌 설정 저장",true,this::saveOperationAll);
@@ -9225,6 +9277,12 @@ public final class UnifiedVisualActivity extends Activity {
         main.postDelayed(()->showStrategyPauseDialog(null),1100);
     }
 
+    private final java.util.Map<String,CheckBox> pauseBoxes=new java.util.HashMap<>();
+    private boolean pauseSyncing=false;
+    private AlertDialog pauseDialog;
+
+    private static String pauseKey(String market,String sid,String frame){return market+"|"+sid+"|"+(frame==null?"*":frame);}
+
     private void sendStrategyPause(String market,String strategyId,String frame,boolean paused,AlertDialog current){
         try{
             JSONObject req=new JSONObject().put("op","set").put("market",market).put("strategy",strategyId)
@@ -9233,17 +9291,53 @@ public final class UnifiedVisualActivity extends Activity {
         }catch(Throwable e){
             new RuntimeCrashStore(this).add("strategy_pause_ui_set",e);
         }
-        main.postDelayed(()->showStrategyPauseDialog(current),1100);
+        // 1.2.5: the dialog stays open and keeps its scroll position; only the check marks are brought in line with the engine's answer
+        main.postDelayed(this::syncStrategyPauseDialog,1100);
+    }
+
+    private JSONObject strategyPauseState(){
+        try{
+            JSONObject r=new JSONObject(getSharedPreferences("artitrade_strategy_pause_v0730",MODE_PRIVATE).getString("result","{}"));
+            if(r.optBoolean("ok",false))return r.optJSONObject("state");
+        }catch(Throwable ignored){}
+        return null;
+    }
+
+    /** Sets check marks / enabled state of the open dialog in place (no dismiss, no rebuild, no scroll jump). */
+    private void syncStrategyPauseDialog(){
+        if(pauseDialog==null||!pauseDialog.isShowing())return;
+        JSONObject state=strategyPauseState();
+        if(state==null)return;
+        pauseSyncing=true;
+        try{
+            for(String market:new String[]{"coin","stock"}){
+                JSONArray rows=state.optJSONObject("markets")==null?null:state.optJSONObject("markets").optJSONArray(market);
+                for(int i=0;rows!=null&&i<rows.length();i++){
+                    JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+                    String sid=row.optString("id");
+                    boolean wholePaused=row.optBoolean("paused",false);
+                    CheckBox whole=pauseBoxes.get(pauseKey(market,sid,null));
+                    if(whole!=null&&whole.isChecked()==wholePaused)whole.setChecked(!wholePaused);
+                    JSONArray frames=row.optJSONArray("frames"),stopped=row.optJSONArray("paused_frames");
+                    for(int f=0;frames!=null&&f<frames.length();f++){
+                        String frame=frames.optString(f);
+                        boolean frameStopped=false;
+                        for(int k=0;stopped!=null&&k<stopped.length();k++)if(frame.equals(stopped.optString(k)))frameStopped=true;
+                        CheckBox box=pauseBoxes.get(pauseKey(market,sid,frame));
+                        if(box==null)continue;
+                        boolean want=!wholePaused&&!frameStopped;
+                        if(box.isChecked()!=want)box.setChecked(want);
+                        box.setEnabled(!wholePaused);
+                    }
+                }
+            }
+        }finally{pauseSyncing=false;}
     }
 
     private void showStrategyPauseDialog(AlertDialog previous){
-        if(previous!=null){try{previous.dismiss();}catch(Throwable ignored){}}
-        JSONObject state=null;
-        try{
-            JSONObject r=new JSONObject(getSharedPreferences("artitrade_strategy_pause_v0730",MODE_PRIVATE)
-                .getString("result","{}"));
-            if(r.optBoolean("ok",false))state=r.optJSONObject("state");
-        }catch(Throwable ignored){}
+        if(pauseDialog!=null&&pauseDialog.isShowing()){syncStrategyPauseDialog();return;}      // already open: never rebuild it
+        JSONObject state=strategyPauseState();
+        pauseBoxes.clear();
         AlertDialog.Builder builder=new AlertDialog.Builder(this);
         android.content.Context ctx=builder.getContext();
         ScrollView scroll=new ScrollView(ctx);
@@ -9257,15 +9351,13 @@ public final class UnifiedVisualActivity extends Activity {
             "한 시간봉만 끄면 같은 전략의 다른 시간봉은 그 종목을 정상적으로 매수합니다.");
         note.setTextSize(12);
         body.addView(note);
-        final AlertDialog[] holder=new AlertDialog[1];
         if(state==null){
             TextView none=new TextView(ctx);
-            none.setText("\n전략 운영 상태를 아직 읽지 못했습니다. 엔진이 시작된 뒤 다시 열어 주세요.");
+            none.setText("\n업비트·주식 전략 운영 상태를 아직 읽지 못했습니다. 엔진이 시작된 뒤 다시 열어 주세요.");
             none.setTextSize(13);
             body.addView(none);
         }else{
-            String[] markets={"coin","stock"};
-            for(String market:markets){
+            for(final String market:new String[]{"coin","stock"}){
                 JSONArray rows=state.optJSONObject("markets")==null?null:state.optJSONObject("markets").optJSONArray(market);
                 if(rows==null)continue;
                 TextView head=new TextView(ctx);
@@ -9281,7 +9373,13 @@ public final class UnifiedVisualActivity extends Activity {
                     CheckBox whole=new CheckBox(ctx);
                     whole.setText(row.optString("label")+" 전체");
                     whole.setChecked(!wholePaused);
-                    whole.setOnCheckedChangeListener((b,checked)->sendStrategyPause(market,sid,null,!checked,holder[0]));
+                    whole.setOnCheckedChangeListener((b,checked)->{
+                        if(pauseSyncing)return;
+                        for(Map.Entry<String,CheckBox> e:pauseBoxes.entrySet())
+                            if(e.getKey().startsWith(market+"|"+sid+"|")&&!e.getKey().endsWith("|*"))e.getValue().setEnabled(checked);
+                        sendStrategyPause(market,sid,null,!checked,pauseDialog);
+                    });
+                    pauseBoxes.put(pauseKey(market,sid,null),whole);
                     body.addView(whole);
                     JSONArray frames=row.optJSONArray("frames");
                     JSONArray stopped=row.optJSONArray("paused_frames");
@@ -9295,15 +9393,51 @@ public final class UnifiedVisualActivity extends Activity {
                         box.setText("   · "+("day".equals(frame)?"일봉":frame.replace("m","분봉")));
                         box.setChecked(!wholePaused&&!frameStopped);
                         box.setEnabled(!wholePaused);
-                        box.setOnCheckedChangeListener((b,checked)->sendStrategyPause(market,sid,frame,!checked,holder[0]));
+                        box.setOnCheckedChangeListener((b,checked)->{
+                            if(pauseSyncing)return;
+                            sendStrategyPause(market,sid,frame,!checked,pauseDialog);
+                        });
+                        pauseBoxes.put(pauseKey(market,sid,frame),box);
                         body.addView(box);
                     }
                 }
             }
         }
+        // 1.2.5 (#250): the virtual-short strategies (own switch file, applied by the short loop at its next cycle; held virtual positions keep their exits)
+        TextView shortHead=new TextView(ctx);
+        shortHead.setText("\n코인 숏 · Bybit 가상");
+        shortHead.setTextSize(15);
+        shortHead.setPadding(0,dp(8),0,dp(2));
+        body.addView(shortHead);
+        final JSONObject control=ShortControl.read(this);
+        for(final String kind:ShortControl.KINDS){
+            final CheckBox whole=new CheckBox(ctx);
+            whole.setText(ShortControl.label(kind)+" 전체");
+            whole.setChecked(!ShortControl.paused(control,kind));
+            final java.util.ArrayList<CheckBox> frameBoxes=new java.util.ArrayList<>();
+            whole.setOnCheckedChangeListener((b,checked)->{
+                if(pauseSyncing)return;
+                try{ShortControl.setPaused(this,kind,null,!checked);}catch(Throwable e){new RuntimeCrashStore(this).add("short_pause_ui",e);}
+                for(CheckBox fb:frameBoxes)fb.setEnabled(checked);
+            });
+            body.addView(whole);
+            for(final String frame:ShortControl.FRAMES){
+                CheckBox box=new CheckBox(ctx);
+                box.setText("   · "+("day".equals(frame)?"일봉":frame.replace("m","분봉")));
+                box.setChecked(!ShortControl.paused(control,kind)&&!ShortControl.framePaused(control,kind,frame));
+                box.setEnabled(!ShortControl.paused(control,kind));
+                box.setOnCheckedChangeListener((b,checked)->{
+                    if(pauseSyncing)return;
+                    try{ShortControl.setPaused(this,kind,frame,!checked);}catch(Throwable e){new RuntimeCrashStore(this).add("short_pause_ui",e);}
+                });
+                frameBoxes.add(box);
+                body.addView(box);
+            }
+        }
         builder.setTitle("전략 운영 (중단/실행)").setView(scroll).setPositiveButton("닫기",null);
-        holder[0]=builder.create();
-        holder[0].show();
+        pauseDialog=builder.create();
+        pauseDialog.setOnDismissListener(d->{pauseDialog=null;pauseBoxes.clear();});
+        pauseDialog.show();
     }
 
     private void togglePcLiveSync(){
