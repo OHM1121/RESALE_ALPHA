@@ -59,6 +59,66 @@ def ledger_record(root, kind):
         return _empty(kind, type(exc).__name__ + ": " + str(exc)[:120])
 
 
+def _trade_rows(all_pos, last_sale, uid_prefix):
+    rows = []
+    for p in all_pos:
+        s = last_sale.get(p["id"]) or {}
+        rows.append({"id": p["id"], "position_uid": "%s:%d" % (uid_prefix, p["id"]), "tf": p["tf"], "rule": p["rule"], "rule_title": _title(p), "market": p["market"],
+                     "name": p["name"], "leg_side": p["side"], "status": p["status"], "buy_price": _f(p["entry"]), "buy_at": p["entry_at"], "buy_score": p["buy_score"],
+                     "sell_price": _f(s.get("price")) if s else None, "sell_at": p["closed_at"] or s.get("at") or "", "sell_score": s.get("sell_score"),
+                     "sell_reason": s.get("reason") or "", "net_pct": p["net_pct"], "net_krw": p["net_krw"], "mark": _f(p["mark"]),
+                     "unrealized": round(_unrealized(p)) if p["status"] == "OPEN" else None})
+    return rows
+
+
+SERIES_POINTS = 60
+CELL_TRADES = 20
+
+
+def _board(all_pos, trades_all):
+    """Numbers for the compact board: per rule (all frames) the sample, win rate, profit factor and total; the cumulative result curve per rule and per frame x rule; the latest trades per cell."""
+    summary = {r: {"closed": 0, "open": 0, "wins": 0, "net_krw": 0, "win_krw": 0, "loss_krw": 0, "pct_sum": 0.0} for r in LG.RULES}
+    closed = sorted((p for p in all_pos if p["status"] == "CLOSED"), key=lambda p: (p["closed_at"] or "", p["id"]))
+    for p in all_pos:
+        c = summary.get(p["rule"])
+        if c is None:
+            continue
+        if p["status"] == "OPEN":
+            c["open"] += 1
+            continue
+        net = int(p["net_krw"] or 0)
+        c["closed"] += 1
+        c["net_krw"] += net
+        c["pct_sum"] += _f(p["net_pct"])
+        if net > 0:
+            c["wins"] += 1
+            c["win_krw"] += net
+        else:
+            c["loss_krw"] += net
+    for c in summary.values():
+        c["avg_pct"] = round(c["pct_sum"] / c["closed"], 3) if c["closed"] else None
+        c["win_rate"] = round(100.0 * c["wins"] / c["closed"], 1) if c["closed"] else None
+        c["profit_factor"] = round(c["win_krw"] / abs(c["loss_krw"]), 2) if c["loss_krw"] else (None if not c["win_krw"] else 99.0)
+        c["pct_sum"] = round(c["pct_sum"], 3)
+    run, series, cell_run, cell_series = {}, {r: [] for r in LG.RULES}, {}, {}
+    for p in closed:
+        net = int(p["net_krw"] or 0)
+        run[p["rule"]] = run.get(p["rule"], 0) + net
+        series.setdefault(p["rule"], []).append(run[p["rule"]])
+        key = "%s|%s" % (p["tf"], p["rule"])
+        cell_run[key] = cell_run.get(key, 0) + net
+        cell_series.setdefault(key, []).append(cell_run[key])
+    series = {k: v[-SERIES_POINTS:] for k, v in series.items()}
+    cell_series = {k: v[-SERIES_POINTS:] for k, v in cell_series.items()}
+    cell_trades = {}
+    for t in trades_all:                                                   # newest first (all_pos is id DESC)
+        key = "%s|%s" % (t["tf"], t["rule"])
+        lst = cell_trades.setdefault(key, [])
+        if len(lst) < CELL_TRADES:
+            lst.append(t)
+    return summary, series, cell_series, cell_trades
+
+
 def _build(cx, kind):
     wallets = [dict(r) for r in cx.execute("SELECT * FROM wallets ORDER BY tf, rule")]
     all_pos = [dict(r) for r in cx.execute("SELECT * FROM positions ORDER BY id DESC LIMIT 10000")]
@@ -110,7 +170,7 @@ def _build(cx, kind):
                          "unrealized_pnl": round(unreal.get(tf, 0.0)), "max_positions": 6})
         perf[tf] = {"realized_won": realized_by_tf.get(tf, 0), "holding_won": round(unreal.get(tf, 0.0)), "total_trades": bought, "bought_count": bought,
                     "open_count": opened, "closed_count": len(closed), "pending_count": 0, "win_rate": (100.0 * wins / len(closed)) if closed else None}
-    table = {tf: {r: {"open": 0, "closed": 0, "wins": 0, "net_krw": 0, "pct_sum": 0.0, "avg_pct": None} for r in LG.RULES} for tf in LG.FRAMES}
+    table = {tf: {r: {"open": 0, "closed": 0, "wins": 0, "net_krw": 0, "win_krw": 0, "loss_krw": 0, "pct_sum": 0.0, "avg_pct": None} for r in LG.RULES} for tf in LG.FRAMES}
     for p in all_pos:
         cell = table.get(p["tf"], {}).get(p["rule"])
         if cell is None:
@@ -120,6 +180,10 @@ def _build(cx, kind):
         else:
             cell["closed"] += 1
             cell["net_krw"] += int(p["net_krw"] or 0)
+            if int(p["net_krw"] or 0) > 0:
+                cell["win_krw"] += int(p["net_krw"])
+            else:
+                cell["loss_krw"] += int(p["net_krw"] or 0)
             cell["pct_sum"] += _f(p["net_pct"])
             cell["wins"] += 1 if _f(p["net_krw"]) > 0 else 0
     for tf in table:
@@ -130,14 +194,9 @@ def _build(cx, kind):
     last_sale = {}
     for e in cx.execute("SELECT position_id, price, at, reason, sell_score FROM executions WHERE event_key LIKE 'SALE:%' ORDER BY id"):
         last_sale[e["position_id"]] = dict(e)                               # ascending: the last row stays
-    trades = []
-    for p in all_pos[:LIMIT_TRADES]:
-        s = last_sale.get(p["id"]) or {}
-        trades.append({"id": p["id"], "position_uid": "%s:%d" % (uid_prefix, p["id"]), "tf": p["tf"], "rule": p["rule"], "rule_title": _title(p), "market": p["market"],
-                       "name": p["name"], "leg_side": p["side"], "status": p["status"], "buy_price": _f(p["entry"]), "buy_at": p["entry_at"], "buy_score": p["buy_score"],
-                       "sell_price": _f(s.get("price")) if s else None, "sell_at": p["closed_at"] or s.get("at") or "", "sell_score": s.get("sell_score"),
-                       "sell_reason": s.get("reason") or "", "net_pct": p["net_pct"], "net_krw": p["net_krw"], "mark": _f(p["mark"]),
-                       "unrealized": round(_unrealized(p)) if p["status"] == "OPEN" else None})
+    trades_all = _trade_rows(all_pos, last_sale, uid_prefix)
+    trades = trades_all[:LIMIT_TRADES]
+    summary, series, cell_series, cell_trades = _board(all_pos, trades_all)
     n_closed = sum(1 for p in all_pos if p["status"] == "CLOSED")
     n_win = sum(1 for p in all_pos if p["status"] == "CLOSED" and _f(p["net_krw"]) > 0)
     realized = sum(realized_by_tf.values())
@@ -145,7 +204,7 @@ def _build(cx, kind):
     return {"schema": "phone-v115", "origin": "phone", "accounts": accounts, "positions": open_rows, "pending": [], "executions": ex_rows,
             "performance_by_frame": perf, "realized_pnl": realized, "unrealized_pnl": holding, "total_pnl": realized + holding,
             "win_rate": (100.0 * n_win / n_closed) if n_closed else None, "positions_count": len(open_rows), "pending_count": 0,
-            "rule_table": table, "rule_trades": trades, "rules": list(LG.RULES), "rule_titles": dict(LG.RULE_TITLE), "frames": list(LG.FRAMES)}
+            "rule_table": table, "rule_trades": trades, "rule_summary": summary, "rule_series": series, "cell_series": cell_series, "cell_trades": cell_trades, "rules": list(LG.RULES), "rule_titles": dict(LG.RULE_TITLE), "frames": list(LG.FRAMES)}
 
 
 def add_to_hub(out, root):

@@ -284,3 +284,6 @@ Owner: split the stock reference-bar ledger like the coin ones. Root: one Python
 
 ## #241 — 1.1.6 the one-time reset includes the supply-demand ledger (2026-12-04)
 Owner: a ledger reset is performance AND holdings of every strategy. `ledger_reset_v114.run_gmo_once` resets the GMO JSON state (seed cash, no holdings / orders / fills; signals, scores, used keys, audit kept) before the engines, own DONE file and backup; tested on a copy of the real phone state (3 holdings removed, the vendor engine loads the result).
+
+## #242 — 1.1.7 compact per-rule board on 기준봉(S) / MA(S) (2026-12-04)
+Owner (screenshot): the tab showed the generic frame cards, so the rules could not be compared. `ShortBoardUi` draws one row per rule (result bar, sample, win rate, profit factor), the tapped rule opens with time frames, curve and trades; `short_hub_v115` adds rule_summary / rule_series / cell_series / cell_trades. 12 tests.

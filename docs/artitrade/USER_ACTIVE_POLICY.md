@@ -754,3 +754,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the 1.1.4 line "GMO excluded" is replaced by this entry (1.1.4 was never installed on the phone).
 - **Now active (1.1.6):** at the first start, before any engine: every strategy wallet incl. 수급매매 back to its seed, holdings / orders / fills removed; kept: candles, market-score journal, research / error / AI history, the 수급매매 signals + scores, settings, keys.
 - **예상 결함:** the open 수급매매 position disappears without a paper sale; export the history ZIP first if the old record is wanted.
+
+## 2026-12-04 (later): 기준봉(S) / MA(S) compact board per rule (owner, issue #242, version 1.1.7)
+- **Owner instruction:** the generic per-time-frame cards hide which strategy is meaningful: separate the result per rule; compact and simple; may leave the old UI frame; premium animation.
+- **기존 기준설정일 / 기존 기준:** 1.1.5 / 1.1.6 showed the generic frame cards (0 won) on the two tabs.
+- **새 지시와 충돌하는 부분:** the 1.1.5 "six-rule table with detail list" is replaced by the board (same numbers, rule-first layout).
+- **Now active (1.1.7):** on 기준봉(S) and MA(S): header with link state and pause, total result, six rule rows (diverging result bar, closed trades, win rate, average %, profit factor, "표본 부족" below 30 trades), tap a rule: time-frame chips, result curve, latest trades with buy / sell price, time and market score. Rows rise in once per visit, bars / numbers glide, the curve draws itself, the detail opens by height; no motion when the system animation scale is 0.
+- **예상 결함:** a rule with fewer than 30 trades is only a hint; the curve shows the latest 60 closed trades; compiled in CI only; not device-verified.

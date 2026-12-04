@@ -5723,6 +5723,64 @@
         "STRATEGY_PAUSE_V0730": "OK: not edited; the one-time reset runs before any engine starts and only rewrites the supply-demand JSON state (and empties its held-lane file); this group's code, rules and files are not changed.",
         "TREND_SHARED_OWNERSHIP": "OK: not edited; the one-time reset runs before any engine starts and only rewrites the supply-demand JSON state (and empties its held-lane file); this group's code, rules and files are not changed."
       }
+    },
+    {
+      "id": "SHORT-BOARD-1170-01",
+      "issue": 242,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04 (screenshot of the 기준봉(S) tab showing the generic per-time-frame cards with 0 won): the result must be separated per rule so the owner can judge which rule is meaningful; compact, simple, premium motion; free of the old UI frame",
+      "category": "OWNER_UI_REDESIGN_SHORT_BOARD",
+      "title": "기준봉(S) / MA(S) tabs: one compact board per rule (result bar, sample, win rate, profit factor, curve, trades) instead of the generic time-frame cards",
+      "evidence": "test_v1150_short_hub.py (12) incl. the board numbers (per-rule sample / wins / win rate / profit factor, curve ends at the total, newest-first trades per cell, table cells with win / loss sums) and the Java wiring guards; the views compile only in CI",
+      "root": "The first screen reused the generic frame cards, which add up the six rules per time frame - exactly the split the owner needs to see. The tabs now draw their own board: rule first (the thing that is compared), time frame second, trades third. Numbers a decision needs are shown with their sample size so a rule with fewer than 30 closed trades is marked instead of ranked as proven.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.7",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/python/short_hub_v115.py"
+      ],
+      "data_touch": [
+        "hub record only (rule_summary, rule_series, cell_series, cell_trades added; no ledger write)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_BOARD_V117",
+        "SHORT_HUB_V115",
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1150_short_hub.py",
+        "test_v1150_short_screens.py"
+      ],
+      "notes": "R14 plans. A (chosen) own board class for the two tabs (the generic Activity code is only branched once); B restyle the generic frame cards: rejected (they add the rules together per frame). Downsides: the two tabs no longer show the generic per-frame charts and the feed card (the board has its own link chip); the integrated dashboards still list the strategy as one row (the sum of its six wallets); the curve keeps the latest 60 closed trades; Java compiled only in CI; not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: one branch in renderHome for the two short tabs; the old rule-table code is removed; the other strategies' screens are unchanged",
+        "AI_RESEARCH": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "BACKUP": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "POST_EXIT": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
+        "SHORT_BOARD_V117": "FIXED: new view class (board, bar, curve) with once-per-visit entrance, value glide, height expand / collapse, motion off at animation scale 0"
+      }
     }
   ],
   "known_normal": [

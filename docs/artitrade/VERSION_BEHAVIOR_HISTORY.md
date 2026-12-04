@@ -343,3 +343,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.6 (#241) the reset includes 수급매매
 - **Normal after 1.1.6:** after the first start 수급매매 shows 2,000,000 cash, no holding, no fill; `ARTITRADE_GMO_LEDGER_RESET_V116_DONE.json` exists beside the 1.1.4 DONE file; the old state is in `ARTITRADE_GMO_STATE_BEFORE_RESET_V116.json`; the GMO audit has one `PAPER_LEDGER_RESET_V116` row.
 - **Not a defect / open:** a state with a broker trace is left untouched (status LIVE_OR_BROKER_EVIDENCE_FAIL_CLOSED).
+
+## 1.1.7 (#242) per-rule board
+- **Normal after 1.1.7:** the two short tabs show the board (no generic frame cards, no feed card); without a closed trade the rows say "거래 없음" / "진행 n건" and the bars are empty; the first rule in the list is open; "표본 부족" under 30 closed trades; the board is redrawn every refresh without replaying the entrance.
+- **Not a defect / open:** the integrated dashboards still count the strategy as one row.

@@ -3808,13 +3808,7 @@ public final class UnifiedVisualActivity extends Activity {
         box.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
     }
 
-    // ---- 1.1.5 (#239): 기준봉(S) / MA(S): rule table (time frame x six rules) with the trade details below it -------------------------------------------------
-    private String shortRuleSel="";
-    private static final String[] SHORT_RULES={"LONG","SHORT_SAME","SHORT_MIRROR","LONG_FULL","SHORT_FULL","SHORT_FULL_MIRROR"};
-    private static final String[] SHORT_RULE_HEAD={"전매\n(롱)","전매 기존\n(숏)","전매 거울\n(숏)","분할\n(롱)","분할 기존\n(숏)","분할 거울\n(숏)"};
-    private static final String[] SHORT_RULE_NAME={"전매(롱)","전매 기존(숏)","전매 거울(숏)","분할(롱)","분할 기존(숏)","분할 거울(숏)"};
-    private static final String[] SHORT_FRAMES={"5m","30m","60m","day"};
-
+    // ---- 1.1.5 (#239) / 1.1.7 (#242): 기준봉(S) / MA(S) ------------------------------------------------------------------------------------------------
     private boolean isShortRow(JSONObject p){return p!=null&&p.has("rule")&&p.has("leg_side");}
 
     /** A Bybit price is in USDT, never in won: plain number with as many decimals as the size needs. */
@@ -3824,203 +3818,38 @@ public final class UnifiedVisualActivity extends Activity {
         return String.format(Locale.US,f,v);
     }
 
-    private String wholeSigned(double v){
-        if(!finite(v))return "—";
-        long r=Math.round(v);
-        return (r>0?"+":"")+NumberFormat.getIntegerInstance(Locale.KOREA).format(r);
-    }
+    private final java.util.Map<String,java.util.Map<String,Float>> shortBoardMemory=new java.util.HashMap<>();
+    private final java.util.Map<String,String> shortBoardSel=new java.util.HashMap<>();
+    private String shortBoardKey="";
 
-    private TextView shortCell(String value,int sp,int color,boolean bold,int gravity){
-        TextView t=new TextView(this);
-        t.setText(value);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setGravity(gravity);
-        t.setIncludeFontPadding(false);
-        if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        return t;
-    }
-
-    private void renderShortRuleTable(){
-        JSONObject l=ledger(market,strategy);
-        JSONObject table=l.optJSONObject("rule_table");
-        ShadowShortSummary link=ShadowShortSummary.read(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin/short_shadow_v108_summary.json"));
-        LinearLayout box=card();
-        box.setPadding(dp(8),dp(10),dp(8),dp(10));
-        LinearLayout head=new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(4),0,dp(4),dp(6));
-        TextView title=text("규칙별 성적 · 시간봉 × 6가지 규칙",15);
-        title.setTypeface(null,Typeface.BOLD);
-        title.setSingleLine(true);
-        autoSingle(title,11,15);
-        head.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
-        String state=link==null?"NONE":link.linkState(System.currentTimeMillis());
+    /** The compact board of a virtual-short strategy (one row per rule, tap for time frames / curve / trades). Replaces the generic frame cards for these two tabs. */
+    private void renderShortBoard(){
+        final String scope=strategy;
+        JSONObject l=ledger(market,scope);
         final java.io.File offFlag=new java.io.File(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin"),"short_shadow_v108_off");
-        final boolean paused=offFlag.exists();
-        head.addView(shadowChip(paused?"● 일시정지":"OK".equals(state)?"● Bybit 연결 정상":"STALE".equals(state)?"● 응답 없음":"● 대기 중",
-            paused?PremiumUi.WAIT:"OK".equals(state)?PremiumUi.PROFIT:"STALE".equals(state)?PremiumUi.LOSS:PremiumUi.MUTED),new LinearLayout.LayoutParams(-2,dp(26)));
-        box.addView(head,new LinearLayout.LayoutParams(-1,-2));
-        // 1.1.6: pause switch of the virtual short (both strategies share the one Bybit loop; the Upbit strategies are not affected either way)
-        LinearLayout pauseRow=new LinearLayout(this);
-        pauseRow.setGravity(Gravity.CENTER_VERTICAL);
-        pauseRow.setPadding(dp(4),0,dp(4),dp(6));
-        TextView pauseNote=text(paused?"가상 숏 일시정지 중 · 새 진입과 청산 판정이 멈춥니다 (업비트 전략과 무관)":"기준봉(S)·MA(S)는 함께 켜지고 꺼집니다 · 업비트 전략과 무관",11);
-        pauseNote.setTextColor(PremiumUi.MUTED);
-        pauseRow.addView(pauseNote,new LinearLayout.LayoutParams(0,-2,1f));
-        Button pauseButton=button(paused?"재개":"일시정지",false,()->{
-            try{
-                if(offFlag.exists()){offFlag.delete();}
-                else{java.io.File dir=offFlag.getParentFile();if(dir!=null)dir.mkdirs();offFlag.createNewFile();}
-            }catch(Exception ignored){}
-            render();
+        boolean paused=offFlag.exists();
+        ShadowShortSummary link=ShadowShortSummary.read(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin/short_shadow_v108_summary.json"));
+        String state=link==null?"NONE":link.linkState(System.currentTimeMillis());
+        java.util.Map<String,Float> memory=shortBoardMemory.get(scope);
+        if(memory==null){memory=new java.util.HashMap<>();shortBoardMemory.put(scope,memory);}
+        String visit=market+"/"+scope+"/"+page;
+        if(!visit.equals(shortBoardKey)){memory.remove("entered");shortBoardKey=visit;}
+        String sel=shortBoardSel.get(scope);
+        String rule=sel==null?"":sel.contains("|")?sel.substring(0,sel.indexOf('|')):sel;
+        String frame=sel==null||!sel.contains("|")?"all":sel.substring(sel.indexOf('|')+1);
+        ShortBoardUi board=new ShortBoardUi(this,l,strategyName(market,scope),rule,frame,paused,state,memory,new ShortBoardUi.Host(){
+            @Override public void remember(String r,String f){shortBoardSel.put(scope,r+"|"+f);}
+            @Override public void togglePause(){
+                try{
+                    if(offFlag.exists()){offFlag.delete();}
+                    else{java.io.File dir=offFlag.getParentFile();if(dir!=null)dir.mkdirs();offFlag.createNewFile();}
+                }catch(Exception ignored){}
+                render();
+            }
         });
-        pauseButton.setTextSize(12);
-        LinearLayout.LayoutParams pbl=new LinearLayout.LayoutParams(dp(78),dp(30));
-        pbl.setMargins(dp(8),0,0,0);
-        pauseRow.addView(pauseButton,pbl);
-        box.addView(pauseRow,new LinearLayout.LayoutParams(-1,-2));
-        if(table==null||table.length()==0){
-            TextView none=text("아직 기록이 없습니다 · 앱이 Bybit에 연결되면 이곳에 쌓입니다",12);
-            none.setTextColor(PremiumUi.MUTED);
-            none.setPadding(dp(4),dp(4),dp(4),dp(4));
-            box.addView(none);
-            content.addView(box,new LinearLayout.LayoutParams(-1,-2));
-            return;
-        }
-        // header row
-        LinearLayout hr=new LinearLayout(this);
-        hr.setOrientation(LinearLayout.HORIZONTAL);
-        hr.addView(shortCell("",10,PremiumUi.MUTED,false,Gravity.CENTER),new LinearLayout.LayoutParams(dp(32),-2));
-        for(int i=0;i<SHORT_RULES.length;i++){
-            TextView h=shortCell(SHORT_RULE_HEAD[i],10,PremiumUi.TEXT,true,Gravity.CENTER);
-            LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1f);
-            hp.setMargins(i==3?dp(5):dp(1),0,dp(1),0);
-            hr.addView(h,hp);
-        }
-        box.addView(hr,new LinearLayout.LayoutParams(-1,-2));
-        for(String tf:SHORT_FRAMES){
-            LinearLayout row=new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(shortCell(tfLabel(tf),10,PremiumUi.MUTED,true,Gravity.CENTER),new LinearLayout.LayoutParams(dp(32),-1));
-            JSONObject byRule=table.optJSONObject(tf);
-            for(int i=0;i<SHORT_RULES.length;i++){
-                JSONObject c=byRule==null?null:byRule.optJSONObject(SHORT_RULES[i]);
-                int closed=c==null?0:c.optInt("closed",0),open=c==null?0:c.optInt("open",0),wins=c==null?0:c.optInt("wins",0);
-                double net=c==null?0d:c.optDouble("net_krw",0d);
-                final String key=tf+"|"+SHORT_RULES[i];
-                boolean selected=key.equals(shortRuleSel);
-                LinearLayout cell=new LinearLayout(this);
-                cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER);
-                cell.setPadding(dp(1),dp(5),dp(1),dp(5));
-                cell.setBackground(bg(selected?Color.rgb(33,48,72):Color.rgb(16,22,31),selected?Color.rgb(112,166,255):Color.rgb(36,48,64),9));
-                int tone=closed==0?PremiumUi.MUTED:net>0?PremiumUi.PROFIT:net<0?PremiumUi.LOSS:PremiumUi.TEXT;
-                TextView money=shortCell(closed==0?"—":wholeSigned(net),11,tone,true,Gravity.CENTER);
-                autoSingle(money,8,11);
-                cell.addView(money,new LinearLayout.LayoutParams(-1,-2));
-                String sub=closed==0?(open>0?"보유 "+open:"0건"):closed+"건 · "+Math.round(100.0*wins/closed)+"%"+(open>0?" +"+open:"");
-                TextView subText=shortCell(sub,9,PremiumUi.MUTED,false,Gravity.CENTER);
-                autoSingle(subText,7,9);
-                cell.addView(subText,new LinearLayout.LayoutParams(-1,-2));
-                cell.setOnClickListener(v->{shortRuleSel=key.equals(shortRuleSel)?"":key;render();});
-                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);
-                cp.setMargins(i==3?dp(5):dp(1),dp(1),dp(1),dp(1));
-                row.addView(cell,cp);
-            }
-            box.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        }
-        TextView note=text("칸 = 청산 손익(원) · 건수 · 승률(+진행 중). 칸을 누르면 아래에 거래 상세가 열립니다 (같은 칸 다시 누르면 전체).",11);
-        note.setTextColor(PremiumUi.MUTED);
-        note.setPadding(dp(4),dp(6),dp(4),0);
-        box.addView(note);
-        LinearLayout.LayoutParams boxLp=new LinearLayout.LayoutParams(-1,-2);
-        boxLp.setMargins(0,dp(8),0,dp(6));
-        content.addView(box,boxLp);
-        renderShortRuleDetails(l);
-    }
-
-    private void renderShortRuleDetails(JSONObject l){
-        JSONArray trades=l.optJSONArray("rule_trades");
-        String selTf="",selRule="";
-        if(shortRuleSel.contains("|")){selTf=shortRuleSel.substring(0,shortRuleSel.indexOf('|'));selRule=shortRuleSel.substring(shortRuleSel.indexOf('|')+1);}
-        String label="전체 최근 거래";
-        if(!selRule.isEmpty()){
-            for(int i=0;i<SHORT_RULES.length;i++)if(SHORT_RULES[i].equals(selRule))label=tfLabel(selTf)+" · "+SHORT_RULE_NAME[i];
-        }
-        LinearLayout box=card();
-        box.setPadding(dp(11),dp(9),dp(11),dp(10));
-        TextView title=text("거래 상세 · "+label,14);
-        title.setTypeface(null,Typeface.BOLD);
-        title.setSingleLine(true);
-        autoSingle(title,11,14);
-        box.addView(title,new LinearLayout.LayoutParams(-1,dp(24)));
-        int shown=0;
-        long now=System.currentTimeMillis();
-        for(int i=0;trades!=null&&i<trades.length()&&shown<40;i++){
-            JSONObject t=trades.optJSONObject(i);
-            if(t==null)continue;
-            if(!selRule.isEmpty()&&!(selTf.equals(t.optString("tf"))&&selRule.equals(t.optString("rule"))))continue;
-            boolean open="OPEN".equals(t.optString("status"));
-            double pct=t.optDouble("net_pct",Double.NaN);
-            double krw=open?t.optDouble("unrealized",Double.NaN):t.optDouble("net_krw",Double.NaN);
-            int tone=!finite(krw)?PremiumUi.MUTED:krw>0?PremiumUi.PROFIT:krw<0?PremiumUi.LOSS:PremiumUi.TEXT;
-            LinearLayout row=new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(dp(9),dp(6),dp(9),dp(7));
-            row.setBackground(bg(Color.rgb(16,22,31),Color.rgb(36,48,64),10));
-            LinearLayout top=new LinearLayout(this);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-            String who=t.optString("name")+" · "+tfLabel(t.optString("tf"))+(selRule.isEmpty()?" · "+t.optString("rule_title"):"")
-                +" #"+t.optInt("id");
-            TextView name=text(who,13);
-            name.setTypeface(null,Typeface.BOLD);
-            name.setSingleLine(true);
-            autoSingle(name,10,13);
-            top.addView(name,new LinearLayout.LayoutParams(0,dp(22),1f));
-            TextView result=text((open?"보유 ":"")+(finite(krw)?wholeSigned(krw)+"원":"—")+(!open&&finite(pct)?" ("+signedPct(pct)+")":""),13);
-            result.setTextColor(tone);
-            result.setTypeface(null,Typeface.BOLD);
-            result.setSingleLine(true);
-            autoSingle(result,10,13);
-            top.addView(result,new LinearLayout.LayoutParams(-2,dp(22)));
-            row.addView(top);
-            double bs=t.optDouble("buy_score",Double.NaN),ss=t.optDouble("sell_score",Double.NaN);
-            long buyMs=HoldSessions.parseMillis(t.optString("buy_at",""));
-            TextView buy=text("진입 "+usdt(t.optDouble("buy_price",Double.NaN))+" · "+(buyMs>0?shortKst(buyMs):"—")
-                +" · 시장점수 "+(finite(bs)?String.format(Locale.KOREA,"%+.1f",bs):"기록 없음"),12);
-            buy.setTextColor(PremiumUi.MUTED);
-            buy.setSingleLine(true);
-            autoSingle(buy,9,12);
-            row.addView(buy);
-            String sellText;
-            if(open){
-                long heldMs=buyMs>0?now-buyMs:0;
-                sellText="현재가 "+usdt(t.optDouble("mark",Double.NaN))+" · 보유 "+HoldSessions.elapsed(buyMs,now)+" · 청산 전";
-            }else{
-                long sellMs=HoldSessions.parseMillis(t.optString("sell_at",""));
-                sellText="청산 "+usdt(t.optDouble("sell_price",Double.NaN))+" · "+(sellMs>0?shortKst(sellMs):"—")
-                    +" · 시장점수 "+(finite(ss)?String.format(Locale.KOREA,"%+.1f",ss):"기록 없음")
-                    +(t.optString("sell_reason").isEmpty()?"":" · "+t.optString("sell_reason"));
-            }
-            TextView sell=text(sellText,12);
-            sell.setTextColor(PremiumUi.MUTED);
-            sell.setSingleLine(true);
-            autoSingle(sell,9,12);
-            row.addView(sell);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);
-            rp.setMargins(0,dp(5),0,0);
-            box.addView(row,rp);
-            shown++;
-        }
-        if(shown==0){
-            TextView none=text("이 칸에는 아직 거래가 없습니다",12);
-            none.setTextColor(PremiumUi.MUTED);
-            none.setPadding(0,dp(6),0,dp(2));
-            box.addView(none);
-        }
-        content.addView(box,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(dp(2),dp(4),dp(2),dp(8));
+        content.addView(board.view(),lp);
     }
 
     private void renderShadowShort(){
@@ -4998,22 +4827,15 @@ public final class UnifiedVisualActivity extends Activity {
             }
             // verified zero positions/executions is NORMAL and needs no warning
         }
+        if(isShortStrategy(strategy)){renderShortBoard();return;}           // 1.1.7: own compact board, not the generic frame cards
         LinearLayout headline=new LinearLayout(this);headline.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=text(strategyName(market,strategy),20);
         title.setTypeface(null,Typeface.BOLD);
         headline.addView(title,new LinearLayout.LayoutParams(0,dp(29),1));
         content.addView(headline,new LinearLayout.LayoutParams(-1,dp(32)));
-        String feedName="stock".equals(market)?"키움 · KOSPI/KOSDAQ":isShortStrategy(strategy)?"Bybit · USDT 선물 거래대금 TOP50 (가상 숏)":"trend".equals(strategy)?"업비트 · KRW TOP50":"업비트 · KRW TOP35";
-        if(isShortStrategy(strategy)){
-            TextView sub=text(feedName,12);                                     // the Upbit feed card does not describe a Bybit strategy; its own link chip is in the rule table
-            sub.setTextColor(PremiumUi.MUTED);
-            sub.setPadding(dp(2),0,0,dp(2));
-            content.addView(sub);
-            renderShortRuleTable();
-        }else{
-            View feedCardView=feedCard(market,feedName);
-            content.addView(feedCardView,new LinearLayout.LayoutParams(-1,feedCardView.getTag()!=null?-2:dp(46)));
-        }
+        String feedName="stock".equals(market)?"키움 · KOSPI/KOSDAQ":"trend".equals(strategy)?"업비트 · KRW TOP50":"업비트 · KRW TOP35";
+        View feedCardView=feedCard(market,feedName);
+        content.addView(feedCardView,new LinearLayout.LayoutParams(-1,feedCardView.getTag()!=null?-2:dp(46)));
 
         // A single performance strip on landscape; no stacked 167dp+142dp panels.
         final boolean wide=getResources().getConfiguration().screenWidthDp>=680;

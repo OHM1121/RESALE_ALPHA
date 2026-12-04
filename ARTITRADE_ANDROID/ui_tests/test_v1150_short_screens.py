@@ -35,14 +35,14 @@ class Pause(unittest.TestCase):
     def test_pause_switch_writes_the_flag_the_shadow_loop_checks(self):
         s = JAVA.read_text("utf8")
         self.assertIn('"short_shadow_v108_off"', s)
-        self.assertIn('paused?"재개":"일시정지"', s)
+        self.assertIn('paused ? "재개" : "일시정지"', (JAVA.parent / "ShortBoardUi.java").read_text("utf8"))
         import short_shadow_v108 as sh
         self.assertEqual(sh.OFF_FLAG, "short_shadow_v108_off")
 
     def test_pause_does_not_touch_the_upbit_strategies(self):
         s = JAVA.read_text("utf8")
-        i = s.index("1.1.6: pause switch of the virtual short")
-        block = s[i:i + 1400]
+        i = s.index("private void renderShortBoard()")
+        block = s[i:i + 2600]
         for word in ("setDesired", "saveOperationAll", "strategyStopped"):
             self.assertNotIn(word, block)
 

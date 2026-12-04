@@ -64,6 +64,32 @@ class Hub(unittest.TestCase):
         self.assertEqual((row["buy_score"], row["sell_score"], row["sell_reason"]), (-7.5, -7.5, "TP"))
         self.assertTrue(row["buy_at"] and row["sell_at"])
 
+    def test_board_numbers_per_rule_series_and_cell_trades(self):
+        t2 = trade("reference:BTCUSDT:5m:b")
+        for rule in ("LONG", "SHORT_SAME"):
+            self.led.open_position(t2, rule, 100.0)
+        self.led.record_sale(self.t, "SHORT_SAME", self.t["filled_ms"] + 60000, 1.0, 97.0, 3.0, 0.02, "TP", final=True)
+        self.led.record_sale(t2, "SHORT_SAME", self.t["filled_ms"] + 120000, 1.0, 103.0, -3.0, 0.02, "STOP", final=True)
+        self.led.record_sale(self.t, "LONG", self.t["filled_ms"] + 90000, 1.0, 104.0, 4.0, 0.02, "TP", final=True)
+        rec = H.ledger_record(self.tmp.name, "reference")
+        s = rec["rule_summary"]
+        self.assertEqual((s["SHORT_SAME"]["closed"], s["SHORT_SAME"]["wins"], s["SHORT_SAME"]["win_rate"]), (2, 1, 50.0))
+        self.assertEqual(s["SHORT_SAME"]["net_krw"], s["SHORT_SAME"]["win_krw"] + s["SHORT_SAME"]["loss_krw"])
+        self.assertIsNotNone(s["SHORT_SAME"]["profit_factor"])
+        self.assertEqual(s["LONG"]["closed"], 1)
+        self.assertEqual(s["LONG"]["open"], 1)
+        self.assertEqual(s["SHORT_MIRROR"]["closed"], 0)
+        self.assertIsNone(s["SHORT_MIRROR"]["win_rate"])
+        ser = rec["rule_series"]["SHORT_SAME"]
+        self.assertEqual(len(ser), 2)
+        self.assertEqual(ser[-1], s["SHORT_SAME"]["net_krw"])                       # the curve ends at the total
+        self.assertEqual(rec["cell_series"]["5m|SHORT_SAME"], ser)
+        cell = rec["cell_trades"]["5m|SHORT_SAME"]
+        self.assertEqual(len(cell), 2)
+        self.assertGreater(cell[0]["id"], cell[1]["id"])                             # newest first
+        self.assertEqual(rec["rule_table"]["5m"]["SHORT_SAME"]["win_krw"], s["SHORT_SAME"]["win_krw"])
+        json.dumps(rec)
+
     def test_hub_tree_and_json(self):
         out = H.add_to_hub({}, self.tmp.name)
         self.assertIn("ledger", out["coin"]["sref"])
@@ -114,12 +140,16 @@ class JavaWiring(unittest.TestCase):
         self.assertIn('if("coin".equals(m)&&isShortStrategy(s)){', s)
         self.assertIn('if("coin".equals(m)&&isShortStrategy(s))return new JSONObject();', s)       # no research of the general strategy under the short tab
 
-    def test_rule_table_has_six_columns_in_the_owner_order_and_a_detail_list(self):
-        s = self.src("UnifiedVisualActivity.java")
-        self.assertIn('{"LONG","SHORT_SAME","SHORT_MIRROR","LONG_FULL","SHORT_FULL","SHORT_FULL_MIRROR"}', s)
-        self.assertIn('{"전매(롱)","전매 기존(숏)","전매 거울(숏)","분할(롱)","분할 기존(숏)","분할 거울(숏)"}', s)
-        self.assertIn("renderShortRuleDetails", s)
-        self.assertIn("시장점수", s[s.index("renderShortRuleDetails(JSONObject l)"):])
+    def test_the_board_has_the_six_rules_in_the_owner_order_a_curve_and_trade_details(self):
+        b = self.src("ShortBoardUi.java")
+        self.assertIn('{"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"}', b)
+        self.assertIn('{"전매(롱)", "전매 기존(숏)", "전매 거울(숏)", "분할(롱)", "분할 기존(숏)", "분할 거울(숏)"}', b)
+        self.assertIn("class SparkView", b)
+        self.assertIn("class BarView", b)
+        self.assertIn("시장점수", b)
+        self.assertIn("표본 부족", b)
+        a = self.src("UnifiedVisualActivity.java")
+        self.assertIn("if(isShortStrategy(strategy)){renderShortBoard();return;}", a)       # the generic frame cards are not drawn for the two short tabs
 
     def test_virtual_positions_have_no_force_sell_button_and_show_usdt_prices(self):
         s = self.src("UnifiedVisualActivity.java")

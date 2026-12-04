@@ -2403,6 +2403,22 @@
       "tests": [
         "test_v1160_gate_split.py"
       ]
+    },
+    {
+      "id": "SHORT_BOARD_V117",
+      "kind": "java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java"
+      ],
+      "depends_on": [],
+      "issues": [
+        242
+      ],
+      "contract": "1.1.7 (#242): the compact board of 기준봉(S) / MA(S): header (link state, pause), total with count-up, one row per rule (the owner's six) with a diverging result bar, sample / win rate / average % / profit factor and a 'sample too small' tag below 30 closed trades, the tapped rule opens (height animation) with the time-frame chips (all / 5m / 30m / 60m / day), the cumulative result curve (draws itself) and the latest trades with buy / sell price, time and market score. Reads the hub record of short_hub_v115 only; the last shown values are kept in memory so bars and numbers glide from the previous value instead of replaying; all motion is skipped when the system animation scale is 0.",
+      "tests": [
+        "test_v1150_short_hub.py",
+        "test_v1150_short_screens.py"
+      ]
     }
   ],
   "audit_scope": {

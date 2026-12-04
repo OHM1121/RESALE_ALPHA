@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 103 nodes) + a static source scan of 237 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 104 nodes) + a static source scan of 238 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -369,6 +369,7 @@ flowchart LR
 | RUNTIME_BREADCRUMB_V097 | 1 | - | - | #220 |
 | SERVICE | 6 | ANTI_ROLLBACK, BACKUP, COIN_FEED, FRESH_EPOCH, SERVICE_MONITOR_LOOP_V0182, STOCK_FEED, STRATEGY_BRIDGE, UI_RECORDS | ACTIVITY_UI, BROKER_SELL_READONLY_V008, DAILY_REMOTE_BACKUP_PROTOCOL_V009, PRELOAD_VERIFIED_V016, TREND_SHARED_OWNERSHIP | #70, #75, #111, #209 |
 | SERVICE_MONITOR_LOOP_V0182 | 4 | ANTI_ROLLBACK, STRATEGY_BRIDGE | SERVICE | #111, #209 |
+| SHORT_BOARD_V117 | 1 | - | - | #242 |
 | SHORT_FULL_MIRROR_V111 | 1 | - | SHORT_SHADOW_V108 | #235, #236, #237 |
 | SHORT_HUB_V115 | 1 | - | - | #239 |
 | SHORT_LEDGER_V120 | 1 | - | - | #237 |
