@@ -331,3 +331,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.4 (#238) one-time reset of the trading ledgers
 - **Normal after 1.1.4:** the first start takes longer (the reset runs before the engines); afterwards every strategy shows seed money, no holdings, no fills; SharedPreferences `ledger_reset_v114_status` = DONE and the file `ARTITRADE_LEDGER_RESET_V114_DONE.json` exists; candles, market-score journal and research history are unchanged; the GMO supply-demand ledger is unchanged; new trades after the reset are accepted by the guard.
 - **Not a defect / open:** `PARTIAL` means a REAL / unreconcilable row was kept on purpose (listed in the status); a second run says `ALREADY_RESET`; the trade history of before is only in a ZIP exported earlier.
+
+## 1.1.5 (#239) tabs 기준봉(S) / MA(S)
+- **Normal after 1.1.5:** two new tabs (기준봉(S) right of 기준봉, MA(S) right of MA); without a trade yet the table shows "—" / "0건"; a holding card shows the rule in the name (e.g. "BTC · 분할 거울(숏)"), prices with "USDT", no force-sell button; a short counts as a "BUY" at its entry and a "SELL" at its exit in the lists (the real side is kept in the row); the link chip says 대기 중 until the first Bybit answer.
+- **Not a defect / open:** the totals of a short strategy are the sum of its six wallets; the integrated dashboards / daily profit / pause switch follow in 1.1.6.

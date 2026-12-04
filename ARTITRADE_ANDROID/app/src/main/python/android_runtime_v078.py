@@ -2100,6 +2100,12 @@ def _hub_records_v078(self,for_ui=False):
                     out.setdefault('coin',{}).setdefault('ma',{})['ledger']=_coin_full(self.coin_runner.ma_ledger)
             except Exception as exc:
                 self._err('coin_ma_history_v078',exc)
+        # 1.1.5 (#239): the ledgers of the virtual-short strategies 기준봉(S) / MA(S) as hub records (own read-only connection, no lock of any trading code)
+        try:
+            import short_hub_v115 as _shub
+            _shub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('short_hub_v115',exc)
         # The dedicated Research screen is removed from v0.0.1. Its full
         # historical SQLite joins/legacy score reconciliation must not run
         # again on every 6.5s UI snapshot; full original ledger/AI export

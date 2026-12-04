@@ -2373,6 +2373,21 @@
       "tests": [
         "test_v1140_ledger_reset.py"
       ]
+    },
+    {
+      "id": "SHORT_HUB_V115",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_hub_v115.py"
+      ],
+      "depends_on": [],
+      "issues": [
+        239
+      ],
+      "contract": "1.1.5 (#239): the two short ledgers as hub records out['coin']['sref'|'sma']['ledger'] in the coin ledger shape (accounts per frame, open positions with distinct position_uid, executions with BUY = every entry and SELL = every exit (side_real keeps the real side), performance_by_frame, win rate) plus rule_table (frame x six rules) and rule_trades (buy / sell price, time, market score). Read only through short_ledger_v120.read_only (own connection, no lock of any trading code); every failure returns an empty record with load_diagnostic.",
+      "tests": [
+        "test_v1150_short_hub.py"
+      ]
     }
   ],
   "audit_scope": {

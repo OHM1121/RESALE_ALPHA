@@ -275,3 +275,6 @@ Owner: run the virtual short like the other strategies and record everything (da
 
 ## #238 — 1.1.4 one-time reset of the trading ledgers (2026-12-04)
 Owner "A": all strategy wallets back to the seed, positions / fills / orders removed (GMO excluded, research / candles / market-score journal / settings kept). `ledger_reset_v114` = the 0.1.3 machinery under a new tag plus the two short ledgers, hooked in `LedgerAntiRollbackV002` before the guard check and caught so it can never block trading. Real-data trial on a copy of the 12-04 export: 6 ledgers emptied, wallets = seeds, integrity ok, guard OK, 24 s. The coin candidate / shadow-trial research rows are kept (the old cascade cost 14-17 s per wallet and removed research).
+
+## #239 — 1.1.5 tabs 기준봉(S) / MA(S) with holdings, fills and the six-rule table (2026-12-04)
+The short ledgers (1.1.3) are published as hub records in the coin ledger shape (`short_hub_v115`), the two tabs are added right of their originals, the existing holdings / fills / frame-chart code reads them, and the six-rule table (frame x rule) with a trade detail list (buy / sell price, time, market score) is added to the strategy home page. Tests: 11 (ledger -> record mapping, entry = BUY / exit = SELL for the existing counters, empty record on failure, busy writer, Java wiring text guards).
