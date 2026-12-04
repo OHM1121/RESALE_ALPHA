@@ -4328,9 +4328,9 @@
       "title": "Per-strategy dashboard: duplicate confirmed / holding bar card removed",
       "evidence": "Java grep of the removed block; test_v0250_dashboard_merge_and_fold.py, test_v012_legacy_purge_and_holding_frame.py unchanged and passing",
       "root": "OWNER_DECISION (duplicate information on one screen)",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.10.1",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47241262743, source cfce8a3, apk sha256 2cd0fe0a3ac67497e01b54481279ecc52ddd45c0384d14a5e056a7d0f05e9fd5, signer 37967ed6...f723c6 same as 0.10.0)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
