@@ -796,3 +796,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the 1.1.7 / 1.1.8 "6가지 규칙 합계" wording is replaced by "숏 4가지 규칙 합계".
 - **Now active (1.2.2):** the strategy result, holdings, fills, win rate, per-frame counts and wallets of the hub record are the four short rules (전매 기존 / 전매 거울 / 분할 기존 / 분할 거울); the two long rules are still recorded and shown on the board and in the integrated tile, grey and tagged 참고, never the best rule.
 - **예상 결함:** no holdings / fills page entry for the long rules; the long wallets still hold cash that is not counted.
+
+## 2026-12-05: the shorts are not part of the integrated dashboard profit (owner, issue #248, version 1.2.3)
+- **Owner instruction:** do not reflect 기준봉(S) / MA(S) in the profit on the integrated dashboard.
+- **기존 기준설정일 / 기존 기준:** 1.1.8 - 1.2.2: the integrated home added every strategy, the shorts included.
+- **새 지시와 충돌하는 부분:** none.
+- **Now active (1.2.3):** the hero (전체 손익, 확정, 보유) and the combined realised curve of the integrated home use the real strategies only; the short group is still shown (labelled "합계 제외") with its own total.
+- **예상 결함:** the integrated daily profit, analysis and integrated holdings pages still include the shorts (the order was for the dashboard).

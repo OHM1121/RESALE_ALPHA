@@ -12,7 +12,7 @@ class Board(unittest.TestCase):
         self.act = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
 
     def test_three_groups_separate_stock_upbit_coin_and_the_virtual_short(self):
-        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상"}', self.act)
+        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상 (합계 제외)"}', self.act)
         self.assertIn("(g==2)!=isShort", self.act)
         self.assertIn("tile.ruleSummary=summary==null?new JSONObject():summary;", self.act)
 
@@ -38,6 +38,15 @@ class Board(unittest.TestCase):
         self.assertIn("if (REF[ri]) continue;", board)                                           # not part of the total / closed / win figures
         self.assertIn("숏 4가지 규칙 합계", board)
         self.assertIn("if (REF[a] != REF[b]) return REF[a] ? 1 : -1;", board)                     # reference rows last
+
+    def test_the_short_strategies_are_not_part_of_the_integrated_profit(self):
+        body = self.act[self.act.index("private void renderIntegratedHome()"):self.act.index("// ---- collapsible sections")]
+        loop = body[:body.index("boolean complete=")]
+        self.assertIn("if(isShortStrategy(def[0]))continue;", loop)                  # hero total / 확정 / 보유 skip them
+        trends = self.act[self.act.index("private Map<String,RealizedTrend.Series> prepareTrends"):]
+        trends = trends[:trends.index("integrated/all")]
+        self.assertIn("if(!isShortStrategy(strategyName))integratedEvents.add(event);", trends)   # the combined result curve too
+        self.assertIn("isShortStrategy(strategyName)){/* not part of the integrated result */}", trends)
 
     def test_no_footnote_text_on_the_board(self):
         for word in ("※", "참고만", "표본이", "주석"):

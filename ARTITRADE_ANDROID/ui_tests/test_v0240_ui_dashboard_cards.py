@@ -68,7 +68,7 @@ class Dashboard(unittest.TestCase):
 
     def test_markets_are_three_groups_not_folding_lists(self):
         home = self.ui[self.ui.index('private void renderIntegratedHome()'):self.ui.index('private TextView quoteDot()')]
-        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상"}', home)
+        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상 (합계 제외)"}', home)
 
     def test_fold_state_is_saved_and_survives_refresh(self):
         self.assertIn('"collapsed_groups_v1"', self.ui)

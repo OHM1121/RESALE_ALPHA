@@ -302,3 +302,6 @@ Owner: price fixed for minutes although fetched every 15 s; can it be faster. Ca
 
 ## #247 — 1.2.2 the long rules are reference only (2026-12-05)
 Owner: leave 전매 롱 / 분할 롱 out of the profit of the short strategies. The hub record now filters them once (positions, fills, accounts, performance, totals, win rate); the board and the integrated tile show them grey with the tag 참고. 13 + 6 tests.
+
+## #248 — 1.2.3 shorts out of the integrated dashboard sums (2026-12-05)
+Owner: the virtual shorts are not to be reflected in the integrated dashboard profit. The hero figures and the combined realised curve skip them; the short group stays visible, labelled (합계 제외). Daily profit / analysis / holdings pages unchanged.

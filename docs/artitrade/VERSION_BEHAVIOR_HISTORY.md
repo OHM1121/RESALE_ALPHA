@@ -365,3 +365,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.2.2 (#247) long rules as reference
 - **Normal after 1.2.2:** the short strategies' total / closed / win figures and holdings count only the four short rules; the board lists the long rules last, grey, tagged 참고; the integrated tile shows them grey (롱·참고) and never outlines them as best.
+
+## 1.2.3 (#248) shorts out of the integrated sums
+- **Normal after 1.2.3:** the integrated total / 확정 / 보유 equal the sum of the stock and Upbit strategies only; the short group header reads "코인 숏 · Bybit 가상 (합계 제외)" with its own total.

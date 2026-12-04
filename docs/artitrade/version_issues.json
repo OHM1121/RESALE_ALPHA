@@ -6076,6 +6076,58 @@
         "INTEGRATED_BOARD_V118": "FIXED: the long columns are grey, labelled 롱·참고 and never marked as the best rule",
         "SHORT_BOARD_V117": "FIXED: totals, closed / win figures and the ranking use the short rules; the long rows are grey with the tag 참고 and come last"
       }
+    },
+    {
+      "id": "INTEGRATED-SHORT-EXCLUDE-1230-01",
+      "issue": 248,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-05: the 기준봉(S) / MA(S) shorts are not to be reflected in the profit of the integrated dashboard",
+      "category": "OWNER_RULE_INTEGRATED_SUM",
+      "title": "Integrated dashboard: the virtual short strategies are shown but not added to the total, 확정, 보유 or the combined result curve",
+      "evidence": "test_v1180_integrated_board.py (7): the hero loops skip the short strategies and the combined result curve takes neither their fills nor their realised figure; the short group header says (합계 제외)",
+      "root": "The integrated home summed every strategy of the list, the experiment included. The two short strategies stay visible as their own group with their own total but the hero (전체 손익, 확정, 보유) and the combined realised curve are built from the real strategies only.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.3",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "none (presentation only)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "INTEGRATED_BOARD_V118",
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1180_integrated_board.py"
+      ],
+      "notes": "R14 plans. A (chosen) exclude in the integrated home only (hero + combined curve), as ordered; B exclude from every integrated page: not ordered. Downsides: the integrated daily-profit calendar, the analysis page and the integrated holdings page still include the short strategies (the owner asked for the dashboard only); the coin group totals shown elsewhere are unchanged; not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: hero sums and the combined curve skip the short strategies; other pages unchanged",
+        "AI_RESEARCH": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "BACKUP": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only which strategies the integrated home adds up changes. This group's ledger, rule, engine and files are unchanged."
+      }
     }
   ],
   "known_normal": [

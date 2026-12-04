@@ -2039,12 +2039,13 @@ public final class UnifiedVisualActivity extends Activity {
                 if(at<=0||!finite(pnl))continue;
                 RealizedTrend.Event event=new RealizedTrend.Event(at,pnl);
                 grouped.get("all").add(event);
-                integratedEvents.add(event);
+                if(!isShortStrategy(strategyName))integratedEvents.add(event);      // 1.2.3: the virtual shorts are not part of the integrated result
                 String frame=timeFrameOf(row);
                 if(grouped.containsKey(frame))grouped.get(frame).add(event);
             }
             // 0.9.8 (#221): every line ends at the CURRENT confirmed P&L of the same card (strategy or frame), as of this query.
-            if(finite(source.getValue().realized))integratedRealized+=source.getValue().realized;else integratedKnown=false;
+            if(isShortStrategy(strategyName)){/* not part of the integrated result */}
+            else if(finite(source.getValue().realized))integratedRealized+=source.getValue().realized;else integratedKnown=false;
             for(Map.Entry<String,java.util.List<RealizedTrend.Event>> e:grouped.entrySet()){
                 Stats reference="all".equals(e.getKey())?source.getValue():frames.get(m+"/"+strategyName+"/"+e.getKey());
                 ready.put(StrategyDashboardScope.trend(m,strategyName,e.getKey()),
@@ -4016,6 +4017,7 @@ public final class UnifiedVisualActivity extends Activity {
         boolean anyError=false;
         for(String m:new String[]{"stock","coin"}){
             for(String[] def:strategyList(m)){
+                if(isShortStrategy(def[0]))continue;                       // 1.2.3 (owner): 기준봉(S) / MA(S) are shown but not added to the integrated profit
                 Stats v=stats(m,def[0]);
                 totalScopes++;
                 if(finite(v.realized)){realized+=v.realized;knownR++;}
@@ -4025,7 +4027,7 @@ public final class UnifiedVisualActivity extends Activity {
         }
         boolean complete=knownR==totalScopes&&knownU==totalScopes;
         java.util.ArrayList<IntegratedBoardUi.Group> groups=new java.util.ArrayList<>();
-        String[] titles={"주식","코인 · 업비트","코인 숏 · Bybit 가상"};
+        String[] titles={"주식","코인 · 업비트","코인 숏 · Bybit 가상 (합계 제외)"};
         int[] accents={Color.rgb(112,166,255),Color.rgb(74,222,160),Color.rgb(176,150,255)};
         for(int g=0;g<3;g++){
             IntegratedBoardUi.Group group=new IntegratedBoardUi.Group();
