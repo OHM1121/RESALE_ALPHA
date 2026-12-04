@@ -4854,9 +4854,9 @@
       "title": "PJ전자 12-03: L2 bought at the L1 price (0.5 % below the condition) and L3 cancelled, through the engine's own fill / cancel, once, outside the regular session",
       "evidence": "dry run on the real 12-04 state file (24 -> 52 shares @4,885, cash 1,463,955.62 -> 1,327,155.10, L3 cancelled, final low 4,840 > 4,830, state reloads, second pass finds nothing); ui_tests/test_v1060_gmo_ladder_repair.py (9). Evidence in the ledger: L1 fill 24 @4,885 09:05:55, `ask 4885->4885 size 83->83` (59 left), final low 4,840 (KIWOOM_KA10081_FINAL)",
       "root": "OWNER_DECISION (the rule changed 12-04, 1.0.5); the ledger entry was made under the 0.5.1 rule (rungs 4,880 / 4,780). The earlier freezes came from ledger repair loops that held the ledger gate for tens of seconds (engine hang dumps 104-261 s); this repair holds the engine's own lock for milliseconds",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.6",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47285219833, source 7b8c9456, apk sha256 30e5cc427679ba4af5d1703a8e7ead2dbfd92f6fb8deab19ec2700e3bc760cd4, signer same as 1.0.5)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/gmo_ladder_repair_v105.py",
