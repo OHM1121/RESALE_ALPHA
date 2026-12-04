@@ -4476,9 +4476,9 @@
       "title": "Spread black box: change-only memory ring from the feeds the app already receives, saved as an event (plus a control) when one bar reaches the owner threshold",
       "evidence": "ui_tests/test_v1040_spread_blackbox.py (14: owner thresholds, once per bar, coin day boundary, change-only ring and cap, event + control saved, full queue drops, 30-day delete, Kiwoom message parsing incl. NXT / after-hours ignored, wrappers call the original first, export carries the file); official Kiwoom page: 1 session per token (a second session on the same token is not an option)",
       "root": "owner request (new record); no new subscription by design",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.10.4",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47247487867, source ac83c2e, apk sha256 e7c60f22b03242af0237dd4e842cc0b1356c1da6423c3ca498d7ae26a69d7f52, signer same as 0.10.3)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/spread_blackbox_v0104.py",
