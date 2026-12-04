@@ -4965,9 +4965,9 @@
       "title": "Stock holding card: holding period in trading sessions (buy day = 1) and, for supply-demand, the engine's sell session 16 with its date",
       "evidence": "engine rule read from code: Settings.final_open_day = 16, D+16_OPEN / D+16_OVERDUE_CATCHUP on a fresh KRX quote with trading_day_index >= 16, index = _index(entry_date, today) counting sessions; 12-04 export: 000680 entry 11-19 = session 12 (D+16 = 12-10), 003380 entry 11-23 = session 10 (D+16 = 12-14); the card showed elapsed days / hours; HoldSessionsTest + test_v1070_hold_sessions (3)",
       "root": "The card showed a wall-clock duration while every holding rule of the engine is counted in trading sessions, so the owner's '15 days' (calendar) and the engine's D+16 (sessions) could not be compared on the screen. The card now uses the engine's unit.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47287286229, source 5ed940a3, apk sha256 03be9eb2c009f917a55129fba54c55caafce45b230cef7f3ccd37a3ad49f8be2, signer same as 1.0.6)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
