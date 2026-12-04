@@ -29,6 +29,8 @@ import time
 from decimal import Decimal
 from pathlib import Path
 
+import short_full_mirror_v111 as M
+
 VERSION = "SHORT_SHADOW_V108"
 UTC = dt.timezone.utc
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -43,7 +45,9 @@ MAX_LOADS_PER_CYCLE = 6
 REQUEST_GAP = 0.12
 TAKER = 0.055
 MAKER = 0.02
-LEGS = ("LONG", "SHORT_SAME", "SHORT_MIRROR")
+SIMPLE_LEGS = ("LONG", "SHORT_SAME", "SHORT_MIRROR")      # two-line (target / stop) legs, like for like with each other
+FULL_LEGS = ("LONG_FULL", "SHORT_FULL")                    # 1.1.1: the real long exit process, and its exact mirror (short_full_mirror_v111)
+LEGS = SIMPLE_LEGS + FULL_LEGS
 MAX_LINES = 12000
 MAX_SEEN = 4000
 FILE = "short_shadow_v108.jsonl"
@@ -229,11 +233,12 @@ class Shadow:
                 candidates.append(("ma", cand))
         except Exception as exc:
             self._error(exc)
+        lb_low = min(b["low"] for b in history[-50:]) if history else None
         for kind, cand in candidates:
-            made += self._open_pending(kind, symbol, frame, cand, now)
+            made += self._open_pending(kind, symbol, frame, cand, now, float(lb_low) if lb_low is not None else None)
         return made
 
-    def _open_pending(self, kind, symbol, frame, cand, now):
+    def _open_pending(self, kind, symbol, frame, cand, now, lb_low=None):
         tid = "%s:%s:%s:%s" % (kind, symbol, frame, cand["ref_at"])
         if tid in self.state["seen"]:
             return 0
@@ -256,7 +261,8 @@ class Shadow:
         rank = next((u["rank"] for u in self.universe if u["symbol"] == symbol), 0)
         trade = {"id": tid, "kind": kind, "symbol": symbol, "frame": frame, "state": "PENDING", "limit": float(cand["limit"]), "gain": gain, "stop": stop,
                  "created_ms": int(now.timestamp() * 1000), "expires_ms": int((now.timestamp() + life) * 1000), "hold_hours": hold_h, "ref_at": cand["ref_at"],
-                 "score": cand.get("score"), "rank": rank, "btc24h": self.btc_change24h, "legs": {}}
+                 "score": cand.get("score"), "rank": rank, "btc24h": self.btc_change24h, "legs": {},
+                 "ref_low": (cand.get("features") or {}).get("low"), "ref_high": (cand.get("features") or {}).get("high"), "lb_low": lb_low}
         self.state["trades"][tid] = trade
         self.state["counters"]["signals"] += 1
         self._dirty = True
@@ -289,10 +295,20 @@ class Shadow:
         while nxt and nxt - hours * 3600000 > ms:                              # the first settlement AFTER the fill
             nxt -= hours * 3600000
         trade.update(fund_hours=hours, next_funding_ms=nxt, fund_rate_pct=float((ticker or {}).get("funding") or 0) * 100.0)
-        for leg in LEGS:
+        for leg in SIMPLE_LEGS:
             entry = base * (1 + half) if leg == "LONG" else base * (1 - half)
             tp, sl = self._leg_levels(leg, entry, trade["gain"], trade["stop"])
             trade["legs"][leg] = {"entry": entry, "tp": tp, "sl": sl, "open": True, "funding_pct": 0.0}
+        for leg in FULL_LEGS:
+            short = leg == "SHORT_FULL"
+            entry = base * (1 - half) if short else base * (1 + half)
+            dist = (base - trade["lb_low"]) if (trade["kind"] == "ma" and trade.get("lb_low") is not None) else None
+            try:
+                full = M.init_leg(trade["kind"], trade["frame"], entry, short, trade.get("ref_low"), trade.get("ref_high"), dist, trade["deadline_ms"])
+                full["entry"] = entry
+                trade["legs"][leg] = full
+            except Exception as exc:                                              # a leg that cannot be built is left out, the others go on
+                self._error(exc)
         self.state["counters"]["fills"] += 1
         self._dirty = True
         self._row({"ev": "fill", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "at_bar": _iso(ms),
@@ -314,10 +330,39 @@ class Shadow:
                    "net_pct": round(net, 4), "hold_min": round((ms - trade["filled_ms"]) / 60000.0, 1), "btc24h_pct": trade.get("btc24h"),
                    "spread_pct": trade.get("spread_pct"), "rank": trade.get("rank"), "ambiguous": bool(ambiguous)})
 
+    @staticmethod
+    def _open(trade):
+        return [k for k in LEGS if k in trade["legs"] and trade["legs"][k]["open"]]
+
+    def _close_full(self, trade, leg, ms):
+        L = trade["legs"][leg]
+        net = M.net_pct(L)
+        reason = ">".join(L["reasons"]) or "NONE"
+        L.update(reason=reason, exit_ms=ms, net_pct=round(net, 4), ambiguous=False)
+        self._agg_add(trade, leg, net, (ms - trade["filled_ms"]) / 60000.0, False)
+        self.state["counters"]["exits"] += 1
+        self._dirty = True
+        self._row({"ev": "exit", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "leg": leg, "reason": reason,
+                   "entry": L["entry"], "gross_pct": round(L["gross"], 4), "fees_pct": round(L["fees"], 4), "funding_pct": round(L["funding_pct"], 5),
+                   "net_pct": round(net, 4), "partials": L["events"], "hold_min": round((ms - trade["filled_ms"]) / 60000.0, 1), "btc24h_pct": trade.get("btc24h"),
+                   "spread_pct": trade.get("spread_pct"), "rank": trade.get("rank"), "ambiguous": False})
+
+    def _judge_full(self, trade, bar):
+        half = trade["spread_pct"] / 200.0
+        for leg in FULL_LEGS:
+            L = trade["legs"].get(leg)
+            if not L or not L["open"]:
+                continue
+            for sale in M.step(L, bar, half, STEP[trade["frame"]]):
+                self._row({"ev": "partial", "id": trade["id"], "leg": leg, "reason": sale["reason"], "frac": round(sale["frac"], 4), "price": round(sale["price"], 10), "maker": sale["maker"], "at_bar": _iso(bar[0])})
+            if not L["open"]:
+                self._close_full(trade, leg, bar[0])
+
     def _judge_bar(self, trade, bar):
         ms, o, h, l, c, v = bar
         half = trade["spread_pct"] / 200.0
-        for leg in LEGS:
+        self._judge_full(trade, bar)
+        for leg in SIMPLE_LEGS:
             L = trade["legs"][leg]
             if not L["open"]:
                 continue
@@ -331,8 +376,8 @@ class Shadow:
                     self._close_leg(trade, leg, max(L["sl"], o) * (1 + half), "STOP", ms, False, ambiguous=l <= L["tp"])
                 elif l <= L["tp"]:
                     self._close_leg(trade, leg, L["tp"], "TARGET", ms, True)
-        if any(trade["legs"][k]["open"] for k in LEGS) and ms + 60000 >= trade["deadline_ms"]:
-            for leg in LEGS:
+        if any(trade["legs"][k]["open"] for k in SIMPLE_LEGS) and ms + 60000 >= trade["deadline_ms"]:
+            for leg in SIMPLE_LEGS:
                 if trade["legs"][leg]["open"]:
                     px = c * (1 - half) if leg == "LONG" else c * (1 + half)
                     self._close_leg(trade, leg, px, "TIME", ms, False)
@@ -346,9 +391,9 @@ class Shadow:
         guard = 0
         while nxt and until_ms >= nxt and guard < 200:
             for leg in LEGS:
-                L = trade["legs"][leg]
-                if L["open"]:
-                    L["funding_pct"] += -rate if leg == "LONG" else rate
+                L = trade["legs"].get(leg)
+                if L and L["open"]:
+                    L["funding_pct"] += (-rate if leg.startswith("LONG") else rate) * float(L.get("rem", 1.0))
             nxt += hours * 3600000
             guard += 1
         trade["next_funding_ms"] = nxt
@@ -407,9 +452,15 @@ class Shadow:
             self.status["errors"] += 1
 
     def _close_all_open(self, trade, price, reason, ms):
-        for leg in LEGS:
-            if trade["legs"][leg]["open"]:
+        half = (trade.get("spread_pct") or 0.0) / 200.0
+        for leg in SIMPLE_LEGS:
+            if leg in trade["legs"] and trade["legs"][leg]["open"]:
                 self._close_leg(trade, leg, price, reason, ms, False)
+        for leg in FULL_LEGS:
+            L = trade["legs"].get(leg)
+            if L and L["open"]:
+                M.force_close(L, price, half, reason)
+                self._close_full(trade, leg, ms)
 
     def poll(self, now):
         """Follow every pending / open virtual trade with the 1-minute candles since its last check."""
@@ -446,7 +497,7 @@ class Shadow:
                     self._funding_to(trade, bar[0])
                     self._judge_bar(trade, bar)
                     trade["checked_ms"] = bar[0] + 60000
-                    if not any(trade["legs"][k]["open"] for k in LEGS):
+                    if not self._open(trade):
                         break
                 if trade["state"] == "PENDING" and now_ms >= trade["expires_ms"] + 120000:       # judged only after the candles of its whole life were read
                     trade["state"] = "EXPIRED"
@@ -455,7 +506,7 @@ class Shadow:
                     self._row({"ev": "expired", "id": tid, "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"]})
                 if trade["state"] == "OPEN":
                     self._funding_to(trade, now_ms)
-                    if not any(trade["legs"][k]["open"] for k in LEGS):
+                    if not self._open(trade):
                         self._finish(trade)
                     self._dirty = True
             except Exception as exc:

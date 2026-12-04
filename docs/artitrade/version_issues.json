@@ -5161,6 +5161,58 @@
         "test_v1070_hold_sessions.py"
       ],
       "notes": "R14 plans. A (chosen) one short value 'DD:HH:MM (n/limit)'; B two rows (time, session): rejected by the owner's wording; C keep the date in the text: rejected (it was the cause of the clipping). Downsides: the first part is elapsed calendar time (weekends count) while n is trading sessions (stock); a coin row without hold_until shows the time only; the coin limit is the position's own deadline (it can be changed by the engine for MA positions); the Java card is compiled only in CI."
+    },
+    {
+      "id": "SHORT-FULL-MIRROR-1110-01",
+      "issue": 235,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: the short mirror must be exactly the opposite of the long's profit-sell / loss-sell rules; 'add the full mirror column too and put what I just said in, with good names'",
+      "category": "OWNER_RULE_VARIANTS_FOR_THE_VIRTUAL_SHORT",
+      "title": "Virtual short: five named legs - 롱 단순 / 숏 맞반대 / 숏 역할교환 (two-line rules) and 롱 실제청산 / 숏 완전거울 (the real long exit process and its exact mirror)",
+      "evidence": "property test (random price paths): the unchanged long exit function on the reflected price path gives the same sales and the same net as the long on the real path; `test_v1110_full_mirror.py` (8), `test_v1080_short_shadow.py` (14), ShadowShortSummaryTest",
+      "root": "The owner's two statements (long profit-sell becomes the short's loss-sell, long loss-sell becomes the short's profit-sell; and 'exactly opposite') are different rules; the 1.0.8 simplified legs could not carry the long's staged process (30 % first sale, +1 % protection, 35 % second sale, trailing, return to entry, lookback close stop). Reflecting the price path reuses the real code, so nothing can drift from the long.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.1",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_full_mirror_v111.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShadowShortSummary.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": true,
+      "nodes": [
+        "SHORT_FULL_MIRROR_V111",
+        "SHORT_SHADOW_V108",
+        "SHORT_SHADOW_SCREEN_V109"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: the virtual-short block shows two tile groups and a five-column table; nothing else on the tab changes",
+        "AI_RESEARCH": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "ANTI_ROLLBACK": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "BACKUP": "OK: the summary / jsonl files grow by two legs (about +30 %); still far below the part limits",
+        "BROKER_SELL_READONLY_V008": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "CANDIDATE_RESET_V0150": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "FRESH_EPOCH": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "HISTORY_RESET_V0140": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "LEDGER_UNBLOCK_V0850": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "POST_EXIT": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts",
+        "PYTHON_RUNTIME": "OK: no change in android_runtime_v078 in this version",
+        "SHORT_FULL_MIRROR_V111": "FIXED: new pure module; 8 tests incl. the property test (random paths, kinds reference / ma, frames 5m / 30m / 60m, 120 paths each: the short on the reflected path = the long on the real path, same sales, same net), staged sales, short turned round, hard stops both ways, MA lookback close stop mirrored, expiry both ways, half spread against the position, clamp / force close",
+        "SHORT_SHADOW_SCREEN_V109": "FIXED: model has five legs (order = screen order), per-group best leg, short titles; JVM test extended (full legs, per-group best, missing legs in a recent trade)",
+        "SHORT_SHADOW_V108": "FIXED: two more legs per fill (LONG_FULL, SHORT_FULL) judged by the new module; the simple legs and the 1.0.8 files / summary format are unchanged (new keys only); a trade saved by 1.0.8 without the full legs still finishes (test); partial sales are written as `partial` rows, the full legs' exit rows carry gross / fees / funding / partials; funding is weighted by the remaining fraction",
+        "SQLITE_HEADER_GUARD_V095": "OK: paper shadow only (own files, own thread) and a display block; no ledger table, shared file, engine object or trading rule is changed; the strategy exit function is only IMPORTED and called on copies of plain dicts"
+      },
+      "tests": [
+        "test_v1110_full_mirror.py",
+        "test_v1080_short_shadow.py",
+        "ShadowShortSummaryTest.java"
+      ],
+      "notes": "R14 plans. A (chosen) reflect the price (2E-P) and run the real long exit function; names: 맞반대 (same widths, direction only), 역할교환 (long target width <-> long stop width), 완전거울 (the whole real process mirrored), 롱 실제청산 (the long counterpart of 완전거울); B re-implement the staged exits for the short: rejected (a second copy would drift from the long); C price ratio 1/P: rejected (the pnl would not equal the short's). Downsides: the reflection is linear (exact for the short's % return on the entry notional); the observed-price order inside a candle is open, worst first; market-score exit and the first-sale fill rules of the real engine (confirmed fills) are not modelled; a 100 % rise would drive the reflected price to zero (clamped; the hard stop acts long before); MA lookback distance uses the base price; the Java block is compiled by CI only."
     }
   ],
   "known_normal": [

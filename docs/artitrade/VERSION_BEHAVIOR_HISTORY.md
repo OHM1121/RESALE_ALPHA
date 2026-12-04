@@ -315,3 +315,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.0 (#234) holding period format
 - **Normal after 1.1.0:** the card row "보유 기간" reads e.g. `15:10:23 (12/16)` (supply-demand, 12th of 16 sessions), `15:10:23 (12)` (a stock rule without a limit), `01:10:23 (1.4/2.5)` (coin, 1.4 of 2.5 days); a coin row without `hold_until` shows the time only.
 - **Not a defect / open:** the time part includes weekends; (n/limit) counts sessions for stock and days for coin.
+
+## 1.1.1 (#235) virtual short: five legs
+- **Normal after 1.1.1:** every filled virtual trade has five `exit` rows (LONG, SHORT_SAME, SHORT_MIRROR, LONG_FULL, SHORT_FULL) and `partial` rows for the sales of the full legs (e.g. NL1118_TP1 30 %, then AFTER_FIRST_PLUS_1_STOP 70 %); the screen shows two tile groups; trades opened by 1.0.8 show "—" for the two full legs.
+- **Not a defect / open:** the full legs end later than the two-line legs (they stay open after a first sale); `reason` of a full leg reads like `TP1>AFTER_FIRST_PLUS_1_STOP`.

@@ -3709,7 +3709,6 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     // ---- 1.0.8 (#232): virtual short of the coin reference-bar / MA signals on the Bybit top-50 (read-only block of the analysis tab) ----------
-    private static final String[] SHADOW_LEG_TITLE={"롱","숏 · 같은 폭","숏 · 거울"};
 
     private String shadowPct(double v){return Double.isNaN(v)?"—":String.format(Locale.KOREA,"%+.2f%%",v);}
     private int shadowColor(double v){return Double.isNaN(v)?PremiumUi.MUTED:v>0.005?PremiumUi.PROFIT:v<-0.005?PremiumUi.LOSS:PremiumUi.TEXT;}
@@ -3764,14 +3763,38 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void shadowKindRow(LinearLayout box,String name,ShadowShortSummary s,String kind){
-        ShadowShortSummary.Leg[] legs=new ShadowShortSummary.Leg[3];
+        int cols=ShadowShortSummary.LEGS.length;
+        ShadowShortSummary.Leg[] legs=new ShadowShortSummary.Leg[cols];
         int n=0;
-        for(int i=0;i<3;i++){legs[i]=s.kind(kind,ShadowShortSummary.LEGS[i]);n=Math.max(n,legs[i].n);}
+        for(int i=0;i<cols;i++){legs[i]=s.kind(kind,ShadowShortSummary.LEGS[i]);n=Math.max(n,legs[i].n);}
         LinearLayout row=new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(shadowCell(name+(n>0?"  "+n+"건":""),PremiumUi.TEXT,true,1.35f,Gravity.LEFT));
-        for(int i=0;i<3;i++)row.addView(shadowCell(legs[i].n>0?shadowPct(legs[i].avg):"—",shadowColor(legs[i].avg),true,1f,Gravity.RIGHT));
+        row.addView(shadowCell(name+(n>0?"  "+n+"건":""),PremiumUi.TEXT,true,1.5f,Gravity.LEFT));
+        for(int i=0;i<cols;i++)row.addView(shadowCell(legs[i].n>0?shadowPct(legs[i].avg):"—",shadowColor(legs[i].avg),true,1f,Gravity.RIGHT));
         box.addView(row);
+    }
+
+    private TextView shadowGroupTitle(String title,String caption,LinearLayout box,int topDp){
+        TextView h=text(title,13);
+        h.setTypeface(null,Typeface.BOLD);
+        h.setPadding(dp(2),dp(topDp),0,0);
+        box.addView(h);
+        TextView c=text(caption,12);
+        c.setTextColor(PremiumUi.MUTED);
+        c.setPadding(dp(2),dp(1),0,dp(5));
+        box.addView(c);
+        return h;
+    }
+
+    private void shadowTileRow(LinearLayout box,ShadowShortSummary s,int from,int to){
+        int best=s.bestLeg(from,to);
+        LinearLayout tiles=new LinearLayout(this);
+        for(int i=from;i<to;i++){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);
+            if(i>from)lp.setMargins(dp(6),0,0,0);
+            tiles.addView(shadowTile(ShadowShortSummary.TITLES[i],s.all(ShadowShortSummary.LEGS[i]),i==best),lp);
+        }
+        box.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void renderShadowShort(){
@@ -3787,7 +3810,7 @@ public final class UnifiedVisualActivity extends Activity {
         title.setSingleLine(true);
         autoSingle(title,13,16);
         titles.addView(title,new LinearLayout.LayoutParams(-1,dp(24)));
-        TextView subtitle=text("코인 기준봉·MA 신호를 롱·숏으로 같이 가상 매매 · 주문 없음",12);
+        TextView subtitle=text("코인 기준봉·MA 신호를 롱·숏 여러 규칙으로 같이 가상 매매 · 주문 없음",12);
         subtitle.setTextColor(PremiumUi.MUTED);
         subtitle.setSingleLine(true);
         autoSingle(subtitle,9,12);
@@ -3823,17 +3846,12 @@ public final class UnifiedVisualActivity extends Activity {
             elp.setMargins(0,dp(9),0,0);
             box.addView(empty,elp);
         }else{
-            int best=s.bestLeg();
-            LinearLayout tiles=new LinearLayout(this);
-            for(int i=0;i<3;i++){
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);
-                if(i>0)lp.setMargins(dp(6),0,0,0);
-                tiles.addView(shadowTile(SHADOW_LEG_TITLE[i],s.all(ShadowShortSummary.LEGS[i]),i==best),lp);
-            }
-            LinearLayout.LayoutParams tlp=new LinearLayout.LayoutParams(-1,-2);
-            tlp.setMargins(0,dp(9),0,0);
-            box.addView(tiles,tlp);
-            int n=Math.max(s.all("LONG").n,Math.max(s.all("SHORT_SAME").n,s.all("SHORT_MIRROR").n));
+            shadowGroupTitle("① 단순 규칙 · 목표·손절 2선","맞반대 = 롱과 같은 폭, 방향만 반대 · 역할교환 = 롱의 목표 폭이 숏 손절 폭, 롱의 손절 폭이 숏 익절 폭",box,9);
+            shadowTileRow(box,s,0,3);
+            shadowGroupTitle("② 실제 청산법 그대로 · 분할매도·보호선·고점추적","완전거울 = 롱의 실제 청산 코드를 가격만 뒤집어 그대로 적용한 정확한 반대 (롱이 하는 모든 일의 반대)",box,12);
+            shadowTileRow(box,s,3,5);
+            int n=0;
+            for(String legName:ShadowShortSummary.LEGS)n=Math.max(n,s.all(legName).n);
             if(n<ShadowShortSummary.MIN_SAMPLE){
                 TextView few=text("표본 "+n+"건 · "+ShadowShortSummary.MIN_SAMPLE+"건이 쌓이기 전에는 참고만 하세요",12);
                 few.setTextColor(PremiumUi.WAIT);
@@ -3845,8 +3863,8 @@ public final class UnifiedVisualActivity extends Activity {
             by.setPadding(dp(2),dp(11),0,dp(2));
             box.addView(by);
             LinearLayout cols=new LinearLayout(this);
-            cols.addView(shadowCell("",PremiumUi.MUTED,false,1.35f,Gravity.LEFT));
-            for(int i=0;i<3;i++)cols.addView(shadowCell(SHADOW_LEG_TITLE[i].replace("숏 · ","숏 "),PremiumUi.MUTED,false,1f,Gravity.RIGHT));
+            cols.addView(shadowCell("",PremiumUi.MUTED,false,1.5f,Gravity.LEFT));
+            for(int i=0;i<ShadowShortSummary.LEGS.length;i++)cols.addView(shadowCell(ShadowShortSummary.SHORT_TITLES[i],PremiumUi.MUTED,false,1f,Gravity.RIGHT));
             box.addView(cols);
             shadowKindRow(box,"기준봉",s,"reference");
             shadowKindRow(box,"MA",s,"ma");
@@ -3855,16 +3873,17 @@ public final class UnifiedVisualActivity extends Activity {
             counts.setPadding(dp(2),dp(8),0,0);
             box.addView(counts);
             if(!s.recent.isEmpty()){
-                TextView rh=text("최근 끝난 거래",12);
+                TextView rh=text("최근 끝난 거래 · 롱 실제 / 숏 완전거울 / 숏 역할교환",12);
                 rh.setTextColor(PremiumUi.MUTED);
                 rh.setPadding(dp(2),dp(11),0,dp(2));
                 box.addView(rh);
+                int[] shown={3,4,2};
                 for(ShadowShortSummary.Recent r:s.recent){
                     LinearLayout row=new LinearLayout(this);
                     row.setGravity(Gravity.CENTER_VERTICAL);
                     String coin=r.symbol.endsWith("USDT")?r.symbol.substring(0,r.symbol.length()-4):r.symbol;
-                    row.addView(shadowCell(coin+" · "+("ma".equals(r.kind)?"MA":"기준봉")+" "+r.frame,PremiumUi.TEXT,false,1.35f,Gravity.LEFT));
-                    for(int i=0;i<3;i++)row.addView(shadowCell(shadowPct(r.net[i]),shadowColor(r.net[i]),false,1f,Gravity.RIGHT));
+                    row.addView(shadowCell(coin+" · "+("ma".equals(r.kind)?"MA":"기준봉")+" "+r.frame,PremiumUi.TEXT,false,1.5f,Gravity.LEFT));
+                    for(int k:shown)row.addView(shadowCell(shadowPct(r.net[k]),shadowColor(r.net[k]),false,1f,Gravity.RIGHT));
                     box.addView(row);
                 }
             }

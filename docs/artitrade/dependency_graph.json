@@ -2304,12 +2304,15 @@
         "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
         "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "SHORT_FULL_MIRROR_V111"
+      ],
       "issues": [
         232,
-        233
+        233,
+        235
       ],
-      "contract": "1.0.8 (#232, owner 12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover. bybit_public_v108 reads ONLY public market data (tickers, klines; formats copied from the live endpoints); short_shadow_v108 (started from hub_records_ui_v104 next to runtime_diag_v104, own daemon thread, no ledger gate, no engine object) runs the UNCHANGED d_upbit.ref_features and coin_ma_engine.ma_reference_decision on closed Bybit candles (5m / 30m / 60m), keeps a pending virtual order at the strategy limit for its order life, fills it when a 1-minute candle trades to the limit and follows three legs from the same fill (LONG, SHORT_SAME, SHORT_MIRROR) with barrier exits from new_legacy_1118_policy.targets, taker 0.055 % / maker 0.02 %, funding, half-spread. Files: coin/short_shadow_v108.jsonl (signal / fill / exit rows), coin/short_shadow_v108_state.json, coin/short_shadow_v108_status.json (errors, last_ok_at); coin/short_shadow_v108_off stops it. No key, no order endpoint (a test greps for it). The Upbit long strategies are untouched. 1.0.9 (#233): the shadow also writes coin/short_shadow_v108_summary.json (per leg: n, win rate, average, sum, profit factor, hold, same-candle touches; by strategy and frame; counts; last 12 closed trades; link state) every 60 s and when a trade closes; exit rows carry `ambiguous` (stop and target touched in the same 1-minute candle, stop counted first)."
+      "contract": "1.0.8 (#232, owner 12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover. bybit_public_v108 reads ONLY public market data (tickers, klines; formats copied from the live endpoints); short_shadow_v108 (started from hub_records_ui_v104 next to runtime_diag_v104, own daemon thread, no ledger gate, no engine object) runs the UNCHANGED d_upbit.ref_features and coin_ma_engine.ma_reference_decision on closed Bybit candles (5m / 30m / 60m), keeps a pending virtual order at the strategy limit for its order life, fills it when a 1-minute candle trades to the limit and follows three legs from the same fill (LONG, SHORT_SAME, SHORT_MIRROR) with barrier exits from new_legacy_1118_policy.targets, taker 0.055 % / maker 0.02 %, funding, half-spread. Files: coin/short_shadow_v108.jsonl (signal / fill / exit rows), coin/short_shadow_v108_state.json, coin/short_shadow_v108_status.json (errors, last_ok_at); coin/short_shadow_v108_off stops it. No key, no order endpoint (a test greps for it). The Upbit long strategies are untouched. 1.0.9 (#233): the shadow also writes coin/short_shadow_v108_summary.json (per leg: n, win rate, average, sum, profit factor, hold, same-candle touches; by strategy and frame; counts; last 12 closed trades; link state) every 60 s and when a trade closes; exit rows carry `ambiguous` (stop and target touched in the same 1-minute candle, stop counted first). 1.1.1 (#235): five legs per fill - LONG / SHORT_SAME ('맞반대': long widths, direction turned round) / SHORT_MIRROR ('역할교환': long target width = short stop width and long stop width = short target width) are the two-line legs; LONG_FULL ('롱 실제청산') and SHORT_FULL ('완전거울') run the REAL long exit function on the plain / reflected price path (short_full_mirror_v111)."
     },
     {
       "id": "SHORT_SHADOW_SCREEN_V109",
@@ -2321,9 +2324,22 @@
         "SHORT_SHADOW_V108"
       ],
       "issues": [
-        233
+        233,
+        235
       ],
-      "contract": "1.0.9 (#233, owner 12-04): the analysis tab (scope all / coin) opens with the block '가상 숏 · Bybit 상위 50': link chip, three tiles (long / short same width / short mirror: average %, win rate, n; the best average is outlined), a per-strategy table (reference bar / MA), counts, the 12 latest closed trades and a footnote with the number of same-candle touches. ShadowShortSummary is a pure read-only model of coin/short_shadow_v108_summary.json (missing / broken file = no data); nothing is written; under 30 trades the block says the sample is too small."
+      "contract": "1.0.9 (#233, owner 12-04): the analysis tab (scope all / coin) opens with the block '가상 숏 · Bybit 상위 50': link chip, three tiles (long / short same width / short mirror: average %, win rate, n; the best average is outlined), a per-strategy table (reference bar / MA), counts, the 12 latest closed trades and a footnote with the number of same-candle touches. ShadowShortSummary is a pure read-only model of coin/short_shadow_v108_summary.json (missing / broken file = no data); nothing is written; under 30 trades the block says the sample is too small. 1.1.1 (#235): two groups of tiles (two-line rules: 롱 단순 / 숏 맞반대 / 숏 역할교환; real exit process: 롱 실제청산 / 숏 완전거울), five-column per-strategy table, recent trades show 롱 실제 / 숏 완전거울 / 숏 역할교환."
+    },
+    {
+      "id": "SHORT_FULL_MIRROR_V111",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_full_mirror_v111.py"
+      ],
+      "depends_on": [],
+      "issues": [
+        235
+      ],
+      "contract": "1.1.1 (#235, owner 12-04): the exact mirror of the long exit process. A short at entry E earns (E-P)/E = a long at E on the reflected price P' = 2E-P, so the UNCHANGED new_legacy_1118_policy.exit_signal (partial TP1 30 %, +1 % protection, TP2 35 %, first-target floor / trailing, return to entry, reference range hard stop / MA -15 % stop, holding expiry, MA lookback-low CLOSE stop on completed frame bars) is fed reflected prices and its sales are applied and costed (limit levels at their level, others at trigger level or worse, half spread against the position, taker 0.055 % / maker 0.02 %). No rule is re-implemented; property test: the short on the reflected path equals the long on the real path (random paths, both kinds, three frames). Pure functions on JSON-safe dicts; no network, no order."
     }
   ],
   "audit_scope": {

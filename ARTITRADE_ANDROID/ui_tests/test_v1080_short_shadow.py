@@ -149,9 +149,8 @@ class Engine(unittest.TestCase):
         self.run_step(later)
         self.sh.poll(later)
         t = [x for x in self.sh.state["trades"].values() if x["kind"] == "reference" and x["frame"] == "5m"][0]
-        self.assertEqual(t["state"], "CLOSED")
         legs = t["legs"]
-        self.assertEqual({k: v["reason"] for k, v in legs.items()}, {"LONG": "STOP", "SHORT_SAME": "TARGET", "SHORT_MIRROR": "TARGET"})
+        self.assertEqual({k: v["reason"] for k, v in legs.items() if k in S.SIMPLE_LEGS}, {"LONG": "STOP", "SHORT_SAME": "TARGET", "SHORT_MIRROR": "TARGET"})
         self.assertGreater(legs["SHORT_SAME"]["net_pct"], 1.5)
         self.assertLess(legs["LONG"]["net_pct"], -3.0)
         self.assertGreater(legs["SHORT_MIRROR"]["net_pct"], 3.0)
@@ -160,7 +159,7 @@ class Engine(unittest.TestCase):
         self.assertGreater(legs["LONG"]["entry"], 100.0)
         kinds = [r["ev"] for r in self.rows() if r.get("kind") == "reference" or r["ev"] == "exit" and r["kind"] == "reference"]
         self.assertEqual(kinds.count("fill"), 1)
-        self.assertEqual(kinds.count("exit"), 3)
+        self.assertGreaterEqual(kinds.count("exit"), 3)
 
     def test_a_candle_touching_both_sides_counts_the_stop_first(self):
         self.run_step()
@@ -170,7 +169,7 @@ class Engine(unittest.TestCase):
         self.run_step(later)
         self.sh.poll(later)
         t = [x for x in self.sh.state["trades"].values() if x["kind"] == "reference" and x["frame"] == "5m"][0]
-        self.assertEqual({k: v["reason"] for k, v in t["legs"].items()}, {"LONG": "STOP", "SHORT_SAME": "STOP", "SHORT_MIRROR": "STOP"})
+        self.assertEqual({k: v["reason"] for k, v in t["legs"].items() if k in S.SIMPLE_LEGS}, {"LONG": "STOP", "SHORT_SAME": "STOP", "SHORT_MIRROR": "STOP"})
 
     def test_funding_is_paid_by_the_long_and_received_by_the_short(self):
         self.run_step()
@@ -220,11 +219,12 @@ class Engine(unittest.TestCase):
         self.assertEqual(data["by_frame"]["5m"]["SHORT_MIRROR"]["n"], 2)
         self.assertEqual(data["counts"]["fills"], 2)
         self.assertEqual(len(data["recent"]), 2)
-        self.assertEqual(set(data["recent"][0]["net"]), {"LONG", "SHORT_SAME", "SHORT_MIRROR"})
+        self.assertEqual(set(data["recent"][0]["net"]), set(S.LEGS))
         self.assertIn("last_ok_at", data["link"])
         exits = [r for r in self.rows() if r["ev"] == "exit" and r["kind"] == "reference"]
-        self.assertEqual(len(exits), 3)
-        self.assertTrue(all(r["ambiguous"] for r in exits))
+        self.assertEqual(len(exits), 5)                                           # three simple legs + the two full-process legs
+        self.assertTrue(all(r["ambiguous"] for r in exits if r["leg"] in S.SIMPLE_LEGS))
+        self.assertTrue(all(not r["ambiguous"] for r in exits if r["leg"] in S.FULL_LEGS))
 
     def test_a_clean_target_is_not_flagged(self):
         self.run_step()
@@ -243,6 +243,38 @@ class Engine(unittest.TestCase):
         data = fresh.summary()
         self.assertEqual(data["all"]["LONG"], {"n": 0})
         self.assertEqual(data["recent"], [])
+
+    def test_the_full_process_legs_follow_the_real_long_exit_and_its_mirror(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)                                # fill
+        self.minute(1, 100.0, 100.0, 97.9, 98.0)                                 # down 2.1 %: SHORT_FULL first target (30 %); LONG_FULL not stopped (-3.3 %)
+        self.minute(2, 98.0, 98.2, 96.0, 96.5)                                   # down 3.5 %: LONG_FULL hard stop; SHORT_FULL goes on
+        self.minute(3, 96.5, 99.5, 96.4, 99.4)                                   # rebound above entry -1 %: SHORT_FULL protection sells the rest
+        later = self.now + dt.timedelta(minutes=12)
+        self.run_step(later)
+        self.sh.poll(later)
+        t = [x for x in self.sh.state["trades"].values() if x["kind"] == "reference" and x["frame"] == "5m"][0]
+        self.assertEqual(t["state"], "CLOSED")
+        lf, sf = t["legs"]["LONG_FULL"], t["legs"]["SHORT_FULL"]
+        self.assertEqual(lf["reason"], "REFERENCE_HARD_STOP")
+        self.assertEqual(sf["reason"], "TP1>AFTER_FIRST_PLUS_1_STOP")
+        self.assertLess(lf["net_pct"], -3.0)
+        self.assertGreater(sf["net_pct"], 0.5)
+        partial = [r for r in self.rows() if r["ev"] == "partial" and r["leg"] == "SHORT_FULL" and r["id"].startswith("reference")]
+        self.assertEqual([r["reason"] for r in partial], ["NL1118_TP1", "NL1118_AFTER_FIRST_PLUS_1_STOP"])
+        self.assertAlmostEqual(partial[0]["frac"], 0.3, places=3)
+
+    def test_a_trade_saved_by_1_0_8_without_the_full_legs_still_finishes(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)
+        self.minute(1, 100.0, 103.5, 96.0, 100.0)
+        later = self.now + dt.timedelta(minutes=10)
+        self.run_step(later)
+        for t in self.sh.state["trades"].values():                                # make the state look like the one of 1.0.8
+            for k in S.FULL_LEGS:
+                t["legs"].pop(k, None)
+        self.sh.poll(later)
+        self.assertTrue(all(t["state"] in ("CLOSED", "OPEN", "PENDING", "EXPIRED") for t in self.sh.state["trades"].values()))
 
     def test_nothing_in_the_module_can_place_an_order(self):
         text = (Path(S.__file__).read_text(encoding="utf-8") + Path(B.__file__).read_text(encoding="utf-8")).lower()

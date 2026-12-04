@@ -263,3 +263,6 @@ Owner: show the performance of the virtual short on the phone, clean and premium
 
 ## #234 — 1.1.0 holding period as DD:HH:MM (n/limit), stock and coin (2026-12-04)
 Owner screenshot of the 1.0.7 card: the long text "... (12-24) 시초 매도" was cut off on the left; the owner asked for "01:10:23 (일:시:분) (14/16)" and for the coin card to get the same (coins have a holding period too). `HoldSessions.elapsed / stockLabel / coinLabel` (coin limit = the position's `hold_until`); the wordy 1.0.7 label is removed. 1.0.9 (virtual-short screen) was built but is superseded by 1.1.0, which contains it.
+
+## #235 — 1.1.1 virtual short: named rule variants and the exact (full) mirror (2026-12-04)
+Owner: the short mirror must be the exact opposite of the long's profit-sell / loss-sell rules; add a full-mirror column and the just-stated rule with good names. 1.0.8 only had two-line simplified legs. `short_full_mirror_v111` feeds the UNCHANGED long exit function a price path reflected around the entry (a short at E earns (E-P)/E = a long at E on 2E-P), so the staged long process (30 % / +1 % protection / 35 % / trailing / return to entry / stops / expiry) is mirrored without a second copy of the rules; property test on random paths. Legs: 롱 단순, 숏 맞반대, 숏 역할교환 (two-line rules) and 롱 실제청산, 숏 완전거울 (real process).

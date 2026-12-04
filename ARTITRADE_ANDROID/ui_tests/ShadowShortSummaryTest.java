@@ -11,10 +11,12 @@ public final class ShadowShortSummaryTest {
             + "\"counts\":{\"signals\":9,\"fills\":4,\"exits\":12,\"expired\":3,\"pending\":1,\"open\":1},"
             + "\"all\":{\"LONG\":{\"n\":4,\"win_rate\":25.0,\"avg\":-0.9,\"sum\":-3.6,\"profit_factor\":0.4,\"hold_min\":55.0,\"ambiguous\":1},"
             + "\"SHORT_SAME\":{\"n\":4,\"win_rate\":50.0,\"avg\":0.6,\"sum\":2.4,\"profit_factor\":null,\"hold_min\":40.0,\"ambiguous\":0},"
-            + "\"SHORT_MIRROR\":{\"n\":4,\"win_rate\":50.0,\"avg\":1.4,\"sum\":5.6,\"profit_factor\":2.0,\"hold_min\":70.0,\"ambiguous\":1}},"
+            + "\"SHORT_MIRROR\":{\"n\":4,\"win_rate\":50.0,\"avg\":1.4,\"sum\":5.6,\"profit_factor\":2.0,\"hold_min\":70.0,\"ambiguous\":1},"
+            + "\"LONG_FULL\":{\"n\":4,\"win_rate\":25.0,\"avg\":-0.5,\"sum\":-2.0,\"profit_factor\":0.6,\"hold_min\":90.0,\"ambiguous\":0},"
+            + "\"SHORT_FULL\":{\"n\":4,\"win_rate\":75.0,\"avg\":0.9,\"sum\":3.6,\"profit_factor\":3.0,\"hold_min\":95.0,\"ambiguous\":0}},"
             + "\"by_kind\":{\"reference\":{\"LONG\":{\"n\":2,\"win_rate\":0.0,\"avg\":-1.5,\"sum\":-3.0,\"profit_factor\":null,\"hold_min\":10.0,\"ambiguous\":0}},\"ma\":{}},"
             + "\"by_frame\":{\"5m\":{\"LONG\":{\"n\":0}}},"
-            + "\"recent\":[{\"symbol\":\"ETHUSDT\",\"kind\":\"reference\",\"frame\":\"5m\",\"at\":\"2026-12-05T09:40:00+09:00\",\"net\":{\"LONG\":-3.4,\"SHORT_SAME\":1.9,\"SHORT_MIRROR\":null}}],"
+            + "\"recent\":[{\"symbol\":\"ETHUSDT\",\"kind\":\"reference\",\"frame\":\"5m\",\"at\":\"2026-12-05T09:40:00+09:00\",\"net\":{\"LONG\":-3.4,\"SHORT_SAME\":1.9,\"SHORT_MIRROR\":null,\"SHORT_FULL\":0.8}}],"
             + "\"active\":[]}";
         ShadowShortSummary s = ShadowShortSummary.parse(json);
         check(s != null, "parses");
@@ -25,8 +27,10 @@ public final class ShadowShortSummaryTest {
         check(Double.isNaN(s.all("SHORT_SAME").profitFactor), "null profit factor is NaN, not 0");
         check(s.kind("reference", "LONG").n == 2 && s.kind("ma", "LONG").n == 0 && s.frame("5m", "LONG").n == 0, "groups");
         check(s.ambiguousTotal() == 2, "ambiguous total");
-        check(s.bestLeg() == 2, "best leg is the mirror short");
-        check(s.recent.size() == 1 && s.recent.get(0).net[1] == 1.9 && Double.isNaN(s.recent.get(0).net[2]), "recent trade with a missing leg");
+        check(s.bestLeg() == 2, "best leg is the role-swap short");
+        check(s.bestLeg(0, 3) == 2 && s.bestLeg(3, 5) == 4, "best leg inside each group");
+        check(s.all("SHORT_FULL").n == 4 && s.all("LONG_FULL").avg == -0.5 && ShadowShortSummary.LEGS.length == 5 && ShadowShortSummary.TITLES.length == 5, "full legs");
+        check(s.recent.size() == 1 && s.recent.get(0).net[1] == 1.9 && Double.isNaN(s.recent.get(0).net[2]) && s.recent.get(0).net[4] == 0.8 && Double.isNaN(s.recent.get(0).net[3]), "recent trade with missing legs");
         long ok = java.time.OffsetDateTime.parse("2026-12-05T09:59:00+09:00").toInstant().toEpochMilli();
         check(s.linkState(ok + 60000L).equals("OK") && s.linkState(ok + 600000L).equals("STALE"), "link state");
         check(ShadowShortSummary.parse("{not json") == null && ShadowShortSummary.read(new java.io.File("/nonexistent/x.json")) == null, "missing / broken file = no data");
