@@ -4427,9 +4427,9 @@
       "title": "Strategy dashboard compacted and unclipped, link state in the header, monthly trend chart in the daily tab",
       "evidence": "owner screenshots of 0.10.0 (tile bottom cut at the 55 dp row set in 0.9.8); test_v0250_dashboard_merge_and_fold.py",
       "root": "fixed heights (140 dp card, 55 dp tile row) set in 0.9.8 clip at larger fonts; the first compaction pass changed spacing only",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.10.3",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47244546957, source 16f8128, apk sha256 cfc9fed93e04571f5d2fe2e6eac8f43bab514d29022babe1631232e7b5e92954, signer same as 0.10.2)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
