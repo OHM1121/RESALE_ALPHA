@@ -5450,9 +5450,10 @@
         "PYTHON_RUNTIME"
       ],
       "tests": [
-        "test_v1150_short_hub.py"
+        "test_v1150_short_hub.py",
+        "test_v1150_short_screens.py"
       ],
-      "notes": "R14 plans. A (chosen) publish the short ledgers in the coin ledger shape and add two entries to the strategy list; the screens (holdings, fills, frame charts, dashboards that loop over the strategy list) follow without a second code path. B separate screens for the short strategies: rejected (every dashboard would need a second integration). Downsides: totals of a short strategy add up six independent wallets (the table shows the split); prices are USDT and are shown without the won sign on the short cards, money stays in won; holdings of a short have no stop / target map (the existing price map assumes a long); no force-sell button (virtual, no order exists); the integrated dashboards, daily profit, pause switch and the stock ledger split follow in 1.1.6; Java compiles only in CI; not device-verified.",
+      "notes": "R14 plans. A (chosen) publish the short ledgers in the coin ledger shape and add two entries to the strategy list; the screens (holdings, fills, frame charts, dashboards that loop over the strategy list) follow without a second code path. B separate screens for the short strategies: rejected (every dashboard would need a second integration). Downsides: totals of a short strategy add up six independent wallets (the table shows the split); prices are USDT and are shown without the won sign on the short cards, money stays in won; holdings of a short have no stop / target map (the existing price map assumes a long); no force-sell button (virtual, no order exists); a pause / resume button (flag file, both short strategies together) is part of this version; the stock ledger gate split follows in 1.1.6; Java compiles only in CI; not device-verified.",
       "impact_reviewed": {
         "ACTIVITY_UI": "FIXED: two strategy tabs, a six-rule table with trade details, USDT price text and no force-sell button on virtual short cards; the other strategies' code paths are unchanged (guards test the wiring)",
         "AI_RESEARCH": "OK: not edited; the new short strategies are added beside the existing ones, read from their own hub node, with no change to this group's ledger, rule, engine or file. Where the screens loop over the strategy list (dashboards, histories) the two new rows are included by that loop.",

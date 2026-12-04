@@ -3856,9 +3856,30 @@ public final class UnifiedVisualActivity extends Activity {
         autoSingle(title,11,15);
         head.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
         String state=link==null?"NONE":link.linkState(System.currentTimeMillis());
-        head.addView(shadowChip("OK".equals(state)?"● Bybit 연결 정상":"STALE".equals(state)?"● 응답 없음":"● 대기 중",
-            "OK".equals(state)?PremiumUi.PROFIT:"STALE".equals(state)?PremiumUi.LOSS:PremiumUi.MUTED),new LinearLayout.LayoutParams(-2,dp(26)));
+        final java.io.File offFlag=new java.io.File(new java.io.File(new java.io.File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070"),"coin"),"short_shadow_v108_off");
+        final boolean paused=offFlag.exists();
+        head.addView(shadowChip(paused?"● 일시정지":"OK".equals(state)?"● Bybit 연결 정상":"STALE".equals(state)?"● 응답 없음":"● 대기 중",
+            paused?PremiumUi.WAIT:"OK".equals(state)?PremiumUi.PROFIT:"STALE".equals(state)?PremiumUi.LOSS:PremiumUi.MUTED),new LinearLayout.LayoutParams(-2,dp(26)));
         box.addView(head,new LinearLayout.LayoutParams(-1,-2));
+        // 1.1.6: pause switch of the virtual short (both strategies share the one Bybit loop; the Upbit strategies are not affected either way)
+        LinearLayout pauseRow=new LinearLayout(this);
+        pauseRow.setGravity(Gravity.CENTER_VERTICAL);
+        pauseRow.setPadding(dp(4),0,dp(4),dp(6));
+        TextView pauseNote=text(paused?"가상 숏 일시정지 중 · 새 진입과 청산 판정이 멈춥니다 (업비트 전략과 무관)":"기준봉(S)·MA(S)는 함께 켜지고 꺼집니다 · 업비트 전략과 무관",11);
+        pauseNote.setTextColor(PremiumUi.MUTED);
+        pauseRow.addView(pauseNote,new LinearLayout.LayoutParams(0,-2,1f));
+        Button pauseButton=button(paused?"재개":"일시정지",false,()->{
+            try{
+                if(offFlag.exists()){offFlag.delete();}
+                else{java.io.File dir=offFlag.getParentFile();if(dir!=null)dir.mkdirs();offFlag.createNewFile();}
+            }catch(Exception ignored){}
+            render();
+        });
+        pauseButton.setTextSize(12);
+        LinearLayout.LayoutParams pbl=new LinearLayout.LayoutParams(dp(78),dp(30));
+        pbl.setMargins(dp(8),0,0,0);
+        pauseRow.addView(pauseButton,pbl);
+        box.addView(pauseRow,new LinearLayout.LayoutParams(-1,-2));
         if(table==null||table.length()==0){
             TextView none=text("아직 기록이 없습니다 · 앱이 Bybit에 연결되면 이곳에 쌓입니다",12);
             none.setTextColor(PremiumUi.MUTED);
@@ -4538,8 +4559,9 @@ public final class UnifiedVisualActivity extends Activity {
         ladder.setNotes("미확인",targetOpen,stageNote,exitNote);
 
         LinearLayout invested=infoPanel("투입",Color.rgb(112,166,255),"");
-        panelRow(invested,virtualShort?("SHORT".equals(p.optString("leg_side"))?"숏 진입가":"롱 진입가"):"매수가",
-            finite(entry)&&entry>0?(virtualShort?usdt(entry)+" USDT":WonFormat.price(entry)):"—",PremiumUi.TEXT);
+        if(virtualShort)panelRow(invested,"SHORT".equals(p.optString("leg_side"))?"숏 진입가":"롱 진입가",
+            finite(entry)&&entry>0?usdt(entry)+" USDT":"—",PremiumUi.TEXT);
+        else panelRow(invested,"매수가",finite(entry)&&entry>0?WonFormat.price(entry):"—",PremiumUi.TEXT);
         panelRow(invested,"수량",finite(qty)?number(qty):"—",PremiumUi.TEXT);
         panelRow(invested,"매수금액",finite(paid)?WonFormat.won(paid):"—",PremiumUi.TEXT);
         long boughtAt=rowTimestamp(p);

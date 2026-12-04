@@ -334,4 +334,4 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.1.5 (#239) tabs 기준봉(S) / MA(S)
 - **Normal after 1.1.5:** two new tabs (기준봉(S) right of 기준봉, MA(S) right of MA); without a trade yet the table shows "—" / "0건"; a holding card shows the rule in the name (e.g. "BTC · 분할 거울(숏)"), prices with "USDT", no force-sell button; a short counts as a "BUY" at its entry and a "SELL" at its exit in the lists (the real side is kept in the row); the link chip says 대기 중 until the first Bybit answer.
-- **Not a defect / open:** the totals of a short strategy are the sum of its six wallets; the integrated dashboards / daily profit / pause switch follow in 1.1.6.
+- **Not a defect / open:** the totals of a short strategy are the sum of its six wallets; the stock gate split follows in 1.1.6; the pause button stops BOTH short strategies (one loop) and takes up to a minute to resume.
