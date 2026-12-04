@@ -37,6 +37,7 @@ python3 -I tools/artitrade/analysis/<script>.py        # run from anywhere; scri
 | 6 patterns | `lossmine.py` | `coinpat.pkl`, `posfeat.pkl` | pre-entry patterns with a high loss rate per strategy, with chronological halves and a multiple-testing warning (C18) |
 | 7 limits | `limitplan.py` | `ms4.pkl`, `coinpat.pkl`, `posfeat.pkl` | cut of the buy limit by situation with exposure effect vs selection effect (C19) |
 | 8 periods | `mtperiod.py` | `coinpat.pkl` | coin MarketTrend win rate by period and by ATR10 group, mix-expected win rate (C20) |
+| 9 timing | `coinhour.py` | `coinpat.pkl`, `pre/btc_h1.json` | buy hour (KST, 4 h buckets) and BTC context (24 h / 4 h change, RSI14 <= 30 then re-rise, RSI14 >= 70) per coin strategy with permutation p and chronological halves (C21) |
 
 ## Known limits (do not "fix" by trusting them)
 * `sim*.py` / `xstop.py` use 1-minute bars: ties inside a minute are resolved stop-first, and the staged trailing exit of the live engine is NOT reproducible from bars (failed attempt: +0.5k..20k simulated vs +38k actual). Use them for relative comparisons of a stop / target / time rule only.

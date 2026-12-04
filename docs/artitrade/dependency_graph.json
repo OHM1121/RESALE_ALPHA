@@ -86,9 +86,10 @@
         112,
         209,
         221,
-        222
+        222,
+        223
       ],
-      "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB. 0.9.8 (#221): win rate per POSITION (DashboardCountPolicyV0980, hub frame win_rate), realized line ends at the card figure (RealizedTrend.anchored), the duplicate \"손익 구성\" card is gone, dashboard-page entrance motion; display only. 0.9.9 (#222): integrated tabs 일별수익 (KST calendar of SELL net results, DailyProfitV0990) and 분석 (per-position trades by buy hour / weekday / frame, remarks only with n >= 12 and a gap >= 12 points, AnalysisV0990); the per-market AI분석 tab is removed (ledger and export data untouched); SELL rows carry entry_at (android_runtime _attach_policy_symbol)."
+      "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB. 0.9.8 (#221): win rate per POSITION (DashboardCountPolicyV0980, hub frame win_rate), realized line ends at the card figure (RealizedTrend.anchored), the duplicate \"손익 구성\" card is gone, dashboard-page entrance motion; display only. 0.9.9 (#222): integrated tabs 일별수익 (KST calendar of SELL net results, DailyProfitV0990) and 분석 (per-position trades by buy hour / weekday / frame, remarks only with n >= 12 and a gap >= 12 points, AnalysisV0990); the per-market AI분석 tab is removed (ledger and export data untouched); SELL rows carry entry_at (android_runtime _attach_policy_symbol). 0.10.0 (#223): coin names show the BTC relation label (btc_follow) next to the name in holdings, fills and wait cards (display only)."
     },
     {
       "id": "SERVICE",
@@ -571,7 +572,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/reference_1118_runtime.py",
         "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
         "ARTITRADE_ANDROID/app/src/main/python/mt_coin_boundary_v0690.py",
-        "ARTITRADE_ANDROID/app/src/main/python/coin_book_gate_v0690.py"
+        "ARTITRADE_ANDROID/app/src/main/python/coin_book_gate_v0690.py",
+        "ARTITRADE_ANDROID/app/src/main/python/coin_btc_context_v0100.py"
       ],
       "depends_on": [
         "COIN_FEED",
@@ -583,9 +585,10 @@
         79,
         98,
         181,
-        188
+        188,
+        223
       ],
-      "contract": "Four original reference wallets 5m/30m/60m/day, verified ticker/book. 0.6.2 (#181): entry_ctx_backfill_v0620.run (offhours_prework_v0530 thread, 20:05-07:45) completes entry_ctx (MA 5/10/20/60/120 above/below + slope, trend, market score with its age, RR copy; reference-bar coin RR recomputed from the stored plan) in coin/base nl1118_reference_positions.intent_json, coin/ma_epoch_v067 ma_v067_positions.state_json and coin/trend positions.payload from official public Upbit candles (one request per position, 0.5 s pace); entry_ctx_backfill_v0600 now also reads the last recorded stock score (market_research_v033.score_events) with its age; unresolved list coin/entry_ctx_backfill_v0620.json. 0.6.9 (#188): coin MarketTrend lap order / candle refresh at the boundary (mt_coin_boundary_v0690), a print is consumed only when a frame was evaluated, no fixed freshness test in the entry; the book path of the coin ledgers skips the write transaction for a market nobody holds (coin_book_gate_v0690)."
+      "contract": "Four original reference wallets 5m/30m/60m/day, verified ticker/book. 0.6.2 (#181): entry_ctx_backfill_v0620.run (offhours_prework_v0530 thread, 20:05-07:45) completes entry_ctx (MA 5/10/20/60/120 above/below + slope, trend, market score with its age, RR copy; reference-bar coin RR recomputed from the stored plan) in coin/base nl1118_reference_positions.intent_json, coin/ma_epoch_v067 ma_v067_positions.state_json and coin/trend positions.payload from official public Upbit candles (one request per position, 0.5 s pace); entry_ctx_backfill_v0600 now also reads the last recorded stock score (market_research_v033.score_events) with its age; unresolved list coin/entry_ctx_backfill_v0620.json. 0.6.9 (#188): coin MarketTrend lap order / candle refresh at the boundary (mt_coin_boundary_v0690), a print is consumed only when a frame was evaluated, no fixed freshness test in the entry; the book path of the coin ledgers skips the write transaction for a market nobody holds (coin_book_gate_v0690). 0.10.0 (#223): (1) a coin reference bar is not accepted when BTC (same frame) has Wilder RSI(20) >= 70 (ASSUMED definition) in the bar before / at / after the reference bar: bars -1 and 0 at registration (wrapper of d_upbit.ref_features, installed AFTER at_surge_filter_v0290 so it wraps the wrapped function), bar +1 at the fill (wrapper of CoinLedger._buy cancels a still-PENDING order with decision BTC_OVERBOUGHT); shadow research records, BTC itself and unknown BTC data are never blocked. (2) record of BTC surge / plunge bars (|change| >= 2 %) per coin: FOLLOW (>= 3 x, same direction) / OPPOSITE / UNRELATED in coin/base/coin_btc_follow_v0100.sqlite3 (INSERT OR IGNORE, one new file), majority label (>= 3 observations) attached to coin rows for display only. COUPLING (not in depends_on so earlier entries are not re-opened): it wraps the function at_surge_filter_v0290 wrapped; a change of that filter or of d_upbit.ref_features / CoinLedger._buy must be tested with test_v1000_btc_context.py in the same commit."
     },
     {
       "id": "COIN_MA",

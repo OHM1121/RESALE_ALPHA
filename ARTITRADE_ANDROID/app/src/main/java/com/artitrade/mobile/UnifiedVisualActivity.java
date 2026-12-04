@@ -3946,7 +3946,7 @@ public final class UnifiedVisualActivity extends Activity {
         TextView frameBadge=tradeStage(holdingFrameBadge(p,sourceStrategy),
             Color.rgb(37,55,88),Color.rgb(154,199,255));
         top.addView(frameBadge,new LinearLayout.LayoutParams(dp(57),dp(28)));
-        TextView symbol=text(nameOf(p)+(isTrendRow(p)?" · 트렌드":""),16);
+        TextView symbol=text(nameOf(p)+btcTag(p)+(isTrendRow(p)?" · 트렌드":""),16);
         symbol.setTypeface(null,Typeface.BOLD);
         symbol.setSingleLine(true);
         symbol.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -5449,7 +5449,7 @@ public final class UnifiedVisualActivity extends Activity {
         TextView chip=tradeStage(chipText,ChartStyle.withAlpha(tone,40),tone);
         chip.setTextSize(13);
         top.addView(chip,new LinearLayout.LayoutParams(dp(66),dp(30)));
-        TextView symbol=text(nameOf(lead.row)+" · "+HistorySelection.strategyTag(lead.source,lead.frame)+
+        TextView symbol=text(nameOf(lead.row)+btcTag(lead.row)+" · "+HistorySelection.strategyTag(lead.source,lead.frame)+
             (isTrendRow(lead.row)?" · 트렌드":""),15);
         symbol.setTypeface(null,Typeface.BOLD);
         symbol.setSingleLine(true);
@@ -5662,8 +5662,8 @@ public final class UnifiedVisualActivity extends Activity {
             top.setGravity(Gravity.CENTER_VERTICAL);
             TextView badge=tradeStage(side,chipBg,chipText);
             top.addView(badge,new LinearLayout.LayoutParams(dp(64),dp(36)));
-            TextView symbol=text("positions".equals(kind)?nameOf(r):
-                nameOf(r)+" · "+
+            TextView symbol=text("positions".equals(kind)?nameOf(r)+btcTag(r):
+                nameOf(r)+btcTag(r)+" · "+
                 HistorySelection.strategyTag(source,marketWide?item.frame:timeFrameOf(r))+
                 (isTrendRow(r)?" · 마켓트렌드":""),16);
             symbol.setTypeface(null,Typeface.BOLD);
@@ -8006,7 +8006,7 @@ public final class UnifiedVisualActivity extends Activity {
             JSONObject row=item.row;if(row==null)continue;
             LinearLayout panel=card();
             LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.HORIZONTAL);
-            TextView symbol=text(nameOf(row)+" · "+HistorySelection.strategyTag(item.source,item.frame),14);
+            TextView symbol=text(nameOf(row)+btcTag(row)+" · "+HistorySelection.strategyTag(item.source,item.frame),14);
             symbol.setTypeface(null,Typeface.BOLD);
             bindSymbolFourTap(symbol,row,market);
             title.addView(symbol,new LinearLayout.LayoutParams(0,dp(26),1));
@@ -8920,6 +8920,12 @@ public final class UnifiedVisualActivity extends Activity {
                 new RuntimeCrashStore(this).add("symbol_browser_open",e);
             }
         }
+    }
+
+    /** 0.10.0 (#223): the coin's BTC relation (majority of its accumulated BTC surge / plunge bars), e.g. "  ·  BTC추종 7/9"; empty when there is none. */
+    private String btcTag(JSONObject r){
+        String text=r==null?"":r.optString("btc_follow","").trim();
+        return text.isEmpty()?"":"  ·  "+text;
     }
 
     private String nameOf(JSONObject r){

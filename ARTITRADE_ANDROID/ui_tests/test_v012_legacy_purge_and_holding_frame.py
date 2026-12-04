@@ -207,7 +207,8 @@ class StrictEntryAndHoldingBadge(unittest.TestCase):
         self.assertIn('"30m".equals(frame))return "30분"',source)
         self.assertIn('"60m".equals(frame))return "60분"',source)
         self.assertIn('"day".equals(frame))return "일봉"',source)
-        self.assertIn('"positions".equals(kind)?nameOf(r):',source)
+        # 0.10.0 (#223): the holdings list name may carry the BTC relation label (btcTag), never the time frame
+        self.assertIn('"positions".equals(kind)?nameOf(r)+btcTag(r):',source)
 
 class AuthorizedRollback(unittest.TestCase):
     def test_user_authorized_migration_updates_guard_only_for_targeted_wallets(self):

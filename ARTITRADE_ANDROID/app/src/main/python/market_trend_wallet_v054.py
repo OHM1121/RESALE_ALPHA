@@ -590,6 +590,14 @@ class TrendWalletV054:
                 realized=int(x['net_pnl'])
                 x['net_profit']=realized
                 x['realized_pct']=realized*100./buy_cost if buy_cost>0 else None
+        if market=='coin':
+            try:
+                # 0.10.0 (#223): BTC follow / opposite / unrelated label next to the coin name (display only)
+                import coin_btc_context_v0100 as btc_ctx
+                label_root=Path(self.rt.root)/'coin'/'base'
+                btc_ctx.attach(positions,label_root);btc_ctx.attach(executions,label_root)
+            except Exception:
+                pass
         frame_perf={}
         for a in accounts:
             frame=a['tf']

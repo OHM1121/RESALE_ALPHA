@@ -1391,6 +1391,13 @@ def _coin_full(ledger):
     realized=sum(float(x.get('realized_pnl') or 0) for x in accounts)
     holding=sum(float(x.get('unrealized_pnl') or 0) for x in accounts)
     win_rate=_closed_position_win_rate(all_positions,executions)
+    try:
+        # 0.10.0 (#223): BTC follow / opposite / unrelated label of the coin, shown next to the name (display only)
+        import coin_btc_context_v0100 as _btc_ctx
+        _btc_root=_btc_ctx.store_dir(ledger.path)
+        _btc_ctx.attach(positions,_btc_root);_btc_ctx.attach(executions,_btc_root);_btc_ctx.attach(pending,_btc_root)
+    except Exception:
+        pass
     return {'schema':'phone-v078','origin':'phone','accounts':accounts,'positions':positions,
             'pending':pending,'executions':executions,'performance_by_frame':performance,
             'actual_target':_target_summary(all_positions,'coin'),
@@ -2916,6 +2923,17 @@ try:
 except Exception as _cmr_exc:
     try:
         _core.__dict__.setdefault('_v097_coin_mark_refresh_error',repr(_cmr_exc)[:200])
+    except Exception:
+        pass
+
+# 0.10.0 (#223): BTC overbought rule for coin reference bars (-1..+1 bars, same frame) and the BTC follow / opposite / unrelated record.
+# Installed after at_surge_filter_v0290 so it wraps the already wrapped d_upbit.ref_features.
+try:
+    import coin_btc_context_v0100 as _coin_btc_context_v0100
+    _coin_btc_context_v0100.install()
+except Exception as _btc_exc:
+    try:
+        _core.__dict__.setdefault('_v0100_btc_context_error',repr(_btc_exc)[:200])
     except Exception:
         pass
 
