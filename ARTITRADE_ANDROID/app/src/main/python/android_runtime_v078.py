@@ -20,6 +20,15 @@ try:
     _fast_strptime_v104.install()
 except Exception:
     pass
+try:
+    # 1.0.5 (#229): two-lane feed queue (held / ordered symbols first, newest frames only), GIL switch interval 0.5 ms; must wrap LivePaperRunner.__init__ before a runner exists
+    import feed_priority_v105 as _feed_priority_v105
+    _feed_priority_v105.install()
+except Exception as _fp_exc:
+    try:
+        _core.__dict__.setdefault('_v105_feed_priority_error',repr(_fp_exc)[:200])
+    except Exception:
+        pass
 from android_sqlite_reader import db_rows
 from android_live_position_guard_v049 import (
     refuse_paper_sell_if_live_open, verified_gmo_live_quantity, UnsafePaperExit)

@@ -163,8 +163,14 @@ def cpu_row(previous, current, seconds):
         per[name] += spent
         total += spent
     top = sorted(per.items(), key=lambda kv: -kv[1])[:5]
-    return {"kind": "cpu", "window_s": round(seconds, 1), "process_cpu_pct_of_one_core": round(100.0 * total / max(seconds, 1e-6), 1),
-            "top": [{"thread": n[:60], "cpu_s": round(s, 2)} for n, s in top], "mem_kb": memory_split()}
+    row = {"kind": "cpu", "window_s": round(seconds, 1), "process_cpu_pct_of_one_core": round(100.0 * total / max(seconds, 1e-6), 1),
+           "top": [{"thread": n[:60], "cpu_s": round(s, 2)} for n, s in top], "mem_kb": memory_split()}
+    try:
+        import feed_priority_v105 as _fp                      # 1.0.5: lane counters (served / dropped / stale) and the size of the HIGH set
+        row["feed_priority"] = _fp.stats()
+    except Exception:
+        pass
+    return row
 
 
 def heap_row():

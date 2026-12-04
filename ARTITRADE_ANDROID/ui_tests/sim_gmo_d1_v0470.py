@@ -66,9 +66,10 @@ class Sim:
         self.stack.enter_context(mock.patch.object(d_gmo_runtime.GMOService, "_maintenance_loop", lambda self: None))
         # 0.5.1: the mechanics tests of 0.4.7-0.5.0 run the single-order entry; the split-buy entry (default in the app) is ladder=True
         self.stack.enter_context(mock.patch.object(pre, "LADDER_ENABLED", bool(ladder)))
-        # 1.0.4: the live rungs are flat (every rung at the condition price, owner 12-04); the 0.5.1 - 0.5.3 tests pin the 1 % / 2 % geometry
+        # 1.0.5: the live rungs are 0.5 % / 2 % below the CONDITION price (owner 12-04); the 0.5.1 - 0.5.3 tests pin the 1 % / 2 % chained geometry
         if legacy_geometry:
             self.stack.enter_context(mock.patch.object(pre.Preplanner, "LADDER_DROPS_ACTIVE", pre.LADDER_DROPS))
+            self.stack.enter_context(mock.patch.object(pre.Preplanner, "LADDER_FROM_CONDITION", False))
         if not book_trigger:
             self.stack.enter_context(mock.patch.object(pre.Preplanner, "on_book", lambda self, code, at=None: False))
         pre.install(None)                       # the order the app uses: preplan first, depth fallback last

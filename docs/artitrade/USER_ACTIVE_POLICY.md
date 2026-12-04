@@ -667,3 +667,11 @@ a new instruction appears different. Cross-check original
 
 ## 2026-12-04: Version numbers are single digits (owner, version 1.0.4)
 - See `USER_STANDING_RULES.md` R1 (amendment of 2026-12-04): after x.9.9 comes (x+1).0.0; `0.10.x` is read as `1.0.x`; this build is `1.0.4`.
+
+## 2026-12-04 (later): Supply-demand D+1 rungs - 0.5 % and 2 % below the condition price (owner, issue #229, version 1.0.5; replaces the 1.0.4 flat rungs)
+- **Owner instruction:** "1차 0.5% 2차 2퍼로 수정" (after the 1.0.4 report that every rung sat on the condition price).
+- **기존 기준설정일 / 기존 기준:** 2026-11-27 (0.5.1, #166): rung 2 = 1 % below rung 1, rung 3 = 2 % below rung 2; 2026-12-04 (1.0.4, #228): all rungs on the condition price.
+- **새 지시와 충돌하는 부분:** both. Read as: rung 1 = the condition price (30 % of the per-stock limit), rung 2 = 0.5 % below the CONDITION price (35 %), rung 3 = 2 % below the CONDITION price (35 %); each drop is measured from the condition price (not chained). If the owner meant chained drops (0.5 % below rung 1, 2 % below rung 2) it is one constant (`LADDER_FROM_CONDITION`).
+- **Now active (1.0.5):** `Preplanner.LADDER_DROPS_ACTIVE = (0, 0.005, 0.02)`, `LADDER_FROM_CONDITION = True`. PJ전자 12-03 (condition 4,930, ask 4,885): rungs 4,930 / 4,905 / 4,830 -> rungs 1 and 2 are bought at once at the current price (65 % of the limit), rung 3 rests and fills when a trade comes down to 4,830. Unchanged: D+1 window only, no buy after an exit started (#168), per-stock limit, wallet cash, 3 s freshness, gap below every rung = everything at the current price, real-mode stop.
+- **예상 결함:** a stock that trades only between rung 2 and 1 tick above rung 3 never fills rung 3 (about 35 % of the limit stays unbought); the cheaper rungs are paper limit orders without queue proof (R15 listing). Not seen on a device.
+

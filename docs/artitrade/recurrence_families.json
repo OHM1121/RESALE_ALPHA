@@ -51,7 +51,7 @@
     "coin reference, coin MarketTrend, stock MarketTrend, stock MA: 0.8.5 live + closed repair",
     "NOT covered: stock AT beyond first fresh print",
     "0.8.6: remainder replay (entry +1 % / first-target floor) along the exchange record: coin MA, coin reference, coin/stock MarketTrend. NOT: stock MA (midpoint rule), closed-bar lookback stop, live-recovered OPEN positions (judged at the current price)",
-    "1.0.4 stock AT (NL1118 reference): receive-side print ring replay + completed 1m bar stop catch-up (stock_remainder_guard_v104). NOT yet: stock MA / stock MarketTrend / GMO exits under the same saturated pipeline (their own paths; same root, not changed)."
+    "1.0.4 stock AT (NL1118 reference): receive-side print ring replay + completed 1m bar stop catch-up (stock_remainder_guard_v104). 1.0.5: stock MA / MarketTrend / supply-demand / closing-bet held exits: their ticks are served first by the priority lane (feed_priority_v105); no separate replay for them."
    ],
    "check_first": "Look at the coverage lines, then at the issue rows COIN_LEDGER_REPAIR_PASS_V0840 / LEDGER_REPAIR_PASS_V0850 in the error history (they say what the repair did and why it skipped). A silent fail-closed skip is itself a defect (0.8.4)."
   },
@@ -538,15 +538,17 @@
    ],
    "history": [
     "0.4.5 #160 (11-27): 31 % of ticks expired, gate holders HISTORY_INDICATORS / fix14 / CANDIDATE_RESEARCH; fix = background yield before a task starts (never longer than 8-20 s), fast reconnect, feed_health_v0450.jsonl.",
-    "1.0.4 #228 (12-04 export): feed_health shows 94-98 % of the frames discarded in EVERY regular session 11-30..12-04 (12-03 10:00: 2,011 processed / 69,309 discarded), 1011 ping time-outs, gate held up to 24 s by `asyncio_N`, 8 of ~25 busy threads inside `_strptime._strptime` in one hang dump, RSS ~1 GB (killed earlier runs: SIGNAL_OR_UNVERIFIED_LOW_MEMORY)."
+    "1.0.4 #228 (12-04 export): feed_health shows 94-98 % of the frames discarded in EVERY regular session 11-30..12-04 (12-03 10:00: 2,011 processed / 69,309 discarded), 1011 ping time-outs, gate held up to 24 s by `asyncio_N`, 8 of ~25 busy threads inside `_strptime._strptime` in one hang dump, RSS ~1 GB (killed earlier runs: SIGNAL_OR_UNVERIFIED_LOW_MEMORY).",
+    "1.0.5 #229 (owner: 'solve it, be proactive'): root cause named from the numbers: ONE FIFO of 4,096 frames behind a worker whose capacity under ~95 threads is a few frames/s (8/s in the quiet NXT hour, ~3/s in the evening, arrivals ~21/s) and a 3 s age rule: behind a backlog every frame is stale, so the worker serves the frames it happens to reach - held / ordered symbols wait in the same line as 190 unheld ones. Fix: two lanes (held / ordered first), newest frames only, book coalescing, 0.5 ms GIL switch interval (feed_priority_v105)."
    ],
    "why_recurred": "Each fix shortened ONE consumer or ONE queue and the counters only said THAT frames were lost, never WHO held the gate / burned the CPU / filled the heap. Strategy code was repaired one symptom at a time (a missed exit, a missed top-up) instead of making exits independent of the pipeline.",
-   "root_fix": "Measure the culprit on the device (runtime_diag_v104: gate-holder stacks, per-thread CPU, heap census) and remove the evidenced CPU hog (fast_strptime_v104); make held-position exits independent of the pipeline (stock_remainder_guard_v104). The 3 s freshness rules stay (they stop stale ticks becoming fills).",
+   "root_fix": "Measure the culprit on the device (runtime_diag_v104: gate-holder stacks, per-thread CPU, heap census) and remove the evidenced CPU hog (fast_strptime_v104); make held-position exits independent of the pipeline (stock_remainder_guard_v104). The 3 s freshness rules stay (they stop stale ticks becoming fills). 1.0.5: serve what can still matter - held / ordered symbols first, newest frames only (feed_priority_v105); the discard share of the UNHELD symbols stays high by design (the metric to read is the HIGH lane: served_high / dropped_high in runtime_diag_v104.jsonl).",
    "coverage": [
     "held stock AT exit: stock_remainder_guard_v104 (print ring + 1m bar stop catch-up)",
     "strptime CPU: fast_strptime_v104 (all callers)",
     "diagnosis: runtime_diag_v104 -> stock/runtime_diag_v104.jsonl in the next export",
-    "NOT covered: stock MA / MarketTrend / GMO held exits, GMO top-up starvation (the 0D book of a held-below-limit stock), the memory footprint (~1 GB), the screen-off cause (no screen-state record exists yet)"
+    "held / ordered symbols of EVERY stock strategy (AT, MA, MarketTrend, supply-demand, closing bet): priority lane (feed_priority_v105)",
+    "NOT covered: the worker's capacity itself (CPU hogs other than strptime are unknown until runtime_diag_v104 names them), GMO top-up when the book frame of a below-limit stock is not in the HIGH set, the memory footprint (~1 GB), the screen-off cause (no screen-state record)"
    ],
    "check_first": "Open stock/runtime_diag_v104.jsonl (gate_hold stacks, cpu top threads, heap top types) and feed_health_v0450.jsonl (discard share per hour) BEFORE touching any strategy rule."
   }
