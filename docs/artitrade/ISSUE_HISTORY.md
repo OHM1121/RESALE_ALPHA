@@ -272,3 +272,6 @@ Owner fixed the names (전매 / 분할 x 롱 / 기존(숏) / 거울(숏)) and de
 
 ## #237 — 1.1.3 ledgers of the virtual-short strategies 기준봉(S) / MA(S) (2026-12-04)
 Owner: run the virtual short like the other strategies and record everything (dashboard, holdings, fills, ledger history, market score). Step 1: `short_ledger_v120` - one SQLite file per strategy, 24 wallets each (4 frames x 6 rules), positions with distinct ids per rule, executions for the open and every sale, market score at buy / sell; single writer, own connection, no shared lock (the reason of the earlier freezes), tested by locking the file, by a competing lock domain and by a broken path. Screens follow in 1.1.4+.
+
+## #238 — 1.1.4 one-time reset of the trading ledgers (2026-12-04)
+Owner "A": all strategy wallets back to the seed, positions / fills / orders removed (GMO excluded, research / candles / market-score journal / settings kept). `ledger_reset_v114` = the 0.1.3 machinery under a new tag plus the two short ledgers, hooked in `LedgerAntiRollbackV002` before the guard check and caught so it can never block trading. Real-data trial on a copy of the 12-04 export: 6 ledgers emptied, wallets = seeds, integrity ok, guard OK, 24 s. The coin candidate / shadow-trial research rows are kept (the old cascade cost 14-17 s per wallet and removed research).

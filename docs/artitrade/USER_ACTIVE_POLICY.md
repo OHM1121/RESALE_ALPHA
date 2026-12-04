@@ -725,3 +725,10 @@ a new instruction appears different. Cross-check original
 - **Now active (1.1.3):** two ledgers - `coin/short_ref/short_paper.sqlite3` (기준봉(S)) and `coin/short_ma/short_paper.sqlite3` (MA(S)) - each with 24 wallets (4 frames x 6 rules, coin seeds), positions (one id per rule), executions (open + every sale) and the market score at the buy and at every sale. Own writer thread, own connection, no shared lock. NOT visible on a screen yet.
 - **Next:** 1.1.4 tabs + holdings + fills + the six-column per-position table; 1.1.5 dashboards / integrated views / daily profit / analysis; 1.1.6 export / backup / reset checks.
 - **예상 결함:** position size 10 % of the wallet seed is a rule of this experiment; USDT prices with KRW notional; the score is the Upbit-based coin score; nothing on a screen.
+
+## 2026-12-04 (later): One-time reset of the trading ledgers (owner "A", issue #238, version 1.1.4)
+- **Owner instruction:** start the trading ledgers from zero once; keep candles, the market-score journal, research / error / AI history, settings and keys; run it so that the app does not freeze like the earlier ledger repairs (answered "A로 ㄱㄱ" to the plan).
+- **기존 기준설정일 / 기존 기준:** 2026-11-20 (0.1.3) reset of the same ledgers - finished, its DONE file stops a second run.
+- **새 지시와 충돌하는 부분:** none; the 0.1.3 cascade also deleted the coin candidate / shadow-trial research rows - NOT repeated now because the owner keeps research (only orders are removed there).
+- **Now active (1.1.4):** at the first start after the update, before any engine, every strategy wallet (stock / coin reference, MA, MarketTrend, close-betting and both virtual-short ledgers) goes back to its seed; positions, fills, pending / finished orders and linked rows are removed. GMO (supply-demand) is NOT reset (ask if wanted). Once only (DONE file), backup + restore on failure, anti-rollback witness rebased only for the touched ledgers, a failure never blocks trading.
+- **예상 결함:** the trade history disappears from the phone (export the ZIP first); the first start takes longer (24 s here, more on a phone) before the engines begin; not device-verified.

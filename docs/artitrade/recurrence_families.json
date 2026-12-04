@@ -221,13 +221,15 @@
    "history": [
     "0.9.5 #218 (11-30 20:25): the guard treated a BUSY database (app update restart) as unreadable: EXECUTION_DB_UNREADABLE_STOP_NO_RESTORE:OperationalError, engine start failed, no decisions 20:20-20:27.",
     "0.8.4 #203 → #205 (2026-11-29 23:26): repair backup pre_v0840_repair_*.sqlite3 written INSIDE guarded coin tree; phone showed 원장 무결성 오류 · 매매 중단 (trigger inferred, not proven).",
-    "Earlier ledger changes (0.1.2 / 0.1.3 / 0.1.5) used the guard protocol (witness before, checkpoint REBASED after) and never blocked."
+    "Earlier ledger changes (0.1.2 / 0.1.3 / 0.1.5) used the guard protocol (witness before, checkpoint REBASED after) and never blocked.",
+    "1.1.4 #238 (owner 12-04): a one-time reset of every trading ledger ran offline before the engines with the witness rebased only for the touched ledgers; real-data trial: guard OK after, second run ALREADY_RESET. No block expected; device not verified."
    ],
    "why_recurred": "New repair code was written without reading ledger_rollback_guard_v002 (R19/R17 not applied to the guard). The guard tracks EVERY *.sqlite3 under the tree, turns any read error into a PERMANENT SharedPreferences block, and refuses before any migration can run.",
    "root_fix": "Never create/rename/delete *.sqlite3 inside ARTITRADE_PHONE_MAIN_V070/coin|stock; backups go to files/ARTITRADE_REPAIR_BACKUPS; run guard.verify_and_checkpoint after every ledger change; 0.8.5 ledger_unblock_v0850 releases a stored block only after the unchanged guard re-proves the ledgers; transient unreadable errors retried.",
    "coverage": [
     "0.9.5: a busy database is retried 4 times, a TLS-record-damaged header is repaired once before measuring; any other read error stays fail-closed",
-    "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked"
+    "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked",
+    "1.1.4: reset module backs up outside the guarded tree, rebases the witness, restores on failure; Java catch keeps trading running"
    ],
    "check_first": "Before touching any ledger file: read ledger_rollback_guard_v002.py + LedgerAntiRollbackV002.java; run guard on a copy of the export."
   },

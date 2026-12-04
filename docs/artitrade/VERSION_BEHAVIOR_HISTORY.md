@@ -327,3 +327,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.3 (#237) ledgers of 기준봉(S) / MA(S)
 - **Normal after 1.1.3:** two new files appear after the first start under `coin/short_ref/` and `coin/short_ma/` (about 100 KB: 24 wallets each); after the first filled virtual trade each rule has its own position row and an `OPEN` execution (side SELL for the shorts, BUY for the longs); a closed trade leaves cash = seed + realized in every wallet; `buy_score` / `sell_score` are empty when the score journal has no value within an hour. Nothing is visible on a screen yet.
 - **Not a defect / open:** the staged rules have several execution rows per position; the stock ledger split has not been started.
+
+## 1.1.4 (#238) one-time reset of the trading ledgers
+- **Normal after 1.1.4:** the first start takes longer (the reset runs before the engines); afterwards every strategy shows seed money, no holdings, no fills; SharedPreferences `ledger_reset_v114_status` = DONE and the file `ARTITRADE_LEDGER_RESET_V114_DONE.json` exists; candles, market-score journal and research history are unchanged; the GMO supply-demand ledger is unchanged; new trades after the reset are accepted by the guard.
+- **Not a defect / open:** `PARTIAL` means a REAL / unreconcilable row was kept on purpose (listed in the status); a second run says `ALREADY_RESET`; the trade history of before is only in a ZIP exported earlier.

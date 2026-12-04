@@ -17,6 +17,7 @@ final class LedgerAntiRollbackV002 {
     private LedgerAntiRollbackV002(){}
     private static boolean cfgSingleCleanupAttemptedV015=false;
     private static boolean ledgerResetAttemptedV0130=false;
+    private static boolean ledgerResetAttemptedV114=false;
     private static boolean historyResetAttemptedV0140=false;
     private static boolean candidateResetAttemptedV0150=false;
 
@@ -122,6 +123,28 @@ final class LedgerAntiRollbackV002 {
                     "Ledger reset not applied: "+resetFailure.getClass().getSimpleName());
                 c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
                     .putString("ledger_reset_v0130_status",
+                        "FAILED:"+resetFailure.getClass().getSimpleName()).commit();
+            }
+        }
+        // Owner instruction 2026-12-04 (1.1.4, "A"): one-time reset of the TRADING ledgers only (wallets back to seed,
+        // positions, fills, pending orders; the two short ledgers included). Candles, market-score journal,
+        // research/error/AI history, settings and keys stay; GMO is not touched. Once per process, before any engine
+        // starts, caught so a failure (restored inside the module) can never block trading.
+        if(!ledgerResetAttemptedV114&&root.isDirectory()&&independent.isFile()){
+            ledgerResetAttemptedV114=true;
+            try{
+                JSONObject reset=new JSONObject(Python.getInstance()
+                    .getModule("ledger_reset_v114")
+                    .callAttr("run_json",root.getAbsolutePath()).toString());
+                c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+                    .putString("ledger_reset_v114_status",
+                        reset.optString("status",reset.optString("skipped","UNVERIFIED")))
+                    .commit();
+            }catch(Throwable resetFailure){
+                android.util.Log.w("ARTITRADE_RESET_V114",
+                    "Ledger reset not applied: "+resetFailure.getClass().getSimpleName());
+                c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+                    .putString("ledger_reset_v114_status",
                         "FAILED:"+resetFailure.getClass().getSimpleName()).commit();
             }
         }

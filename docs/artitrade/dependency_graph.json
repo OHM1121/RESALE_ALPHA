@@ -2357,6 +2357,22 @@
         237
       ],
       "contract": "1.1.3 (#237, owner 12-04): the ledger of the virtual-short strategies 기준봉(S) and MA(S): one SQLite file per strategy (coin/short_ref, coin/short_ma /short_paper.sqlite3), tables wallets (24 per strategy = 4 time frames x 6 rules, coin seeds), positions (one distinct id per rule, buy_score = market score at the buy, net_pct / net_krw), executions (open + every sale, sell_score = market score at the sell, cash_after) with the coin ledger column names. Single writer = the virtual-short thread, one short transaction per event, busy_timeout 5 s, WAL; readers use their own read-only connection (read_only). It imports nothing of the vendor store and shares no lock (tests: a locked ledger fails soft in < 1.5 s, a reader never waits, another lock domain is never delayed, the module text contains no vendor store / lock names). Money: 10 % of the wallet seed per position, 1x, KRW notional with USDT prices (qty = notional / entry), taker 0.055 % / maker 0.02 %."
+    },
+    {
+      "id": "LEDGER_RESET_V114",
+      "kind": "python+java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v114.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LedgerAntiRollbackV002.java"
+      ],
+      "depends_on": [],
+      "issues": [
+        238
+      ],
+      "contract": "1.1.4 (#238, owner 12-04 'A'): one-time PAPER reset of the TRADING ledgers (stock/coin AT, MA, MarketTrend, close-betting and the two virtual-short ledgers): wallets back to the seed, positions, fills, pending / finished orders and position-linked rows. Same crash-safe machinery as LEDGER_RESET_V0130 under its own tag / marker table / stage / DONE file: runs once per phone process BEFORE any engine (LedgerAntiRollbackV002.verify), backs up every touched ledger, rebases the anti-rollback witness for the touched ledgers only, restores on failure; a Java catch keeps a failure from blocking trading. KEPT: candles, market-score journal, research / error / AI history, coin candidate and shadow-trial research rows (570k+ rows, the old cascade took 14-17 s per wallet on the real data), settings, keys, every GMO file ('gmo' can never be a target). REAL / broker-linked or unreconcilable rows are kept and reported (PARTIAL).",
+      "tests": [
+        "test_v1140_ledger_reset.py"
+      ]
     }
   ],
   "audit_scope": {
