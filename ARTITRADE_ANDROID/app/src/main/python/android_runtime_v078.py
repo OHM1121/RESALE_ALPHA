@@ -14,6 +14,12 @@ import re
 from collections import Counter
 from urllib.parse import urlencode
 import android_live_bridge as _core
+try:
+    # 1.0.4 (#228): datetime.strptime of the fixed numeric formats without the slow pure-Python parser (8 of ~25 busy threads sat inside it at once)
+    import fast_strptime_v104 as _fast_strptime_v104
+    _fast_strptime_v104.install()
+except Exception:
+    pass
 from android_sqlite_reader import db_rows
 from android_live_position_guard_v049 import (
     refuse_paper_sell_if_live_open, verified_gmo_live_quantity, UnsafePaperExit)
@@ -858,6 +864,13 @@ def _position_facts(kind,positions,db_path):
         if kind=='ma':view.enrich_ma(positions,db_path)
         elif kind=='close':view.enrich_close(positions)
         else:view.enrich_reference(positions,db_path)
+        try:
+            # 1.0.4 (#228): the market score at the BUY on every holding card (journal join)
+            import trade_score_v104 as _ts
+            _root=getattr(getattr(_core,'_RUNTIME',None),'root',None)
+            for _p in positions or ():_ts.stamp_position(_root,_p)
+        except Exception:
+            pass
     except Exception as exc:
         # 0.3.6 (#151): never silent - the error history shows WHY a card lost its target / stop.
         try:
@@ -1211,20 +1224,26 @@ def _attach_policy_symbol(execution,position=None):
     """Display source-original symbol on fills which stored only position_id.
 
     No matching entry? Leave it unlinked rather than inventing a symbol.
+    1.0.4 (#228): every row also gets the market score at its BUY and at its SELL (journal join, trade_score_v104; never raises).
     """
-    if not isinstance(position,dict):
-        return execution
-    for field,candidates in (('code',('code','market')),
-                             ('name',('name',)),
-                             ('tf',('tf',)),
-                             ('entry_at',('entry_at',))):   # 0.9.9 (#222): the analysis tab needs the BUY time of the position on its SELL rows
-        if execution.get(field) not in (None,''):
-            continue
-        for key in candidates:
-            value=position.get(key)
-            if value not in (None,''):
-                execution[field]=value
-                break
+    if isinstance(position,dict):
+        for field,candidates in (('code',('code','market')),
+                                 ('name',('name',)),
+                                 ('tf',('tf',)),
+                                 ('entry_at',('entry_at',))):   # 0.9.9 (#222): the analysis tab needs the BUY time of the position on its SELL rows
+            if execution.get(field) not in (None,''):
+                continue
+            for key in candidates:
+                value=position.get(key)
+                if value not in (None,''):
+                    execution[field]=value
+                    break
+    try:
+        import trade_score_v104 as _ts
+        runtime=getattr(_core,'_RUNTIME',None)
+        _ts.stamp(getattr(runtime,'root',None),execution)
+    except Exception:
+        pass
     return execution
 
 
@@ -1972,6 +1991,10 @@ def hub_records_ui_v104():
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_bc.start(root)   # the CI sets it: tests call this function on throw-away folders
         import spread_blackbox_v0104 as _bb
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_bb.start(root)   # own small file at the ledger root, one low-priority writer thread
+        import runtime_diag_v104 as _rdg
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_rdg.start(root)   # 1.0.4: gate-holder stacks, per-thread CPU, heap census -> stock/runtime_diag_v104.jsonl
+        import trade_score_v104 as _tsc
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_tsc.flush(root)   # 1.0.4: stored once per 30 s, old holding cohort discarded once
     except Exception:
         pass
     try:
@@ -2946,6 +2969,16 @@ try:
 except Exception as _bb_exc:
     try:
         _core.__dict__.setdefault('_v0104_spread_blackbox_error',repr(_bb_exc)[:200])
+    except Exception:
+        pass
+
+# 1.0.4 (#228): stock AT exits no longer depend on the live tick pipeline (print ring + replay + completed-bar stop catch-up + lot-size plan follow).
+try:
+    import stock_remainder_guard_v104 as _stock_remainder_guard_v104
+    _stock_remainder_guard_v104.install()
+except Exception as _srg_exc:
+    try:
+        _core.__dict__.setdefault('_v104_remainder_guard_error',repr(_srg_exc)[:200])
     except Exception:
         pass
 

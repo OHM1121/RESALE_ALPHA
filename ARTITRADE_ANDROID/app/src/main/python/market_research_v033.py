@@ -394,6 +394,9 @@ class ScoreLedger:
         return True
 
     def _update(self,segment,positions,ts,add_new=False):
+        # 1.0.4 (#228, owner 12-04): the per-band figures are now computed from finished trades by the score AT THE BUY (trade_score_v104 / AnalysisV0990).
+        # The old "how far held positions moved while a band was active" cohort is discarded and no longer accumulated; the band clock (observed time) stays.
+        return
         if segment is None:return
         for identity,v in (positions or {}).items():
             n=finite(v)
@@ -412,6 +415,7 @@ class ScoreLedger:
         cur=self.conn.execute("INSERT INTO cohort_segments(market,band,start_ts)"
             " VALUES(?,?,?)",(market,band,int(ts)))
         sid=int(cur.lastrowid)
+        return                                                          # 1.0.4: cohort positions are no longer recorded (see _update)
         for key,val in (positions or {}).items():
             n=finite(val)
             if n is not None:

@@ -25,8 +25,12 @@ class NextVersion(unittest.TestCase):
         self.assertEqual(seen[-1], "0.3.4")
 
     def test_nine_rolls_over_for_any_middle_number(self):
-        self.assertEqual(nv.next_version("0.9.9"), "0.10.0")
+        # owner 2026-12-04: every number is ONE digit; after x.9.9 comes (x+1).0.0 (the earlier 0.10.x names are read as 1.0.x)
+        self.assertEqual(nv.next_version("0.9.9"), "1.0.0")
         self.assertEqual(nv.next_version("1.2.9"), "1.3.0")
+        self.assertEqual(nv.next_version("1.9.9"), "2.0.0")
+        self.assertEqual(nv.next_version("0.10.3"), "1.0.4")
+        self.assertEqual(nv.next_version("0.10.4"), "1.0.5")
 
     def test_anything_but_digits_and_dots_is_refused(self):
         for bad in ("v0.1.0", "0.1.0-FIX", "0.1", "0.1.0.apk", "0.1.0 TEST", "0.0.20-a"):

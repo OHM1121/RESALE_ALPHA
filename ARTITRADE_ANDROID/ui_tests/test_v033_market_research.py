@@ -32,7 +32,9 @@ class MarketRegimeTests(unittest.TestCase):
         self.assertIsNone(failure['score'])
         self.assertIn('업비트 오류',failure['status'])
 
-    def test_score_band_cohort_moving_55_to_20(self):
+    def test_score_band_clock_still_runs_but_the_holding_cohort_is_no_longer_recorded(self):
+        # 1.0.4 (#228, owner 12-04): "how far HELD positions moved while a band was active" is discarded; the figure is now the result of finished trades by the
+        # score at their BUY (trade_score_v104 / AnalysisV0990). The band segments and the observed-time clock stay.
         with tempfile.TemporaryDirectory() as d:
             db=m.ScoreLedger(Path(d)/'market.sqlite3')
             a={'stock/at/5m/1':-4.0,'stock/ma/30m/2':3.0}
@@ -40,18 +42,16 @@ class MarketRegimeTests(unittest.TestCase):
             db.observe_positions('stock', {'stock/at/5m/1':2.0,'stock/ma/30m/2':5.0},100060)
             snap=db.snapshot('stock')
             self.assertEqual(snap['active_band'],'40~59')
-            self.assertAlmostEqual(snap['active_avg_change_pp'],4.0)
+            self.assertIsNone(snap['active_avg_change_pp'])
+            self.assertEqual(snap['active_count'],0)
             db.record_score('stock',20,100120,{'stock/at/5m/1':2.0}, {"source":"TEST"})
-            self.assertEqual(db.snapshot('stock')['active_band'],'20~39')
-            self.assertAlmostEqual(db.snapshot('stock')['active_avg_change_pp'],0)
-            db.observe_positions('stock', {'stock/at/5m/1':4.0},100180)
             snap=db.snapshot('stock')
-            self.assertAlmostEqual(snap['active_avg_change_pp'],2.0)
-            self.assertTrue(any(row['band']=='40~59' and row['position_segments']==2
-                            for row in snap['bands']))
+            self.assertEqual(snap['active_band'],'20~39')
+            self.assertTrue(all(row['position_segments']==0 and row['avg_change_pp'] is None for row in snap['bands']))
+            self.assertGreater(next(r['observed_seconds'] for r in snap['bands'] if r['band']=='40~59'),0)      # the clock of the band the score left
             db.close()
 
-    def test_same_band_does_not_reset_and_new_purchase_not_backfilled(self):
+    def test_same_band_does_not_reset_the_segment(self):
         with tempfile.TemporaryDirectory() as d:
             db=m.ScoreLedger(Path(d)/'market.sqlite3')
             db.record_score('coin',55,100000,{'coin/general/5m/BTC':-4}, {})
@@ -59,8 +59,7 @@ class MarketRegimeTests(unittest.TestCase):
             db.observe_positions('coin', {'coin/general/5m/BTC':2,'coin/ma/5m/ETH':30},100120)
             s=db.snapshot('coin')
             self.assertEqual(s['active_band'],'40~59')
-            self.assertAlmostEqual(s['active_avg_change_pp'],3.0)
-            self.assertEqual(s['active_count'],2)
+            self.assertEqual(s['active_since'],100000)
             db.close()
 
     def test_market_score_join_rejects_future_and_old(self):

@@ -1,0 +1,205 @@
+"""1.0.4 (#228): measure WHAT starves the feed and WHAT fills the memory, so the next export names the thread / the object instead of a guess.
+
+Why (error export 2026-12-04 11:03): 94-98 % of the Kiwoom frames are discarded in every regular session, the socket misses its ping (1011), the ledger gate is held
+for up to 24 s by a thread the vendor names only `asyncio_N` (the default executor), the process holds ~1 GB (peak 1.35 GB; Android killed earlier runs with
+`SIGNAL_OR_UNVERIFIED_LOW_MEMORY`, status 9, rss 648-1222 MB). The existing counters show THAT it happens, not who does it.
+
+One low-priority daemon thread writes `stock/runtime_diag_v104.jsonl` (travels with every ledger export; 3,000 lines kept):
+* `gate_hold`: when the ledger gate has been held >= 2 s (again at 10 s and 30 s) the Python stack of the holding thread (12 frames) and its name;
+* `cpu`: once a minute the five busiest threads by CPU seconds (/proc/self/task, mapped to Python thread names) and the process CPU share, RSS split (anon / file);
+* `screen` / `network` events are written by the Java side into the same file's sibling `link_events` - not here;
+* `heap`: once per process after 10 minutes: the 15 most numerous Python object types and the allocated block count (one ~1 s census).
+Nothing is changed in any trade, quote, candle or ledger value.
+"""
+from __future__ import annotations
+
+import collections
+import datetime as dt
+import gc
+import json
+import os
+import sys
+import threading
+import time
+import traceback
+from pathlib import Path
+
+VERSION = "RUNTIME_DIAG_V104"
+KST = dt.timezone(dt.timedelta(hours=9))
+FILE = "runtime_diag_v104.jsonl"
+MAX_LINES = 3000
+GATE_THRESHOLDS = (2.0, 10.0, 30.0)
+CPU_EVERY = 60.0
+HEAP_AFTER = 600.0
+STACK_FRAMES = 12
+
+_STATE = {"thread": None, "started": 0.0, "lines": 0, "heap_done": False, "last_cpu": None, "gate_logged": {}, "errors": 0}
+_LOCK = threading.Lock()
+
+
+def _runner():
+    try:
+        import android_live_bridge as bridge
+        return getattr(getattr(bridge, "_RUNTIME", None), "stock_runner", None)
+    except Exception:
+        return None
+
+
+def _path(root):
+    return Path(root) / "stock" / FILE
+
+
+def write(root, row):
+    try:
+        row = dict(row, at=dt.datetime.now(KST).isoformat(timespec="seconds"))
+        path = _path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _LOCK:
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+            _STATE["lines"] += 1
+            if _STATE["lines"] % 200 == 0:
+                _trim(path)
+    except Exception:
+        _STATE["errors"] += 1
+
+
+def _trim(path):
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        if len(lines) > MAX_LINES:
+            path.write_text("\n".join(lines[-MAX_LINES:]) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def format_stack(frame, limit=STACK_FRAMES):
+    out = []
+    for item in traceback.extract_stack(frame)[-limit:]:
+        out.append("%s:%d %s" % (os.path.basename(item.filename), item.lineno, item.name))
+    return out
+
+
+def gate_holder(lock):
+    """(owner ident, held seconds, holder name, start marker) of the vendor ledger gate; (None, 0, '', 0) when free or unreadable."""
+    try:
+        owner = lock._owner
+        started = lock._started
+        if owner is None or not started:
+            return None, 0.0, "", 0.0
+        return owner, max(0.0, time.perf_counter() - started), str(lock._holder_name), float(started)
+    except Exception:
+        return None, 0.0, "", 0.0
+
+
+def check_gate(root, lock, frames=None):
+    """Log the holder's stack when the gate has been held past a threshold (2 s, 10 s, 30 s: once each per hold). Returns the row written or None."""
+    owner, held, name, marker = gate_holder(lock)
+    if owner is None:
+        _STATE["gate_logged"].clear()
+        return None
+    level = max((i for i, limit in enumerate(GATE_THRESHOLDS) if held >= limit), default=-1)
+    done = _STATE["gate_logged"].get(owner)
+    logged = done[1] if done is not None and done[0] == marker else -1
+    if level < 0 or level <= logged:
+        return None
+    frame = (frames if frames is not None else sys._current_frames()).get(owner)
+    row = {"kind": "gate_hold", "holder": name[:90], "held_s": round(held, 1), "stack": format_stack(frame) if frame is not None else []}
+    _STATE["gate_logged"][owner] = (marker, level)
+    write(root, row)
+    return row
+
+
+def _ticks_per_second():
+    try:
+        return os.sysconf("SC_CLK_TCK")
+    except Exception:
+        return 100
+
+
+def read_threads_cpu():
+    """{tid: (name, utime+stime ticks)} from /proc/self/task; names from Python's own thread list where known."""
+    names = {t.native_id: t.name for t in threading.enumerate() if getattr(t, "native_id", None)}
+    out = {}
+    try:
+        for tid in os.listdir("/proc/self/task"):
+            try:
+                with open("/proc/self/task/%s/stat" % tid, "r") as fh:
+                    raw = fh.read()
+                rest = raw[raw.rindex(")") + 2:].split()
+                ticks = int(rest[11]) + int(rest[12])                  # utime, stime (fields 14, 15)
+                comm = raw[raw.index("(") + 1:raw.rindex(")")]
+                out[int(tid)] = (names.get(int(tid)) or comm, ticks)
+            except (OSError, ValueError, IndexError):
+                continue
+    except OSError:
+        pass
+    return out
+
+
+def memory_split():
+    out = {}
+    try:
+        with open("/proc/self/status", "r") as fh:
+            for line in fh:
+                for key in ("VmRSS", "RssAnon", "RssFile", "RssShmem", "Threads"):
+                    if line.startswith(key + ":"):
+                        out[key] = int(line.split()[1])
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def cpu_row(previous, current, seconds):
+    """Five busiest threads (CPU seconds in the interval) and the process share of one core, percent."""
+    hz = _ticks_per_second()
+    per = collections.defaultdict(float)
+    total = 0.0
+    for tid, (name, ticks) in current.items():
+        before = previous.get(tid)
+        spent = (ticks - before[1]) / hz if before else ticks / hz
+        if spent <= 0:
+            continue
+        per[name] += spent
+        total += spent
+    top = sorted(per.items(), key=lambda kv: -kv[1])[:5]
+    return {"kind": "cpu", "window_s": round(seconds, 1), "process_cpu_pct_of_one_core": round(100.0 * total / max(seconds, 1e-6), 1),
+            "top": [{"thread": n[:60], "cpu_s": round(s, 2)} for n, s in top], "mem_kb": memory_split()}
+
+
+def heap_row():
+    counts = collections.Counter(type(o).__name__ for o in gc.get_objects())
+    return {"kind": "heap", "objects": sum(counts.values()), "allocated_blocks": getattr(sys, "getallocatedblocks", lambda: None)(),
+            "top_types": counts.most_common(15), "mem_kb": memory_split()}
+
+
+def _loop(root):
+    last_cpu_at = time.monotonic()
+    previous = read_threads_cpu()
+    while True:
+        time.sleep(1.0)
+        try:
+            runner = _runner()
+            if runner is not None:
+                check_gate(root, runner.engine.store.lock)
+            now = time.monotonic()
+            if now - last_cpu_at >= CPU_EVERY:
+                current = read_threads_cpu()
+                write(root, cpu_row(previous, current, now - last_cpu_at))
+                previous, last_cpu_at = current, now
+            if not _STATE["heap_done"] and now - _STATE["started"] >= HEAP_AFTER:
+                _STATE["heap_done"] = True
+                write(root, heap_row())
+        except Exception:
+            _STATE["errors"] += 1
+
+
+def start(root):
+    with _LOCK:
+        if _STATE["thread"] is not None:
+            return False
+        th = threading.Thread(target=_loop, args=(root,), name="ARTITRADE_V104_RUNTIME_DIAG", daemon=True)
+        _STATE["thread"] = th
+        _STATE["started"] = time.monotonic()
+        th.start()
+        return True

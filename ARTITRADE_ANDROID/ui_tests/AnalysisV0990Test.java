@@ -66,6 +66,34 @@ public final class AnalysisV0990Test {
         for (int i = 1; i <= 8; i++) trade(few, i, "2026-12-01 02:10:00", "2026-12-01 03:00:00", -10, 1000, "5m", 1);
         check(AnalysisV0990.analyse(AnalysisV0990.trades(few)).remarks.isEmpty(), "n < 12: no remark");
         check(AnalysisV0990.analyse(AnalysisV0990.trades(null)).trades == 0, "null input");
+        // 1.0.4: the market score AT THE BUY decides the band, not how the market moved while the trade was held
+        check("-100~-81".equals(AnalysisV0990.scoreBand(-100)) && "-100~-81".equals(AnalysisV0990.scoreBand(-80.1)) && "-80~-61".equals(AnalysisV0990.scoreBand(-80))
+              && "0~19".equals(AnalysisV0990.scoreBand(0)) && "80~100".equals(AnalysisV0990.scoreBand(100)), "band edges");
+        check(AnalysisV0990.scoreBand(Double.NaN).isEmpty() && AnalysisV0990.scoreBand(101).isEmpty(), "no band without a valid score");
+        check("BTC무관".equals(AnalysisV0990.btcWord("BTC무관 9/9")) && AnalysisV0990.btcWord("").isEmpty() && AnalysisV0990.btcWord(null).isEmpty(), "btc word");
+        JSONArray sc = new JSONArray();
+        // bought at -100 -> +3 %, bought at -95 -> +1 %: both count for -100~-81 (avg +2 %); bought at 85 -> -2 %
+        sc.put(new JSONObject().put("side", "SELL").put("position_id", 1).put("net_pnl", 300).put("buy_amount", 10000).put("ts", "2026-12-01 10:00:00").put("entry_at", "2026-12-01 09:00:00").put("buy_score", -100).put("sell_score", -50).put("tf", "5m"));
+        sc.put(new JSONObject().put("side", "SELL").put("position_id", 2).put("net_pnl", 100).put("buy_amount", 10000).put("ts", "2026-12-01 10:00:00").put("entry_at", "2026-12-01 09:00:00").put("buy_score", -95).put("sell_score", -80).put("tf", "5m"));
+        sc.put(new JSONObject().put("side", "SELL").put("position_id", 3).put("net_pnl", -200).put("buy_amount", 10000).put("ts", "2026-12-01 10:00:00").put("entry_at", "2026-12-01 09:00:00").put("buy_score", 85).put("sell_score", 90).put("tf", "5m").put("btc_follow", "BTC반대 4/9"));
+        sc.put(new JSONObject().put("side", "SELL").put("position_id", 4).put("net_pnl", 50).put("buy_amount", 10000).put("ts", "2026-12-01 10:00:00").put("entry_at", "2026-12-01 09:00:00").put("tf", "5m"));   // no score recorded: not in the score table
+        AnalysisV0990.Result sr = AnalysisV0990.analyse(AnalysisV0990.trades(sc));
+        AnalysisV0990.Bucket low = sr.byBuyScore.get("-100~-81"), high = sr.byBuyScore.get("80~100");
+        check(low.n == 2 && Math.abs(low.avgPct() - 2.0) < 1e-9, "-100~-81 averages the finished trades +3 % and +1 %: " + low.avgPct());
+        check(high.n == 1 && Math.abs(high.avgPct() + 2.0) < 1e-9, "80~100: -2 %");
+        check(sr.withBuyScore == 3 && sr.withSellScore == 3 && sr.trades == 4, "coverage counts");
+        check(Math.abs(sr.avgSellScoreMinusBuy - ((50 + 15 + 5) / 3.0)) < 1e-9, "average score change buy->sell: " + sr.avgSellScoreMinusBuy);
+        check(sr.byBtc.get("BTC반대").n == 1, "btc bucket");
+        // a score band that loses in both halves with enough trades is suggested
+        JSONArray bad = new JSONArray();
+        for (int i = 0; i < 30; i++) {
+            String day = "2026-12-" + String.format("%02d", 1 + i % 10);
+            bad.put(new JSONObject().put("side", "SELL").put("position_id", 700 + i).put("net_pnl", -300).put("buy_amount", 10000).put("ts", day + " 11:00:00").put("entry_at", day + " 09:00:00").put("buy_score", 85).put("tf", "30m"));
+            bad.put(new JSONObject().put("side", "SELL").put("position_id", 800 + i).put("net_pnl", 200).put("buy_amount", 10000).put("ts", day + " 12:00:00").put("entry_at", day + " 10:00:00").put("buy_score", -30).put("tf", "5m"));
+        }
+        AnalysisV0990.Suggestion hot = null;
+        for (AnalysisV0990.Suggestion g : AnalysisV0990.suggestions(AnalysisV0990.trades(bad))) if ("SCORE".equals(g.kind)) hot = g;
+        check(hot != null && "80~100".equals(hot.bucket) && hot.n == 30 && hot.gain == 9000 && hot.consistent, "score band suggestion");
         System.out.println("ANALYSIS_V0990_TEST_PASS");
     }
 }

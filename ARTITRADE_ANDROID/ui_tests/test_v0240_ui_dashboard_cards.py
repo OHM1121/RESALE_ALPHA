@@ -97,13 +97,18 @@ class HoldingCard(unittest.TestCase):
 
     def test_categories_group_related_figures(self):
         card = self.card
-        # exit levels (profit target + stop) share ONE panel
-        exits = card[card.index('infoPanel("청산 기준"'):card.index('infoPanel("투입"')]
-        self.assertIn('▲ 1차 수익목표', exits)
-        self.assertIn('▼ 손절가', exits)
+        # 1.0.4 (owner 12-04): the exit levels (profit target + stop), their percentages and the reward / risk are inside the price map; no separate panel
+        self.assertNotIn('infoPanel("청산 기준"', card)
+        self.assertNotIn('ReturnGaugeView', card)
+        self.assertIn('ladder.setNotes(', card)
+        v = read('IntegratedVisualViews.java')
+        ladder = v[v.index('final class PriceLadderView'):]
+        for token in ('"손절"', '"목표"', 'captionRight', 'priceText', 'pctText', 'spread('):
+            self.assertIn(token, ladder)
         for title in ('infoPanel("투입"', 'infoPanel("시점"'):
             self.assertIn(title, card)
         self.assertIn('손익비 1 : ', card)
+        self.assertIn('매수 시장점수', card)
 
     def test_price_map_is_drawn_from_stop_entry_target_current(self):
         self.assertIn('ladder.set(stopPrice,entry,targetPrice,current);', self.card)
@@ -112,7 +117,7 @@ class HoldingCard(unittest.TestCase):
     def test_result_comes_first(self):
         card = self.card
         self.assertLess(card.index('heroStat(resultRow,"평가손익"'), card.index('new PriceLadderView(this)'))
-        self.assertLess(card.index('new PriceLadderView(this)'), card.index('infoPanel("청산 기준"'))
+        self.assertLess(card.index('new PriceLadderView(this)'), card.index('infoPanel("투입"'))
 
     def test_live_price_binding_and_actions_kept(self):
         self.assertIn('bindFastVisiblePrice(p,scopeMarket,nowValue,dot,"","");', self.card)

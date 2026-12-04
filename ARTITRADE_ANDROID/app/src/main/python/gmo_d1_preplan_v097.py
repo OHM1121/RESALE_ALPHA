@@ -33,14 +33,19 @@ BOOK_CONFIRM_MAX_GAP=60.0
 # The owner's three shares add up to 105 %: the per-stock limit is never exceeded, so the last rung takes what is left (35 %).
 LADDER_ENABLED=True
 LADDER_FRACTIONS=(0.30,0.35,0.40)
-LADDER_DROPS=(0.0,0.01,0.02)
+LADDER_DROPS=(0.0,0.01,0.02)                  # the 0.5.1 geometry (kept for the record and its tests)
+# 1.0.4 (#228, owner 12-04, PJ전자 12-03): "조건(목표가거나 그 아래)에 맞으면 한도까지 채워라". The lower rungs (1 % / 2 % below) were never touched while the
+# stock kept trading at the bought price, so only 30 % of the limit was ever invested. All rungs now sit at the condition price: every print / ask at or below
+# it fills the rest of the per-stock limit (30 / 35 / 35 %), as one real limit order for the whole amount would.
+LADDER_DROPS_OWNER_V104=(0.0,0.0,0.0)
 LADDER_SUFFIX=("L1","L2","L3","GAP")
 
 
-def compute_ladder(condition,budget,fee):
+def compute_ladder(condition,budget,fee,drops=None):
     """Rungs [{rung, price, budget_fraction, quantity}] from the buy-condition price and the per-stock limit. Prices are floored to a tick."""
+    drops=LADDER_DROPS if drops is None else drops
     prices=[int(down_tick(int(condition)))]
-    for drop in LADDER_DROPS[1:]:
+    for drop in drops[1:]:
         prices.append(int(down_tick(prices[-1]*(1.0-drop))))
     left=1.0;rungs=[]
     for index,(price,fraction) in enumerate(zip(prices,LADDER_FRACTIONS),1):
@@ -111,6 +116,7 @@ def _d1_verified(service,signal,at):
         return False
 
 class Preplanner:
+    LADDER_DROPS_ACTIVE=LADDER_DROPS_OWNER_V104
     def __init__(self,service,clock=_now):
         self.service=service
         self.clock=clock
@@ -644,11 +650,11 @@ class Preplanner:
             condition=int(minus_ticks(close_value,1));basis="D_CLOSE_STRICT_BELOW_EWY_UNVERIFIED"
         engine=self.service.engine
         per=float(engine.cfg.seed)/max(1,int(engine.cfg.max_positions))
-        rungs=compute_ladder(condition,per,engine.cfg.buy_fee)
+        rungs=compute_ladder(condition,per,engine.cfg.buy_fee,self.LADDER_DROPS_ACTIVE)
         ladder={"version":"LADDER_V0510","computed_at":at.isoformat(timespec="seconds"),"basis":basis,
                 "condition_price":int(condition),"d_close":close_value,"ewy_status":info.get("status"),
                 "ewy_change_pct":info.get("change_pct"),"per_stock_limit_won":per,
-                "fractions":list(LADDER_FRACTIONS),"drops_from_previous_rung":list(LADDER_DROPS),"rungs":rungs}
+                "fractions":list(LADDER_FRACTIONS),"drops_from_previous_rung":list(self.LADDER_DROPS_ACTIVE),"rungs":rungs}
         self._ladders[key]=ladder
         plan["ladder"]=ladder
         plan["entry_reference_source"]=basis

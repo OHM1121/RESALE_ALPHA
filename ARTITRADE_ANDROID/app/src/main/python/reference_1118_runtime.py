@@ -333,9 +333,17 @@ def install():
         except Exception:
             _RR_CTX.limit=None
         try:
-            return native_topup(self,c,p,when,venue,trade_price,trade_qty)
+            added=native_topup(self,c,p,when,venue,trade_price,trade_qty)
         finally:
             _RR_CTX.limit=None
+        if added:
+            # 1.0.4 (#228): the plan was written from the FIRST fill; the TP quantities follow the real lot (9 of 39 positions carried the first lot only)
+            try:
+                import stock_remainder_guard_v104 as _g
+                _g.resync_quantities(c,p["id"])
+            except Exception:
+                pass
+        return added
     d_v19_portfolio.D19PaperEngine._topup_open_position=topup_rr
 
     legacy_buy=d_engine.PaperEngine._buy_if_touch

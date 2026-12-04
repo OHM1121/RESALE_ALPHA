@@ -325,30 +325,59 @@ final class PnlSplitView extends View {
 }
 
 /**
- * Price map of one holding. Left of the buy price is the loss zone (red) down to the stop, right of it the
- * profit zone (green) up to the first profit target; the dot is the current price. Missing stop/target
- * draws a dashed open end instead of an invented number. Display only.
+ * Price map of one holding (1.0.4, owner 12-04: the exit prices and the reward / risk now live HERE, the separate "청산 기준" panel and the
+ * +-20 % gauge are gone). Left of the buy price is the loss zone (red) down to the stop, right of it the profit zone (green) up to the
+ * target; the dot is the current price. Rows, top to bottom, never share a line so nothing overlaps:
+ *   1 names above the bar (손절 / 매수 / 목표)   2 the bar   3 price + percent under each marker   4 the current price   5 caption (stage / 손익비).
+ * Labels of one row are pushed apart by their MEASURED width. Missing stop/target draws a dashed open end instead of an invented number.
  */
 final class PriceLadderView extends View {
-    static final int HEIGHT_DP=58;
+    static final int HEIGHT_DP=96;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private double stop=Double.NaN,entry=Double.NaN,target=Double.NaN,current=Double.NaN;
+    private String stopNote="미확인",targetNote="",captionLeft="",captionRight="";
     PriceLadderView(Context c){super(c);}
     void set(double stop,double entry,double target,double current){
         this.stop=stop;this.entry=entry;this.target=target;this.current=current;invalidate();
     }
+    /** Text shown under an open end (stop or target unknown) and the caption row (left = stage note, right = reward / risk). */
+    void setNotes(String stopNote,String targetNote,String captionLeft,String captionRight){
+        this.stopNote=stopNote==null?"":stopNote;this.targetNote=targetNote==null?"":targetNote;
+        this.captionLeft=captionLeft==null?"":captionLeft;this.captionRight=captionRight==null?"":captionRight;invalidate();
+    }
     private float sp(float v){return v*getResources().getDisplayMetrics().scaledDensity;}
     private float dp(float v){return v*getResources().getDisplayMetrics().density;}
     private static boolean ok(double v){return !Double.isNaN(v)&&!Double.isInfinite(v)&&v>0;}
+
+    /** Centres for labels of the given widths on one row: each stays inside [left,right] and no two overlap (gap `gap`). */
+    static float[] spread(float[] want,float[] width,boolean[] on,float left,float right,float gap){
+        int n=want.length;float[] c=want.clone();
+        for(int pass=0;pass<8;pass++){
+            for(int i=0;i<n;i++){
+                if(!on[i])continue;
+                c[i]=Math.max(left+width[i]/2f,Math.min(right-width[i]/2f,c[i]));
+            }
+            for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){
+                if(!on[i]||!on[j])continue;
+                float need=(width[i]+width[j])/2f+gap,have=c[j]-c[i];
+                if(have<need){float push=(need-have)/2f;c[i]-=push;c[j]+=push;}
+            }
+        }
+        for(int i=0;i<n;i++)if(on[i])c[i]=Math.max(left+width[i]/2f,Math.min(right-width[i]/2f,c[i]));
+        return c;
+    }
+
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
         float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-        float left=dp(10),right=w-dp(10),y=h*.56f,th=dp(8);
+        float left=dp(10),right=w-dp(10),th=dp(8);
+        float yNames=dp(12),y=dp(24)+th/2;                       // row 1 baseline, bar centre
+        float yPrice=y+th/2+dp(15),yPct=yPrice+sp(12),yNow=yPct+dp(18),yCap=h-dp(4);
         p.setStyle(Paint.Style.FILL);p.setShader(null);
         if(!ok(entry)){
             p.setColor(ChartStyle.TRACK);c.drawRoundRect(new RectF(left,y-th/2,right,y+th/2),th/2,th/2,p);
             p.setTextAlign(Paint.Align.CENTER);p.setTextSize(sp(11));p.setColor(PremiumUi.MUTED);
-            c.drawText("매수가 확인 중",w/2f,y-dp(10),p);
+            c.drawText("매수가 확인 중",w/2f,y+dp(22),p);
             return;
         }
         double lo=entry,hi=entry;
@@ -358,41 +387,65 @@ final class PriceLadderView extends View {
         final double flo=lo,fhi=hi;
         float ex=x(entry,flo,fhi,left,right);
         p.setColor(ChartStyle.TRACK);c.drawRoundRect(new RectF(left,y-th/2,right,y+th/2),th/2,th/2,p);
-        // loss zone: stop .. entry
         if(ok(stop)){
             float sx=x(stop,flo,fhi,left,right);
             RectF r=new RectF(Math.min(sx,ex),y-th/2,Math.max(sx,ex),y+th/2);
             p.setColor(ChartStyle.withAlpha(ChartStyle.DOWN,170));c.drawRoundRect(r,th/2,th/2,p);
         }else openEnd(c,ex,left,y,ChartStyle.DOWN);
-        // profit zone: entry .. target
         if(ok(target)){
             float tx=x(target,flo,fhi,left,right);
             RectF r=new RectF(Math.min(tx,ex),y-th/2,Math.max(tx,ex),y+th/2);
             p.setColor(ChartStyle.withAlpha(ChartStyle.UP,170));c.drawRoundRect(r,th/2,th/2,p);
         }else openEnd(c,ex,right,y,ChartStyle.UP);
-        // tick labels above the bar, pushed apart so they never overlap
-        p.setTextSize(sp(10.5f));p.setTextAlign(Paint.Align.CENTER);
+
         String[] names={"손절","매수","목표"};
         double[] values={stop,entry,target};
         int[] colors={ChartStyle.DOWN,PremiumUi.TEXT,ChartStyle.UP};
-        float[] xs=new float[3];boolean[] on=new boolean[3];
-        for(int i=0;i<3;i++){on[i]=ok(values[i]);if(on[i])xs[i]=x(values[i],flo,fhi,left,right);}
-        float[] lx=xs.clone();
-        float minGap=sp(30);
-        for(int pass=0;pass<3;pass++)
-            for(int i=0;i<3;i++)for(int j=i+1;j<3;j++){
-                if(!on[i]||!on[j])continue;
-                if(lx[j]-lx[i]<minGap){float push=(minGap-(lx[j]-lx[i]))/2f;lx[i]-=push;lx[j]+=push;}
-            }
+        String[] priceText=new String[3],pctText=new String[3];
+        boolean[] known=new boolean[3];
+        float[] xs=new float[3],wName=new float[3],wPrice=new float[3];
+        boolean[] drawn=new boolean[]{true,true,true};
         for(int i=0;i<3;i++){
-            if(!on[i])continue;
-            p.setColor(colors[i]);p.setStrokeWidth(dp(i==1?2f:1.6f));p.setStyle(Paint.Style.STROKE);
-            c.drawLine(xs[i],y-th/2-dp(4),xs[i],y+th/2+dp(4),p);
-            p.setStyle(Paint.Style.FILL);
-            float tx=Math.max(left+sp(10),Math.min(right-sp(10),lx[i]));
-            c.drawText(names[i],tx,y-th/2-dp(8),p);
+            known[i]=ok(values[i]);
+            if(known[i]){
+                xs[i]=x(values[i],flo,fhi,left,right);
+                priceText[i]=WonFormat.price(values[i]);
+                pctText[i]=i==1?"":String.format(java.util.Locale.KOREA,"%+.1f%%",(values[i]/entry-1d)*100d);
+            }else{
+                xs[i]=i==0?left+dp(8):right-dp(8);
+                priceText[i]=i==0?stopNote:targetNote;pctText[i]="";
+                drawn[i]=i!=1&&priceText[i]!=null&&!priceText[i].isEmpty();
+            }
         }
-        // current price
+        // row 1: names above the bar
+        p.setTextSize(sp(10.5f));p.setTextAlign(Paint.Align.CENTER);p.setFakeBoldText(false);
+        for(int i=0;i<3;i++)wName[i]=p.measureText(names[i]);
+        float[] nameX=spread(xs,wName,new boolean[]{true,true,true},left,right,dp(4));
+        for(int i=0;i<3;i++){
+            if(known[i]){
+                p.setColor(colors[i]);p.setStrokeWidth(dp(i==1?2f:1.6f));p.setStyle(Paint.Style.STROKE);
+                c.drawLine(xs[i],y-th/2-dp(3),xs[i],y+th/2+dp(3),p);
+            }
+            p.setStyle(Paint.Style.FILL);p.setColor(known[i]||i==1?colors[i]:PremiumUi.MUTED);
+            c.drawText(names[i],nameX[i],yNames,p);
+        }
+        // row 3: price (and percent below it) under each marker, pushed apart by their measured width
+        p.setTextSize(sp(11));p.setFakeBoldText(true);
+        float[] wPct=new float[3];
+        for(int i=0;i<3;i++)wPrice[i]=drawn[i]?p.measureText(priceText[i]):0f;
+        p.setFakeBoldText(false);p.setTextSize(sp(10));
+        for(int i=0;i<3;i++)wPct[i]=drawn[i]?p.measureText(pctText[i]):0f;
+        float[] wBox=new float[3];
+        for(int i=0;i<3;i++)wBox[i]=Math.max(wPrice[i],wPct[i]);
+        float[] boxX=spread(xs,wBox,drawn,left,right,dp(6));
+        for(int i=0;i<3;i++){
+            if(!drawn[i])continue;
+            p.setTextSize(sp(11));p.setFakeBoldText(true);p.setColor(known[i]?colors[i]:PremiumUi.MUTED);
+            c.drawText(priceText[i],boxX[i],yPrice,p);
+            p.setFakeBoldText(false);p.setTextSize(sp(10));p.setColor(PremiumUi.MUTED);
+            if(!pctText[i].isEmpty())c.drawText(pctText[i],boxX[i],yPct,p);
+        }
+        // current price dot on the bar + its own row
         if(ok(current)){
             float cx=x(current,flo,fhi,left,right);
             int tone=current>=entry?ChartStyle.UP:ChartStyle.DOWN;
@@ -403,7 +456,14 @@ final class PriceLadderView extends View {
             String label="현재 "+WonFormat.price(current);
             float half=p.measureText(label)/2f;
             float tx=Math.max(left+half,Math.min(right-half,cx));
-            c.drawText(label,tx,y+th/2+sp(15),p);p.setFakeBoldText(false);
+            p.setColor(tone);c.drawText(label,tx,yNow,p);p.setFakeBoldText(false);
+        }
+        // row 5: stage note on the left, reward / risk on the right (the note is dropped before it could touch the figure)
+        p.setTextSize(sp(10.5f));p.setStyle(Paint.Style.FILL);p.setColor(PremiumUi.MUTED);
+        float wRight=captionRight.isEmpty()?0f:p.measureText(captionRight);
+        if(!captionRight.isEmpty()){p.setTextAlign(Paint.Align.RIGHT);c.drawText(captionRight,right,yCap,p);}
+        if(!captionLeft.isEmpty()&&p.measureText(captionLeft)+wRight+dp(12)<=right-left){
+            p.setTextAlign(Paint.Align.LEFT);c.drawText(captionLeft,left,yCap,p);
         }
     }
     private static float x(double v,double lo,double hi,float left,float right){

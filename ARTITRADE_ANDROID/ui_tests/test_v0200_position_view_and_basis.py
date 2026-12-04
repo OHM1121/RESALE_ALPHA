@@ -135,9 +135,11 @@ class UiWiring(unittest.TestCase):
     def test_labels_and_fields_in_every_holding_card(self):
         ui = (BASE / 'app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java').read_text(encoding='utf-8')
         card = ui[ui.index('private LinearLayout buildHoldingCard'):ui.index('private String positionBuyReason')]
-        self.assertIn('1차 수익목표', card)
+        # 1.0.4: the target / stop prices are drawn inside the price map (PriceLadderView names "목표" / "손절" and the prices under them);
+        # the card passes the stage note and the reward / risk and the open-end texts
+        self.assertIn('ladder.setNotes(', card)
+        self.assertIn('firstProfitTargetText(p,sourceStrategy)', card)
         self.assertNotIn('"1차 목표"', card)
-        self.assertIn('▼ 손절가', card)
         self.assertIn('stop_loss_pct', ui)
         self.assertIn('first_profit_target', ui)
         reason = ui[ui.index('private String positionBuyReason'):ui.index('private void renderIntegratedPositions')]

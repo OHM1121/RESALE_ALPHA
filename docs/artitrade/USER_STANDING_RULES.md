@@ -26,6 +26,13 @@ rule headings disappear.
   Never skip, never repeat, never add text. `tools/artitrade/next_version.py`
   computes the next version; the release workflow and CI use it.
 
+- **Single-digit numbers (owner correction 2026-12-04, "버전 모든 숫자는 1의 자릿수로 구성하랬잖아"):** EVERY number of a version is one digit
+  (0-9). After `x.9.9` comes `(x+1).0.0`, never `x.10.0`. The sequence above ("the middle number increases by one") was applied literally and gave
+  `0.10.0` ... `0.10.4` by mistake; those names are read as `1.0.0` ... `1.0.4`. Older versions are not renamed. The build after `0.10.4` /
+  this correction is `1.0.4` (versionCode 238; it contains the 0.10.4 spread black box), then `1.0.5` ... `1.0.9`, `1.1.0`.
+  `tools/artitrade/next_version.py` folds a two-digit middle number into the major number (`0.10.3` -> `1.0.4`) and rolls `x.y.9` over to `x.(y+1).0`,
+  `x.9.9` to `(x+1).0.0`.
+
 ## R2 — After every fix or improvement, build and hand over the APK (2026-11-20)
 - When the owner asks for a fix or improvement, finish it, build a signed APK
   with the unchanged package and signer, and give it to the owner. A source-only

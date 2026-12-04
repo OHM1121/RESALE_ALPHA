@@ -21,7 +21,16 @@
     "not sold",
     "resting",
     "touch",
-    "catch"
+    "catch",
+    "전량",
+    "잔량",
+    "매수가",
+    "remainder",
+    "return to entry",
+    "return-to-entry",
+    "discarded",
+    "freshness",
+    "3 s"
    ],
    "history": [
     "0.0.11 #92 (CFG coin MA 5m, 11-19): ticker rally lost without a contemporaneous book. Fix: persistent PAPER resting rows. It declined to book from a candle high ('target touched != fill').",
@@ -30,17 +39,19 @@
     "0.8.3 #202 (KRW-O coin MA 5m, 11-29): +12.3% rally during a 3 h outage, nothing sold, stop sold at -10.4%. Fix: catch-up from real public trade records.",
     "0.8.4 #203: CLOSED coin MA positions (KRW-O ...) rebuilt from public trade records; wallet, cash_after chain and dashboard follow.",
     "0.8.5 #204: coin reference, coin/stock MarketTrend, stock MA - live recovery + closed repair; 0.8.4 repair made visible (it did not change KRW-O on the phone and left no trace).",
-    "0.8.6 #206 (KRW-DKA 5m): repaired card still sold the remainder at 3.55 at 09:20 although the entry +1 % stop after the first sale was breached at 09:00:46 (public trade list); the repair judged the remainder only at the first app-observed price."
+    "0.8.6 #206 (KRW-DKA 5m): repaired card still sold the remainder at 3.55 at 09:20 although the entry +1 % stop after the first sale was breached at 09:00:46 (public trade list); the repair judged the remainder only at the first app-observed price.",
+    "1.0.4 #228 (stock AT 090360 로보스타 day, 12-04): TP1 12-03 16:56 @70,700 (3 of 7); the +1 % line 68,175 was breached from 09:15 (the app itself recorded real 0B prints 68,000 / 68,100 at 09:20-09:22 in its minute bars) and the remaining 4 shares were still open at 11:03. The rule was right, it was never asked: 94-98 % of the Kiwoom frames of every regular session since 11-30 are discarded (3 s freshness rule behind a saturated pipeline), 09:53-10:09 the phone had no network. Also: 9 of 39 AT positions carried the FIRST lot as qty0 after FIX8 top-ups (TP1 sold 1 of 7 shares)."
    ],
-   "why_recurred": "Every earlier fix covered ONE strategy or ONE failure mode. R15 (a paper target is a resting order) was applied to stock GMO only; coin MA targets still sell into the live bid, and the 0.0.x fixes explicitly refused to use candles/tickers as evidence. There was no strategy-by-strategy coverage list, so a fix looked complete.",
-   "root_fix": "Resting-order semantics for EVERY strategy: a target is filled by the first real trade at or above it after the order existed, even if the app saw nothing; evidence = exchange trade records (coin: /v1/trades/ticks); candle high only locates. Booked at target price and trade time through the native sell. After a stage the stops that follow are app-evaluated too: replay them along the exchange record (0.8.6).",
+   "why_recurred": "Every earlier fix covered ONE strategy or ONE failure mode. R15 (a paper target is a resting order) was applied to stock GMO only; coin MA targets still sell into the live bid, and the 0.0.x fixes explicitly refused to use candles/tickers as evidence. There was no strategy-by-strategy coverage list, so a fix looked complete. 1.0.4: stock AT and every strategy evaluated a held position's exit ONLY on ticks that reach the consumer inside 3 s; the 0.8.x replays used exchange trade records for coin and a first-fresh-print catch-up for the old 3-leg stock exit, none covered the 11.18 stock AT remainder when the pipeline itself was saturated.",
+   "root_fix": "Resting-order semantics for EVERY strategy: a target is filled by the first real trade at or above it after the order existed, even if the app saw nothing; evidence = exchange trade records (coin: /v1/trades/ticks); candle high only locates. Booked at target price and trade time through the native sell. After a stage the stops that follow are app-evaluated too: replay them along the exchange record (0.8.6). 1.0.4: a held stock's exit must not depend on the live pipeline: receive-side print ring + replay of the first firing print (and, for blind periods, the first completed 1-minute bar proving a STOP line) through the unchanged native sell (stock_remainder_guard_v104).",
    "coverage": [
     "stock GMO: 0.5.7 (candles)",
     "stock AT: stock_at_catchup_v086 (first fresh print only)",
     "coin MA: 0.8.3 live + 0.8.4/0.8.5 closed repair",
     "coin reference, coin MarketTrend, stock MarketTrend, stock MA: 0.8.5 live + closed repair",
     "NOT covered: stock AT beyond first fresh print",
-    "0.8.6: remainder replay (entry +1 % / first-target floor) along the exchange record: coin MA, coin reference, coin/stock MarketTrend. NOT: stock MA (midpoint rule), closed-bar lookback stop, live-recovered OPEN positions (judged at the current price)"
+    "0.8.6: remainder replay (entry +1 % / first-target floor) along the exchange record: coin MA, coin reference, coin/stock MarketTrend. NOT: stock MA (midpoint rule), closed-bar lookback stop, live-recovered OPEN positions (judged at the current price)",
+    "1.0.4 stock AT (NL1118 reference): receive-side print ring replay + completed 1m bar stop catch-up (stock_remainder_guard_v104). NOT yet: stock MA / stock MarketTrend / GMO exits under the same saturated pipeline (their own paths; same root, not changed)."
    ],
    "check_first": "Look at the coverage lines, then at the issue rows COIN_LEDGER_REPAIR_PASS_V0840 / LEDGER_REPAIR_PASS_V0850 in the error history (they say what the repair did and why it skipped). A silent fail-closed skip is itself a defect (0.8.4)."
   },
@@ -207,14 +218,14 @@
     "백업"
    ],
    "history": [
-   "0.9.5 #218 (11-30 20:25): the guard treated a BUSY database (app update restart) as unreadable: EXECUTION_DB_UNREADABLE_STOP_NO_RESTORE:OperationalError, engine start failed, no decisions 20:20-20:27.",
+    "0.9.5 #218 (11-30 20:25): the guard treated a BUSY database (app update restart) as unreadable: EXECUTION_DB_UNREADABLE_STOP_NO_RESTORE:OperationalError, engine start failed, no decisions 20:20-20:27.",
     "0.8.4 #203 → #205 (2026-11-29 23:26): repair backup pre_v0840_repair_*.sqlite3 written INSIDE guarded coin tree; phone showed 원장 무결성 오류 · 매매 중단 (trigger inferred, not proven).",
     "Earlier ledger changes (0.1.2 / 0.1.3 / 0.1.5) used the guard protocol (witness before, checkpoint REBASED after) and never blocked."
    ],
    "why_recurred": "New repair code was written without reading ledger_rollback_guard_v002 (R19/R17 not applied to the guard). The guard tracks EVERY *.sqlite3 under the tree, turns any read error into a PERMANENT SharedPreferences block, and refuses before any migration can run.",
    "root_fix": "Never create/rename/delete *.sqlite3 inside ARTITRADE_PHONE_MAIN_V070/coin|stock; backups go to files/ARTITRADE_REPAIR_BACKUPS; run guard.verify_and_checkpoint after every ledger change; 0.8.5 ledger_unblock_v0850 releases a stored block only after the unchanged guard re-proves the ledgers; transient unreadable errors retried.",
    "coverage": [
-   "0.9.5: a busy database is retried 4 times, a TLS-record-damaged header is repaired once before measuring; any other read error stays fail-closed",
+    "0.9.5: a busy database is retried 4 times, a TLS-record-damaged header is repaired once before measuring; any other read error stays fail-closed",
     "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked"
    ],
    "check_first": "Before touching any ledger file: read ledger_rollback_guard_v002.py + LedgerAntiRollbackV002.java; run guard on a copy of the export."
@@ -346,159 +357,198 @@
    ],
    "check_first": "python3 tools/artitrade/ledger_dashboard_audit.py <restored export>; then compare the card's profit with the dashboard's holding for the same position."
   },
- {
-  "id": "RESEARCH_STORE_DAMAGE",
-  "title": "A research-only SQLite store (POST_EXIT_HIGH) grows without bound and its file header is overwritten, so every reader and the exporter fail",
-  "keywords": [
-   "post exit",
-   "POST_EXIT",
-   "high_history",
-   "minute_path",
-   "file is not a database",
-   "2.4GB",
-   "헤더",
-   "손상",
-   "먹통",
-   "TLS",
-   "DatabaseError"
-  ],
-  "history": [
-   "0.5.3: the tracker stores a minute_path row per tick PER CASE.",
-   "0.8.8 #208: the exporter stops aborting on one unreadable file (the damaged POST_EXIT_HIGH file was the odd one).",
-   "0.9.2 #213: 1,578 cases from one fragmented position made the file 2.38 GB; header bytes 5..28 were a TLS record.",
-  "0.9.5 #218 (11-30 22:09): the same TLS record (24 bytes = one TLS 1.3 close_notify) overwrote bytes 5..28 of market_trend_v043.sqlite3, the MarketTrend journal read by the hub: the screen froze (owner: 먹통) although the engine kept deciding."
-  ],
-  "why_recurred": "A store written by a per-tick, per-case loop had no size bound or header check; every consumer assumed the file was valid, and the 0.8.8 fix only hid the failure in the exporter.",
-  "root_fix": "Check the header before every open (repair deterministically or quarantine outside the ledger folder); one window per burst of fills; minute rows only for the leading cases of a group; rebuild an oversized store once.",
-  "coverage": [
-   "POST_EXIT_HIGH_V053.sqlite3: 0.9.2",
-  "EVERY SQLite file of the app (header check + in-place repair of bytes 0..31): 0.9.5 sqlite_header_guard_v095 via TrendJournal.connect, the UI refresh (every 2 min) and the anti-rollback guard",
-   "NOT reviewed: SIZE growth of other sidecar stores written per tick (AI_RESEARCH_V040, market_research_v033, execution_decisions_v074 377 MB); header damage is covered since 0.9.5",
-   "writer of the TLS bytes (descriptor reuse of a closed TLS socket, INFERRED) STILL not identified: two files hit on one day; files/ARTITRADE_REPAIR_BACKUPS/header_guard_v095.jsonl records every repair (file, time, bytes) so the next export shows how often and which files"
-  ],
-  "check_first": "Look at the file size and the first 16 bytes of every sqlite file at the ledger root before reading it; `errors` rows of the store (COMPACT, STORE) say what the guard did."
- },
- {
-  "id": "FILL_EVIDENCE_MISSING",
-  "title": "An analysis question cannot be answered because the fill did not keep the evidence (quote, spread, score age)",
-  "keywords": [
-   "호가",
-   "스프레드",
-   "체결",
-   "bid",
-   "ask",
-   "spread",
-   "fill quote",
-   "score age"
-  ],
-  "history": [
-   "0.3.7-0.6.0: entry_ctx (trend, MA, score) had to be rebuilt after the fact from AI research tables (backfill v0600 / v0620).",
-   "0.9.2 #213: entry-quality study could not see the spread at the fill."
-  ],
-  "why_recurred": "Evidence is added when a question is asked, after the fills happened; old fills stay without it.",
-  "root_fix": "Record the quote and the score age WITH the BUY, record only, in the wallet database; analyses read `fill_quote_v092` and say when it is missing (NULL) instead of guessing.",
-  "coverage": [
-   "stock AT (D19 0D book), coin reference / MA (Upbit book), MarketTrend stock + coin (ask only): 0.9.2",
-   "NOT covered: stock MA (vendor engine), legacy 5m stock buy, SELL quotes"
-  ],
-  "check_first": "SELECT * FROM fill_quote_v092 WHERE position_id=...; a NULL bid with note BID_NOT_PASSED_TO_THE_BUY_PATH is a trend entry."
- },
- {
+  {
+   "id": "RESEARCH_STORE_DAMAGE",
+   "title": "A research-only SQLite store (POST_EXIT_HIGH) grows without bound and its file header is overwritten, so every reader and the exporter fail",
+   "keywords": [
+    "post exit",
+    "POST_EXIT",
+    "high_history",
+    "minute_path",
+    "file is not a database",
+    "2.4GB",
+    "헤더",
+    "손상",
+    "먹통",
+    "TLS",
+    "DatabaseError"
+   ],
+   "history": [
+    "0.5.3: the tracker stores a minute_path row per tick PER CASE.",
+    "0.8.8 #208: the exporter stops aborting on one unreadable file (the damaged POST_EXIT_HIGH file was the odd one).",
+    "0.9.2 #213: 1,578 cases from one fragmented position made the file 2.38 GB; header bytes 5..28 were a TLS record.",
+    "0.9.5 #218 (11-30 22:09): the same TLS record (24 bytes = one TLS 1.3 close_notify) overwrote bytes 5..28 of market_trend_v043.sqlite3, the MarketTrend journal read by the hub: the screen froze (owner: 먹통) although the engine kept deciding."
+   ],
+   "why_recurred": "A store written by a per-tick, per-case loop had no size bound or header check; every consumer assumed the file was valid, and the 0.8.8 fix only hid the failure in the exporter.",
+   "root_fix": "Check the header before every open (repair deterministically or quarantine outside the ledger folder); one window per burst of fills; minute rows only for the leading cases of a group; rebuild an oversized store once.",
+   "coverage": [
+    "POST_EXIT_HIGH_V053.sqlite3: 0.9.2",
+    "EVERY SQLite file of the app (header check + in-place repair of bytes 0..31): 0.9.5 sqlite_header_guard_v095 via TrendJournal.connect, the UI refresh (every 2 min) and the anti-rollback guard",
+    "NOT reviewed: SIZE growth of other sidecar stores written per tick (AI_RESEARCH_V040, market_research_v033, execution_decisions_v074 377 MB); header damage is covered since 0.9.5",
+    "writer of the TLS bytes (descriptor reuse of a closed TLS socket, INFERRED) STILL not identified: two files hit on one day; files/ARTITRADE_REPAIR_BACKUPS/header_guard_v095.jsonl records every repair (file, time, bytes) so the next export shows how often and which files"
+   ],
+   "check_first": "Look at the file size and the first 16 bytes of every sqlite file at the ledger root before reading it; `errors` rows of the store (COMPACT, STORE) say what the guard did."
+  },
+  {
+   "id": "FILL_EVIDENCE_MISSING",
+   "title": "An analysis question cannot be answered because the fill did not keep the evidence (quote, spread, score age)",
+   "keywords": [
+    "호가",
+    "스프레드",
+    "체결",
+    "bid",
+    "ask",
+    "spread",
+    "fill quote",
+    "score age"
+   ],
+   "history": [
+    "0.3.7-0.6.0: entry_ctx (trend, MA, score) had to be rebuilt after the fact from AI research tables (backfill v0600 / v0620).",
+    "0.9.2 #213: entry-quality study could not see the spread at the fill."
+   ],
+   "why_recurred": "Evidence is added when a question is asked, after the fills happened; old fills stay without it.",
+   "root_fix": "Record the quote and the score age WITH the BUY, record only, in the wallet database; analyses read `fill_quote_v092` and say when it is missing (NULL) instead of guessing.",
+   "coverage": [
+    "stock AT (D19 0D book), coin reference / MA (Upbit book), MarketTrend stock + coin (ask only): 0.9.2",
+    "NOT covered: stock MA (vendor engine), legacy 5m stock buy, SELL quotes"
+   ],
+   "check_first": "SELECT * FROM fill_quote_v092 WHERE position_id=...; a NULL bid with note BID_NOT_PASSED_TO_THE_BUY_PATH is a trend entry."
+  },
+  {
    "id": "BUY_SIZE_POLICY",
    "title": "The buy amount is reduced by score / regime / reward-risk rules (added in layers, removed by the owner on 2026-11-30)",
    "keywords": [
-     "매수한도",
-     "손익비",
-     "시장점수",
-     "buy limit",
-     "rr_size",
-     "half limit",
-     "regime sizing",
-     "SIZING_ENABLED",
-     "capped"
+    "매수한도",
+    "손익비",
+    "시장점수",
+    "buy limit",
+    "rr_size",
+    "half limit",
+    "regime sizing",
+    "SIZING_ENABLED",
+    "capped"
    ],
    "history": [
-     "0.2.0 #132: half limit at score <= -10 (MA / MarketTrend)",
-     "0.2.9 / 0.3.0 #144 #145: regime table sizing",
-     "0.3.4 / 0.3.5 #149 #150: reward/risk <= 1:0.5 sizing, coin and stock (+ no refill above the sized amount)",
-     "0.9.3 #216: all removed from the policy (owner 2026-11-30, study section 12: saved money only by investing less)",
+    "0.2.0 #132: half limit at score <= -10 (MA / MarketTrend)",
+    "0.2.9 / 0.3.0 #144 #145: regime table sizing",
+    "0.3.4 / 0.3.5 #149 #150: reward/risk <= 1:0.5 sizing, coin and stock (+ no refill above the sized amount)",
+    "0.9.3 #216: all removed from the policy (owner 2026-11-30, study section 12: saved money only by investing less)",
     "0.9.4 #217: instead of a limit cut, stock AT buy refused at ATR10 >= 10 % (owner 2026-11-30)"
    ],
    "why_recurred": "Not a defect: each layer was an owner decision on top of the previous one; a removal must reach every layer and every top-up path (stored factors, vendor stock-MA clamp).",
    "root_fix": "SIZING_ENABLED switches in rr_size_v0340 and market_regime_v0290 (the two choke points every buyer reads); stored factors are ignored by topup_factor / stored_coin_factor; the ratio and would-be factors stay recorded.",
    "coverage": [
-     "stock AT / MA / MarketTrend, coin reference / MA / MarketTrend: covered 0.9.3",
-     "NOT removed (different rules, entry blocks): regime high-score no-new-buy, coin +40 block, AT score gate",
+    "stock AT / MA / MarketTrend, coin reference / MA / MarketTrend: covered 0.9.3",
+    "NOT removed (different rules, entry blocks): regime high-score no-new-buy, coin +40 block, AT score gate",
     "ATR10 >= 10 % no-buy: stock AT only (0.9.4); coin reference, MA, MarketTrend NOT covered"
    ],
    "check_first": "python3 -m unittest ui_tests/test_v0930_sizing_removed.py; a position with rr_size.reason RR_SIZING_REMOVED_OWNER_20261130 was bought after 0.9.3."
- },
- {
+  },
+  {
    "id": "MA_ENTRY_NOT_TAKEN",
    "title": "A MA setup the owner sees on the chart was not bought (which of the entry conditions refused it)",
    "keywords": [
-     "매수 안한",
-     "매수안한",
-     "MA",
-     "120선",
-     "기울기",
-     "EUL",
-     "NO_SIMULTANEOUS_SHORT4_UP_120_DOWN",
-     "SHORT4_NOT_BELOW_120",
-     "UPWARD_ALIGNMENT_ALREADY_EXISTED"
+    "매수 안한",
+    "매수안한",
+    "MA",
+    "120선",
+    "기울기",
+    "EUL",
+    "NO_SIMULTANEOUS_SHORT4_UP_120_DOWN",
+    "SHORT4_NOT_BELOW_120",
+    "UPWARD_ALIGNMENT_ALREADY_EXISTED"
    ],
    "history": [
-     "0.7.9 #198: quiet coins were never evaluated (clock scan added).",
-     "0.8.1 #200: a coin ranked 51+ was never scanned (top 50).",
-     "0.8.7 #207: stock MA first-time screening set.",
-     "0.9.6 #219 (11-30): KRW-EUL 30m 09:29:54 refused only by the MA120-slope-down condition (+0.725, the spike candle lifted MA120); the owner removed that condition for coin."
+    "0.7.9 #198: quiet coins were never evaluated (clock scan added).",
+    "0.8.1 #200: a coin ranked 51+ was never scanned (top 50).",
+    "0.8.7 #207: stock MA first-time screening set.",
+    "0.9.6 #219 (11-30): KRW-EUL 30m 09:29:54 refused only by the MA120-slope-down condition (+0.725, the spike candle lifted MA120); the owner removed that condition for coin."
    ],
    "why_recurred": "The MA entry is a conjunction of independent conditions (four short lines rising and below MA120, MA120 slope, first forming, close-10..-2 s window, fresh book, universe rank, pause); every missed-buy report is a different one of them, and the answer lies in the decision row, not in the chart.",
    "root_fix": "Diagnose in this order: (1) execution_decisions_v074 rows of the symbol / frame / bar (reason code, ma_120_delta, ma_60_delta), (2) replay ma_v067_policy.prewatch_upward_alignment on the public candles (bar close = decision price), (3) universe rank / pause. Rule changes only by owner decision, per market (ma_v067_policy.MA120_DOWN_REQUIRED_FOR_ENTRY).",
    "coverage": [
-     "coin MA 30m / 60m / day: MA120 slope condition removed 0.9.6",
-     "stock MA: unchanged (MA120 must be down); the owner named coin only",
-     "coin MA 5m: stopped by the owner 2026-11-30"
+    "coin MA 30m / 60m / day: MA120 slope condition removed 0.9.6",
+    "stock MA: unchanged (MA120 must be down); the owner named coin only",
+    "coin MA 5m: stopped by the owner 2026-11-30"
    ],
    "check_first": "SELECT at,frame,reason,payload FROM decisions WHERE symbol=? AND strategy='ma' ORDER BY at (execution_decisions_v074.sqlite3); a symbol with no rows was not in the top 50 at that time."
- },
- {
-  "id": "EVENT_ONLY_VISIBILITY",
-  "title": "A state the owner needs to see (a price mark, a wait row, a skip reason, the reason of an exit) exists only after an event, so between events the screen is stale or empty and the export holds nothing",
-  "keywords": [
-   "138",
-   "베라",
-   "BERA",
-   "현재가",
-   "평가가격",
-   "오집계",
-   "stale mark",
-   "매수대기",
-   "미출력",
-   "수급매매",
-   "피제이전자",
-   "튕김",
-   "먹통",
-   "종료",
-   "MT_ARMED",
-   "bare continue"
-  ],
-  "history": [
-   "0.9.7 #220 (BERA 12-01): positions.mark of a quiet coin kept the last ledger value (138) while the live price was 117; fixed by a clock-driven refresh of every OPEN coin position (coin_mark_refresh_v097).",
-   "0.9.7 #220 (stock MarketTrend 11-30 export): 144 of 154 armed watches had no execution row because _entry_window leaves through bare continue; evidence rows MT_ARMED_* added.",
-   "0.9.7 #220 (supply-demand 12-02/12-03, OPEN): gmo_scan evaluates ~200 codes in the first 8 minutes after the close and the rest hours later, so a late-found D candidate is not in the wait list on D; scan coverage fix pending a 12-02/03 export.",
-   "0.10.4 #227 (owner): the order-book spread that builds up BEFORE a surge was not recorded anywhere (only the spread at the fill since 0.9.2); a memory ring saved as an event at the owner thresholds now keeps it, from feeds the app already receives.",
-  "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries."
-  ],
-  "why_recurred": "Screens and ledgers are fed by arriving messages or by a decision loop that logs only what it decides; a symbol / state that gets no message, or a rule that leaves through a plain continue, leaves no value and no row, so the owner sees a stale number or nothing and the export cannot say why.",
-  "root_fix": "For every value shown to the owner give it a clock-driven refresh and a recorded age; for every decision loop write one evidence row per (symbol, frame, bar, reason) for each early exit; never fix a rule before the row exists.",
-  "coverage": [
-   "coin mark: reference + MA open positions (0.9.7)",
-   "stock MarketTrend armed watches: MT_ARMED_* (0.9.7)",
-   "coin MarketTrend: not reviewed",
-   "stock MA / closing bet / supply-demand skip rows: not reviewed (closing bet has scan_skips)"
-  ],
-  "check_first": "SELECT reason,count(*) FROM decisions WHERE reason LIKE 'MT_ARMED_%' GROUP BY 1 (execution_decisions_v074.sqlite3); positions.mark vs the live price for every OPEN coin row; gmo_scan checked_at histogram per trade_date."
- }
+  },
+  {
+   "id": "EVENT_ONLY_VISIBILITY",
+   "title": "A state the owner needs to see (a price mark, a wait row, a skip reason, the reason of an exit) exists only after an event, so between events the screen is stale or empty and the export holds nothing",
+   "keywords": [
+    "138",
+    "베라",
+    "BERA",
+    "현재가",
+    "평가가격",
+    "오집계",
+    "stale mark",
+    "매수대기",
+    "미출력",
+    "수급매매",
+    "피제이전자",
+    "튕김",
+    "먹통",
+    "종료",
+    "MT_ARMED",
+    "bare continue"
+   ],
+   "history": [
+    "0.9.7 #220 (BERA 12-01): positions.mark of a quiet coin kept the last ledger value (138) while the live price was 117; fixed by a clock-driven refresh of every OPEN coin position (coin_mark_refresh_v097).",
+    "0.9.7 #220 (stock MarketTrend 11-30 export): 144 of 154 armed watches had no execution row because _entry_window leaves through bare continue; evidence rows MT_ARMED_* added.",
+    "0.9.7 #220 (supply-demand 12-02/12-03, OPEN): gmo_scan evaluates ~200 codes in the first 8 minutes after the close and the rest hours later, so a late-found D candidate is not in the wait list on D; scan coverage fix pending a 12-02/03 export.",
+    "0.10.4 #227 (owner): the order-book spread that builds up BEFORE a surge was not recorded anywhere (only the spread at the fill since 0.9.2); a memory ring saved as an event at the owner thresholds now keeps it, from feeds the app already receives.",
+    "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries."
+   ],
+   "why_recurred": "Screens and ledgers are fed by arriving messages or by a decision loop that logs only what it decides; a symbol / state that gets no message, or a rule that leaves through a plain continue, leaves no value and no row, so the owner sees a stale number or nothing and the export cannot say why.",
+   "root_fix": "For every value shown to the owner give it a clock-driven refresh and a recorded age; for every decision loop write one evidence row per (symbol, frame, bar, reason) for each early exit; never fix a rule before the row exists.",
+   "coverage": [
+    "coin mark: reference + MA open positions (0.9.7)",
+    "stock MarketTrend armed watches: MT_ARMED_* (0.9.7)",
+    "coin MarketTrend: not reviewed",
+    "stock MA / closing bet / supply-demand skip rows: not reviewed (closing bet has scan_skips)"
+   ],
+   "check_first": "SELECT reason,count(*) FROM decisions WHERE reason LIKE 'MT_ARMED_%' GROUP BY 1 (execution_decisions_v074.sqlite3); positions.mark vs the live price for every OPEN coin row; gmo_scan checked_at histogram per trade_date."
+  },
+  {
+   "id": "FEED_PIPELINE_SATURATION",
+   "title": "The Kiwoom feed pipeline discards most frames in the regular session (3 s freshness rule behind a backlog) so held-position exits, top-ups and fills see a fraction of the prints",
+   "keywords": [
+    "discarded",
+    "feed_q",
+    "1011",
+    "keepalive",
+    "backpressure",
+    "queue",
+    "백로그",
+    "틱 지연",
+    "stale",
+    "먹통",
+    "hang",
+    "strptime",
+    "gate",
+    "정지",
+    "끊김",
+    "화면 꺼",
+    "screen off",
+    "tick-delay",
+    "수급",
+    "한도"
+   ],
+   "history": [
+    "0.4.5 #160 (11-27): 31 % of ticks expired, gate holders HISTORY_INDICATORS / fix14 / CANDIDATE_RESEARCH; fix = background yield before a task starts (never longer than 8-20 s), fast reconnect, feed_health_v0450.jsonl.",
+    "1.0.4 #228 (12-04 export): feed_health shows 94-98 % of the frames discarded in EVERY regular session 11-30..12-04 (12-03 10:00: 2,011 processed / 69,309 discarded), 1011 ping time-outs, gate held up to 24 s by `asyncio_N`, 8 of ~25 busy threads inside `_strptime._strptime` in one hang dump, RSS ~1 GB (killed earlier runs: SIGNAL_OR_UNVERIFIED_LOW_MEMORY)."
+   ],
+   "why_recurred": "Each fix shortened ONE consumer or ONE queue and the counters only said THAT frames were lost, never WHO held the gate / burned the CPU / filled the heap. Strategy code was repaired one symptom at a time (a missed exit, a missed top-up) instead of making exits independent of the pipeline.",
+   "root_fix": "Measure the culprit on the device (runtime_diag_v104: gate-holder stacks, per-thread CPU, heap census) and remove the evidenced CPU hog (fast_strptime_v104); make held-position exits independent of the pipeline (stock_remainder_guard_v104). The 3 s freshness rules stay (they stop stale ticks becoming fills).",
+   "coverage": [
+    "held stock AT exit: stock_remainder_guard_v104 (print ring + 1m bar stop catch-up)",
+    "strptime CPU: fast_strptime_v104 (all callers)",
+    "diagnosis: runtime_diag_v104 -> stock/runtime_diag_v104.jsonl in the next export",
+    "NOT covered: stock MA / MarketTrend / GMO held exits, GMO top-up starvation (the 0D book of a held-below-limit stock), the memory footprint (~1 GB), the screen-off cause (no screen-state record exists yet)"
+   ],
+   "check_first": "Open stock/runtime_diag_v104.jsonl (gate_hold stacks, cpu top threads, heap top types) and feed_health_v0450.jsonl (discard share per hour) BEFORE touching any strategy rule."
+  }
  ]
 }

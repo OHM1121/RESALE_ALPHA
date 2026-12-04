@@ -25,7 +25,8 @@ class NextTarget(unittest.TestCase):
 
     def test_card_labels_the_next_target(self):
         card = UI[UI.index('private LinearLayout buildHoldingCard'):UI.index('private String positionBuyReason')]
-        for text in ('▲ 2차 수익목표', '▲ 1차 수익목표', '1차 매도 완료', 'second_profit_target', 'profit_stage'):
+        # 1.0.4: the target label is the price map's "목표"; the stage note ("1차 매도 완료") is its caption
+        for text in ('showSecond', '1차 매도 완료', '1·2차 매도 완료', 'second_profit_target', 'profit_stage'):
             self.assertIn(text, card)
 
 

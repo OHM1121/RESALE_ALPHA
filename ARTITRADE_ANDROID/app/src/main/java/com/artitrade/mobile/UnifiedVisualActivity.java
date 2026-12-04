@@ -3052,6 +3052,12 @@ public final class UnifiedVisualActivity extends Activity {
         return tile;
     }
 
+    private java.util.List<AnalysisV0990.Trade> marketTrades(String m){
+        java.util.ArrayList<AnalysisV0990.Trade> all=new java.util.ArrayList<>();
+        try{for(String[] def:strategyList(m))all.addAll(AnalysisV0990.trades(stats(m,def[0]).executions));}catch(Exception ignored){}
+        return all;
+    }
+
     private LinearLayout marketResearchPanel(String which,JSONObject snapshot){
         boolean crypto="coin".equals(which);
         LinearLayout panel=card();
@@ -3078,7 +3084,7 @@ public final class UnifiedVisualActivity extends Activity {
             panel.addView(updated);
         }
 
-        TextView bandTitle=text("점수 구간별 평균 등락률",16);
+        TextView bandTitle=text("매수 시점 점수 구간별 평균 손익률",16);
         bandTitle.setTypeface(null,Typeface.BOLD);
         bandTitle.setPadding(0,dp(10),0,dp(8));
         panel.addView(bandTitle);
@@ -3087,7 +3093,7 @@ public final class UnifiedVisualActivity extends Activity {
         TextView bandHeader=text("시장점수",13);
         bandHeader.setTextColor(PremiumUi.MUTED);
         labels.addView(bandHeader,new LinearLayout.LayoutParams(0,dp(30),1));
-        TextView changeHeader=text("평균 등락률",13);
+        TextView changeHeader=text("매수 후 평균 손익",13);
         changeHeader.setTextColor(PremiumUi.MUTED);
         changeHeader.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         labels.addView(changeHeader,new LinearLayout.LayoutParams(0,dp(30),1));
@@ -3097,6 +3103,7 @@ public final class UnifiedVisualActivity extends Activity {
         labels.addView(durationHeader,new LinearLayout.LayoutParams(0,dp(30),1));
         panel.addView(labels);
         JSONArray groups=data.optJSONArray("bands");
+        AnalysisV0990.Result bandStats=AnalysisV0990.analyse(marketTrades(crypto?"coin":"stock"));
         String[] marketBands={
             "-100~-81","-80~-61","-60~-41","-40~-21","-20~-1",
             "0~19","20~39","40~59","60~79","80~100"
@@ -3120,11 +3127,13 @@ public final class UnifiedVisualActivity extends Activity {
             interval.setTextColor(active?Color.rgb(103,223,185):Color.rgb(188,210,233));
             if(active)interval.setTypeface(null,Typeface.BOLD);
             line.addView(interval,new LinearLayout.LayoutParams(0,dp(33),1));
-            boolean hasReturn=found!=null&&found.has("avg_change_pp")&&
-                !found.isNull("avg_change_pp")&&found.optInt("position_segments",0)>0;
-            double delta=hasReturn?found.optDouble("avg_change_pp"):0;
+            // 1.0.4 (owner 12-04): the average is by the score AT THE BUY of each finished trade (a trade bought at -100 that ended +3 % counts +3 % for -100~-81);
+            // the former "how far held positions moved while the band was active" figures are discarded.
+            AnalysisV0990.Bucket tradeBand=bandStats.byBuyScore.get(band);
+            boolean hasReturn=tradeBand!=null&&tradeBand.pctN>0;
+            double delta=hasReturn?tradeBand.avgPct():0;
             String deltaString=hasReturn?
-                String.format(Locale.KOREA,"%+.2f%%",delta):"—";
+                String.format(Locale.KOREA,"%+.2f%% (%d건)",delta,tradeBand.n):"—";
             TextView change=text(deltaString,15);
             change.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             change.setTypeface(null,Typeface.BOLD);
@@ -3659,6 +3668,12 @@ public final class UnifiedVisualActivity extends Activity {
                 }else if("WEEKDAY".equals(g.kind)){
                     what=g.bucket+"요일 신규매수 제한";
                     how="앱에 요일 제한 기능이 아직 없음(만들어야 함)";
+                }else if("SCORE".equals(g.kind)){
+                    what="매수 시점 시장점수 "+g.bucket+" 구간 신규매수 제한";
+                    how="앱에 시장점수 구간 제한 기능이 아직 없음(만들어야 함) · 점수는 매수 순간의 값입니다";
+                }else if("BTC".equals(g.kind)){
+                    what=g.bucket+" 코인 신규매수 제한";
+                    how="앱에 BTC 연동 제한 기능이 아직 없음(만들어야 함)";
                 }else{
                     what="손절을 "+g.bucket+"에 설정";
                     how="상한 추정: 중간에 -3%를 찍고 이익으로 끝난 거래는 체결 기록에 없어 실제 효과는 더 작을 수 있음";
@@ -3681,7 +3696,12 @@ public final class UnifiedVisualActivity extends Activity {
         }
         analysisTable("근거 · 매수 시간대별 (한국시간)",total.byHour);
         analysisTable("근거 · 시간봉별",total.byFrame);
-        TextView limit=text("시장점수 구간·비트코인 추세별 분석은 체결 기록에 그 값이 아직 연결되지 않아 넣지 않았습니다.",11);
+        analysisTable("근거 · 매수 시점 시장점수 구간별 (매수 순간의 점수 기준)",total.byBuyScore);
+        analysisTable("근거 · BTC 연동별 (코인)",total.byBtc);
+        String cover="시장점수 기록: 매수 시점 "+total.withBuyScore+"/"+total.trades+"건 · 매도 시점 "+total.withSellScore+"건"
+            +(Double.isNaN(total.avgSellScoreMinusBuy)?"":" · 매수→매도 평균 점수 변화 "+String.format(Locale.KOREA,"%+.1f",total.avgSellScoreMinusBuy))
+            +" · 기록이 없는 거래(점수 기록 1시간 이상 공백·장외)는 이 표에서 빠집니다. BTC 연동은 0.10.0 이후 기록된 코인만 들어갑니다.";
+        TextView limit=text(cover,11);
         limit.setTextColor(PremiumUi.MUTED);
         limit.setPadding(dp(2),dp(8),0,dp(4));
         content.addView(limit);
@@ -4089,11 +4109,7 @@ public final class UnifiedVisualActivity extends Activity {
         String quoteLabel=isStockPosition(p)&&"LAST_LEDGER".equals(p.optString("stock_quote_status",""))?"저장가":"현재가";
         TextView nowValue=heroStat(resultRow,quoteLabel,finite(current)&&current>0?WonFormat.price(current):"조회 중",tone,1f,dot);
         body.addView(resultRow);
-        ReturnGaugeView gauge=new ReturnGaugeView(this);
-        gauge.setReturn(rate);
-        LinearLayout.LayoutParams gaugeLp=new LinearLayout.LayoutParams(-1,dp(34));
-        gaugeLp.setMargins(0,dp(2),0,dp(2));
-        body.addView(gauge,gaugeLp);
+        // 1.0.4 (owner 12-04): the +-20 % gauge is removed; its room now carries the exit prices and the reward / risk inside the price map below.
 
         // 2. Price map: stop - buy price - first profit target with the current price on it.
         double stopPrice=usefulNumber(p,"stop_loss_price");
@@ -4114,28 +4130,14 @@ public final class UnifiedVisualActivity extends Activity {
         ladderLp.setMargins(0,dp(2),0,dp(6));
         body.addView(ladder,ladderLp);
 
-        // 3. Category panels. Exit levels (profit target and stop) belong together; so do what was put in
-        //    and when.
+        // 3. Exit prices, percentages, stage note and reward / risk are drawn INSIDE the price map (no overlap: one row each, see PriceLadderView).
         String exitNote="";
         if(finite(targetPrice)&&finite(stopPrice)&&finite(entry)&&stopPrice<entry&&targetPrice>entry)
             exitNote="손익비 1 : "+number(Math.round((targetPrice-entry)/(entry-stopPrice)*10d)/10d);
-        if(profitStage==1)exitNote=("1차 매도 완료"+(exitNote.isEmpty()?"":" · "+exitNote));
-        else if(allStagesSold)exitNote="1·2차 매도 완료";
-        LinearLayout exits=infoPanel("청산 기준",Color.rgb(255,201,94),exitNote);
-        LinearLayout exitCols=new LinearLayout(this);
-        exitCols.setPadding(0,dp(3),0,0);
+        String stageNote=profitStage==1?"1차 매도 완료":allStagesSold?"1·2차 매도 완료":"";
         boolean targetKnown=finite(targetPrice)&&targetPrice>0;
-        String targetLabel=showSecond?"▲ 2차 수익목표":(allStagesSold?"▲ 수익목표":"▲ 1차 수익목표");
-        String targetText=targetKnown?WonFormat.price(targetPrice):
-            (allStagesSold?"고점 추적":firstProfitTargetText(p,sourceStrategy));
-        exitColumn(exitCols,targetLabel,targetText,
-            targetKnown&&finite(targetPct)?signedPct(targetPct):"",targetKnown?ChartStyle.UP:PremiumUi.MUTED,false);
-        boolean stopKnown=finite(stopPrice)&&stopPrice>0;
-        exitColumn(exitCols,"▼ 손절가",stopKnown?WonFormat.price(stopPrice):"미확인",
-            stopKnown&&finite(stopPct)?String.format(Locale.KOREA,"%+.1f%%",stopPct):"",stopKnown?ChartStyle.DOWN:PremiumUi.MUTED,true);
-        exits.addView(exitCols);
-        LinearLayout.LayoutParams exitsLp=new LinearLayout.LayoutParams(-1,-2);
-        body.addView(exits,exitsLp);
+        String targetOpen=targetKnown?"":(allStagesSold?"고점 추적":firstProfitTargetText(p,sourceStrategy));
+        ladder.setNotes("미확인",targetOpen,stageNote,exitNote);
 
         LinearLayout invested=infoPanel("투입",Color.rgb(112,166,255),"");
         panelRow(invested,"매수가",finite(entry)&&entry>0?WonFormat.price(entry):"—",PremiumUi.TEXT);
@@ -4146,6 +4148,11 @@ public final class UnifiedVisualActivity extends Activity {
         panelRow(when,"매수 시각",boughtAt>0?shortKst(boughtAt):fillTimeOf(p,"positions",sourceStrategy),Color.rgb(168,193,219));
         String held=holdDuration(boughtAt,System.currentTimeMillis());
         panelRow(when,"보유 기간",held.isEmpty()?"—":held,Color.rgb(168,193,219));
+        // 1.0.4 (owner 12-04): the market score at the moment of the BUY (journal join in the ledger layer; entry_ctx for older stock rows)
+        double buyScore=p.optDouble("buy_score",Double.NaN);
+        if(!finite(buyScore)){JSONObject ctx=p.optJSONObject("entry_ctx");JSONObject ms=ctx==null?null:ctx.optJSONObject("market_score");if(ms!=null)buyScore=ms.optDouble("score",Double.NaN);}
+        panelRow(when,"매수 시장점수",finite(buyScore)?String.format(Locale.KOREA,"%+.1f",buyScore):"기록 없음",
+            !finite(buyScore)?PremiumUi.MUTED:buyScore>0?ChartStyle.UP:buyScore<0?ChartStyle.DOWN:Color.rgb(168,193,219));
         LinearLayout lower=new LinearLayout(this);
         LinearLayout.LayoutParams lowerLp=new LinearLayout.LayoutParams(-1,-2);
         lowerLp.setMargins(0,dp(6),0,0);
@@ -4345,7 +4352,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void renderIntegratedPositions(){
-        content.addView(linkStatusRow());
+        // 1.0.4 (owner 12-04): the link state lives only in the header; the extra row at the top of this page is removed
         java.util.List<IntegratedHolding> all=integratedHoldings();
         TextView heading=text("통합 보유종목 · "+all.size()+"건",19);
         heading.setTypeface(null,Typeface.BOLD);

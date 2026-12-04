@@ -33,6 +33,9 @@ final class AnalysisV0990 {
         long entryAt;       // epoch ms, 0 = unknown
         long exitAt;        // last SELL
         String frame = "";
+        double buyScore = Double.NaN;     // 1.0.4: market score at the BUY (journal join in the ledger layer), NaN = not recorded
+        double sellScore = Double.NaN;    // market score at the LAST sell
+        String btc = "";                  // coin: BTC follow verdict word ("BTC추종" / "BTC무관" / "BTC반대"), "" = not recorded
         double pct() { return cost > 0 ? pnl / cost * 100.0 : Double.NaN; }
         boolean win() { return pnl > 0; }
     }
@@ -59,12 +62,31 @@ final class AnalysisV0990 {
         final Map<String, Bucket> byHour = new LinkedHashMap<>();   // 6 buckets of 4 h, KST
         final Map<String, Bucket> byFrame = new LinkedHashMap<>();
         final Map<String, Bucket> byWeekday = new LinkedHashMap<>();
+        final Map<String, Bucket> byBuyScore = new LinkedHashMap<>();   // 1.0.4: by the market score AT THE BUY
+        final Map<String, Bucket> byBtc = new LinkedHashMap<>();
+        int withBuyScore, withSellScore;
+        double avgSellScoreMinusBuy = Double.NaN;
         final List<String> remarks = new ArrayList<>();
         double avgHoldMinWin = Double.NaN, avgHoldMinLoss = Double.NaN;
     }
 
     private static final String[] HOURS = {"00~04시", "04~08시", "08~12시", "12~16시", "16~20시", "20~24시"};
     private static final String[] WEEKDAYS = {"월", "화", "수", "목", "금", "토", "일"};
+    static final String[] SCORE_BANDS = {"-100~-81", "-80~-61", "-60~-41", "-40~-21", "-20~-1", "0~19", "20~39", "40~59", "60~79", "80~100"};
+
+    /** Same 20-point bands as the ledger (`market_research_v033.market_band`); "" when the score is missing or outside [-100, 100]. */
+    static String scoreBand(double score) {
+        if (Double.isNaN(score) || Double.isInfinite(score) || score < -100 || score > 100) return "";
+        return SCORE_BANDS[Math.min(SCORE_BANDS.length - 1, (int) Math.floor((score + 100) / 20))];
+    }
+
+    /** The BTC word of a coin row label such as "BTC무관 9/9" (display text written by the ledger layer); "" when none. */
+    static String btcWord(String label) {
+        if (label == null) return "";
+        String t = label.trim();
+        for (String w : new String[]{"BTC추종", "BTC무관", "BTC반대"}) if (t.startsWith(w)) return w;
+        return "";
+    }
 
     static List<Trade> trades(JSONArray executions) {
         Map<String, Trade> byPosition = new LinkedHashMap<>();
@@ -93,6 +115,9 @@ final class AnalysisV0990 {
             if (at > t.exitAt) t.exitAt = at;
             String frame = r.optString("tf", r.optString("frame", ""));
             if (!frame.isEmpty()) t.frame = frame;
+            if (Double.isNaN(t.buyScore) && r.has("buy_score") && !r.isNull("buy_score")) t.buyScore = r.optDouble("buy_score", Double.NaN);
+            if (r.has("sell_score") && !r.isNull("sell_score") && at >= t.exitAt) t.sellScore = r.optDouble("sell_score", Double.NaN);
+            if (t.btc.isEmpty()) t.btc = btcWord(r.optString("btc_follow", ""));
         }
         return new ArrayList<>(byPosition.values());
     }
@@ -101,6 +126,9 @@ final class AnalysisV0990 {
         Result out = new Result();
         for (String h : HOURS) out.byHour.put(h, new Bucket(h));
         for (String w : WEEKDAYS) out.byWeekday.put(w, new Bucket(w));
+        for (String b : SCORE_BANDS) out.byBuyScore.put(b, new Bucket(b));
+        for (String b : new String[]{"BTC추종", "BTC무관", "BTC반대"}) out.byBtc.put(b, new Bucket(b));
+        double driftSum = 0; int driftN = 0;
         int wins = 0, pctN = 0, bigN = 0;
         double pctSum = 0, bigSum = 0, holdWin = 0, holdLoss = 0;
         int holdWinN = 0, holdLossN = 0;
@@ -110,6 +138,11 @@ final class AnalysisV0990 {
             double p = t.pct();
             if (!Double.isNaN(p)) { pctSum += p; pctN++; if (p <= BIG_LOSS_PCT) { bigN++; bigSum += p; } }
             if (!t.frame.isEmpty()) out.byFrame.computeIfAbsent(t.frame, Bucket::new).add(t);
+            String band = scoreBand(t.buyScore);
+            if (!band.isEmpty()) { out.withBuyScore++; out.byBuyScore.get(band).add(t); }
+            if (!Double.isNaN(t.sellScore)) out.withSellScore++;
+            if (!Double.isNaN(t.buyScore) && !Double.isNaN(t.sellScore)) { driftSum += t.sellScore - t.buyScore; driftN++; }
+            if (!t.btc.isEmpty()) out.byBtc.get(t.btc).add(t);
             if (t.entryAt > 0) {
                 out.withEntryTime++;
                 ZonedDateTime z = java.time.Instant.ofEpochMilli(t.entryAt).atZone(RealizedTrend.KST);
@@ -125,6 +158,7 @@ final class AnalysisV0990 {
         if (out.trades > 0) out.winRate = wins * 100.0 / out.trades;
         if (pctN > 0) out.avgPct = pctSum / pctN;
         if (bigN > 0) out.avgBigLossPct = bigSum / bigN;
+        if (driftN > 0) out.avgSellScoreMinusBuy = driftSum / driftN;
         if (holdWinN > 0) out.avgHoldMinWin = holdWin / holdWinN;
         if (holdLossN > 0) out.avgHoldMinLoss = holdLoss / holdLossN;
         return out;
@@ -133,7 +167,7 @@ final class AnalysisV0990 {
     // ------------------------------------------------------------------------------------------------ what to change
     /** One concrete change and what the SAME past trades would have earned with it (hindsight: the rule is found in the same data). */
     static final class Suggestion {
-        String kind;          // FRAME | HOUR | WEEKDAY | STOP
+        String kind;          // FRAME | HOUR | WEEKDAY | SCORE | BTC | STOP
         String bucket;        // e.g. "30m", "00~04시"
         int n;                // trades affected
         long pnlOfThose;      // their summed result (KRW)
@@ -166,10 +200,13 @@ final class AnalysisV0990 {
         java.util.Arrays.sort(exits);
         long median = exits[exits.length / 2];
         long totalN = trades.size();
-        for (String kind : new String[]{"FRAME", "HOUR", "WEEKDAY"}) {
+        for (String kind : new String[]{"FRAME", "HOUR", "WEEKDAY", "SCORE", "BTC"}) {
             Map<String, List<Trade>> groups = new LinkedHashMap<>();
             for (Trade t : trades) {
-                String key = "FRAME".equals(kind) ? t.frame : t.entryAt > 0 ? ("HOUR".equals(kind) ? hourBucket(t.entryAt) : weekday(t.entryAt)) : "";
+                String key = "FRAME".equals(kind) ? t.frame
+                    : "SCORE".equals(kind) ? scoreBand(t.buyScore)
+                    : "BTC".equals(kind) ? t.btc
+                    : t.entryAt > 0 ? ("HOUR".equals(kind) ? hourBucket(t.entryAt) : weekday(t.entryAt)) : "";
                 if (!key.isEmpty()) groups.computeIfAbsent(key, k -> new ArrayList<>()).add(t);
             }
             for (Map.Entry<String, List<Trade>> e : groups.entrySet()) {
