@@ -46,6 +46,8 @@ final class ShortBoardUi {
     static final int MIN_SAMPLE = 30;
     private static final String[] RULES = {"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"};
     private static final String[] RULE_NAME = {"전매(롱)", "전매 기존(숏)", "전매 거울(숏)", "분할(롱)", "분할 기존(숏)", "분할 거울(숏)"};
+    /** The two long rules are the reference line the shorts are compared with: shown, never added to the strategy's result. */
+    private static final boolean[] REF = {true, false, false, true, false, false};
     private static final String[] FRAMES = {"5m", "30m", "60m", "day"};
     private static final String[] FRAME_NAME = {"5분", "30분", "1시간", "일봉"};
 
@@ -215,14 +217,15 @@ final class ShortBoardUi {
         long closed = 0, wins = 0, open = 0;
         double net = 0;
         double maxAbs = 1d;
-        for (String r : RULES) {
-            JSONObject s = summary == null ? null : summary.optJSONObject(r);
+        for (int ri = 0; ri < RULES.length; ri++) {
+            JSONObject s = summary == null ? null : summary.optJSONObject(RULES[ri]);
             if (s == null) continue;
+            maxAbs = Math.max(maxAbs, Math.abs(s.optDouble("net_krw", 0d)));
+            if (REF[ri]) continue;
             closed += s.optLong("closed", 0);
             wins += s.optLong("wins", 0);
             open += s.optLong("open", 0);
             net += s.optDouble("net_krw", 0d);
-            maxAbs = Math.max(maxAbs, Math.abs(s.optDouble("net_krw", 0d)));
         }
         LinearLayout hero = new LinearLayout(c);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -232,7 +235,7 @@ final class ShortBoardUi {
         glide(total, "total", net, "원");
         hero.addView(total, new LinearLayout.LayoutParams(-1, dp(38)));
         TextView sub = tv(closed == 0 ? "아직 끝난 거래가 없습니다" + (open > 0 ? " · 진행 " + open + "건" : "")
-            : "6가지 규칙 합계 · 청산 " + closed + "건 · 승률 " + Math.round(100.0 * wins / closed) + "%" + (open > 0 ? " · 진행 " + open + "건" : ""), 12, PremiumUi.MUTED, false);
+            : "숏 4가지 규칙 합계 · 청산 " + closed + "건 · 승률 " + Math.round(100.0 * wins / closed) + "%" + (open > 0 ? " · 진행 " + open + "건" : ""), 12, PremiumUi.MUTED, false);
         sub.setSingleLine(true);
         hero.addView(sub, new LinearLayout.LayoutParams(-1, dp(18)));
         root.addView(hero, new LinearLayout.LayoutParams(-1, -2));
@@ -244,6 +247,7 @@ final class ShortBoardUi {
         final JSONObject sum = summary;
         java.util.Collections.sort(order, (a, b) -> {
             JSONObject x = sum == null ? null : sum.optJSONObject(RULES[a]), y = sum == null ? null : sum.optJSONObject(RULES[b]);
+            if (REF[a] != REF[b]) return REF[a] ? 1 : -1;                                // the reference rows come last
             boolean ex = x != null && x.optLong("closed", 0) > 0, ey = y != null && y.optLong("closed", 0) > 0;
             if (ex != ey) return ex ? -1 : 1;
             if (!ex) return Integer.compare(a, b);
@@ -251,11 +255,13 @@ final class ShortBoardUi {
         });
         if (selRule.isEmpty() && !order.isEmpty()) selRule = RULES[order.get(0)];        // the leading rule is open by default
         int index = 1;
+        int rankNo = 0;
         for (int pos = 0; pos < order.size(); pos++) {
             int i = order.get(pos);
+            if (!REF[i]) rankNo++;
             LinearLayout holder = new LinearLayout(c);
             holder.setOrientation(LinearLayout.VERTICAL);
-            View row = ruleRow(i, pos + 1, sum == null ? null : sum.optJSONObject(RULES[i]), maxAbs);
+            View row = ruleRow(i, REF[i] ? 0 : rankNo, sum == null ? null : sum.optJSONObject(RULES[i]), maxAbs);
             holder.addView(row, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout slot = new LinearLayout(c);
             slot.setOrientation(LinearLayout.VERTICAL);
@@ -289,16 +295,17 @@ final class ShortBoardUi {
 
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView rk = tv(String.valueOf(rank), 10, PremiumUi.MUTED, true);
+        final boolean ref = REF[i];
+        TextView rk = tv(ref ? "참" : String.valueOf(rank), 10, PremiumUi.MUTED, true);
         rk.setGravity(Gravity.CENTER);
         rk.setBackground(PremiumUi.rounded(c, PremiumUi.SURFACE_HIGH, PremiumUi.LINE, 9));
         top.addView(rk, new LinearLayout.LayoutParams(dp(18), dp(18)));
-        TextView nm = tv(RULE_NAME[i], 14, PremiumUi.TEXT, true);
+        TextView nm = tv(RULE_NAME[i] + (ref ? "  · 참고" : ""), 14, ref ? PremiumUi.MUTED : PremiumUi.TEXT, true);
         nm.setSingleLine(true);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, dp(22), 1f);
         nl.setMargins(dp(8), 0, dp(6), 0);
         top.addView(nm, nl);
-        TextView amount = tv("0", 15, tone(net, closed > 0), true);
+        TextView amount = tv("0", 15, ref ? PremiumUi.MUTED : tone(net, closed > 0), true);
         amount.setSingleLine(true);
         amount.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         if (closed == 0) amount.setText("—");
@@ -307,6 +314,7 @@ final class ShortBoardUi {
         row.addView(top, new LinearLayout.LayoutParams(-1, dp(22)));
 
         BarView bar = new BarView(c);
+        bar.muted = ref;
         double target = closed == 0 ? 0d : Math.max(-1d, Math.min(1d, net / maxAbs));
         Float last = memory.get("bar|" + rule);
         bar.set(last == null ? 0f : last, (float) target, animate);
@@ -557,6 +565,7 @@ final class ShortBoardUi {
     /** Diverging result bar: losses to the left of the centre line, profits to the right; glides to its value. */
     static final class BarView extends View {
         private float shown;
+        boolean muted;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mid = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -593,7 +602,7 @@ final class ShortBoardUi {
             float cx = w / 2f;
             float len = Math.abs(shown) * (w / 2f);
             if (len > 0.5f) {
-                int color = shown >= 0 ? PremiumUi.PROFIT : PremiumUi.LOSS;
+                int color = muted ? Color.rgb(110, 122, 140) : shown >= 0 ? PremiumUi.PROFIT : PremiumUi.LOSS;
                 fill.setShader(new LinearGradient(shown >= 0 ? cx : cx - len, 0, shown >= 0 ? cx + len : cx, 0,
                     shown >= 0 ? new int[]{(color & 0x00FFFFFF) | 0x66000000, color} : new int[]{color, (color & 0x00FFFFFF) | 0x66000000},
                     null, Shader.TileMode.CLAMP));

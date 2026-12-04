@@ -49,7 +49,8 @@ final class IntegratedBoardUi {
 
     private static final String[] RULES = {"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"};
     private static final String[] RULE_TOP = {"전매", "전매", "전매", "분할", "분할", "분할"};
-    private static final String[] RULE_BOTTOM = {"롱", "기존", "거울", "롱", "기존", "거울"};
+    private static final String[] RULE_BOTTOM = {"롱·참고", "기존", "거울", "롱·참고", "기존", "거울"};
+    private static final boolean[] RULE_REF = {true, false, false, true, false, false};   // the long rules are the reference line, drawn grey and never part of the result
 
     private final Context c;
     private final Map<String, Float> memory;
@@ -528,7 +529,7 @@ final class IntegratedBoardUi {
             float col = w / 6f;
             int bestIdx = -1;
             double bestVal = 0d;
-            for (int i = 0; i < 6; i++) if (counts[i] >= ShortBoardUi.MIN_SAMPLE && values[i] > bestVal) {
+            for (int i = 0; i < 6; i++) if (!RULE_REF[i] && counts[i] >= ShortBoardUi.MIN_SAMPLE && values[i] > bestVal) {
                 bestVal = values[i];
                 bestIdx = i;
             }
@@ -551,6 +552,11 @@ final class IntegratedBoardUi {
                     bar.setColor(Color.rgb(40, 48, 62));
                     r.set(cx - bw / 2f, baseY - d, cx + bw / 2f, baseY + d);
                     canvas.drawRoundRect(r, d, d, bar);
+                } else if (RULE_REF[i]) {
+                    bar.setColor(Color.rgb(84, 94, 110));
+                    if (v >= 0) r.set(cx - bw / 2f, baseY - len, cx + bw / 2f, baseY);
+                    else r.set(cx - bw / 2f, baseY, cx + bw / 2f, baseY + len);
+                    canvas.drawRoundRect(r, 3 * d, 3 * d, bar);
                 } else if (v >= 0) {
                     bar.setColor(PremiumUi.PROFIT);
                     r.set(cx - bw / 2f, baseY - len, cx + bw / 2f, baseY);
@@ -568,13 +574,13 @@ final class IntegratedBoardUi {
                     size -= 0.5f * d;
                     num.setTextSize(size);
                 }
-                num.setColor(empty ? PremiumUi.MUTED : v >= 0 ? PremiumUi.PROFIT : PremiumUi.LOSS);
+                num.setColor(empty || RULE_REF[i] ? Color.rgb(120, 132, 150) : v >= 0 ? PremiumUi.PROFIT : PremiumUi.LOSS);
                 float ty = v >= 0 || empty ? baseY - len - 3 * d : baseY + len + num.getTextSize() + 1 * d;
                 if (empty) ty = baseY - 5 * d;
                 canvas.drawText(text, cx, ty, num);
                 // label
                 lab.setTextSize(10f * d);
-                lab.setColor(i == bestIdx ? PremiumUi.TEXT : PremiumUi.MUTED);
+                lab.setColor(i == bestIdx ? PremiumUi.TEXT : RULE_REF[i] ? Color.rgb(110, 122, 140) : PremiumUi.MUTED);
                 canvas.drawText(RULE_TOP[i], cx, h - 16f * d, lab);
                 canvas.drawText(RULE_BOTTOM[i], cx, h - 4f * d, lab);
             }

@@ -28,20 +28,38 @@ class Hub(unittest.TestCase):
         self.led.update_mark(self.t, "LONG", 98.0)
         rec = H.ledger_record(self.tmp.name, "reference")
         pos = {p["rule"]: p for p in rec["positions"]}
-        self.assertEqual(set(pos), {"LONG", "SHORT_SAME", "SHORT_FULL_MIRROR"})
-        self.assertEqual(len({p["position_uid"] for p in rec["positions"]}), 3)
-        self.assertTrue(pos["SHORT_SAME"]["unrealized_pnl"] > 0 > pos["LONG"]["unrealized_pnl"])        # a short earns when the price falls
+        self.assertEqual(set(pos), {"SHORT_SAME", "SHORT_FULL_MIRROR"})            # the LONG rule is the reference line, not a holding
+        self.assertEqual(len({p["position_uid"] for p in rec["positions"]}), 2)
+        self.assertGreater(pos["SHORT_SAME"]["unrealized_pnl"], 0)                    # a short earns when the price falls
         self.assertIn("전매 기존(숏)", pos["SHORT_SAME"]["name"])
-        self.assertEqual(pos["LONG"]["buy_score"], -7.5)
+        self.assertEqual(pos["SHORT_SAME"]["buy_score"], -7.5)
         self.assertEqual(rec["unrealized_pnl"], sum(p["unrealized_pnl"] for p in rec["positions"]))
-        self.assertEqual(rec["performance_by_frame"]["5m"]["open_count"], 3)
+        self.assertEqual(rec["performance_by_frame"]["5m"]["open_count"], 2)
+        self.assertEqual(rec["positions_count"], 2)
+
+    def test_the_long_reference_rules_never_count_as_profit_fills_wins_or_wallets(self):
+        self.led.record_sale(self.t, "SHORT_SAME", self.t["filled_ms"] + 60000, 1.0, 97.0, 3.0, 0.02, "TP", final=True)
+        self.led.record_sale(self.t, "LONG", self.t["filled_ms"] + 60000, 1.0, 110.0, 10.0, 0.02, "TP", final=True)      # a big long win
+        rec = H.ledger_record(self.tmp.name, "reference")
+        s = rec["rule_summary"]
+        self.assertTrue(s["LONG"]["reference"] and s["LONG_FULL"]["reference"])
+        self.assertFalse(s["SHORT_SAME"]["reference"])
+        self.assertGreater(s["LONG"]["net_krw"], 0)                                 # still shown on the board for the comparison
+        self.assertEqual(rec["realized_pnl"], s["SHORT_SAME"]["net_krw"])           # ... but not in the strategy's profit
+        self.assertEqual(rec["total_pnl"], rec["realized_pnl"] + rec["unrealized_pnl"])
+        self.assertEqual(rec["win_rate"], 100.0)                                    # one closed short, the long is not counted
+        self.assertTrue(all(e["rule"] not in ("LONG", "LONG_FULL") for e in rec["executions"]))
+        self.assertEqual(rec["performance_by_frame"]["5m"]["closed_count"], 1)
+        self.assertEqual(sum(a["seed"] for a in rec["accounts"] if a["tf"] == "5m"), 4 * 2000000)       # four short wallets per frame
+        self.assertEqual(rec["reference_rules"], ["LONG", "LONG_FULL"])
+        self.assertIn("LONG", rec["rule_table"]["5m"])
 
     def test_entry_is_always_BUY_and_exit_always_SELL_for_the_existing_screens(self):
         self.led.record_sale(self.t, "SHORT_SAME", self.t["filled_ms"] + 60000, 1.0, 97.0, 3.0, 0.02, "TP", final=True)
-        self.led.record_sale(self.t, "LONG", self.t["filled_ms"] + 60000, 1.0, 97.0, -3.0, 0.02, "STOP", final=True)
+        self.led.record_sale(self.t, "SHORT_FULL_MIRROR", self.t["filled_ms"] + 60000, 1.0, 103.0, -3.0, 0.02, "STOP", final=True)
         rec = H.ledger_record(self.tmp.name, "reference")
         by = {(e["rule"], e["side"]) for e in rec["executions"]}
-        self.assertEqual(by, {("LONG", "BUY"), ("LONG", "SELL"), ("SHORT_SAME", "BUY"), ("SHORT_SAME", "SELL"), ("SHORT_FULL_MIRROR", "BUY")})
+        self.assertEqual(by, {("SHORT_SAME", "BUY"), ("SHORT_SAME", "SELL"), ("SHORT_FULL_MIRROR", "BUY"), ("SHORT_FULL_MIRROR", "SELL")})
         sells = [e for e in rec["executions"] if e["side"] == "SELL"]
         self.assertEqual(len(sells), 2)
         self.assertTrue(all("net_profit" in e and e["sell_score"] == -7.5 and e["buy_score"] == -7.5 for e in sells))
@@ -117,7 +135,7 @@ class Hub(unittest.TestCase):
             t0 = time.perf_counter()
             rec = H.ledger_record(self.tmp.name, "reference")
             self.assertLess(time.perf_counter() - t0, 0.5)
-            self.assertEqual(len(rec["positions"]), 3)
+            self.assertEqual(len(rec["positions"]), 2)
         finally:
             blocker.execute("ROLLBACK")
             blocker.close()

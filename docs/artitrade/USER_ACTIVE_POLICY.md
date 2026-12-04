@@ -789,3 +789,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none.
 - **Now active (1.2.1):** the price of every held virtual position is refreshed every 3 s by its own lane (start of the cycle and between the symbols of the scan), one small ticker request per held symbol; the cycle sleeps 2 s while a trade is followed; the card says how old the price is ("현재가 · 3초 전"). Exits still wait for the closed 1-minute candle.
 - **예상 결함:** the screen refresh (about 6.5 s) limits what is seen; websocket (tick) prices are not built.
+
+## 2026-12-05: the long rules are the reference line, not part of the profit (owner, issue #247, version 1.2.2)
+- **Owner instruction:** when the profit of 기준봉(S) / MA(S) is calculated, leave out 전매 롱 and 분할 롱 - they are reference indicators, not shorts. (Also asked: the prices are the real market API, not a test environment - answered: Bybit api.bybit.com production public market data; Upbit api.upbit.com and Kiwoom api.kiwoom.com production hosts; no testnet / mock host in the code.)
+- **기존 기준설정일 / 기존 기준:** 1.1.3 - 1.2.1: all six rules summed into the strategy's result, holdings, fills and integrated figures.
+- **새 지시와 충돌하는 부분:** the 1.1.7 / 1.1.8 "6가지 규칙 합계" wording is replaced by "숏 4가지 규칙 합계".
+- **Now active (1.2.2):** the strategy result, holdings, fills, win rate, per-frame counts and wallets of the hub record are the four short rules (전매 기존 / 전매 거울 / 분할 기존 / 분할 거울); the two long rules are still recorded and shown on the board and in the integrated tile, grey and tagged 참고, never the best rule.
+- **예상 결함:** no holdings / fills page entry for the long rules; the long wallets still hold cash that is not counted.

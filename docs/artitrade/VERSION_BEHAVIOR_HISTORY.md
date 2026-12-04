@@ -362,3 +362,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.1 (#246) price lane
 - **Normal after 1.2.1:** the card of an open virtual position says "현재가 · N초 전" with N usually 0-8 (3 s lane + the screen refresh); a new position says "대기" until its first refresh; `positions.mark_at` exists in both short ledgers.
 - **Not a defect / open:** exits are booked on the closed 1-minute candle; N grows when Bybit does not answer.
+
+## 1.2.2 (#247) long rules as reference
+- **Normal after 1.2.2:** the short strategies' total / closed / win figures and holdings count only the four short rules; the board lists the long rules last, grey, tagged 참고; the integrated tile shows them grey (롱·참고) and never outlines them as best.

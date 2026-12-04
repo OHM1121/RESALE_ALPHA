@@ -299,3 +299,6 @@ The agent said the evaluated profit of the virtual short "stayed 0"; the owner's
 
 ## #246 — 1.2.1 price lane of the open virtual positions (2026-12-05)
 Owner: price fixed for minutes although fetched every 15 s; can it be faster. Cause 1: the mark was never written (#244). Cause 2: the poll ran after the whole scan, so the interval stretched. Now a 3 s price lane inside the cycle (one request per held symbol), 2 s cycle sleep while a trade is followed, price age on the card; tests prove several refreshes inside one long scan.
+
+## #247 — 1.2.2 the long rules are reference only (2026-12-05)
+Owner: leave 전매 롱 / 분할 롱 out of the profit of the short strategies. The hub record now filters them once (positions, fills, accounts, performance, totals, win rate); the board and the integrated tile show them grey with the tag 참고. 13 + 6 tests.

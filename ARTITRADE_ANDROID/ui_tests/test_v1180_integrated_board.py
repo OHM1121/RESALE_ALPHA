@@ -25,10 +25,19 @@ class Board(unittest.TestCase):
     def test_short_tile_has_six_columns_in_the_owner_order_and_numbers_are_whole_won(self):
         self.assertIn('{"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"}', self.ui)
         self.assertIn('{"전매", "전매", "전매", "분할", "분할", "분할"}', self.ui)
-        self.assertIn('{"롱", "기존", "거울", "롱", "기존", "거울"}', self.ui)
+        self.assertIn('{"롱·참고", "기존", "거울", "롱·참고", "기존", "거울"}', self.ui)
         self.assertIn("class RuleColumns", self.ui)
         self.assertIn("class Ring", self.ui)
         self.assertIn("ShortBoardUi.MIN_SAMPLE", self.ui)                         # the best column is only marked from the sample size on
+
+    def test_the_long_rules_are_reference_only_on_every_short_screen(self):
+        self.assertIn("RULE_REF = {true, false, false, true, false, false}", self.ui)
+        self.assertIn("!RULE_REF[i] && counts[i] >= ShortBoardUi.MIN_SAMPLE", self.ui)            # never the 'best' rule
+        board = (JAVA / "ShortBoardUi.java").read_text("utf8")
+        self.assertIn("REF = {true, false, false, true, false, false}", board)
+        self.assertIn("if (REF[ri]) continue;", board)                                           # not part of the total / closed / win figures
+        self.assertIn("숏 4가지 규칙 합계", board)
+        self.assertIn("if (REF[a] != REF[b]) return REF[a] ? 1 : -1;", board)                     # reference rows last
 
     def test_no_footnote_text_on_the_board(self):
         for word in ("※", "참고만", "표본이", "주석"):

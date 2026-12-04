@@ -7,6 +7,7 @@ READ-ONLY connection of `short_ledger_v120` (a separate connection: it never wai
   `rule_titles`  rule -> title, `rules` the column order.
 Mapping for the existing screens (they know BUY = entry, SELL = exit): the entry fill of a short is stored as a SELL (it opens by selling) and its buy-back as a BUY; the hub row says `side` BUY for
 every ENTRY and SELL for every EXIT and keeps the real side in `side_real`, so counts, win rates and profit sums of the existing code stay right.
+The two LONG rules (전매 롱 / 분할 롱) are the reference line, not shorts: they are left out of `positions`, `executions`, the accounts, the per-frame performance, the totals and the win rate (so holdings, fills, integrated dashboard, daily profit and analysis never count them); they stay in `rule_table` / `rule_summary` (flag `reference`) / `rule_trades` for the comparison board.
 Every failure returns an empty ledger with `load_diagnostic`, never an exception into the hub.
 """
 from __future__ import annotations
@@ -17,6 +18,8 @@ VERSION = "SHORT_HUB_V115"
 LIMIT_EXEC = 4000
 LIMIT_TRADES = 400
 STRATEGY_KEY = {"reference": "sref", "ma": "sma"}
+# The two LONG rules (전매 롱 / 분할 롱) are the reference line the shorts are compared with - they are not shorts and never count as profit, holdings or fills of the strategy.
+REFERENCE_RULES = ("LONG", "LONG_FULL")
 
 
 def _f(value, default=0.0):
@@ -95,7 +98,8 @@ def _board(all_pos, trades_all):
             c["win_krw"] += net
         else:
             c["loss_krw"] += net
-    for c in summary.values():
+    for r, c in summary.items():
+        c["reference"] = r in REFERENCE_RULES
         c["avg_pct"] = round(c["pct_sum"] / c["closed"], 3) if c["closed"] else None
         c["win_rate"] = round(100.0 * c["wins"] / c["closed"], 1) if c["closed"] else None
         c["profit_factor"] = round(c["win_krw"] / abs(c["loss_krw"]), 2) if c["loss_krw"] else (None if not c["win_krw"] else 99.0)
@@ -126,7 +130,8 @@ def _build(cx, kind):
     score_of = {p["id"]: p.get("buy_score") for p in all_pos}
     uid_prefix = "SREF" if kind == "reference" else "SMA"
     open_rows, unreal = [], {}
-    for p in all_pos:
+    shorts = [p for p in all_pos if p["rule"] not in REFERENCE_RULES]          # what the strategy earns / holds: the four short rules only
+    for p in shorts:
         if p["status"] != "OPEN" or _f(p["qty"]) <= 0:
             continue
         u = _unrealized(p)
@@ -144,6 +149,8 @@ def _build(cx, kind):
     ex_rows = []
     for e in cx.execute("SELECT * FROM executions ORDER BY id DESC LIMIT ?", (LIMIT_EXEC,)):
         e = dict(e)
+        if e.get("rule") in REFERENCE_RULES:
+            continue
         p = by_id.get(e["position_id"])
         entry_fill = str(e["event_key"]).startswith("OPEN:")
         frac = _f(e.get("frac"), 1.0)
@@ -157,17 +164,19 @@ def _build(cx, kind):
         ex_rows.append(e)
     realized_by_tf, cash_by_tf, seed_by_tf = {}, {}, {}
     for w in wallets:
+        if w["rule"] in REFERENCE_RULES:
+            continue
         realized_by_tf[w["tf"]] = realized_by_tf.get(w["tf"], 0) + int(w["realized"])
         cash_by_tf[w["tf"]] = cash_by_tf.get(w["tf"], 0) + int(w["cash"])
         seed_by_tf[w["tf"]] = seed_by_tf.get(w["tf"], 0) + int(w["seed"])
     accounts, perf = [], {}
     for tf in LG.FRAMES:
-        bought = sum(1 for p in all_pos if p["tf"] == tf)
-        opened = sum(1 for p in all_pos if p["tf"] == tf and p["status"] == "OPEN")
-        closed = [p for p in all_pos if p["tf"] == tf and p["status"] == "CLOSED"]
+        bought = sum(1 for p in shorts if p["tf"] == tf)
+        opened = sum(1 for p in shorts if p["tf"] == tf and p["status"] == "OPEN")
+        closed = [p for p in shorts if p["tf"] == tf and p["status"] == "CLOSED"]
         wins = sum(1 for p in closed if _f(p["net_krw"]) > 0)
         accounts.append({"tf": tf, "cash": cash_by_tf.get(tf, 0), "seed": seed_by_tf.get(tf, 0), "realized_pnl": realized_by_tf.get(tf, 0),
-                         "unrealized_pnl": round(unreal.get(tf, 0.0)), "max_positions": 6})
+                         "unrealized_pnl": round(unreal.get(tf, 0.0)), "max_positions": 4})
         perf[tf] = {"realized_won": realized_by_tf.get(tf, 0), "holding_won": round(unreal.get(tf, 0.0)), "total_trades": bought, "bought_count": bought,
                     "open_count": opened, "closed_count": len(closed), "pending_count": 0, "win_rate": (100.0 * wins / len(closed)) if closed else None}
     table = {tf: {r: {"open": 0, "closed": 0, "wins": 0, "net_krw": 0, "win_krw": 0, "loss_krw": 0, "pct_sum": 0.0, "avg_pct": None} for r in LG.RULES} for tf in LG.FRAMES}
@@ -197,14 +206,14 @@ def _build(cx, kind):
     trades_all = _trade_rows(all_pos, last_sale, uid_prefix)
     trades = trades_all[:LIMIT_TRADES]
     summary, series, cell_series, cell_trades = _board(all_pos, trades_all)
-    n_closed = sum(1 for p in all_pos if p["status"] == "CLOSED")
-    n_win = sum(1 for p in all_pos if p["status"] == "CLOSED" and _f(p["net_krw"]) > 0)
+    n_closed = sum(1 for p in shorts if p["status"] == "CLOSED")
+    n_win = sum(1 for p in shorts if p["status"] == "CLOSED" and _f(p["net_krw"]) > 0)
     realized = sum(realized_by_tf.values())
     holding = round(sum(unreal.values()))
     return {"schema": "phone-v115", "origin": "phone", "accounts": accounts, "positions": open_rows, "pending": [], "executions": ex_rows,
             "performance_by_frame": perf, "realized_pnl": realized, "unrealized_pnl": holding, "total_pnl": realized + holding,
             "win_rate": (100.0 * n_win / n_closed) if n_closed else None, "positions_count": len(open_rows), "pending_count": 0,
-            "rule_table": table, "rule_trades": trades, "rule_summary": summary, "rule_series": series, "cell_series": cell_series, "cell_trades": cell_trades, "rules": list(LG.RULES), "rule_titles": dict(LG.RULE_TITLE), "frames": list(LG.FRAMES)}
+            "rule_table": table, "rule_trades": trades, "rule_summary": summary, "rule_series": series, "cell_series": cell_series, "cell_trades": cell_trades, "rules": list(LG.RULES), "reference_rules": list(REFERENCE_RULES), "rule_titles": dict(LG.RULE_TITLE), "frames": list(LG.FRAMES)}
 
 
 def add_to_hub(out, root):

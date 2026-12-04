@@ -6038,6 +6038,44 @@
         "TREND_SHARED_OWNERSHIP": "OK: not edited; the short shadow writes the price of its own open ledger rows more often and the card shows its age; this group's code, rules, ledgers and files are unchanged.",
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; the short shadow writes the price of its own open ledger rows more often and the card shows its age; this group's code, rules, ledgers and files are unchanged."
       }
+    },
+    {
+      "id": "SHORT-REFERENCE-LONG-1220-01",
+      "issue": 247,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-05: when the profit of 기준봉(S) and MA(S) is calculated, 전매 롱 and 분할 롱 must be left out - they are reference indicators, not shorts",
+      "category": "OWNER_RULE_REFERENCE_LINE",
+      "title": "The two long rules are reference only: not part of profit, holdings, fills, win rate or wallets of a short strategy",
+      "evidence": "test_v1150_short_hub.py (13): open positions of the record are the short rules only, executions contain no long row, realized / total / win rate / per-frame counts / accounts (4 wallets per frame) exclude the long rules while rule_table / rule_summary (flag reference) / rule_trades keep them for the comparison; a big long win leaves the strategy result unchanged; test_v1180_integrated_board.py (6): the long columns are grey, never the best rule, excluded from the board total and the ranking order",
+      "root": "The hub record summed all six rules, so a strategy's result, holdings, fills, win rate and every integrated figure (dashboard, daily profit, analysis, holdings) included the two long rules the owner uses only as a comparison line. The filter is applied once, where the record is built, so every consumer that loops the strategy list follows; the board and the integrated tile show the long rules dimmed with the tag 참고.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_hub_v115.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java"
+      ],
+      "data_touch": [
+        "hub record only (no ledger write; the ledgers keep all six rules)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_HUB_V115",
+        "SHORT_BOARD_V117",
+        "INTEGRATED_BOARD_V118"
+      ],
+      "tests": [
+        "test_v1150_short_hub.py",
+        "test_v1180_integrated_board.py"
+      ],
+      "notes": "R14 plans. A (chosen) filter in the hub record (one place), the ledgers keep recording all six rules so the comparison stays possible; B stop recording the long rules: rejected (the comparison of the shorts with the long line is the point of the experiment). Downsides: the long rules have no holdings / fills page entry (they are on the board only, under 참고); the stored wallets of the long rules still hold cash that is not counted; the ring / win rate / counts of a short strategy are of the four short rules; not device-verified.",
+      "impact_reviewed": {
+        "AT_HISTORY_RECOVERY": "OK: not edited; the short strategies' record leaves the two long reference rules out of its figures and lists, with no change to this group's ledger, rule, engine or files.",
+        "INTEGRATED_BOARD_V118": "FIXED: the long columns are grey, labelled 롱·참고 and never marked as the best rule",
+        "SHORT_BOARD_V117": "FIXED: totals, closed / win figures and the ranking use the short rules; the long rows are grey with the tag 참고 and come last"
+      }
     }
   ],
   "known_normal": [
