@@ -4737,9 +4737,9 @@
       "title": "Stock feed queue serves held / ordered symbols first (two lanes, newest frames only, book coalescing), GIL switch interval 0.5 ms; supply-demand rungs 0.5 % / 2 % below the condition price",
       "evidence": "feed_health_v0450.jsonl 11-30..12-04 (94-98 % discarded per regular session; 08:00 NXT hour 28,535 processed with queue <= 164; evening ~3/s processed; feed_q 2,500-3,800), 1011 keepalive time-outs and V071_STOCK_WS_QUEUE_BACKPRESSURE reconnects 09:01-09:13, d_live._v071_feed_worker (one FIFO, 3 s age rule at the head). Tests: test_v1050_feed_priority (15 incl. the 120 s simulation), test_v1040_gmo_fill_to_limit (6) + the pinned ladder tests with the legacy geometry",
       "root": "CONFIRMED by the numbers and the code: one FIFO behind a worker whose capacity is a few frames/s under ~95 threads, arrivals ~21/s, a 3 s age rule at the head - behind a backlog every frame is stale and the worker serves the frames it reaches, held / ordered symbols included. NOT confirmed: why the worker's capacity is that low (CPU hogs other than strptime, ledger-gate holder `asyncio_N`: runtime_diag_v104 names them in the next export); the effect of the 0.5 ms switch interval is unmeasured",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.5",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47283832087, source 9f3ac653, apk sha256 2ff83771b9c4862a77f04b4c3e5cae5291ef1d90791b7b5b0be28c76a3d19fb3, signer same as 1.0.4)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/feed_priority_v105.py",
