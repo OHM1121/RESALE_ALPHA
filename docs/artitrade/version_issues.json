@@ -5791,9 +5791,9 @@
       "title": "Integrated dashboard redrawn per strategy in three groups with result bars, win rings and six rule columns for the short strategies",
       "evidence": "test_v1180_integrated_board.py (5) wiring guards (three groups, short tiles carry the rule summary, old list / split views gone from the integrated home, owner order of the six columns, no footnote words, motion switch); Java compiled in CI only",
       "root": "The integrated home was one long list of 10 strategies + a repeated per-strategy card block; the short strategies sat in it as a single summed row, hiding the six rules that are the comparison the owner needs. The home now groups strategies by what they are (stock, Upbit coin, Bybit virtual short) and gives the short tiles their six rule columns, so strategy-level and rule-level results are visible on one screen.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.8",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47364219188: all tests, Java compiled, signed APK built, release 1.1.8)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java",
