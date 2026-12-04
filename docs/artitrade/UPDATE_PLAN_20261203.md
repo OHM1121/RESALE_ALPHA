@@ -34,4 +34,11 @@ Data limit: the newest export in the session is 2026-11-30 22:33 (error history)
 | I14 | spread recording: load reasoning, in-app vs separate PC program, one API key on phone + PC | 0.10.0 (analysis + research tool under tools/) |
 
 ## Status (updated at every delivery)
+| Version | Issue | State |
+|---|---|---|
+| 0.9.7 | #220 | delivered, CI_VERIFIED; items 0 (mark refresh), I1 / I2 / I3 evidence only, I12 diagnosed (scan coverage) not fixed |
+| 0.9.8 | #221 | delivered, CI_VERIFIED; I8, I9, I10, I11 (named card), I4 done; I13 first pass only |
+| 0.9.9 | #222 | delivered, CI_VERIFIED; U1, U2, U3/U4 (hour / weekday / frame; no market-score or BTC split yet) |
+| 0.10.0 | #223 | CI pending at the time of writing; U5 (assumed RSI(20) >= 70), U6, research I5-I7 (STRATEGY_TUNING 27, C21), I14 design (28) |
+
 See the Issue of each version. Items that could not be completed are listed in the owner message of that version, never silently dropped.
