@@ -1136,6 +1136,7 @@ public final class UnifiedVisualActivity extends Activity {
         brandLine.addView(ver,new LinearLayout.LayoutParams(-2,dp(22)));
         brandBox.addView(brandLine,new LinearLayout.LayoutParams(-1,dp(24)));
         top.addView(brandBox,new LinearLayout.LayoutParams(0,dp(24),1));
+        top.addView(buildLinkChips(),new LinearLayout.LayoutParams(-2,dp(24)));   // 0.10.3 (#226): link state in the free space of the header
 
 
         // Keep the brand/status/header readable on narrow phones.
@@ -1922,6 +1923,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void updateHeader(){
+        paintLinkChips();
         if(statusText==null)return;
         JSONObject c=copyCache();JSONObject rt=c.optJSONObject("strategy_runtime");
         JSONObject mr=rt==null?null:rt.optJSONObject(market);
@@ -3269,6 +3271,56 @@ public final class UnifiedVisualActivity extends Activity {
         c.addView(chart,new LinearLayout.LayoutParams(-1,dp(heightDp-12)));
         return c;
     }
+    private final android.widget.TextView[] linkLabels=new android.widget.TextView[3];
+    private final View[] linkDots=new View[3];
+
+    /** 0.10.3 (#226): three small status marks (dot + short name) for internet / Upbit / Kiwoom, in the header between the version and the clock.
+     * Colours as before: green ok, amber slow, red down, grey closed or unknown. Replaces the large emoji row of the integrated page. */
+    private LinearLayout buildLinkChips(){
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        String[] names={"인터넷","업비트","키움"};
+        for(int i=0;i<3;i++){
+            View dot=new View(this);
+            LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(dp(6),dp(6));
+            dl.setMargins(i==0?0:dp(7),0,dp(3),0);
+            row.addView(dot,dl);
+            TextView label=new TextView(this);
+            label.setText(names[i]);
+            label.setTextSize(10);
+            label.setSingleLine(true);
+            label.setIncludeFontPadding(false);
+            row.addView(label,new LinearLayout.LayoutParams(-2,-2));
+            linkDots[i]=dot;linkLabels[i]=label;
+        }
+        paintLinkChips();
+        return row;
+    }
+
+    private void paintLinkChips(){
+        String[] states={"unk","unk","unk"};
+        try{
+            android.content.SharedPreferences p=getSharedPreferences(LinkStatusBridgeV0760.PREFS,MODE_PRIVATE);
+            if(System.currentTimeMillis()-p.getLong("at",0L)<90000L){
+                JSONObject o=new JSONObject(p.getString("state","{}"));
+                states[0]=o.optString("internet","unk");states[1]=o.optString("upbit","unk");states[2]=o.optString("kiwoom","unk");
+            }
+        }catch(Throwable ignored){}
+        for(int i=0;i<3;i++){
+            if(linkDots[i]==null||linkLabels[i]==null)continue;
+            String st=states[i];
+            int color="ok".equals(st)?Color.rgb(62,224,181):"slow".equals(st)?Color.rgb(255,194,91)
+                :("down".equals(st)||"bad".equals(st))?Color.rgb(255,119,133):PremiumUi.MUTED;
+            GradientDrawable d=new GradientDrawable();
+            d.setShape(GradientDrawable.OVAL);
+            d.setColor(color);
+            linkDots[i].setBackground(d);
+            linkLabels[i].setTextColor(PremiumUi.MUTED);
+            linkLabels[i].setContentDescription(linkLabels[i].getText()+" "+("ok".equals(st)?"정상":"slow".equals(st)?"느림":("down".equals(st)||"bad".equals(st))?"끊김":"확인 불가"));
+        }
+    }
+
     // 0.7.6: three symbols, no text: internet / Upbit / Kiwoom. ● ok  ◐ slow  ✕ down  ☾ market closed  ○ cannot be judged (the internet is the cause).
     private View linkStatusRow(){
         LinearLayout row=new LinearLayout(this);
@@ -3477,6 +3529,39 @@ public final class UnifiedVisualActivity extends Activity {
                 content.addView(line,ll);
             }
         }
+        // 0.10.3 (#226): trend line of the realized profit below the calendar: day view = cumulative profit of the shown month day by day,
+        // year view = cumulative profit month by month
+        java.util.ArrayList<Long> chartTime=new java.util.ArrayList<>();
+        java.util.ArrayList<Double> chartValue=new java.util.ArrayList<>();
+        double running=0;
+        if(dailyYear){
+            for(int mo=1;mo<=12;mo++){
+                java.time.YearMonth ym=java.time.YearMonth.of(dailyMonth.getYear(),mo);
+                if(ym.isAfter(java.time.YearMonth.from(today)))break;
+                DailyProfitV0990.Day d=months.get(ym);
+                running+=d==null?0:d.sum;
+                chartTime.add(ym.atDay(1).atStartOfDay(RealizedTrend.KST).toInstant().toEpochMilli());
+                chartValue.add(running);
+            }
+        }else{
+            int lastDay=dailyMonth.equals(java.time.YearMonth.from(today))?today.getDayOfMonth():dailyMonth.lengthOfMonth();
+            if(dailyMonth.isAfter(java.time.YearMonth.from(today)))lastDay=0;
+            for(int dd=1;dd<=lastDay;dd++){
+                java.time.LocalDate date=dailyMonth.atDay(dd);
+                DailyProfitV0990.Day d=days.get(date);
+                running+=d==null?0:d.sum;
+                chartTime.add(date.atStartOfDay(RealizedTrend.KST).toInstant().toEpochMilli());
+                chartValue.add(running);
+            }
+        }
+        long[] ct=new long[chartTime.size()];double[] cv=new double[chartTime.size()];
+        for(int k=0;k<ct.length;k++){ct[k]=chartTime.get(k);cv[k]=chartValue.get(k);}
+        boolean anySell=shown.sells>0;
+        LinearLayout trendCard=integratedTrend(anySell?new RealizedTrend.Series(ct,cv):new RealizedTrend.Series(new long[0],new double[0]),
+            (dailyYear?dailyMonth.getYear()+"년 월별 실현손익 누적":dailyMonth.getYear()+"년 "+dailyMonth.getMonthValue()+"월 일별 실현손익 누적")+" 추이",160);
+        LinearLayout.LayoutParams trendLp=new LinearLayout.LayoutParams(-1,dp(160));
+        trendLp.setMargins(0,dp(10),0,0);
+        content.addView(trendCard,trendLp);
         TextView note=text("한국시간 00:00~23:59 기준 · 매도가 원장에 기록되면 바로 반영 · 불러온 매도 체결 "+loaded+"건 기준"+
             (truncated?" · 마켓트렌드의 아주 오래된 체결 일부는 불러오지 않음":""),11);
         note.setTextColor(PremiumUi.MUTED);
@@ -3646,7 +3731,6 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void renderIntegratedHome(){
-        content.addView(linkStatusRow());
         TextView title=text("통합 운용 대시보드",20);
         title.setTypeface(null,Typeface.BOLD);
         content.addView(title);
@@ -3688,7 +3772,7 @@ public final class UnifiedVisualActivity extends Activity {
                             knownR>0?realized:Double.NaN,Color.rgb(176,190,208));
         addLargeMoneyMetric(sums,"○","보유 손익"+(knownU<totalScopes?" ("+knownU+"/"+totalScopes+")":""),
                             knownU>0?unrealized:Double.NaN,Color.rgb(176,190,208));
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(55));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
         sp.setMargins(0,dp(7),0,0);hero.addView(sums,sp);
         LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);
         h.setMargins(0,dp(7),0,0);content.addView(hero,h);
@@ -4499,7 +4583,7 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout split=new LinearLayout(this);split.setOrientation(LinearLayout.HORIZONTAL);
         addLargeMoneyMetric(split,"●","확정 손익",selected.realized,Color.rgb(176,190,208));
         addLargeMoneyMetric(split,"○","보유 손익",selected.unrealized,Color.rgb(184,190,208));
-        pnl.addView(split,new LinearLayout.LayoutParams(-1,dp(55)));
+        pnl.addView(split,new LinearLayout.LayoutParams(-1,-2));
         pnl.setContentDescription(strategyName(market,strategy)+" 누적손익 "+
             money(selected.total)+", 실현손익 "+money(selected.realized)+
             ", 평가손익 "+money(selected.unrealized));
@@ -4521,12 +4605,35 @@ public final class UnifiedVisualActivity extends Activity {
             LinearLayout.LayoutParams olp=new LinearLayout.LayoutParams(-1,dp(149));
             olp.setMargins(0,dp(7),0,0);content.addView(overview,olp);
         }else{
-            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(-1,dp(140));
+            // 0.10.3 (#226): the 누적손익 card wraps its content (a fixed height clipped the 확정 / 보유 tiles); the win-rate donut sits LEFT of the four count tiles
+            LinearLayout.LayoutParams plp=new LinearLayout.LayoutParams(-1,-2);
             plp.setMargins(0,dp(5),0,0);content.addView(pnl,plp);
-            LinearLayout.LayoutParams hrp=new LinearLayout.LayoutParams(-1,dp(104));
-            hrp.setMargins(0,dp(5),0,0);content.addView(hero,hrp);
+            LinearLayout mid=new LinearLayout(this);
+            mid.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams donutLp=new LinearLayout.LayoutParams(0,-1,1f);
+            hero.setPadding(0,0,0,0);
+            mid.addView(hero,donutLp);
+            LinearLayout grid=new LinearLayout(this);
+            grid.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout rowA=new LinearLayout(this);rowA.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout rowB=new LinearLayout(this);rowB.setOrientation(LinearLayout.HORIZONTAL);
+            addDashboardKpi(rowA,"positions","보유",selected.positions.length(),"positions");
+            addDashboardKpi(rowA,"pending","대기",selected.pending.length(),"pending");
+            addDashboardKpi(rowB,"buy","매수",selected.flowBought,"executions");
+            addDashboardKpi(rowB,"sell","매도",selected.flowSold,"executions");
+            grid.addView(rowA,new LinearLayout.LayoutParams(-1,dp(64)));
+            LinearLayout.LayoutParams rowBLp=new LinearLayout.LayoutParams(-1,dp(64));
+            rowBLp.setMargins(0,dp(5),0,0);
+            grid.addView(rowB,rowBLp);
+            LinearLayout.LayoutParams gridLp=new LinearLayout.LayoutParams(0,-1,1.75f);
+            gridLp.setMargins(dp(5),0,0,0);
+            mid.addView(grid,gridLp);
+            LinearLayout.LayoutParams midLp=new LinearLayout.LayoutParams(-1,dp(133));
+            midLp.setMargins(0,dp(5),0,0);
+            content.addView(mid,midLp);
         }
 
+        if(wide){
         // Counts double as direct navigation; the entire card is a touch target.
         LinearLayout activity=new LinearLayout(this);activity.setOrientation(LinearLayout.HORIZONTAL);
         addDashboardKpi(activity,"positions","보유",selected.positions.length(),"positions");
@@ -4535,6 +4642,7 @@ public final class UnifiedVisualActivity extends Activity {
         addDashboardKpi(activity,"sell","매도",selected.flowSold,"executions");
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(65));
         ap.setMargins(0,dp(7),0,0);content.addView(activity,ap);
+        }
 
         // 0.10.1 (#224, owner): the 확정 / 보유 bar card repeated the figures of the 누적손익 card above and is removed.
         TextView firstTrendTitle=text("⌁  "+strategyName(market,strategy)+" · 실현손익 추세",16);
@@ -4714,7 +4822,7 @@ public final class UnifiedVisualActivity extends Activity {
             tile.addView(note,new LinearLayout.LayoutParams(-1,dp(16)));
         }
         tile.setContentDescription(label+" "+money(amount)+(caption.isEmpty()?"":" · "+caption));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
         if(row.getChildCount()>0)lp.setMargins(dp(6),0,0,0);
         row.addView(tile,lp);
     }

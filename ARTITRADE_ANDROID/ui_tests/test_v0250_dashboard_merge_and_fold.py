@@ -27,7 +27,8 @@ class Removed(unittest.TestCase):
     def test_hero_figures_have_no_clipped_caption_and_normal_height(self):
         self.assertNotIn('매도 완료 · 금액 확정', UI)
         self.assertNotIn('보유 중 · 시세 따라 변동', UI)
-        self.assertIn('pnl.addView(split,new LinearLayout.LayoutParams(-1,dp(55)));', HOME)
+        # 0.10.3 (#226): the 확정 / 보유 tiles wrap their content; the fixed 55 dp height clipped them on the owner's phone
+        self.assertIn('pnl.addView(split,new LinearLayout.LayoutParams(-1,-2));', HOME)
 
 
 class MergedFrames(unittest.TestCase):

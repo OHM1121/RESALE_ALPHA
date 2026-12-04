@@ -278,3 +278,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.10.2 (#225) Analysis tab shows what to change
 - **Normal after 0.10.2:** each strategy card in 통합 > 분석 lists changes with "과거 손익 +N원" (what the same past trades would have earned): stop a time frame, limit a buy hour / weekday (the app has no such limit yet), or a -3 % stop (upper bound). Green = the loss repeats in both halves of the history; plain = one half is not a loss (reference only). A frame already stopped shows "이미 정지됨 · 유지". Under 24 trades or without consistent evidence it says so and proposes nothing. The amounts are hindsight (same data) and can be smaller going forward.
+
+## 0.10.3 (#226) Layout: no clipped tiles, compact strategy dashboard, header link marks, monthly chart
+- **Normal after 0.10.3:** three small dots with names (인터넷 / 업비트 / 키움) sit in the header between the version and the clock (green ok, amber slow, red down, grey closed / unknown); the large emoji row of the integrated page is gone. The strategy dashboard shows the win-rate donut at the left and the four count tiles (보유 / 대기 / 매수 / 매도) 2 x 2 at the right in one row. The 누적손익 card grows with the font size instead of cutting the 확정 / 보유 tiles. The daily-profit tab has a cumulative trend line under the calendar (month by day; year view by month).
