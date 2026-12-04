@@ -205,6 +205,45 @@ class Engine(unittest.TestCase):
         self.assertGreaterEqual(self.sh.status["errors"], 1)
         self.assertIn("HTTP 403", self.sh.status["last_error"])
 
+    def test_the_summary_file_for_the_screen_counts_legs_and_flags_same_candle_touches(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)
+        self.minute(1, 100.0, 103.5, 96.0, 100.0)                                # both sides touched in ONE candle -> stop first, flagged
+        later = self.now + dt.timedelta(minutes=10)
+        self.run_step(later)
+        self.sh.poll(later)
+        self.sh._write_status(5000.0, force=True)
+        data = json.loads((Path(self.tmp.name) / "coin" / S.SUMMARY_FILE).read_text(encoding="utf-8"))
+        self.assertEqual(data["all"]["LONG"]["n"], 2)                            # reference + MA signal of the same candle
+        self.assertEqual(data["all"]["LONG"]["ambiguous"], 1)                    # only the reference trade: the MA trade has a 15 % stop that was not touched
+        self.assertEqual(data["by_kind"]["reference"]["SHORT_SAME"]["n"], 1)
+        self.assertEqual(data["by_frame"]["5m"]["SHORT_MIRROR"]["n"], 2)
+        self.assertEqual(data["counts"]["fills"], 2)
+        self.assertEqual(len(data["recent"]), 2)
+        self.assertEqual(set(data["recent"][0]["net"]), {"LONG", "SHORT_SAME", "SHORT_MIRROR"})
+        self.assertIn("last_ok_at", data["link"])
+        exits = [r for r in self.rows() if r["ev"] == "exit" and r["kind"] == "reference"]
+        self.assertEqual(len(exits), 3)
+        self.assertTrue(all(r["ambiguous"] for r in exits))
+
+    def test_a_clean_target_is_not_flagged(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)
+        self.minute(1, 100.0, 100.0, 97.9, 98.0)
+        self.minute(2, 98.0, 98.2, 96.0, 96.5)
+        later = self.now + dt.timedelta(minutes=10)
+        self.run_step(later)
+        self.sh.poll(later)
+        data = self.sh.summary()
+        self.assertEqual(data["by_kind"]["reference"]["SHORT_SAME"]["ambiguous"], 0)
+        self.assertEqual(data["by_kind"]["reference"]["LONG"]["ambiguous"], 0)
+
+    def test_an_empty_summary_is_valid_before_any_signal(self):
+        fresh = S.Shadow(tempfile.mkdtemp(), self.api)
+        data = fresh.summary()
+        self.assertEqual(data["all"]["LONG"], {"n": 0})
+        self.assertEqual(data["recent"], [])
+
     def test_nothing_in_the_module_can_place_an_order(self):
         text = (Path(S.__file__).read_text(encoding="utf-8") + Path(B.__file__).read_text(encoding="utf-8")).lower()
         for word in ("/v5/order", "api_key", "apikey", "signature", "x-bapi", "secret"):

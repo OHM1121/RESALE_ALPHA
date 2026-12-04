@@ -49,6 +49,8 @@ MAX_SEEN = 4000
 FILE = "short_shadow_v108.jsonl"
 STATE_FILE = "short_shadow_v108_state.json"
 STATUS_FILE = "short_shadow_v108_status.json"
+SUMMARY_FILE = "short_shadow_v108_summary.json"          # read by the phone screen (analysis tab)
+RECENT_KEEP = 12
 OFF_FLAG = "short_shadow_v108_off"
 
 
@@ -73,12 +75,13 @@ class Shadow:
         self.bars = {}                           # (symbol, frame) -> list of (start_ms, o, h, l, c, v) floats, oldest first
         self.evaluated = {}                      # (symbol, frame) -> last evaluated bar start ms
         self.ticks = {}                          # symbol -> tick Decimal
-        self.state = {"version": VERSION, "trades": {}, "seen": {}, "counters": {"signals": 0, "fills": 0, "exits": 0, "expired": 0}}
+        self.state = {"version": VERSION, "trades": {}, "seen": {}, "counters": {"signals": 0, "fills": 0, "exits": 0, "expired": 0}, "agg": {}, "recent": []}
         self.status = {"version": VERSION, "errors": 0, "last_error": "", "last_ok_at": "", "cycles": 0, "universe": 0, "bars_loaded": 0}
         self.lines = 0
         self._last_poll = 0.0
         self._last_status = 0.0
         self._dirty = False
+        self._summary_due = True
         self._load_state()
 
     # ------------------------------------------------------------------ files
@@ -116,13 +119,14 @@ class Shadow:
             self.status["errors"] += 1
 
     def _write_status(self, now_mono, force=False):
-        if not force and now_mono - self._last_status < 60.0:
+        if not force and now_mono - self._last_status < 60.0 and not self._summary_due:
             return
         self._last_status = now_mono
         trades = self.state["trades"].values()
         self.status.update({"updated_at": dt.datetime.now(KST).isoformat(timespec="seconds"), "universe": len(self.universe),
                             "pending": sum(1 for t in trades if t["state"] == "PENDING"), "open": sum(1 for t in trades if t["state"] == "OPEN"),
                             "counters": dict(self.state["counters"]), "bars_keys": len(self.bars)})
+        self.write_summary()
         try:
             tmp = self.dir / (STATUS_FILE + ".tmp")
             tmp.write_text(json.dumps(self.status, ensure_ascii=False), encoding="utf-8")
@@ -295,19 +299,20 @@ class Shadow:
                    "base": base, "spread_pct": trade["spread_pct"], "gain_pct": round(trade["gain"] * 100, 3), "stop_pct": round(trade["stop"] * 100, 3),
                    "legs": {k: {kk: round(vv, 10) for kk, vv in v_.items() if kk in ("entry", "tp", "sl")} for k, v_ in trade["legs"].items()}})
 
-    def _close_leg(self, trade, leg, price, reason, ms, maker):
+    def _close_leg(self, trade, leg, price, reason, ms, maker, ambiguous=False):
         L = trade["legs"][leg]
         entry = L["entry"]
         gross = (price / entry - 1.0) * 100.0 if leg == "LONG" else (entry - price) / entry * 100.0
         fees = TAKER + (MAKER if maker else TAKER)
         net = gross - fees + L["funding_pct"]
-        L.update(open=False, exit=price, reason=reason, exit_ms=ms, net_pct=round(net, 4))
+        L.update(open=False, exit=price, reason=reason, exit_ms=ms, net_pct=round(net, 4), ambiguous=bool(ambiguous))
+        self._agg_add(trade, leg, net, (ms - trade["filled_ms"]) / 60000.0, ambiguous)
         self.state["counters"]["exits"] += 1
         self._dirty = True
         self._row({"ev": "exit", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "leg": leg, "reason": reason,
                    "entry": entry, "exit": price, "gross_pct": round(gross, 4), "fees_pct": round(fees, 4), "funding_pct": round(L["funding_pct"], 5),
                    "net_pct": round(net, 4), "hold_min": round((ms - trade["filled_ms"]) / 60000.0, 1), "btc24h_pct": trade.get("btc24h"),
-                   "spread_pct": trade.get("spread_pct"), "rank": trade.get("rank")})
+                   "spread_pct": trade.get("spread_pct"), "rank": trade.get("rank"), "ambiguous": bool(ambiguous)})
 
     def _judge_bar(self, trade, bar):
         ms, o, h, l, c, v = bar
@@ -318,12 +323,12 @@ class Shadow:
                 continue
             if leg == "LONG":
                 if l <= L["sl"]:
-                    self._close_leg(trade, leg, min(L["sl"], o) * (1 - half), "STOP", ms, False)
+                    self._close_leg(trade, leg, min(L["sl"], o) * (1 - half), "STOP", ms, False, ambiguous=h >= L["tp"])
                 elif h >= L["tp"]:
                     self._close_leg(trade, leg, L["tp"], "TARGET", ms, True)
             else:
                 if h >= L["sl"]:
-                    self._close_leg(trade, leg, max(L["sl"], o) * (1 + half), "STOP", ms, False)
+                    self._close_leg(trade, leg, max(L["sl"], o) * (1 + half), "STOP", ms, False, ambiguous=l <= L["tp"])
                 elif l <= L["tp"]:
                     self._close_leg(trade, leg, L["tp"], "TARGET", ms, True)
         if any(trade["legs"][k]["open"] for k in LEGS) and ms + 60000 >= trade["deadline_ms"]:
@@ -348,6 +353,59 @@ class Shadow:
             guard += 1
         trade["next_funding_ms"] = nxt
 
+    def _agg_add(self, trade, leg, net, hold_min, ambiguous):
+        agg = self.state.setdefault("agg", {})
+        for key in ("ALL", trade["kind"], trade["frame"]):
+            a = agg.setdefault("%s|%s" % (key, leg), {"n": 0, "wins": 0, "sum": 0.0, "pos": 0.0, "neg": 0.0, "hold": 0.0, "amb": 0})
+            a["n"] += 1
+            a["wins"] += 1 if net > 0 else 0
+            a["sum"] += net
+            a["pos" if net > 0 else "neg"] += net
+            a["hold"] += hold_min
+            a["amb"] += 1 if ambiguous else 0
+
+    def _finish(self, trade):
+        """All legs closed: the trade leaves the follow list and joins the short 'recent' list of the screen."""
+        trade["state"] = "CLOSED"
+        row = {"symbol": trade["symbol"], "kind": trade["kind"], "frame": trade["frame"], "at": _iso(max(L.get("exit_ms", 0) for L in trade["legs"].values())),
+               "net": {k: v.get("net_pct") for k, v in trade["legs"].items()}, "reason": {k: v.get("reason") for k, v in trade["legs"].items()}}
+        recent = self.state.setdefault("recent", [])
+        recent.insert(0, row)
+        del recent[RECENT_KEEP:]
+        self._dirty = True
+        self._summary_due = True
+
+    def summary(self):
+        """What the phone screen shows: per leg (overall, per strategy, per frame), counts, the recent trades and the link status."""
+        def leg_stats(prefix):
+            out = {}
+            for leg in LEGS:
+                a = self.state.get("agg", {}).get("%s|%s" % (prefix, leg))
+                if not a or not a["n"]:
+                    out[leg] = {"n": 0}
+                    continue
+                n = a["n"]
+                out[leg] = {"n": n, "win_rate": round(100.0 * a["wins"] / n, 1), "avg": round(a["sum"] / n, 3), "sum": round(a["sum"], 2),
+                            "profit_factor": round(a["pos"] / -a["neg"], 2) if a["neg"] < 0 else None, "hold_min": round(a["hold"] / n, 1), "ambiguous": a["amb"]}
+            return out
+        trades = list(self.state["trades"].values())
+        active = [{"symbol": t["symbol"], "kind": t["kind"], "frame": t["frame"], "state": t["state"]} for t in trades if t["state"] in ("PENDING", "OPEN")]
+        return {"version": VERSION, "updated_at": dt.datetime.now(KST).isoformat(timespec="seconds"),
+                "link": {"last_ok_at": self.status.get("last_ok_at", ""), "errors": self.status.get("errors", 0), "last_error": self.status.get("last_error", ""),
+                         "universe": len(self.universe), "bars_keys": len(self.bars)},
+                "counts": dict(self.state["counters"], pending=sum(1 for a in active if a["state"] == "PENDING"), open=sum(1 for a in active if a["state"] == "OPEN")),
+                "all": leg_stats("ALL"), "by_kind": {k: leg_stats(k) for k in ("reference", "ma")}, "by_frame": {f: leg_stats(f) for f in FRAMES},
+                "recent": list(self.state.get("recent", [])), "active": active[:20]}
+
+    def write_summary(self):
+        try:
+            tmp = self.dir / (SUMMARY_FILE + ".tmp")
+            tmp.write_text(json.dumps(self.summary(), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(self.dir / SUMMARY_FILE)
+            self._summary_due = False
+        except OSError:
+            self.status["errors"] += 1
+
     def _close_all_open(self, trade, price, reason, ms):
         for leg in LEGS:
             if trade["legs"][leg]["open"]:
@@ -367,8 +425,7 @@ class Shadow:
                         trade["fund_rate_pct"] = float(ticker.get("funding") or 0) * 100.0
                     if now_ms - trade["checked_ms"] > 990 * 60000:                # more history than one call returns: no guess, flagged
                         self._close_all_open(trade, float(ticker["last"]) if ticker else trade["base"], "DATA_GAP", now_ms)
-                        trade["state"] = "CLOSED"
-                        self._dirty = True
+                        self._finish(trade)
                         continue
                 since = trade["created_ms"] // 60000 * 60000 if trade["state"] == "PENDING" else trade["checked_ms"]
                 need = max(3, min(1000, (now_ms - since) // 60000 + 3))
@@ -399,7 +456,7 @@ class Shadow:
                 if trade["state"] == "OPEN":
                     self._funding_to(trade, now_ms)
                     if not any(trade["legs"][k]["open"] for k in LEGS):
-                        trade["state"] = "CLOSED"
+                        self._finish(trade)
                     self._dirty = True
             except Exception as exc:
                 self._error(exc)

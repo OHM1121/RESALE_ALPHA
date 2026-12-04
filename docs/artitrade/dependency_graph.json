@@ -74,7 +74,8 @@
         "UI_RECORDS",
         "OPERATION_CONFIG",
         "EXECUTION",
-        "MARKET_SCORE"
+        "MARKET_SCORE",
+        "SHORT_SHADOW_SCREEN_V109"
       ],
       "issues": [
         53,
@@ -2303,9 +2304,24 @@
       ],
       "depends_on": [],
       "issues": [
-        232
+        232,
+        233
       ],
-      "contract": "1.0.8 (#232, owner 12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover. bybit_public_v108 reads ONLY public market data (tickers, klines; formats copied from the live endpoints); short_shadow_v108 (started from hub_records_ui_v104 next to runtime_diag_v104, own daemon thread, no ledger gate, no engine object) runs the UNCHANGED d_upbit.ref_features and coin_ma_engine.ma_reference_decision on closed Bybit candles (5m / 30m / 60m), keeps a pending virtual order at the strategy limit for its order life, fills it when a 1-minute candle trades to the limit and follows three legs from the same fill (LONG, SHORT_SAME, SHORT_MIRROR) with barrier exits from new_legacy_1118_policy.targets, taker 0.055 % / maker 0.02 %, funding, half-spread. Files: coin/short_shadow_v108.jsonl (signal / fill / exit rows), coin/short_shadow_v108_state.json, coin/short_shadow_v108_status.json (errors, last_ok_at); coin/short_shadow_v108_off stops it. No key, no order endpoint (a test greps for it). The Upbit long strategies are untouched."
+      "contract": "1.0.8 (#232, owner 12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover. bybit_public_v108 reads ONLY public market data (tickers, klines; formats copied from the live endpoints); short_shadow_v108 (started from hub_records_ui_v104 next to runtime_diag_v104, own daemon thread, no ledger gate, no engine object) runs the UNCHANGED d_upbit.ref_features and coin_ma_engine.ma_reference_decision on closed Bybit candles (5m / 30m / 60m), keeps a pending virtual order at the strategy limit for its order life, fills it when a 1-minute candle trades to the limit and follows three legs from the same fill (LONG, SHORT_SAME, SHORT_MIRROR) with barrier exits from new_legacy_1118_policy.targets, taker 0.055 % / maker 0.02 %, funding, half-spread. Files: coin/short_shadow_v108.jsonl (signal / fill / exit rows), coin/short_shadow_v108_state.json, coin/short_shadow_v108_status.json (errors, last_ok_at); coin/short_shadow_v108_off stops it. No key, no order endpoint (a test greps for it). The Upbit long strategies are untouched. 1.0.9 (#233): the shadow also writes coin/short_shadow_v108_summary.json (per leg: n, win rate, average, sum, profit factor, hold, same-candle touches; by strategy and frame; counts; last 12 closed trades; link state) every 60 s and when a trade closes; exit rows carry `ambiguous` (stop and target touched in the same 1-minute candle, stop counted first)."
+    },
+    {
+      "id": "SHORT_SHADOW_SCREEN_V109",
+      "kind": "java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShadowShortSummary.java"
+      ],
+      "depends_on": [
+        "SHORT_SHADOW_V108"
+      ],
+      "issues": [
+        233
+      ],
+      "contract": "1.0.9 (#233, owner 12-04): the analysis tab (scope all / coin) opens with the block '가상 숏 · Bybit 상위 50': link chip, three tiles (long / short same width / short mirror: average %, win rate, n; the best average is outlined), a per-strategy table (reference bar / MA), counts, the 12 latest closed trades and a footnote with the number of same-candle touches. ShadowShortSummary is a pure read-only model of coin/short_shadow_v108_summary.json (missing / broken file = no data); nothing is written; under 30 trades the block says the sample is too small."
     }
   ],
   "audit_scope": {

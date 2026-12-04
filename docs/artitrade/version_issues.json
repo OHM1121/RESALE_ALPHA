@@ -5052,13 +5052,62 @@
         "POST_EXIT": "N/A: post-exit high tracking is not involved",
         "SQLITE_HEADER_GUARD_V095": "OK: the guard sweeps SQLite files; the shadow creates none",
         "STRATEGY_BRIDGE": "OK: no bridge call is added; the shadow runs in its own thread and only IMPORTS d_upbit.ref_features, coin_ma_engine.ma_reference_decision and new_legacy_1118_policy.targets (pure functions, read-only, no engine state)",
-        "SHORT_SHADOW_V108": "FIXED: new node: Bybit public data reader + virtual short engine, 9 tests (parsers on the owner's live samples, qualified candle -> pending order at the strategy limit, fill + three legs end as the barriers say, stop first when a candle touches both sides, funding sign, expiry, restart and dead exchange, no order words); CPU 0.25 s for 150 evaluations; memory ~50 KB of bars per 150 keys (floats)",
+        "SHORT_SHADOW_SCREEN_V109": "N/A: the screen block that reads the summary file arrives in 1.0.9 (#233)",
+          "SHORT_SHADOW_V108": "FIXED: new node: Bybit public data reader + virtual short engine, 9 tests (parsers on the owner's live samples, qualified candle -> pending order at the strategy limit, fill + three legs end as the barriers say, stop first when a candle touches both sides, funding sign, expiry, restart and dead exchange, no order words); CPU 0.25 s for 150 evaluations; memory ~50 KB of bars per 150 keys (floats)",
         "PYTHON_RUNTIME": "OK: one fail-soft import + start call added in hub_records_ui_v104 (like runtime_diag_v104); disabled by ARTITRADE_DISABLE_BREADCRUMB=1 and by the file coin/short_shadow_v108_off"
       },
       "tests": [
         "test_v1080_short_shadow.py"
       ],
       "notes": "R14 plans. A (chosen) own thread + own jsonl / json files, strategy functions imported unchanged, 3 legs from the same fill; B reuse the vendor Upbit engine with a Bybit feed: rejected (the vendor engine is hard-wired to Upbit REST / WS and long-only); C mirror prices (1/P) through the long engine: rejected (it would fire on DOWN conditions, not on the current ones). Downsides: exits are a simplified one-stage barrier version of the staged long exits (identical for all three legs, so the comparison is like for like, but long numbers here are NOT the Upbit ledger); the tick size is inferred from printed decimals; the funding rate read at the poll stands for the settlement; MarketTrend is not included (its long wins); no UI yet (1.0.9); Bybit may be unreachable from the phone (errors are counted in coin/short_shadow_v108_status.json); nothing is verified on a device."
+    },
+    {
+      "id": "SHORT-SHADOW-SCREEN-1090-01",
+      "issue": 233,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: the performance of the virtual short must be shown on the phone, clean and premium; and: with only candles, is the order of price moves known (a take profit or stop could be missed)?",
+      "category": "OWNER_UI_REQUEST_AND_MEASUREMENT_LIMIT",
+      "title": "Analysis tab block 'virtual short' (long / short same width / short mirror, per strategy, recent trades, link state) and a flag for results decided inside one 1-minute candle",
+      "evidence": "a 1-minute candle's high / low contain every trade of the minute, so a touch is never missed, but the order inside the minute is unknown; when both the stop and the target of a leg are touched in one candle the stop is counted first and the exit row now says `ambiguous` (counted and shown on the screen); ShadowShortSummaryTest, test_v1080_short_shadow.py (12)",
+      "root": "Without the screen the paper experiment could not be read on the phone; without the flag the size of the 1-minute-candle limit was unknown. If the flagged share turns out material the live trade stream is the next step.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.0.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShadowShortSummary.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": true,
+      "nodes": [
+        "SHORT_SHADOW_SCREEN_V109",
+        "SHORT_SHADOW_V108"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: one new block at the top of the analysis tab (scope all / coin); the other analysis blocks, tabs and refresh paths are unchanged; a missing summary file shows an empty-state card",
+        "AI_RESEARCH": "OK: the AI-research export may include the small summary file as a plain file; no table or column changes",
+        "ANTI_ROLLBACK": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "BACKUP": "OK: one more small .json file under coin/ (about 5 KB) travels with the export; the ledger backup suffix rule is unchanged",
+        "BROKER_SELL_READONLY_V008": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "CANDIDATE_RESET_V0150": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "FRESH_EPOCH": "OK: a fresh-epoch reset deletes coin/*.json[l] like all coin history; the summary is rewritten within a minute from the thread's state",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "HISTORY_RESET_V0140": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "LEDGER_UNBLOCK_V0850": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "POST_EXIT": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently",
+        "PYTHON_RUNTIME": "OK: no change in android_runtime_v078 in this version",
+        "SHORT_SHADOW_SCREEN_V109": "FIXED: new pure read-only model + block; ShadowShortSummaryTest (JVM) covers counts, link state, null profit factor, best leg, missing / broken file, empty summary; the block compiles only in CI (no android.jar here) - syntax checked locally",
+        "SHORT_SHADOW_V108": "FIXED: writes coin/short_shadow_v108_summary.json (atomic tmp + replace, every 60 s and when a trade closes) from running aggregates kept in its own state file; exit rows gain `ambiguous`; 3 new tests (summary counts, clean target not flagged, empty summary); 12 tests in all",
+        "SQLITE_HEADER_GUARD_V095": "OK: read-only display block and a summary file in separate files; no ledger table, shared file or engine rule is changed; nothing walks a folder differently"
+      },
+      "tests": [
+        "ShadowShortSummaryTest.java",
+        "test_v1080_short_shadow.py"
+      ],
+      "notes": "R14 plans. A (chosen) Python writes a small aggregated summary file, Java only reads it (no Chaquopy call on the UI thread, no change to the hub payload); B add a key to the hub JSON: rejected (parse / dump of the large hub string on every refresh); C compute from the jsonl in Java: rejected (4 MB parse on the UI thread). Downsides: the screen is as old as the last write (60 s, or at a trade close); the numbers are the shadow's simplified exits, not the Upbit ledger; under 30 trades the screen says so; the same-candle share is only counted, the order inside the minute stays unknown; the Java block was syntax-checked only (CI compiles it)."
     }
   ],
   "known_normal": [

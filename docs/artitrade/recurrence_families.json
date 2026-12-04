@@ -503,7 +503,8 @@
     "0.9.7 #220 (stock MarketTrend 11-30 export): 144 of 154 armed watches had no execution row because _entry_window leaves through bare continue; evidence rows MT_ARMED_* added.",
     "0.9.7 #220 (supply-demand 12-02/12-03, OPEN): gmo_scan evaluates ~200 codes in the first 8 minutes after the close and the rest hours later, so a late-found D candidate is not in the wait list on D; scan coverage fix pending a 12-02/03 export.",
     "0.10.4 #227 (owner): the order-book spread that builds up BEFORE a surge was not recorded anywhere (only the spread at the fill since 0.9.2); a memory ring saved as an event at the owner thresholds now keeps it, from feeds the app already receives.",
-    "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries."
+    "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries.",
+    "1.0.9 #233 (owner 12-04): a paper experiment that only wrote files (1.0.8 virtual short) had no screen; the summary is now written by the thread itself (clock + trade close) and read by the analysis tab, with a link state chip, so the owner sees both the result and whether the data source is alive."
    ],
    "why_recurred": "Screens and ledgers are fed by arriving messages or by a decision loop that logs only what it decides; a symbol / state that gets no message, or a rule that leaves through a plain continue, leaves no value and no row, so the owner sees a stale number or nothing and the export cannot say why.",
    "root_fix": "For every value shown to the owner give it a clock-driven refresh and a recorded age; for every decision loop write one evidence row per (symbol, frame, bar, reason) for each early exit; never fix a rule before the row exists.",
