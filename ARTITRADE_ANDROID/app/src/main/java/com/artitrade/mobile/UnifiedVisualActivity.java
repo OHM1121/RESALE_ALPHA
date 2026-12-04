@@ -761,7 +761,7 @@ public final class UnifiedVisualActivity extends Activity {
         if(!validStrategy)strategy="stock".equals(market)?"at":"general";
         java.util.HashSet<String> validPages=new java.util.HashSet<>(
             java.util.Arrays.asList("home","positions","pending","executions",
-                "research","analysis","operation","scores","errors","policyHistory","market","more"));
+                "research","analysis","daily","operation","scores","errors","policyHistory","market","more"));
         if("research".equals(page))page="analysis"; // removed UI tab, keep raw export and AI data
         if(!validPages.contains(page))page="home";
     }
@@ -1221,7 +1221,11 @@ public final class UnifiedVisualActivity extends Activity {
                 new LinearLayout.LayoutParams(0,dp(46),1));
             bottom.addView(bottomNavItem("executions","↔","체결이력"),
                 new LinearLayout.LayoutParams(0,dp(46),1));
-            bottom.addView(bottomNavItem("analysis","◇","AI분석"),
+            // 0.9.9 (#222): the per-market "AI분석" tab is removed (its data stays in the ledgers and exports); analysis lives in the integrated tab
+        }else{
+            bottom.addView(bottomNavItem("daily","▦","일별수익"),
+                new LinearLayout.LayoutParams(0,dp(46),1));
+            bottom.addView(bottomNavItem("analysis","◇","분석"),
                 new LinearLayout.LayoutParams(0,dp(46),1));
         }
         shell.addView(bottom,new LinearLayout.LayoutParams(-1,dp(52)));
@@ -2836,6 +2840,8 @@ public final class UnifiedVisualActivity extends Activity {
         updateHeader();
         if(integratedMode){
             if("positions".equals(page))renderIntegratedPositions();
+            else if("daily".equals(page))renderDailyProfit();
+            else if("analysis".equals(page))renderAnalysisTab();
             else renderIntegratedHome();
         }
         else if("market".equals(page))renderMarket();
@@ -2851,8 +2857,7 @@ public final class UnifiedVisualActivity extends Activity {
         }
         else if("executions".equals(page))renderList("체결 이력",stats(market,strategy).executions,"executions");
         else if("operation".equals(page))renderOperation();
-        else if("research".equals(page))renderAiAnalysis(); // legacy navigation fallback
-        else if("analysis".equals(page))renderAiAnalysis();
+        else if("research".equals(page)||"analysis".equals(page)||"daily".equals(page))renderHome(); // 0.9.9: no AI tab per market any more
         else if("scores".equals(page))renderScores();
         else if("errors".equals(page))renderHome(); // no error history table
         else if("policyHistory".equals(page))renderPolicyHistory();
@@ -3300,6 +3305,317 @@ public final class UnifiedVisualActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         return t;
+    }
+
+    // ---- 0.9.9 (#222): integrated "일별수익" (daily profit calendar) and "분석" tabs -----------------------------------
+    private String dailyScope="all",dailyStrategy="all";
+    private java.time.YearMonth dailyMonth=null;
+    private boolean dailyYear=false;
+    private String analysisScope="all",analysisStrategy="all";
+
+    private LinearLayout chipRow(String[][] items,String selected,java.util.function.Consumer<String> pick){
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for(String[] item:items){
+            final String key=item[0];
+            Button chip=button(item[1],key.equals(selected),()->pick.accept(key));
+            chip.setTextSize(12);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(34),1);
+            if(row.getChildCount()>0)lp.setMargins(dp(5),0,0,0);
+            row.addView(chip,lp);
+        }
+        return row;
+    }
+
+    private String[][] scopeChips(){return new String[][]{{"all","통합"},{"stock","주식"},{"coin","코인"}};}
+
+    private View strategyChips(String scope,String selected,java.util.function.Consumer<String> pick){
+        java.util.ArrayList<String[]> items=new java.util.ArrayList<>();
+        items.add(new String[]{"all","전체"});
+        for(String[] def:strategyList(scope))items.add(new String[]{def[0],def[1]});
+        HorizontalScrollView scroller=new HorizontalScrollView(this);
+        scroller.setHorizontalScrollBarEnabled(false);
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for(String[] item:items){
+            final String key=item[0];
+            Button chip=button(item[1],key.equals(selected),()->pick.accept(key));
+            chip.setTextSize(12);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(item[1].length()>4?96:72),dp(32));
+            if(row.getChildCount()>0)lp.setMargins(dp(5),0,0,0);
+            row.addView(chip,lp);
+        }
+        scroller.addView(row);
+        return scroller;
+    }
+
+    private boolean inScope(String scope,String strategyKey,String m,String s){
+        if(!"all".equals(scope)&&!scope.equals(m))return false;
+        return "all".equals(scope)||"all".equals(strategyKey)||strategyKey.equals(s);
+    }
+
+    private void renderDailyProfit(){
+        final java.time.LocalDate today=java.time.LocalDate.now(RealizedTrend.KST);
+        if(dailyMonth==null)dailyMonth=java.time.YearMonth.from(today);
+        java.util.Map<java.time.LocalDate,DailyProfitV0990.Day> days=new java.util.TreeMap<>();
+        int loaded=0;
+        boolean truncated=false;
+        for(String m:new String[]{"stock","coin"})
+            for(String[] def:strategyList(m))
+                if(inScope(dailyScope,dailyStrategy,m,def[0])){
+                    loaded+=DailyProfitV0990.add(days,stats(m,def[0]).executions);
+                    JSONObject source=ledger(m,def[0]);
+                    if(source!=null&&source.optBoolean("preview_truncated",false))truncated=true;
+                }
+        TextView title=text("일별 수익현황",20);
+        title.setTypeface(null,Typeface.BOLD);
+        content.addView(title,new LinearLayout.LayoutParams(-1,dp(30)));
+        LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-1,dp(34));
+        chipLp.setMargins(0,dp(3),0,0);
+        content.addView(chipRow(scopeChips(),dailyScope,k->{dailyScope=k;dailyStrategy="all";render();}),chipLp);
+        if(!"all".equals(dailyScope)){
+            LinearLayout.LayoutParams sLp=new LinearLayout.LayoutParams(-1,dp(32));
+            sLp.setMargins(0,dp(5),0,0);
+            content.addView(strategyChips(dailyScope,dailyStrategy,k->{dailyStrategy=k;render();}),sLp);
+        }
+        // period row: previous | label | next | day / month switch
+        LinearLayout nav=new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        Button prev=button("◀",false,()->{dailyMonth=dailyYear?dailyMonth.minusYears(1):dailyMonth.minusMonths(1);render();});
+        Button next=button("▶",false,()->{dailyMonth=dailyYear?dailyMonth.plusYears(1):dailyMonth.plusMonths(1);render();});
+        TextView label=text(dailyYear?dailyMonth.getYear()+"년":dailyMonth.getYear()+"년 "+dailyMonth.getMonthValue()+"월",17);
+        label.setGravity(Gravity.CENTER);
+        label.setTypeface(null,Typeface.BOLD);
+        nav.addView(prev,new LinearLayout.LayoutParams(dp(46),dp(34)));
+        nav.addView(label,new LinearLayout.LayoutParams(0,dp(34),1));
+        nav.addView(next,new LinearLayout.LayoutParams(dp(46),dp(34)));
+        Button mode=button(dailyYear?"일별":"월별",false,()->{dailyYear=!dailyYear;render();});
+        LinearLayout.LayoutParams modeLp=new LinearLayout.LayoutParams(dp(62),dp(34));
+        modeLp.setMargins(dp(8),0,0,0);
+        nav.addView(mode,modeLp);
+        LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,dp(36));
+        navLp.setMargins(0,dp(6),0,dp(4));
+        content.addView(nav,navLp);
+
+        java.util.Map<java.time.YearMonth,DailyProfitV0990.Day> months=DailyProfitV0990.monthly(days);
+        DailyProfitV0990.Day shown;
+        int profitDays=0,lossDays=0;
+        if(dailyYear){
+            shown=new DailyProfitV0990.Day();
+            for(java.util.Map.Entry<java.time.YearMonth,DailyProfitV0990.Day> e:months.entrySet())
+                if(e.getKey().getYear()==dailyMonth.getYear()){
+                    shown.sum+=e.getValue().sum;shown.sells+=e.getValue().sells;
+                    shown.wins+=e.getValue().wins;shown.losses+=e.getValue().losses;
+                }
+            for(java.util.Map.Entry<java.time.LocalDate,DailyProfitV0990.Day> e:days.entrySet())
+                if(e.getKey().getYear()==dailyMonth.getYear()){if(e.getValue().sum>0)profitDays++;else if(e.getValue().sum<0)lossDays++;}
+        }else{
+            shown=months.get(dailyMonth);
+            if(shown==null)shown=new DailyProfitV0990.Day();
+            for(java.util.Map.Entry<java.time.LocalDate,DailyProfitV0990.Day> e:days.entrySet())
+                if(java.time.YearMonth.from(e.getKey()).equals(dailyMonth)){if(e.getValue().sum>0)profitDays++;else if(e.getValue().sum<0)lossDays++;}
+        }
+        LinearLayout summary=card();
+        summary.setPadding(dp(12),dp(7),dp(12),dp(7));
+        TextView total=text((dailyYear?"연 합계  ":"월 합계  ")+WonFormat.signed(shown.sum),20);
+        total.setTypeface(null,Typeface.BOLD);
+        paintProfit(total,shown.sum);
+        autoSingle(total,13,20);
+        summary.addView(total,new LinearLayout.LayoutParams(-1,dp(28)));
+        TextView facts=text("수익일 "+profitDays+" · 손실일 "+lossDays+" · 매도 "+shown.sells+"건 (이익 "+shown.wins+" · 손실 "+shown.losses+")",12);
+        facts.setTextColor(PremiumUi.MUTED);
+        summary.addView(facts,new LinearLayout.LayoutParams(-1,dp(20)));
+        content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+
+        if(dailyYear){
+            for(int r=0;r<4;r++){
+                LinearLayout line=new LinearLayout(this);
+                for(int c=0;c<3;c++){
+                    final java.time.YearMonth month=java.time.YearMonth.of(dailyMonth.getYear(),r*3+c+1);
+                    DailyProfitV0990.Day d=months.get(month);
+                    View cell=profitCell(month.getMonthValue()+"월",d,java.time.YearMonth.from(today).equals(month),dp(60));
+                    cell.setOnClickListener(v->{dailyMonth=month;dailyYear=false;render();});
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);
+                    if(c>0)lp.setMargins(dp(5),0,0,0);
+                    line.addView(cell,lp);
+                }
+                LinearLayout.LayoutParams ll=new LinearLayout.LayoutParams(-1,dp(60));
+                ll.setMargins(0,dp(5),0,0);
+                content.addView(line,ll);
+            }
+        }else{
+            LinearLayout head=new LinearLayout(this);
+            String[] names={"일","월","화","수","목","금","토"};
+            for(String name:names){
+                TextView t=text(name,12);t.setGravity(Gravity.CENTER);t.setTextColor(PremiumUi.MUTED);
+                head.addView(t,new LinearLayout.LayoutParams(0,dp(20),1));
+            }
+            LinearLayout.LayoutParams hl=new LinearLayout.LayoutParams(-1,dp(22));
+            hl.setMargins(0,dp(8),0,0);
+            content.addView(head,hl);
+            int offset=dailyMonth.atDay(1).getDayOfWeek().getValue()%7;      // Sunday first
+            int length=dailyMonth.lengthOfMonth();
+            int rows=(offset+length+6)/7;
+            for(int r=0;r<rows;r++){
+                LinearLayout line=new LinearLayout(this);
+                for(int c=0;c<7;c++){
+                    int dayNumber=r*7+c-offset+1;
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1);
+                    if(c>0)lp.setMargins(dp(3),0,0,0);
+                    if(dayNumber<1||dayNumber>length){line.addView(new View(this),lp);continue;}
+                    final java.time.LocalDate date=dailyMonth.atDay(dayNumber);
+                    final DailyProfitV0990.Day d=days.get(date);
+                    View cell=profitCell(String.valueOf(dayNumber),d,date.equals(today),dp(46));
+                    cell.setOnClickListener(v->android.widget.Toast.makeText(this,
+                        date.getMonthValue()+"/"+date.getDayOfMonth()+"  확정 "+(d==null?"0원 · 매도 없음":
+                            WonFormat.signed(d.sum)+" · 매도 "+d.sells+"건 (이익 "+d.wins+" · 손실 "+d.losses+")"),
+                        android.widget.Toast.LENGTH_SHORT).show());
+                    line.addView(cell,lp);
+                }
+                LinearLayout.LayoutParams ll=new LinearLayout.LayoutParams(-1,dp(46));
+                ll.setMargins(0,dp(3),0,0);
+                content.addView(line,ll);
+            }
+        }
+        TextView note=text("한국시간 00:00~23:59 기준 · 매도가 원장에 기록되면 바로 반영 · 불러온 매도 체결 "+loaded+"건 기준"+
+            (truncated?" · 마켓트렌드의 아주 오래된 체결 일부는 불러오지 않음":""),11);
+        note.setTextColor(PremiumUi.MUTED);
+        note.setPadding(dp(2),dp(8),0,dp(4));
+        content.addView(note);
+    }
+
+    private View profitCell(String caption,DailyProfitV0990.Day d,boolean current,int heightPx){
+        LinearLayout cell=new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(1),dp(2),dp(1),dp(2));
+        int tone=d==null?PremiumUi.MUTED:d.sum>0?PremiumUi.PROFIT:d.sum<0?PremiumUi.LOSS:PremiumUi.MUTED;
+        cell.setBackground(bg(d==null?Color.TRANSPARENT:ChartStyle.withAlpha(tone,30),
+            current?accent():d==null?PremiumUi.LINE:ChartStyle.withAlpha(tone,90),8));
+        TextView name=text(caption,12);
+        name.setGravity(Gravity.CENTER);
+        name.setTextColor(d==null?PremiumUi.MUTED:PremiumUi.TEXT);
+        cell.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        TextView amount=text(d==null?"":DailyProfitV0990.compact(d.sum),12);
+        amount.setGravity(Gravity.CENTER);
+        amount.setTextColor(tone);
+        amount.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        autoSingle(amount,8,12);
+        cell.addView(amount,new LinearLayout.LayoutParams(-1,-2));
+        cell.setContentDescription(caption+(d==null?" · 매도 없음":" · 확정 "+WonFormat.signed(d.sum)+" · 매도 "+d.sells+"건"));
+        PremiumUi.tapMotion(cell);
+        return cell;
+    }
+
+    private void renderAnalysisTab(){
+        TextView title=text("분석 · 전략별 개선점",20);
+        title.setTypeface(null,Typeface.BOLD);
+        content.addView(title,new LinearLayout.LayoutParams(-1,dp(30)));
+        LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-1,dp(34));
+        chipLp.setMargins(0,dp(3),0,0);
+        content.addView(chipRow(scopeChips(),analysisScope,k->{analysisScope=k;analysisStrategy="all";render();}),chipLp);
+        if(!"all".equals(analysisScope)){
+            LinearLayout.LayoutParams sLp=new LinearLayout.LayoutParams(-1,dp(32));
+            sLp.setMargins(0,dp(5),0,0);
+            content.addView(strategyChips(analysisScope,analysisStrategy,k->{analysisStrategy=k;render();}),sLp);
+        }
+        java.util.ArrayList<AnalysisV0990.Trade> all=new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        java.util.ArrayList<AnalysisV0990.Result> perStrategy=new java.util.ArrayList<>();
+        for(String m:new String[]{"stock","coin"})
+            for(String[] def:strategyList(m)){
+                if(!inScope(analysisScope,analysisStrategy,m,def[0]))continue;
+                java.util.List<AnalysisV0990.Trade> one=AnalysisV0990.trades(stats(m,def[0]).executions);
+                all.addAll(one);
+                labels.add(scopeTitle(m,def[0]));
+                perStrategy.add(AnalysisV0990.analyse(one));
+            }
+        AnalysisV0990.Result total=AnalysisV0990.analyse(all);
+        LinearLayout head=card();
+        head.setPadding(dp(12),dp(7),dp(12),dp(7));
+        TextView headline=text(total.trades==0?"끝난 거래 없음":"끝난 거래 "+total.trades+"건 · 승률 "+pct(total.winRate)+" · 평균 "+
+            (Double.isNaN(total.avgPct)?"—":String.format(Locale.KOREA,"%+.2f%%",total.avgPct)),16);
+        headline.setTypeface(null,Typeface.BOLD);
+        head.addView(headline,new LinearLayout.LayoutParams(-1,dp(26)));
+        TextView facts=text("매수 시각을 아는 거래 "+total.withEntryTime+"건 · 손실 -3% 이하 "+total.bigLosses+"건"+
+            (Double.isNaN(total.avgHoldMinWin)||Double.isNaN(total.avgHoldMinLoss)?"":" · 평균 보유 이익 "+holdText(total.avgHoldMinWin)+" / 손실 "+holdText(total.avgHoldMinLoss)),12);
+        facts.setTextColor(PremiumUi.MUTED);
+        head.addView(facts,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(head,new LinearLayout.LayoutParams(-1,-2));
+
+        // per-strategy cards: the remarks only appear where the evidence is large enough
+        for(int i=0;i<labels.size();i++){
+            AnalysisV0990.Result r=perStrategy.get(i);
+            LinearLayout box=card();
+            box.setPadding(dp(11),dp(6),dp(11),dp(6));
+            TextView name=text(labels.get(i)+" · "+(r.trades==0?"거래 없음":r.trades+"건 · 승률 "+pct(r.winRate)),14);
+            name.setTypeface(null,Typeface.BOLD);
+            box.addView(name,new LinearLayout.LayoutParams(-1,dp(24)));
+            if(r.remarks.isEmpty()){
+                TextView none=text(r.trades<AnalysisV0990.MIN_N?"거래 "+AnalysisV0990.MIN_N+"건 미만 · 판단 보류":"시간대·요일·시간봉 사이에 뚜렷한 차이 없음",12);
+                none.setTextColor(PremiumUi.MUTED);
+                box.addView(none);
+            }
+            for(String remark:r.remarks){
+                TextView line=text("• "+remark,12);
+                line.setTextColor(PremiumUi.TEXT);
+                box.addView(line);
+            }
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+            lp.setMargins(0,dp(6),0,0);
+            content.addView(box,lp);
+        }
+        analysisTable("매수 시간대별 (한국시간)",total.byHour);
+        analysisTable("매수 요일별",total.byWeekday);
+        analysisTable("시간봉별",total.byFrame);
+        TextView limit=text("시장점수 구간·비트코인 추세별 분석은 체결 기록에 그 값이 아직 연결되지 않아 넣지 않았습니다. "+
+            "건수가 적은 구간은 문장으로 제안하지 않고 표에만 건수와 함께 보여 줍니다.",11);
+        limit.setTextColor(PremiumUi.MUTED);
+        limit.setPadding(dp(2),dp(8),0,dp(4));
+        content.addView(limit);
+    }
+
+    private String holdText(double minutes){
+        if(minutes>=1440)return String.format(Locale.KOREA,"%.1f일",minutes/1440.0);
+        if(minutes>=60)return String.format(Locale.KOREA,"%.1f시간",minutes/60.0);
+        return String.format(Locale.KOREA,"%.0f분",minutes);
+    }
+
+    private void analysisTable(String heading,java.util.Map<String,AnalysisV0990.Bucket> buckets){
+        boolean any=false;
+        for(AnalysisV0990.Bucket b:buckets.values())if(b.n>0)any=true;
+        if(!any)return;
+        TextView h=text(heading,14);
+        h.setTypeface(null,Typeface.BOLD);
+        h.setPadding(dp(2),dp(10),0,dp(3));
+        content.addView(h);
+        LinearLayout box=card();
+        box.setPadding(dp(10),dp(4),dp(10),dp(4));
+        for(AnalysisV0990.Bucket b:buckets.values()){
+            if(b.n==0)continue;
+            LinearLayout line=new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name=text(b.label,12);
+            line.addView(name,new LinearLayout.LayoutParams(0,dp(24),1.1f));
+            TextView n=text(b.n+"건",12);
+            n.setTextColor(PremiumUi.MUTED);
+            n.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            line.addView(n,new LinearLayout.LayoutParams(0,dp(24),.8f));
+            TextView win=text("승률 "+pct(b.winRate()),12);
+            win.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            win.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            line.addView(win,new LinearLayout.LayoutParams(0,dp(24),1.3f));
+            TextView avg=text(Double.isNaN(b.avgPct())?"—":String.format(Locale.KOREA,"%+.2f%%",b.avgPct()),12);
+            avg.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            if(!Double.isNaN(b.avgPct()))avg.setTextColor(b.avgPct()>0?PremiumUi.PROFIT:b.avgPct()<0?PremiumUi.LOSS:PremiumUi.MUTED);
+            line.addView(avg,new LinearLayout.LayoutParams(0,dp(24),1.2f));
+            TextView big=text(b.bigLosses>0?"-3%↓ "+b.bigLosses:"",12);
+            big.setTextColor(PremiumUi.LOSS);
+            big.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            line.addView(big,new LinearLayout.LayoutParams(0,dp(24),1f));
+            box.addView(line);
+        }
+        content.addView(box,new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void renderIntegratedHome(){

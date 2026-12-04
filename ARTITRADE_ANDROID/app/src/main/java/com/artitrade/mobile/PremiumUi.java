@@ -140,6 +140,17 @@ final class PremiumIconView extends View {
                 stroke(raw,20,17,5,17,9,13);
                 stroke(raw,5,17,9,21);
                 break;
+            case "daily":                       // 0.9.9: calendar
+                raw.drawRoundRect(new RectF(4,6,20,20),2.3f,2.3f,p);
+                stroke(raw,4,10.5f,20,10.5f);
+                stroke(raw,8.5f,3.5f,8.5f,7.5f);
+                stroke(raw,15.5f,3.5f,15.5f,7.5f);
+                raw.drawCircle(8.5f,14.5f,.9f,p);
+                raw.drawCircle(12,14.5f,.9f,p);
+                raw.drawCircle(15.5f,14.5f,.9f,p);
+                raw.drawCircle(8.5f,17.5f,.9f,p);
+                break;
+            case "analysis":
             case "research":
                 stroke(raw,3,20,3,5);
                 stroke(raw,3,20,22,20);

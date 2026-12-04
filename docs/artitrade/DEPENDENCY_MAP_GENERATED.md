@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 95 nodes) + a static source scan of 218 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 95 nodes) + a static source scan of 220 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -294,7 +294,7 @@ flowchart LR
 
 | node | files | depends on | depended on by | issues |
 |---|---|---|---|---|
-| ACTIVITY_UI | 21 | EXECUTION, MARKET_SCORE, OPERATION_CONFIG, SERVICE, UI_RECORDS | BROKER_SELL_READONLY_V008, HOLDING_FRAME_BADGE_V012, PRELOAD_STOCK_SYMBOLS_V017 | #106, #112, #209, #221 |
+| ACTIVITY_UI | 23 | EXECUTION, MARKET_SCORE, OPERATION_CONFIG, SERVICE, UI_RECORDS | BROKER_SELL_READONLY_V008, HOLDING_FRAME_BADGE_V012, PRELOAD_STOCK_SYMBOLS_V017 | #112, #209, #221, #222 |
 | AI_RESEARCH | 18 | EXECUTION, MARKET_SCORE, POST_EXIT | CLOSE_FOLLOWUP_ASOF, UI_RECORDS | #60, #69 |
 | ANTI_ROLLBACK | 2 | FRESH_EPOCH | BACKUP, CFG_SINGLE_PAPER_CLEANUP_V015, EXECUTION, LEDGER_UNBLOCK_V0850, NL1118_PAPER_LEGACY_PURGE_V012, POSITION_UID_V015, SERVICE, SERVICE_MONITOR_LOOP_V0182 | #60, #95 |
 | AT_HISTORY_RECOVERY | 2 | STOCK_AT, STOCK_FEED | AT_PENDING_STALL_AUDIT_TOOL, GMO_AND_AT_NATIVE_CLOSECLOCK_V010, KRX_PARENT_COVERAGE_V009, STOCK_PENDING_NATIVE_RETRY_V017 | #58, #71, #86, #104 |

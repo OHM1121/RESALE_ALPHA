@@ -1216,7 +1216,8 @@ def _attach_policy_symbol(execution,position=None):
         return execution
     for field,candidates in (('code',('code','market')),
                              ('name',('name',)),
-                             ('tf',('tf',))):
+                             ('tf',('tf',)),
+                             ('entry_at',('entry_at',))):   # 0.9.9 (#222): the analysis tab needs the BUY time of the position on its SELL rows
         if execution.get(field) not in (None,''):
             continue
         for key in candidates:
