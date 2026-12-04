@@ -4242,43 +4242,45 @@ public final class UnifiedVisualActivity extends Activity {
         body.addView(resultRow);
         // 1.0.4 (owner 12-04): the +-20 % gauge is removed; its room now carries the exit prices and the reward / risk inside the price map below.
 
-        // 2. Price map: stop - buy price - first profit target with the current price on it.
-        double stopPrice=usefulNumber(p,"stop_loss_price");
-        double firstTarget=firstProfitTargetValue(p,scopeMarket,sourceStrategy);
-        double secondTarget=usefulNumber(p,"second_profit_target");
-        int profitStage=(int)Math.round(p.optDouble("profit_stage",0d));
-        // Once the first profit stage has been SOLD, the next target is the second one; showing the already
-        // filled first target made a normal holding look like "target reached but not sold".
-        boolean showSecond=profitStage==1&&finite(secondTarget)&&secondTarget>0;
-        boolean allStagesSold=profitStage>=2;
-        double targetPrice=showSecond?secondTarget:(allStagesSold?Double.NaN:firstTarget);
-        double stopPct=p.optDouble("stop_loss_pct",Double.NaN);
-        if(!finite(stopPct)&&finite(stopPrice)&&stopPrice>0&&finite(entry)&&entry>0)stopPct=(stopPrice/entry-1d)*100d;
-        double targetPct=finite(targetPrice)&&targetPrice>0&&finite(entry)&&entry>0?(targetPrice/entry-1d)*100d:Double.NaN;
-        PriceLadderView ladder=new PriceLadderView(this);
-        ladder.set(stopPrice,entry,targetPrice,current);
-        LinearLayout.LayoutParams ladderLp=new LinearLayout.LayoutParams(-1,dp(PriceLadderView.HEIGHT_DP));
-        ladderLp.setMargins(0,dp(2),0,dp(6));
-        body.addView(ladder,ladderLp);
+        if(!virtualShort){                                                    // 1.1.8: a virtual short has no stop / target price map (and its USDT prices are not won)
+            // 2. Price map: stop - buy price - first profit target with the current price on it.
+            double stopPrice=usefulNumber(p,"stop_loss_price");
+            double firstTarget=firstProfitTargetValue(p,scopeMarket,sourceStrategy);
+            double secondTarget=usefulNumber(p,"second_profit_target");
+            int profitStage=(int)Math.round(p.optDouble("profit_stage",0d));
+            // Once the first profit stage has been SOLD, the next target is the second one; showing the already
+            // filled first target made a normal holding look like "target reached but not sold".
+            boolean showSecond=profitStage==1&&finite(secondTarget)&&secondTarget>0;
+            boolean allStagesSold=profitStage>=2;
+            double targetPrice=showSecond?secondTarget:(allStagesSold?Double.NaN:firstTarget);
+            double stopPct=p.optDouble("stop_loss_pct",Double.NaN);
+            if(!finite(stopPct)&&finite(stopPrice)&&stopPrice>0&&finite(entry)&&entry>0)stopPct=(stopPrice/entry-1d)*100d;
+            double targetPct=finite(targetPrice)&&targetPrice>0&&finite(entry)&&entry>0?(targetPrice/entry-1d)*100d:Double.NaN;
+            PriceLadderView ladder=new PriceLadderView(this);
+            ladder.set(stopPrice,entry,targetPrice,current);
+            LinearLayout.LayoutParams ladderLp=new LinearLayout.LayoutParams(-1,dp(PriceLadderView.HEIGHT_DP));
+            ladderLp.setMargins(0,dp(2),0,dp(6));
+            body.addView(ladder,ladderLp);
 
-        // 3. Exit prices, percentages, stage note and reward / risk are drawn INSIDE the price map (no overlap: one row each, see PriceLadderView).
-        String exitNote="";
-        if(finite(targetPrice)&&finite(stopPrice)&&finite(entry)&&stopPrice<entry&&targetPrice>entry)
-            exitNote="손익비 1 : "+number(Math.round((targetPrice-entry)/(entry-stopPrice)*10d)/10d);
-        String stageNote=profitStage==1?"1차 매도 완료":allStagesSold?"1·2차 매도 완료":"";
-        boolean targetKnown=finite(targetPrice)&&targetPrice>0;
-        String targetOpen=targetKnown?"":(allStagesSold?"고점 추적":firstProfitTargetText(p,sourceStrategy));
-        ladder.setNotes("미확인",targetOpen,stageNote,exitNote);
+            // 3. Exit prices, percentages, stage note and reward / risk are drawn INSIDE the price map (no overlap: one row each, see PriceLadderView).
+            String exitNote="";
+            if(finite(targetPrice)&&finite(stopPrice)&&finite(entry)&&stopPrice<entry&&targetPrice>entry)
+                exitNote="손익비 1 : "+number(Math.round((targetPrice-entry)/(entry-stopPrice)*10d)/10d);
+            String stageNote=profitStage==1?"1차 매도 완료":allStagesSold?"1·2차 매도 완료":"";
+            boolean targetKnown=finite(targetPrice)&&targetPrice>0;
+            String targetOpen=targetKnown?"":(allStagesSold?"고점 추적":firstProfitTargetText(p,sourceStrategy));
+            ladder.setNotes("미확인",targetOpen,stageNote,exitNote);
+        }
 
         LinearLayout invested=infoPanel("투입",Color.rgb(112,166,255),"");
         if(virtualShort)panelRow(invested,"SHORT".equals(p.optString("leg_side"))?"숏 진입가":"롱 진입가",
             finite(entry)&&entry>0?usdt(entry)+" USDT":"—",PremiumUi.TEXT);
         else panelRow(invested,"매수가",finite(entry)&&entry>0?WonFormat.price(entry):"—",PremiumUi.TEXT);
         panelRow(invested,"수량",finite(qty)?number(qty):"—",PremiumUi.TEXT);
-        panelRow(invested,"매수금액",finite(paid)?WonFormat.won(paid):"—",PremiumUi.TEXT);
+        panelRow(invested,virtualShort?"진입금액":"매수금액",finite(paid)?WonFormat.won(paid):"—",PremiumUi.TEXT);
         long boughtAt=rowTimestamp(p);
         LinearLayout when=infoPanel("시점",Color.rgb(176,150,255),"");
-        panelRow(when,"매수 시각",boughtAt>0?shortKst(boughtAt):fillTimeOf(p,"positions",sourceStrategy),Color.rgb(168,193,219));
+        panelRow(when,virtualShort?"진입 시각":"매수 시각",boughtAt>0?shortKst(boughtAt):fillTimeOf(p,"positions",sourceStrategy),Color.rgb(168,193,219));
         // 1.1.0 (owner 12-04): "DD:HH:MM (n/limit)" - elapsed days:hours:minutes; stock: trading session n of the limit (supply-demand 16), coin: days held / days allowed (hold_until)
         long nowMs=System.currentTimeMillis();
         String held;
@@ -4293,7 +4295,7 @@ public final class UnifiedVisualActivity extends Activity {
         // 1.0.4 (owner 12-04): the market score at the moment of the BUY (journal join in the ledger layer; entry_ctx for older stock rows)
         double buyScore=p.optDouble("buy_score",Double.NaN);
         if(!finite(buyScore)){JSONObject ctx=p.optJSONObject("entry_ctx");JSONObject ms=ctx==null?null:ctx.optJSONObject("market_score");if(ms!=null)buyScore=ms.optDouble("score",Double.NaN);}
-        panelRow(when,"매수 시장점수",finite(buyScore)?String.format(Locale.KOREA,"%+.1f",buyScore):"기록 없음",
+        panelRow(when,virtualShort?"진입 시장점수":"매수 시장점수",finite(buyScore)?String.format(Locale.KOREA,"%+.1f",buyScore):"기록 없음",
             !finite(buyScore)?PremiumUi.MUTED:buyScore>0?ChartStyle.UP:buyScore<0?ChartStyle.DOWN:Color.rgb(168,193,219));
         LinearLayout lower=new LinearLayout(this);
         LinearLayout.LayoutParams lowerLp=new LinearLayout.LayoutParams(-1,-2);

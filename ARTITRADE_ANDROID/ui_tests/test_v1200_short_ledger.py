@@ -233,5 +233,46 @@ class WithTheShadow(T.Engine):
         self.assertGreaterEqual(sum(led.errors for led in self.sh.ledgers.values()), 1)
 
 
+class WriterAndScreenChain(T.Engine):
+    """1.1.9 (#244): what the owner SEES is checked through the real caller chain (shadow -> ledger -> hub record -> card fields), never through one method alone."""
+
+    def test_every_ledger_writer_has_a_caller_in_the_shadow_loop(self):
+        shadow = Path(T.S.__file__).read_text(encoding="utf-8")
+        for writer in ("open_position", "record_sale", "update_mark"):
+            self.assertIn("." + writer + "(", shadow, "ledger writer %s is never called by the shadow: its column would stay at the first value" % writer)
+
+    def test_card_fields_move_with_the_price_from_the_shadow_to_the_hub_record(self):
+        import short_hub_v115 as H
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)                                  # fill
+        self.minute(1, 100.0, 100.4, 99.6, 100.1)
+        later = self.now + dt.timedelta(minutes=3)
+        dec = __import__("decimal").Decimal
+        orig = self.api.fetch_tickers
+
+        def tickers_at(price):
+            def f():
+                rows = orig()
+                rows[0]["last"] = dec(price)
+                return rows
+            return f
+
+        self.api.fetch_tickers = tickers_at("99.0")
+        self.run_step(later)
+        self.sh.poll(later)
+        first = {p["rule"]: p for p in H.ledger_record(self.tmp.name, "reference")["positions"]}
+        self.api.fetch_tickers = tickers_at("97.0")
+        self.sh.poll(later + dt.timedelta(seconds=15))
+        second = {p["rule"]: p for p in H.ledger_record(self.tmp.name, "reference")["positions"]}
+        self.assertTrue(first)
+        for rule, p in second.items():
+            self.assertEqual(p["last_price"], 97.0, rule)                         # the card's 'current price'
+            self.assertNotEqual(p["last_price"], p["entry_price"], rule)
+            if p["leg_side"] == "SHORT":
+                self.assertGreater(p["unrealized_pnl"], first[rule]["unrealized_pnl"], rule)    # a falling price earns the short
+            else:
+                self.assertLess(p["unrealized_pnl"], first[rule]["unrealized_pnl"], rule)
+
+
 if __name__ == "__main__":
     unittest.main()

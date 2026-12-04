@@ -770,8 +770,15 @@ a new instruction appears different. Cross-check original
 - **예상 결함:** the per-strategy realised / held split bars and sparklines are no longer on this page (they stay on each strategy page); compiled in CI only; not device-verified.
 
 ## 2026-12-04 (later): the price of an open virtual short position (owner question, issue #244, version 1.1.9)
-- **Owner question:** is the Bybit price the one of the last 15 s poll? Answer: the poll fetches the ticker every 15 s (price as of that request); exits are decided on closed 1-minute candles. While checking, the price of an open position was found to be never written (it stayed at the entry).
+- **Owner question:** is the Bybit price the one of the last 15 s poll? Answer: the poll fetches the ticker every 15 s (price as of that request); exits are decided on closed 1-minute candles. While checking, the price of an open position was found to be never written (it stayed at the entry; the card showed the entry fee as the evaluated profit, e.g. -110).
 - **기존 기준설정일 / 기존 기준:** 1.1.3 - 1.1.8: mark = entry for ever.
 - **새 지시와 충돌하는 부분:** none.
 - **Now active (1.1.9):** after each poll the latest ticker price is written to every open leg: the holding card shows it, the evaluated profit and the integrated held figure move with it.
 - **예상 결함:** the card price is up to ~15 s old; exits still wait for the closed 1-minute candle.
+
+## 2026-12-05: correction of a wrong statement and claim-check rule R22 (owner, issue #245, version 1.2.0)
+- **Owner instruction:** the evaluated profit IS shown (-110 won in the 1.1.8 screenshot); find why the statement was wrong and make sure it does not recur.
+- **기존 기준설정일 / 기존 기준:** 2026-12-04: "the evaluated profit stays 0" (wrong: it was the entry fee).
+- **새 지시와 충돌하는 부분:** none; the wording in the 1.1.9 entries is corrected.
+- **Now active (1.2.0):** rule R22 (run the real path before saying what a screen shows, a ledger writer without a caller fails a test, wrong claims are corrected everywhere); the virtual short card has no won price map (stop / buy / target) and says 진입 instead of 매수.
+- **예상 결함:** the caller check is textual; older ledgers have no chain test yet.

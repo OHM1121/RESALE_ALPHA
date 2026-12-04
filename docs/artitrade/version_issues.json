@@ -5853,7 +5853,7 @@
       "category": "OWNER_QUESTION_FOUND_DEFECT",
       "title": "Open virtual positions show the latest ticker price (was: the entry price for ever, so the evaluated profit stayed 0)",
       "evidence": "test_v1200_short_ledger.py (24): after a fill and a poll with the ticker at 99.0 every open rule position of the ledger has mark 99.0; grep: update_mark had no caller in short_shadow_v108.py; the 1.1.3 entry (SHORT-LEDGER-1130-01) and its test only exercised update_mark directly",
-      "root": "The ledger method update_mark existed and was tested alone, but the shadow loop never called it, so every open short / long leg kept mark = entry: the holding cards showed the entry as the current price and 0 evaluated profit, the integrated 'held' figure stayed 0. Found by answering the owner's question about what price the screen shows. Fixed at the source of the number: after each poll of an OPEN trade the latest ticker price of that symbol is written to every open leg.",
+      "root": "The ledger method update_mark existed and was tested alone, but the shadow loop never called it, so every open short / long leg kept mark = entry: the holding cards showed the entry as the current price and an evaluated profit of only the entry fee (-110 on a 200,000 position, seen on the owner's screen) that never moved. (An earlier wording of this entry said 'evaluated profit 0': that was inferred from code, not run - corrected by #245 / R22.) Found by answering the owner's question about what price the screen shows. Fixed at the source of the number: after each poll of an OPEN trade the latest ticker price of that symbol is written to every open leg.",
       "status": "SOURCE_FIXED",
       "fix_version": "1.1.9",
       "ci": "PENDING",
@@ -5892,6 +5892,60 @@
         "PYTHON_RUNTIME": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
         "SHORT_SHADOW_SCREEN_V109": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
         "SQLITE_HEADER_GUARD_V095": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged."
+      }
+    },
+    {
+      "id": "CLAIM-CHECK-1200-01",
+      "issue": 245,
+      "family": "UNVERIFIED_CLAIM",
+      "found": "owner 2026-12-05 (screenshot of 1.1.8: evaluated profit -110 won, current price = entry price 1.5820 USDT after 18 minutes): 'the evaluated profit IS shown - find why you got it wrong and make sure it does not recur'",
+      "category": "OWNER_CORRECTION_OF_AGENT_CLAIM",
+      "title": "Wrong claim 'evaluated profit stays 0' corrected (it was the entry fee); claim-check tests and rule R22; virtual short card without the won price map",
+      "evidence": "test_v1200_short_ledger.py (26): WriterAndScreenChain - every ledger writer has a caller in the shadow loop, and the card fields (last_price, unrealized_pnl) move with the price from the shadow through the ledger to the hub record, shorts earning on a fall; the screenshot value is reproduced by the function: 200,000 notional, entry fee 110, mark = entry -> unrealized -110; Java guard for the card",
+      "root": "The statement was a conclusion from reading code: _unrealized subtracts the entry fee, so with mark = entry the number is -fee, not 0 - never run before it was said. The defect behind it (mark never written) came from testing the ledger writer alone and writing 'mark each poll' in the entry without a test through the caller. Fix: R22 (reproduce through the real chain before saying what a screen shows), a test that fails when a ledger writer has no caller, an end-to-end test of the card fields, entry texts corrected. The same screenshot shows a won price map under USDT prices on the virtual card: the map (stop / buy / target) is not drawn for virtual shorts any more and the labels say entry instead of buy.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.0",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "none"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI",
+        "SHORT_SHADOW_V108"
+      ],
+      "tests": [
+        "test_v1200_short_ledger.py"
+      ],
+      "notes": "R14 plans. A (chosen) tests through the real caller chain + a caller check for every writer + rule R22; B only fix the mark: rejected (it repeats the cause). Downsides: the caller check is textual (it proves a call exists, the chain test proves the value moves); the older ledgers have no such test yet (listed as not covered in the family); not device-verified.",
+      "impact_reviewed": {
+        "PYTHON_RUNTIME": "N/A: added with 1.2.0 (#245): this node did not exist when this change was made; the virtual-short holding card and the claim-check tests are presentation / test code and are not read or written by the files of this entry",
+        "SHORT_SHADOW_SCREEN_V109": "N/A: added with 1.2.0 (#245): this node did not exist when this change was made; the virtual-short holding card and the claim-check tests are presentation / test code and are not read or written by the files of this entry",
+        "ACTIVITY_UI": "FIXED: virtual short card has no won price map and says entry (진입) instead of buy; other cards unchanged",
+        "AI_RESEARCH": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "BACKUP": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only the drawing of the virtual-short holding card and tests change. This group's ledger, rule, engine and files are unchanged."
       }
     }
   ],

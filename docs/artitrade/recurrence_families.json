@@ -560,6 +560,34 @@
     "NOT covered: the worker's capacity itself (CPU hogs other than strptime are unknown until runtime_diag_v104 names them), GMO top-up when the book frame of a below-limit stock is not in the HIGH set, the memory footprint (~1 GB), the screen-off cause (no screen-state record)"
    ],
    "check_first": "Open stock/runtime_diag_v104.jsonl (gate_hold stacks, cpu top threads, heap top types) and feed_health_v0450.jsonl (discard share per hour) BEFORE touching any strategy rule."
+  },
+  {
+   "id": "UNVERIFIED_CLAIM",
+   "title": "A statement about what the app does or shows (to the owner or in an entry text) that was inferred from code, not observed, and was wrong",
+   "keywords": [
+    "착각",
+    "평가손익",
+    "현재가",
+    "mark",
+    "update_mark",
+    "caller",
+    "never called",
+    "주장",
+    "claim",
+    "not verified",
+    "재발"
+   ],
+   "history": [
+    "1.1.3 #237 (12-04): entry text said the ledger 'marks each poll'; update_mark existed and was tested alone, the shadow never called it: open positions kept mark = entry.",
+    "1.1.9 #244 (12-05): the agent told the owner the evaluated profit 'stayed 0'; the screen showed -110 (the entry fee of a 200,000 position): the claim was inferred from reading code, not run."
+   ],
+   "why_recurred": "A feature is checked at the unit that was written (the ledger method) and described from the intention; the caller chain and the visible number are not exercised, and the answer to the owner is given from memory of the code.",
+   "root_fix": "R22: reproduce through the real caller chain before saying what a screen shows; a writer without a caller fails a test (WriterAndScreenChain); entry texts state only what a test proves; a wrong claim is corrected everywhere in the same delivery.",
+   "coverage": [
+    "1.2.0: test_v1200_short_ledger.WriterAndScreenChain (every ledger writer has a caller; the card fields move with the price from shadow to hub record)",
+    "NOT covered: the same check for the older ledgers / hub writers (to be added when one of them is touched)"
+   ],
+   "check_first": "Before answering a question about what a screen shows: run the function chain on a test ledger and quote the numbers."
   }
  ]
 }

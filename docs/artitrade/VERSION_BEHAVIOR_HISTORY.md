@@ -355,3 +355,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.9 (#244) price of open virtual positions
 - **Normal after 1.1.9:** an open short / long card shows the Bybit price of the last poll (about every 15 s) and a moving evaluated profit; before the first poll after a fill the price is the entry.
 - **Not a defect / open:** closes still happen on closed 1-minute candles, so a target touched inside the current minute is booked about a minute later.
+
+## 1.2.0 (#245) virtual short card
+- **Normal after 1.2.0:** the virtual short holding card shows the evaluated profit, the current price (USDT) and the entry data only; no stop / target price map; 진입 시각 / 진입금액 / 진입 시장점수.
