@@ -5321,9 +5321,9 @@
       "title": "One-time reset of the trading ledgers (not GMO) before any engine starts, with the anti-rollback witness rebased only for the touched ledgers",
       "evidence": "test_v1140_ledger_reset.py (15); real-data trial on a copy of the 12-04 export: coin reference 96 positions / 273 fills, coin MA 196 / 2,099, stock AT 39 / 93, stock MA 1 / 3, coin Trend 40 / 148, close 2 / 4 -> 0, wallets = seeds, integrity_check ok, candidates / shadow / scan rows unchanged, guard OK after, second run ALREADY_RESET; 24 s in total on this computer (coin MA 7.5 s, coin reference 2.2 s) with no engine running",
       "root": "OWNER_DECISION. Earlier resets (0.1.3 / 0.1.4 / 0.1.5) are finished and their DONE files stop a second run, so a new reset needs its own tag. Safety against the earlier freezes: it runs offline before the engines (no lock contested, no repair loop), every touched ledger is backed up and restored on failure, the witness is rebased only for the touched ledgers, a Java catch cannot block trading, and it never loops. The 0.1.3 cascade also deleted the coin candidate / shadow-trial research rows (14-17 s per coin wallet); the owner asked to keep research, so those rows stay and only orders are removed.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.4",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (source 0b813b28: run 47338814206 ran all tests incl. test_v1140_ledger_reset and built the signed APK, release 1.1.4)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v114.py",
