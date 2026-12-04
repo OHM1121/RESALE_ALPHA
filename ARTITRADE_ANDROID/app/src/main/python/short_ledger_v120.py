@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS wallets(tf TEXT NOT NULL, rule TEXT NOT NULL, cash IN
 CREATE TABLE IF NOT EXISTS positions(
   id INTEGER PRIMARY KEY AUTOINCREMENT, tf TEXT NOT NULL, rule TEXT NOT NULL, leg TEXT NOT NULL, side TEXT NOT NULL, market TEXT NOT NULL, name TEXT NOT NULL,
   ref_at TEXT NOT NULL, entry_at TEXT NOT NULL, entry TEXT NOT NULL, qty0 TEXT NOT NULL, qty TEXT NOT NULL, entry_fee INTEGER NOT NULL DEFAULT 0, notional INTEGER NOT NULL DEFAULT 0,
-  target TEXT NOT NULL DEFAULT '', stop TEXT NOT NULL DEFAULT '', peak TEXT NOT NULL DEFAULT '', mark TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'OPEN',
+  target TEXT NOT NULL DEFAULT '', stop TEXT NOT NULL DEFAULT '', peak TEXT NOT NULL DEFAULT '', mark TEXT NOT NULL DEFAULT '', mark_at INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'OPEN',
   hold_until TEXT NOT NULL DEFAULT '', trade_id TEXT NOT NULL, buy_score REAL, buy_score_age_s REAL, net_pct REAL, net_krw INTEGER, closed_at TEXT NOT NULL DEFAULT '',
   UNIQUE(trade_id, rule));
 CREATE INDEX IF NOT EXISTS positions_by_status ON positions(status, tf);
@@ -107,6 +107,12 @@ class Ledger:
     def _init(self):
         cx = self._connect()
         cx.executescript(SCHEMA)
+        try:                                                                     # ledgers created before 1.2.1 have no mark_at
+            cols = {r["name"] for r in cx.execute("PRAGMA table_info(positions)")}
+            if "mark_at" not in cols:
+                cx.execute("ALTER TABLE positions ADD COLUMN mark_at INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.Error:
+            pass
         for tf in FRAMES:
             for rule in RULES:
                 seed = SEEDS[self.kind][tf]
@@ -222,7 +228,7 @@ class Ledger:
                 return None
             peak = float(pos["peak"] or price)
             peak = max(peak, price) if pos["side"] == "LONG" else min(peak, price)
-            cx.execute("UPDATE positions SET mark=?, peak=? WHERE id=?", (repr(float(price)), repr(peak), pos["id"]))
+            cx.execute("UPDATE positions SET mark=?, peak=?, mark_at=? WHERE id=?", (repr(float(price)), repr(peak), int(time.time() * 1000), pos["id"]))
         except Exception as exc:
             return self._fail(exc)
 

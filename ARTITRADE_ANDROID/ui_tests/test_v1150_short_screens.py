@@ -31,6 +31,14 @@ class Export(unittest.TestCase):
             self.assertFalse(B._candidate(root, f))                              # no suffix: not exported, not a problem
 
 
+class PriceAge(unittest.TestCase):
+    def test_the_card_shows_how_old_the_price_is_and_the_record_carries_it(self):
+        s = JAVA.read_text("utf8")
+        self.assertIn('quoteLabel="현재가 · "+priceAge(p.optLong("mark_at",0L));', s)
+        import short_hub_v115 as H
+        self.assertIn('"mark_at"', Path(H.__file__).read_text("utf8"))
+
+
 class Pause(unittest.TestCase):
     def test_pause_switch_writes_the_flag_the_shadow_loop_checks(self):
         s = JAVA.read_text("utf8")

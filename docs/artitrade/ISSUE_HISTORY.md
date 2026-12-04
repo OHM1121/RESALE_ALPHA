@@ -296,3 +296,6 @@ Owner asked what price the screen shows; the check found `update_mark` had no ca
 
 ## #245 — 1.2.0 wrong claim corrected, claim-check tests, rule R22 (2026-12-05)
 The agent said the evaluated profit of the virtual short "stayed 0"; the owner's screenshot showed -110 (the entry fee). Cause: the statement was inferred from code, not run; the defect behind it came from testing the ledger writer alone. Fix: R22, WriterAndScreenChain tests, corrected texts; the virtual card drops the won price map.
+
+## #246 — 1.2.1 price lane of the open virtual positions (2026-12-05)
+Owner: price fixed for minutes although fetched every 15 s; can it be faster. Cause 1: the mark was never written (#244). Cause 2: the poll ran after the whole scan, so the interval stretched. Now a 3 s price lane inside the cycle (one request per held symbol), 2 s cycle sleep while a trade is followed, price age on the card; tests prove several refreshes inside one long scan.

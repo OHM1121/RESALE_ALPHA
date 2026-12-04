@@ -358,3 +358,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.2.0 (#245) virtual short card
 - **Normal after 1.2.0:** the virtual short holding card shows the evaluated profit, the current price (USDT) and the entry data only; no stop / target price map; 진입 시각 / 진입금액 / 진입 시장점수.
+
+## 1.2.1 (#246) price lane
+- **Normal after 1.2.1:** the card of an open virtual position says "현재가 · N초 전" with N usually 0-8 (3 s lane + the screen refresh); a new position says "대기" until its first refresh; `positions.mark_at` exists in both short ledgers.
+- **Not a defect / open:** exits are booked on the closed 1-minute candle; N grows when Bybit does not answer.

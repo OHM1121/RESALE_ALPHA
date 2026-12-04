@@ -41,7 +41,9 @@ BARS_NEEDED = {"5m": 320, "30m": 130, "60m": 150, "day": 160}
 UNIVERSE_N = 50
 UNIVERSE_EVERY = 600.0
 POLL_EVERY = 15.0
+PRICE_EVERY = 3.0                                                         # 1.2.1: the price of every OPEN trade is refreshed this often (own light request per symbol), inside the scan as well
 CYCLE_SLEEP = 5.0
+CYCLE_SLEEP_ACTIVE = 2.0
 MAX_LOADS_PER_CYCLE = 6
 REQUEST_GAP = 0.12
 TAKER = 0.055
@@ -560,6 +562,37 @@ class Shadow:
                 self.state["trades"].pop(k, None)
             self._dirty = True
 
+    # ------------------------------------------------------------------ price lane
+    _price_real_at = 0.0
+
+    def _price_lane(self, force=False):
+        """The latest ticker price of every OPEN trade into its open legs (the 'current price' of the holding cards). Called at the start of a cycle and from inside the scan loop, so a long scan never
+        makes the price older than PRICE_EVERY. One small request per held symbol; a failure is counted and ignored (the scan and the exits go on)."""
+        real = time.monotonic()
+        if not force and real - self._price_real_at < PRICE_EVERY:
+            return
+        self._price_real_at = real
+        seen = {}
+        for trade in self.state["trades"].values():
+            if trade["state"] != "OPEN":
+                continue
+            led = self._ledger(trade)
+            if led is None:
+                continue
+            symbol = trade["symbol"]
+            try:
+                if symbol not in seen:
+                    ticker = self.api.fetch_ticker(symbol)
+                    time.sleep(REQUEST_GAP)
+                    seen[symbol] = float(ticker["last"]) if ticker else None
+                price = seen[symbol]
+                if price:
+                    for leg in self._open(trade):
+                        led.update_mark(trade, leg, price)
+                    self.status["price_at_ms"] = int(time.time() * 1000)
+            except Exception as exc:
+                self._error(exc)
+
     # ------------------------------------------------------------------ cycle
     def step(self, now, now_mono):
         self.status["cycles"] += 1
@@ -568,8 +601,10 @@ class Shadow:
                 self.refresh_universe(now_mono)
             loads = 0
             calls_ok = calls_failed = 0
+            self._price_lane()
             for u in self.universe:
                 symbol = u["symbol"]
+                self._price_lane()
                 for frame in FRAMES:
                     initial = (symbol, frame) not in self.bars
                     if initial and loads >= MAX_LOADS_PER_CYCLE:
@@ -615,7 +650,8 @@ def _loop(root):
             continue
         ok = shadow.step(dt.datetime.now(UTC), time.monotonic())
         failures = 0 if ok else min(failures + 1, 6)
-        _STATE["stop"].wait(CYCLE_SLEEP * (2 ** failures))                    # 5 s ... 5 min while the exchange cannot be reached
+        busy = any(t["state"] in ("PENDING", "OPEN") for t in shadow.state["trades"].values())
+        _STATE["stop"].wait((CYCLE_SLEEP_ACTIVE if busy and failures == 0 else CYCLE_SLEEP) * (2 ** failures))      # 2 s while a trade is followed, else 5 s ... 5 min while the exchange cannot be reached
 
 
 def start(root):

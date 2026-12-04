@@ -782,3 +782,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none; the wording in the 1.1.9 entries is corrected.
 - **Now active (1.2.0):** rule R22 (run the real path before saying what a screen shows, a ledger writer without a caller fails a test, wrong claims are corrected everywhere); the virtual short card has no won price map (stop / buy / target) and says 진입 instead of 매수.
 - **예상 결함:** the caller check is textual; older ledgers have no chain test yet.
+
+## 2026-12-05: price lane of the open virtual positions (owner question, issue #246, version 1.2.1)
+- **Owner question:** the price is fetched every 15 s - why no change for 1-2 minutes, and can it be faster?
+- **기존 기준설정일 / 기존 기준:** 1.1.3 - 1.1.8: the price was never written (fixed in 1.1.9 / 1.2.0); the 15 s poll ran after the whole scan of 50 symbols x 4 frames.
+- **새 지시와 충돌하는 부분:** none.
+- **Now active (1.2.1):** the price of every held virtual position is refreshed every 3 s by its own lane (start of the cycle and between the symbols of the scan), one small ticker request per held symbol; the cycle sleeps 2 s while a trade is followed; the card says how old the price is ("현재가 · 3초 전"). Exits still wait for the closed 1-minute candle.
+- **예상 결함:** the screen refresh (about 6.5 s) limits what is seen; websocket (tick) prices are not built.

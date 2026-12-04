@@ -217,6 +217,53 @@ class WithTheShadow(T.Engine):
         for r in open_rows:
             self.assertEqual(float(r["mark"]), 99.0, r["rule"])                    # was the entry price for ever
 
+    def test_the_price_lane_refreshes_open_prices_every_few_seconds_even_during_a_long_scan(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)                                  # fill
+        self.minute(1, 100.0, 100.4, 99.6, 100.1)
+        later = self.now + dt.timedelta(minutes=3)
+        self.run_step(later)
+        self.assertTrue([t for t in self.sh.state["trades"].values() if t["state"] == "OPEN"])
+        calls, clock = [], {"t": 1000.0}
+        dec = __import__("decimal").Decimal
+        orig = self.api.fetch_ticker
+
+        def counting(symbol):
+            calls.append(clock["t"])
+            row = orig(symbol)
+            row["last"] = dec("98.5")
+            return row
+
+        self.api.fetch_ticker = counting
+        real_mono = T.S.time.monotonic
+
+        def fake_mono():
+            clock["t"] += 0.5                                                       # every look at the clock = half a second of scanning
+            return clock["t"]
+
+        T.S.time.monotonic = fake_mono
+        self.addCleanup(setattr, T.S.time, "monotonic", real_mono)
+        self.sh._price_real_at = 0.0
+        self.sh.universe = self.sh.universe * 80                                    # a long scan: 80 symbols
+        self.run_step(later + dt.timedelta(seconds=30))
+        self.assertGreaterEqual(len(calls), 8, calls)                               # many refreshes inside ONE scan
+        gaps = [b - a for a, b in zip(calls, calls[1:])]
+        self.assertLessEqual(max(gaps), 4.5, gaps)                                  # never older than the 3 s lane (+ the poll's own call)
+        import short_hub_v115 as H
+        for p in H.ledger_record(self.tmp.name, "reference")["positions"]:
+            self.assertEqual(p["last_price"], 98.5)
+            self.assertGreater(p["mark_at"], 0)
+
+    def test_a_failing_price_request_does_not_stop_the_scan(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)
+        later = self.now + dt.timedelta(minutes=3)
+        self.run_step(later)
+        self.api.fetch_ticker = lambda symbol: (_ for _ in ()).throw(T.B.BybitError("HTTP 429"))
+        self.sh._price_real_at = 0.0
+        self.assertIn(self.run_step(later + dt.timedelta(seconds=20)), (True, False))      # no exception out of the cycle
+        self.assertGreaterEqual(self.sh.status["errors"], 1)
+
     def test_a_broken_ledger_never_stops_the_shadow(self):
         for led in self.sh.ledgers.values():
             led.close()

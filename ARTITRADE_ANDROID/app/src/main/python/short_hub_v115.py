@@ -136,7 +136,7 @@ def _build(cx, kind):
         row = {"id": p["id"], "position_id": p["id"], "position_uid": "%s:%d" % (uid_prefix, p["id"]), "source_position_id": p["id"], "tf": p["tf"],
                "market": p["market"], "code": p["market"], "name": "%s · %s" % (p["name"], _title(p)), "ref_at": p["ref_at"], "entry_at": p["entry_at"],
                "entry": p["entry"], "entry_price": entry, "qty0": p["qty0"], "qty": p["qty"], "entry_fee": p["entry_fee"], "peak": p["peak"], "mark": p["mark"],
-               "last_price": mark, "status": "OPEN", "hold_until": p["hold_until"], "buy_amount": notional * (qty / _f(p["qty0"], 1.0)), "buy_score": p["buy_score"],
+               "last_price": mark, "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": p["hold_until"], "buy_amount": notional * (qty / _f(p["qty0"], 1.0)), "buy_score": p["buy_score"],
                "rule": p["rule"], "rule_title": _title(p), "leg_side": p["side"], "short": short, "strategy": p["tf"],
                "unrealized_pnl": round(u), "net_pnl": round(u),
                "entry_reason": "%s · 가상 체결 (Bybit 공개 호가 기준, 실주문 아님)" % _title(p)}

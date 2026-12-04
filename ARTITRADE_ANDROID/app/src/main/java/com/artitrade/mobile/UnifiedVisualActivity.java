@@ -3811,6 +3811,15 @@ public final class UnifiedVisualActivity extends Activity {
     // ---- 1.1.5 (#239) / 1.1.7 (#242): 기준봉(S) / MA(S) ------------------------------------------------------------------------------------------------
     private boolean isShortRow(JSONObject p){return p!=null&&p.has("rule")&&p.has("leg_side");}
 
+    /** How old the shown Bybit price is ("3초 전"); "대기" before the first refresh of a new position. */
+    private String priceAge(long markAtMs){
+        if(markAtMs<=0)return "대기";
+        long sec=Math.max(0L,(System.currentTimeMillis()-markAtMs)/1000L);
+        if(sec<60)return sec+"초 전";
+        if(sec<3600)return (sec/60)+"분 전";
+        return (sec/3600)+"시간 전";
+    }
+
     /** A Bybit price is in USDT, never in won: plain number with as many decimals as the size needs. */
     private String usdt(double v){
         if(!finite(v)||v<=0)return "—";
@@ -4238,6 +4247,7 @@ public final class UnifiedVisualActivity extends Activity {
         heroStat(resultRow,"평가손익",finite(pnl)?WonFormat.signed(pnl):"—",tone,1.35f,null);
         boolean virtualShort=isShortRow(p);                                   // 1.1.5: Bybit USDT prices, no broker order behind it
         String quoteLabel=isStockPosition(p)&&"LAST_LEDGER".equals(p.optString("stock_quote_status",""))?"저장가":"현재가";
+        if(virtualShort)quoteLabel="현재가 · "+priceAge(p.optLong("mark_at",0L));
         TextView nowValue=heroStat(resultRow,quoteLabel,finite(current)&&current>0?(virtualShort?usdt(current)+" USDT":WonFormat.price(current)):"조회 중",tone,1f,dot);
         body.addView(resultRow);
         // 1.0.4 (owner 12-04): the +-20 % gauge is removed; its room now carries the exit prices and the reward / risk inside the price map below.
