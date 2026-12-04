@@ -6048,9 +6048,9 @@
       "title": "The two long rules are reference only: not part of profit, holdings, fills, win rate or wallets of a short strategy",
       "evidence": "test_v1150_short_hub.py (13): open positions of the record are the short rules only, executions contain no long row, realized / total / win rate / per-frame counts / accounts (4 wallets per frame) exclude the long rules while rule_table / rule_summary (flag reference) / rule_trades keep them for the comparison; a big long win leaves the strategy result unchanged; test_v1180_integrated_board.py (6): the long columns are grey, never the best rule, excluded from the board total and the ranking order",
       "root": "The hub record summed all six rules, so a strategy's result, holdings, fills, win rate and every integrated figure (dashboard, daily profit, analysis, holdings) included the two long rules the owner uses only as a comparison line. The filter is applied once, where the record is built, so every consumer that loops the strategy list follows; the board and the integrated tile show the long rules dimmed with the tag 참고.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.2.2",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47368240477: all tests, Java compiled, signed APK built, release 1.2.2)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_hub_v115.py",
