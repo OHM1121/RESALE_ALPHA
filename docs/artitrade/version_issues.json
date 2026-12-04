@@ -4377,9 +4377,9 @@
       "title": "Analysis tab: concrete changes with the past effect instead of bucket-versus-rest comparisons",
       "evidence": "AnalysisV0990Test.java; replay on the real 11-30 coin ledger: reference 30m -103,477 (33 trades), MA 5m -141,249 (99 trades), both consistent in both halves",
       "root": "0.9.9 implemented a descriptive comparison; the owner asked for the levers to change (requirement misread)",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.10.2",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47242885188, source 6618a8d, apk sha256 fc2f14dcefd6d1d759a2e71e3dae2210920ed20cc9d62d84e6bea6ba5dd9305a, signer same as 0.10.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
