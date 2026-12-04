@@ -5733,9 +5733,9 @@
       "title": "기준봉(S) / MA(S) tabs: one compact board per rule (result bar, sample, win rate, profit factor, curve, trades) instead of the generic time-frame cards",
       "evidence": "test_v1150_short_hub.py (12) incl. the board numbers (per-rule sample / wins / win rate / profit factor, curve ends at the total, newest-first trades per cell, table cells with win / loss sums) and the Java wiring guards; the views compile only in CI",
       "root": "The first screen reused the generic frame cards, which add up the six rules per time frame - exactly the split the owner needs to see. The tabs now draw their own board: rule first (the thing that is compared), time frame second, trades third. Numbers a decision needs are shown with their sample size so a rule with fewer than 30 closed trades is marked instead of ranked as proven.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47353186232: all tests, Java compiled, signed APK built, release 1.1.7)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java",
