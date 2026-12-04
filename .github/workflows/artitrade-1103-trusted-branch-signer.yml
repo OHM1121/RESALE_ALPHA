@@ -286,7 +286,7 @@ jobs:
             test_v1070_hold_sessions.py \
             test_v1080_short_shadow.py \
             test_v1110_full_mirror.py \
-            test_v1103_short_ledger.py \
+            test_v1200_short_ledger.py \
             test_v0760_link_status.py \
             test_v033_market_research.py \
             test_v033_market_research_export.py \
