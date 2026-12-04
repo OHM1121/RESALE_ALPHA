@@ -546,6 +546,11 @@ class Shadow:
                     self._funding_to(trade, now_ms)
                     if not self._open(trade):
                         self._finish(trade)
+                    else:
+                        led = self._ledger(trade)                                  # 1.1.9: the price on the holding card = the latest ticker of this poll (was never written: it stayed at the entry)
+                        if led is not None and ticker:
+                            for leg in self._open(trade):
+                                led.update_mark(trade, leg, float(ticker["last"]))
                     self._dirty = True
             except Exception as exc:
                 self._error(exc)

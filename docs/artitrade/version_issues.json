@@ -5844,6 +5844,55 @@
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
         "INTEGRATED_BOARD_V118": "FIXED: new view class (hero, tiles, rings, bars, six rule columns), motion once per visit, glide, off at animation scale 0"
       }
+    },
+    {
+      "id": "SHORT-MARK-1190-01",
+      "issue": 244,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner question 2026-12-04: is the price of the Bybit symbols the price from the last 15 s poll? Checking the answer found that the shadow never wrote the latest price of an open virtual position into its ledger",
+      "category": "OWNER_QUESTION_FOUND_DEFECT",
+      "title": "Open virtual positions show the latest ticker price (was: the entry price for ever, so the evaluated profit stayed 0)",
+      "evidence": "test_v1200_short_ledger.py (24): after a fill and a poll with the ticker at 99.0 every open rule position of the ledger has mark 99.0; grep: update_mark had no caller in short_shadow_v108.py; the 1.1.3 entry (SHORT-LEDGER-1130-01) and its test only exercised update_mark directly",
+      "root": "The ledger method update_mark existed and was tested alone, but the shadow loop never called it, so every open short / long leg kept mark = entry: the holding cards showed the entry as the current price and 0 evaluated profit, the integrated 'held' figure stayed 0. Found by answering the owner's question about what price the screen shows. Fixed at the source of the number: after each poll of an OPEN trade the latest ticker price of that symbol is written to every open leg.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
+      ],
+      "data_touch": [
+        "short_paper.sqlite3 positions.mark / peak of OPEN rows"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_SHADOW_V108",
+        "SHORT_LEDGER_V120"
+      ],
+      "tests": [
+        "test_v1200_short_ledger.py"
+      ],
+      "notes": "R14 plans. A (chosen) write the ticker last price of each poll (every 15 s) into the open legs; B use the close of the last closed 1-minute candle: rejected (older by up to a minute, the ticker is already fetched). Downsides: the price on the card is the last poll (up to ~15 s old, longer when many trades are open or the exchange is slow), not a tick; the exit decisions still use closed 1-minute candles only (unchanged); not device-verified.",
+      "impact_reviewed": {
+        "LEDGER_RESET_V114": "N/A: added with 1.1.9 (#244): this node did not exist when this change was made; the price update of an open virtual position is one UPDATE of the short ledger by its single writer and is not read or written by the files of this entry",
+        "SHORT_HUB_V115": "N/A: added with 1.1.9 (#244): this node did not exist when this change was made; the price update of an open virtual position is one UPDATE of the short ledger by its single writer and is not read or written by the files of this entry",
+        "ACTIVITY_UI": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "AI_RESEARCH": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "BACKUP": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "POST_EXIT": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "PYTHON_RUNTIME": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "SHORT_SHADOW_SCREEN_V109": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; the short shadow writes one more field (mark) of its own ledger rows; this group's code, rules, ledgers and files are unchanged."
+      }
     }
   ],
   "known_normal": [

@@ -351,3 +351,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.8 (#243) integrated dashboard per strategy
 - **Normal after 1.1.8:** the integrated home shows hero (total, 확정, 보유), three groups with their totals, tiles per strategy; the two short tiles show six columns (empty grey stubs and "—" without trades); the best rule is outlined only from 30 closed trades; a tile tap opens that strategy.
 - **Not a defect / open:** integrated holdings, daily profit and analysis pages are unchanged and still include the short strategies by the strategy list.
+
+## 1.1.9 (#244) price of open virtual positions
+- **Normal after 1.1.9:** an open short / long card shows the Bybit price of the last poll (about every 15 s) and a moving evaluated profit; before the first poll after a fill the price is the entry.
+- **Not a defect / open:** closes still happen on closed 1-minute candles, so a target touched inside the current minute is booked about a minute later.

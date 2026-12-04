@@ -194,6 +194,29 @@ class WithTheShadow(T.Engine):
         self.assertEqual(n["LONG"], 2)
         self.assertGreaterEqual(n["SHORT_FULL"], 3)
 
+    def test_the_holding_price_follows_the_latest_ticker_not_the_entry(self):
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)                                  # fill
+        self.minute(1, 100.0, 100.4, 99.6, 100.1)                                  # nothing is touched
+        later = self.now + dt.timedelta(minutes=3)
+        self.api.last = T.Decimal("99.0") if hasattr(T, "Decimal") else __import__("decimal").Decimal("99.0")
+        orig = self.api.fetch_tickers
+
+        def tickers():
+            rows = orig()
+            rows[0]["last"] = __import__("decimal").Decimal("99.0")
+            return rows
+
+        self.api.fetch_tickers = tickers
+        self.run_step(later)
+        self.sh.poll(later)
+        cx = LG.read_only(self.tmp.name, "reference")
+        self.addCleanup(cx.close)
+        open_rows = cx.execute("SELECT rule, side, entry, mark FROM positions WHERE status='OPEN'").fetchall()
+        self.assertTrue(open_rows)
+        for r in open_rows:
+            self.assertEqual(float(r["mark"]), 99.0, r["rule"])                    # was the entry price for ever
+
     def test_a_broken_ledger_never_stops_the_shadow(self):
         for led in self.sh.ledgers.values():
             led.close()

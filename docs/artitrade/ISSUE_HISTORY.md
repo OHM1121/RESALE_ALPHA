@@ -290,3 +290,6 @@ Owner (screenshot): the tab showed the generic frame cards, so the rules could n
 
 ## #243 — 1.1.8 integrated dashboard per strategy (2026-12-04)
 Owner (screenshot): the short strategy sat as one summed row in the integrated list. `IntegratedBoardUi` draws three groups (stock / Upbit coin / Bybit virtual short) with a tile per strategy and six rule columns for the short ones; the old list and per-strategy card block are removed; three old source-text tests updated to the new design.
+
+## #244 — 1.1.9 open virtual positions show the latest price (2026-12-04)
+Owner asked what price the screen shows; the check found `update_mark` had no caller in the shadow loop (mark stayed at the entry, evaluated profit 0). The poll now writes the ticker price to every open leg; test added (the 1.1.3 test had only called the ledger method directly).
