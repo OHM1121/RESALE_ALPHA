@@ -27,13 +27,13 @@ jobs:
       PREVIOUS_VERSION_CODE: '248'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
-      SOURCE: 7d39b1524d4590acf714fb7e2c8c2bbf0bf58d36
+      SOURCE: c602bb442c2b3ec7cea4b351b390e48fdd7e42e6
       SIGNER_SHA256: 37967ed67598f4137045db4a31b16e156993f6c7c88c9d93d0905b27d5f723c6
       PATCHED_ENGINE_SHA256: 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7d39b1524d4590acf714fb7e2c8c2bbf0bf58d36
+          ref: c602bb442c2b3ec7cea4b351b390e48fdd7e42e6
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -289,6 +289,7 @@ jobs:
             test_v1200_short_ledger.py \
             test_v1140_ledger_reset.py \
             test_v1150_short_hub.py \
+            test_v1150_short_screens.py \
             test_v0760_link_status.py \
             test_v033_market_research.py \
             test_v033_market_research_export.py \
@@ -361,7 +362,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum -c "$VERSION.sha256"
-          printf '%s\n' "ARTITRADE $VERSION (PAPER, not device verified)." "Install over the existing app; same package and signer. Based on 1.1.4." "- Tabs 기준봉(S) and MA(S) with holdings, fills and a six-rule table (time frame x 전매/분할 롱·기존·거울), virtual positions only (Bybit public data, no order)." "Engine hash unchanged: 7e2b350e. DEVICE_VERIFIED=false. Real broker orders remain disabled." > /tmp/notes.md
+          printf '%s\n' "ARTITRADE $VERSION (PAPER, not device verified)." "Install over the existing app; same package and signer. Based on 1.1.4." "- Tabs 기준봉(S) and MA(S) with holdings, fills, a six-rule table (time frame x 전매/분할 롱·기존·거울) and a pause button, virtual positions only (Bybit public data, no order)." "Engine hash unchanged: 7e2b350e. DEVICE_VERIFIED=false. Real broker orders remain disabled." > /tmp/notes.md
           # Tag the exact source commit first; if the integration token is refused, say why and fall back to an untargeted release.
           TARGET_ARGS=(--target "$SOURCE")
           if gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$SOURCE" > /tmp/tag.json 2> /tmp/tag.err; then
