@@ -303,3 +303,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.0.7 (#231) holding period in trading sessions
 - **Normal after 1.0.7:** every stock holding card row "보유 기간" reads `N거래일째`; supply-demand: `N거래일째 · 16일째 (MM-DD) 시초 매도` (12-04: LS네트웍스 12 / 12-10, 하림지주 10 / 12-14). Coin cards unchanged.
 - **Not a defect / open:** a run-time closure is not known to the card; the card is a plan, a sale needs a fresh KRX print (see #229 priority lane, device-unverified).
+
+## 1.0.8 (#232) virtual short on the Bybit top-50
+- **Normal after 1.0.8:** `coin/short_shadow_v108_status.json` shows `last_ok_at` within a minute, `universe` 50, `bars_keys` up to 150 and, when Bybit is not reachable, `errors` rising with `last_error` (e.g. `HTTP 403`); `coin/short_shadow_v108.jsonl` has `signal` rows (a few per hour at most), `fill` rows and three `exit` rows (LONG / SHORT_SAME / SHORT_MIRROR) per filled signal. A signal that never reaches its limit ends as `expired` (no exit rows). The phone makes about 2 requests per active virtual trade every 15 s plus 5 candle top-ups per new candle per symbol.
+- **Not a defect / open:** an empty jsonl in the first hours (no qualified candle yet); no screen (1.0.9); the long leg here is not the Upbit ledger; a 403 on the phone means Bybit is blocked from that network / location (nothing else is affected).

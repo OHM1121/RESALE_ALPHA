@@ -190,12 +190,14 @@
         "COIN_MA",
         "COIN_TREND",
         "MARKET_SCORE",
-        "HUB_DECORATORS"
+        "HUB_DECORATORS",
+        "SHORT_SHADOW_V108"
       ],
       "issues": [
         53,
         54,
-        60
+        60,
+        232
       ],
       "contract": "Original core starts eight original PAPER wallets; no fabricated fills or automatic LIVE."
     },
@@ -2291,6 +2293,19 @@
         231
       ],
       "contract": "1.0.7 (#231, owner 12-04): the 'holding period' row of a stock holding card counts KRX trading sessions (buy day = 1), not elapsed calendar days / hours; supply-demand shows the engine's sell session (Settings.final_open_day = 16, D+16_OPEN) and its calendar date; a stock row with a saved hold_diagnostic.hold_days shows that limit as 'maturity'. Pure JVM, display only; the closed days mirror d_calendar.STATIC_CLOSED (test_v1070_hold_sessions compares both lists, the sell session and the engine's _index). Coin cards are unchanged."
+    },
+    {
+      "id": "SHORT_SHADOW_V108",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
+      ],
+      "depends_on": [],
+      "issues": [
+        232
+      ],
+      "contract": "1.0.8 (#232, owner 12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover. bybit_public_v108 reads ONLY public market data (tickers, klines; formats copied from the live endpoints); short_shadow_v108 (started from hub_records_ui_v104 next to runtime_diag_v104, own daemon thread, no ledger gate, no engine object) runs the UNCHANGED d_upbit.ref_features and coin_ma_engine.ma_reference_decision on closed Bybit candles (5m / 30m / 60m), keeps a pending virtual order at the strategy limit for its order life, fills it when a 1-minute candle trades to the limit and follows three legs from the same fill (LONG, SHORT_SAME, SHORT_MIRROR) with barrier exits from new_legacy_1118_policy.targets, taker 0.055 % / maker 0.02 %, funding, half-spread. Files: coin/short_shadow_v108.jsonl (signal / fill / exit rows), coin/short_shadow_v108_state.json, coin/short_shadow_v108_status.json (errors, last_ok_at); coin/short_shadow_v108_off stops it. No key, no order endpoint (a test greps for it). The Upbit long strategies are untouched."
     }
   ],
   "audit_scope": {

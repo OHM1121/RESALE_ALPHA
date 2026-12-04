@@ -5008,6 +5008,57 @@
         "HoldSessionsTest.java"
       ],
       "notes": "R14 plans. A (chosen) count sessions in a small Java helper that mirrors d_calendar.STATIC_CLOSED, guarded by a test that compares both; B add the count to every position row in Python: rejected for now (five different row builders, hot hub path); C keep elapsed time and add the session number: rejected by the owner (replace). Downsides: a closure added at run time through krx_closed_dates.txt is not known to Java (the count can be one too high on that day); the closed list ends with 2026 like the engine's own; for supply-demand the exit still needs a fresh KRX print (see the 12-04 answer: held codes got no evaluated price since 11-26) - the card shows the planned day, not a sale."
+    },
+    {
+      "id": "SHORT-SHADOW-1080-01",
+      "issue": 232,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: the coin MA / reference-bar longs lose; put the same entry conditions on a futures exchange's top-50 by turnover and short them (Bybit public data samples supplied)",
+      "category": "OWNER_NEW_PAPER_EXPERIMENT",
+      "title": "Virtual short of the coin reference-bar / MA signals on the Bybit top-50 USDT perpetuals (paper, public data, three legs from the same fill)",
+      "evidence": "study FLIP_SHORT_20261204.md: same entries mirrored net of 0.1 % round trip MA +0.60 %, reference +0.66 %, MarketTrend -0.41 %, falling market only; owner samples confirm the Bybit tickers / klines formats; test_v1080_short_shadow.py (9)",
+      "root": "The evidence is from the Upbit KRW market in one falling regime (17 days); only a paper run on the exchange the shorts would use, with long and short from the SAME fill, can show whether the effect holds there and in a rising market",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.0.8",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py"
+      ],
+      "data_touch": [],
+      "creates_files": true,
+      "nodes": [
+        "SHORT_SHADOW_V108",
+        "PYTHON_RUNTIME"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "OK: no Java file changes in this version; the new files are Python only and nothing in them is shown in the UI yet (analysis tab is 1.0.9)",
+        "AI_RESEARCH": "OK: the new coin/short_shadow_v108*.json[l] files are read by the AI-research export only as plain files; no table, no column and no existing file changes",
+        "ANTI_ROLLBACK": "OK: the rollback guard reads SQLite files only (suffix check); the shadow writes .json / .jsonl, never an execution table",
+        "BACKUP": "OK: the ledger backup includes .json / .jsonl files under coin/ (SUFFIXES): the shadow rows travel with every export; size bounded (12,000 lines, ~4 MB) and the state file is small; split backup limits unchanged",
+        "BROKER_SELL_READONLY_V008": "N/A: no sell path, no broker endpoint; a test greps both modules for order / key / signature words",
+        "CANDIDATE_RESET_V0150": "OK: candidate reset clears named SQLite tables; the shadow keeps no candidate table; its pending virtual orders live in its own state file",
+        "FRESH_EPOCH": "OK: a fresh-epoch reset treats coin/*.json[l] as history and deletes them with the other coin history; the shadow recreates its files and re-reads nothing from the deleted ones (state is in memory while running); no ledger table involved",
+        "GMO_D1_RECOVERY_V008": "N/A: supply-demand (stock) code is not touched; the shadow reads only Bybit coin data",
+        "GMO_RECONNECT_RECORD_HOOK_V010": "N/A: no stock reconnect hook is touched",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: export part limit unchanged; the shadow jsonl is bounded at 12,000 lines and rotates itself",
+        "HISTORY_RESET_V0140": "OK: the history reset touches SQLite tables and `error` jsonl files only; short_shadow_v108.jsonl is neither",
+        "HUB_DECORATORS": "OK: hub_records_ui_v104 gains one fail-soft start call (idempotent, no payload change, no extra work per refresh after the first); every hub decorator and the returned JSON are unchanged",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: split rules read file sizes; a 4 MB jsonl is below one part; no change to the split code",
+        "LEDGER_UNBLOCK_V0850": "OK: unblock repairs SQLite headers / locks; the shadow uses no SQLite and holds no ledger gate (own files, own thread)",
+        "POSITION_UID_V015": "N/A: no position row is created, changed or read; virtual trades have their own ids in their own file",
+        "POST_EXIT": "N/A: post-exit high tracking is not involved",
+        "SQLITE_HEADER_GUARD_V095": "OK: the guard sweeps SQLite files; the shadow creates none",
+        "STRATEGY_BRIDGE": "OK: no bridge call is added; the shadow runs in its own thread and only IMPORTS d_upbit.ref_features, coin_ma_engine.ma_reference_decision and new_legacy_1118_policy.targets (pure functions, read-only, no engine state)",
+        "SHORT_SHADOW_V108": "FIXED: new node: Bybit public data reader + virtual short engine, 9 tests (parsers on the owner's live samples, qualified candle -> pending order at the strategy limit, fill + three legs end as the barriers say, stop first when a candle touches both sides, funding sign, expiry, restart and dead exchange, no order words); CPU 0.25 s for 150 evaluations; memory ~50 KB of bars per 150 keys (floats)",
+        "PYTHON_RUNTIME": "OK: one fail-soft import + start call added in hub_records_ui_v104 (like runtime_diag_v104); disabled by ARTITRADE_DISABLE_BREADCRUMB=1 and by the file coin/short_shadow_v108_off"
+      },
+      "tests": [
+        "test_v1080_short_shadow.py"
+      ],
+      "notes": "R14 plans. A (chosen) own thread + own jsonl / json files, strategy functions imported unchanged, 3 legs from the same fill; B reuse the vendor Upbit engine with a Bybit feed: rejected (the vendor engine is hard-wired to Upbit REST / WS and long-only); C mirror prices (1/P) through the long engine: rejected (it would fire on DOWN conditions, not on the current ones). Downsides: exits are a simplified one-stage barrier version of the staged long exits (identical for all three legs, so the comparison is like for like, but long numbers here are NOT the Upbit ledger); the tick size is inferred from printed decimals; the funding rate read at the poll stands for the settlement; MarketTrend is not included (its long wins); no UI yet (1.0.9); Bybit may be unreachable from the phone (errors are counted in coin/short_shadow_v108_status.json); nothing is verified on a device."
     }
   ],
   "known_normal": [

@@ -1,0 +1,476 @@
+"""1.0.8 (#232, owner 2026-12-04): VIRTUAL SHORT of the coin reference-bar and MA entries on the Bybit USDT perpetuals with the 50 highest 24 h turnover.
+
+Idea (owner): the long strategies lose on the Upbit coins; at the SAME entry spots a short could win. The 17-day study of the Upbit ledger (FLIP_SHORT_20261204.md) supports it
+for MA and the reference bar in a falling market only, so this module collects the evidence on the exchange the shorts would really run on - paper only, no key, no order endpoint.
+
+What it does (one low-priority daemon thread, separate files, no ledger gate, no engine object of the app is touched):
+* every 10 min: top-50 USDT perpetuals by `turnover24h`;
+* when a 5m / 30m / 60m candle closes: the UNCHANGED strategy functions `d_upbit.ref_features` (reference bar) and `coin_ma_engine.ma_reference_decision` (MA) run on that
+  symbol's closed Bybit candles; a qualified candidate becomes a pending virtual order at the strategy's own limit price (the reference-bar low), valid for the strategy's own order life;
+* the order FILLS when a 1-minute candle trades down to the limit (the same event that would fill the long); the fill is taken at min(limit, candle open); the short is filled half
+  a spread BELOW and the long counterpart half a spread ABOVE (spread from the exchange ticker at that moment);
+* three legs are then followed from the SAME fill, each with its own barrier exits, so the comparison is like for like:
+    LONG        take profit = entry x (1 + T), stop = entry x (1 - S)        (a simplified, one-stage version of the strategy's exits: the reference for the other two)
+    SHORT_SAME  take profit = entry x (1 - T), stop = entry x (1 + S)        (same widths as the long)
+    SHORT_MIRROR take profit = entry x (1 - S), stop = entry x (1 + T)       (the long's stop becomes the short's target: the mapping tested on the Upbit ledger)
+  T = the strategy's first-target gain of the frame, S = its stop distance (reference: the bar's range; MA: 15 %) from `new_legacy_1118_policy.targets`; time exit = the strategy's holding time;
+* costs: taker 0.055 % on every entry / stop / time exit, maker 0.02 % on a take profit (standard Bybit non-VIP linear rates), funding applied at every settlement the leg lives
+  through (a long pays a positive rate, a short receives it; the rate read at the poll is used), stop slippage = half the spread;
+* touches are decided on 1-minute candles, stop first when a candle touches both sides (conservative).
+Output (travels with every ledger export): `coin/short_shadow_v108.jsonl` (signal / fill / exit rows), `coin/short_shadow_v108_state.json`, `coin/short_shadow_v108_status.json`.
+The strategy long on Upbit is unchanged.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import threading
+import time
+from decimal import Decimal
+from pathlib import Path
+
+VERSION = "SHORT_SHADOW_V108"
+UTC = dt.timezone.utc
+KST = dt.timezone(dt.timedelta(hours=9))
+FRAMES = ("5m", "30m", "60m")
+STEP = {"5m": 300, "30m": 1800, "60m": 3600}
+BARS_NEEDED = {"5m": 320, "30m": 130, "60m": 150}
+UNIVERSE_N = 50
+UNIVERSE_EVERY = 600.0
+POLL_EVERY = 15.0
+CYCLE_SLEEP = 5.0
+MAX_LOADS_PER_CYCLE = 6
+REQUEST_GAP = 0.12
+TAKER = 0.055
+MAKER = 0.02
+LEGS = ("LONG", "SHORT_SAME", "SHORT_MIRROR")
+MAX_LINES = 12000
+MAX_SEEN = 4000
+FILE = "short_shadow_v108.jsonl"
+STATE_FILE = "short_shadow_v108_state.json"
+STATUS_FILE = "short_shadow_v108_status.json"
+OFF_FLAG = "short_shadow_v108_off"
+
+
+def _dec(x):
+    return Decimal(repr(x)) if isinstance(x, float) else Decimal(str(x))
+
+
+def _iso(ms):
+    return dt.datetime.fromtimestamp(ms / 1000.0, KST).isoformat(timespec="seconds")
+
+
+class Shadow:
+    def __init__(self, root, api=None):
+        self.dir = Path(root) / "coin"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        if api is None:
+            import bybit_public_v108 as api
+        self.api = api
+        self.universe = []                       # [{symbol, turnover, ...}]
+        self.universe_at = 0.0
+        self.btc_change24h = None
+        self.bars = {}                           # (symbol, frame) -> list of (start_ms, o, h, l, c, v) floats, oldest first
+        self.evaluated = {}                      # (symbol, frame) -> last evaluated bar start ms
+        self.ticks = {}                          # symbol -> tick Decimal
+        self.state = {"version": VERSION, "trades": {}, "seen": {}, "counters": {"signals": 0, "fills": 0, "exits": 0, "expired": 0}}
+        self.status = {"version": VERSION, "errors": 0, "last_error": "", "last_ok_at": "", "cycles": 0, "universe": 0, "bars_loaded": 0}
+        self.lines = 0
+        self._last_poll = 0.0
+        self._last_status = 0.0
+        self._dirty = False
+        self._load_state()
+
+    # ------------------------------------------------------------------ files
+    def _load_state(self):
+        try:
+            data = json.loads((self.dir / STATE_FILE).read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("trades"), dict):
+                self.state.update(data)
+        except (OSError, ValueError):
+            pass
+
+    def _save_state(self):
+        if not self._dirty:
+            return
+        try:
+            tmp = self.dir / (STATE_FILE + ".tmp")
+            tmp.write_text(json.dumps(self.state, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(self.dir / STATE_FILE)
+            self._dirty = False
+        except OSError:
+            self.status["errors"] += 1
+
+    def _row(self, row):
+        try:
+            row = dict(row, at=dt.datetime.now(KST).isoformat(timespec="seconds"))
+            path = self.dir / FILE
+            with path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False, separators=(",", ":"), default=str) + "\n")
+            self.lines += 1
+            if self.lines % 500 == 0:
+                lines = path.read_text(encoding="utf-8").splitlines()
+                if len(lines) > MAX_LINES:
+                    path.write_text("\n".join(lines[-MAX_LINES:]) + "\n", encoding="utf-8")
+        except OSError:
+            self.status["errors"] += 1
+
+    def _write_status(self, now_mono, force=False):
+        if not force and now_mono - self._last_status < 60.0:
+            return
+        self._last_status = now_mono
+        trades = self.state["trades"].values()
+        self.status.update({"updated_at": dt.datetime.now(KST).isoformat(timespec="seconds"), "universe": len(self.universe),
+                            "pending": sum(1 for t in trades if t["state"] == "PENDING"), "open": sum(1 for t in trades if t["state"] == "OPEN"),
+                            "counters": dict(self.state["counters"]), "bars_keys": len(self.bars)})
+        try:
+            tmp = self.dir / (STATUS_FILE + ".tmp")
+            tmp.write_text(json.dumps(self.status, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.dir / STATUS_FILE)
+        except OSError:
+            pass
+
+    def _error(self, exc):
+        self.status["errors"] += 1
+        self.status["last_error"] = (type(exc).__name__ + ": " + str(exc))[:160]
+        self.status["last_error_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+
+    # --------------------------------------------------------------- universe
+    def refresh_universe(self, now_mono):
+        rows = self.api.fetch_tickers()
+        top = self.api.top_by_turnover(rows, UNIVERSE_N)
+        self.universe = [{"symbol": r["symbol"], "turnover": float(r["turnover"]), "rank": i + 1} for i, r in enumerate(top)]
+        btc = next((r for r in rows if r["symbol"] == "BTCUSDT"), None)
+        if btc is not None and btc["change24h"] is not None:
+            self.btc_change24h = float(btc["change24h"]) * 100.0
+        self.universe_at = now_mono
+        self.status["last_ok_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+
+    # ------------------------------------------------------------------- bars
+    def _store(self, symbol, frame, new_bars):
+        key = (symbol, frame)
+        have = {b[0]: b for b in self.bars.get(key, ())}
+        for b in new_bars:
+            ms = int(b["start"].timestamp() * 1000)
+            have[ms] = (ms, float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"]), float(b["volume"]))
+        merged = [have[k] for k in sorted(have)][-BARS_NEEDED[frame]:]
+        self.bars[key] = merged
+        return merged
+
+    def _closed(self, symbol, frame, now):
+        """Stored candles back as the strategy dicts (Decimal) - only built when a bar has just closed."""
+        out = []
+        for ms, o, h, l, c, v in self.bars.get((symbol, frame), ()):
+            out.append({"start": dt.datetime.fromtimestamp(ms / 1000.0, UTC), "open": _dec(o), "high": _dec(h), "low": _dec(l), "close": _dec(c), "volume": _dec(v)})
+        return out
+
+    def _expected_last(self, frame, now):
+        step = STEP[frame]
+        return (int(now.timestamp()) // step) * step - step              # start (s) of the newest candle that must already be closed
+
+    def sync_bars(self, symbol, frame, now):
+        """Load / top up one key. Returns (calls used, a new closed bar exists)."""
+        key = (symbol, frame)
+        have = self.bars.get(key)
+        expected = self._expected_last(frame, now)
+        if have and have[-1][0] // 1000 >= expected:
+            return 0, False
+        if now.timestamp() < expected + STEP[frame] + 2:                    # the candle closed less than 2 s ago: the exchange may not list it yet
+            return 0, False
+        limit = BARS_NEEDED[frame] if not have else 5
+        bars = self.api.fetch_klines(symbol, frame, limit)
+        if not bars:
+            return 1, False
+        self._store(symbol, frame, bars)
+        self.status["bars_loaded"] += len(bars)
+        return 1, True
+
+    # ---------------------------------------------------------------- signals
+    def _barriers(self, frame, kind, candidate):
+        import new_legacy_1118_policy as pol
+        limit = float(candidate["limit"])
+        feat = candidate.get("features") or {}
+        t = pol.targets(limit, frame, kind, feat.get("low"), feat.get("high"))
+        gain = t["first"] / limit - 1.0
+        stop = 1.0 - t["stop"] / limit
+        return gain, max(stop, 0.0005)
+
+    def evaluate(self, symbol, frame, now):
+        """Run the two strategy functions on the newest closed candle of this key; create pending virtual orders."""
+        key = (symbol, frame)
+        bars = self.bars.get(key) or []
+        if len(bars) < 122:
+            return 0
+        last_ms = bars[-1][0]
+        if self.evaluated.get(key) == last_ms:
+            return 0
+        self.evaluated[key] = last_ms
+        history = self._closed(symbol, frame, now)
+        tick = self.ticks.get(symbol)
+        if tick is None:
+            tick = self.ticks[symbol] = self.api.infer_tick(history)
+        import d_upbit
+        import coin_ma_engine
+        made = 0
+        candidates = []
+        try:
+            cand = d_upbit.ref_features(history, frame, symbol, tick, now)
+            if cand:
+                candidates.append(("reference", cand))
+        except Exception as exc:
+            self._error(exc)
+        try:
+            result, cand = coin_ma_engine.ma_reference_decision(history, frame, symbol, tick, now)
+            if cand and result.get("status") == "QUALIFIED":
+                candidates.append(("ma", cand))
+        except Exception as exc:
+            self._error(exc)
+        for kind, cand in candidates:
+            made += self._open_pending(kind, symbol, frame, cand, now)
+        return made
+
+    def _open_pending(self, kind, symbol, frame, cand, now):
+        tid = "%s:%s:%s:%s" % (kind, symbol, frame, cand["ref_at"])
+        if tid in self.state["seen"]:
+            return 0
+        self.state["seen"][tid] = int(now.timestamp())
+        if len(self.state["seen"]) > MAX_SEEN:
+            for k in sorted(self.state["seen"], key=self.state["seen"].get)[: MAX_SEEN // 4]:
+                self.state["seen"].pop(k, None)
+        for t in self.state["trades"].values():                              # one live virtual position per symbol / strategy / frame (like the real wallets)
+            if t["state"] in ("PENDING", "OPEN") and (t["kind"], t["symbol"], t["frame"]) == (kind, symbol, frame):
+                return 0
+        try:
+            gain, stop = self._barriers(frame, kind, cand)
+        except Exception as exc:
+            self._error(exc)
+            return 0
+        import d_upbit
+        import new_legacy_1118_policy as pol
+        life = int(d_upbit.ORDER_LIFE_SECONDS[frame])
+        hold_h = pol.MA_HOLD_HOURS[frame] if kind == "ma" else float(d_upbit.HOLD_DAYS[frame]) * 24.0
+        rank = next((u["rank"] for u in self.universe if u["symbol"] == symbol), 0)
+        trade = {"id": tid, "kind": kind, "symbol": symbol, "frame": frame, "state": "PENDING", "limit": float(cand["limit"]), "gain": gain, "stop": stop,
+                 "created_ms": int(now.timestamp() * 1000), "expires_ms": int((now.timestamp() + life) * 1000), "hold_hours": hold_h, "ref_at": cand["ref_at"],
+                 "score": cand.get("score"), "rank": rank, "btc24h": self.btc_change24h, "legs": {}}
+        self.state["trades"][tid] = trade
+        self.state["counters"]["signals"] += 1
+        self._dirty = True
+        self._row({"ev": "signal", "id": tid, "kind": kind, "symbol": symbol, "frame": frame, "limit": trade["limit"], "gain_pct": round(gain * 100, 3),
+                   "stop_pct": round(stop * 100, 3), "rank": rank, "btc24h_pct": self.btc_change24h, "ref_at": cand["ref_at"], "score": cand.get("score")})
+        return 1
+
+    # -------------------------------------------------------------- following
+    @staticmethod
+    def _leg_levels(leg, entry, gain, stop):
+        if leg == "LONG":
+            return entry * (1 + gain), entry * (1 - stop)
+        if leg == "SHORT_SAME":
+            return entry * (1 - gain), entry * (1 + stop)
+        return entry * (1 - stop), entry * (1 + gain)                       # SHORT_MIRROR
+
+    def _fill(self, trade, bar, ticker):
+        ms, o, h, l, c, v = bar
+        spread_frac = float((ticker["ask"] - ticker["bid"]) / ((ticker["ask"] + ticker["bid"]) / 2)) if ticker else 0.0
+        base = min(trade["limit"], o)
+        half = spread_frac / 2.0
+        trade["state"] = "OPEN"
+        trade["filled_ms"] = ms
+        trade["base"] = base
+        trade["spread_pct"] = round(spread_frac * 100, 4)
+        trade["checked_ms"] = ms + 60000                                   # exits are judged on the candles AFTER the fill candle
+        trade["deadline_ms"] = ms + int(trade["hold_hours"] * 3600000)
+        hours = int((ticker or {}).get("funding_hours") or 8)
+        nxt = int((ticker or {}).get("next_funding_ms") or 0)
+        while nxt and nxt - hours * 3600000 > ms:                              # the first settlement AFTER the fill
+            nxt -= hours * 3600000
+        trade.update(fund_hours=hours, next_funding_ms=nxt, fund_rate_pct=float((ticker or {}).get("funding") or 0) * 100.0)
+        for leg in LEGS:
+            entry = base * (1 + half) if leg == "LONG" else base * (1 - half)
+            tp, sl = self._leg_levels(leg, entry, trade["gain"], trade["stop"])
+            trade["legs"][leg] = {"entry": entry, "tp": tp, "sl": sl, "open": True, "funding_pct": 0.0}
+        self.state["counters"]["fills"] += 1
+        self._dirty = True
+        self._row({"ev": "fill", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "at_bar": _iso(ms),
+                   "base": base, "spread_pct": trade["spread_pct"], "gain_pct": round(trade["gain"] * 100, 3), "stop_pct": round(trade["stop"] * 100, 3),
+                   "legs": {k: {kk: round(vv, 10) for kk, vv in v_.items() if kk in ("entry", "tp", "sl")} for k, v_ in trade["legs"].items()}})
+
+    def _close_leg(self, trade, leg, price, reason, ms, maker):
+        L = trade["legs"][leg]
+        entry = L["entry"]
+        gross = (price / entry - 1.0) * 100.0 if leg == "LONG" else (entry - price) / entry * 100.0
+        fees = TAKER + (MAKER if maker else TAKER)
+        net = gross - fees + L["funding_pct"]
+        L.update(open=False, exit=price, reason=reason, exit_ms=ms, net_pct=round(net, 4))
+        self.state["counters"]["exits"] += 1
+        self._dirty = True
+        self._row({"ev": "exit", "id": trade["id"], "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"], "leg": leg, "reason": reason,
+                   "entry": entry, "exit": price, "gross_pct": round(gross, 4), "fees_pct": round(fees, 4), "funding_pct": round(L["funding_pct"], 5),
+                   "net_pct": round(net, 4), "hold_min": round((ms - trade["filled_ms"]) / 60000.0, 1), "btc24h_pct": trade.get("btc24h"),
+                   "spread_pct": trade.get("spread_pct"), "rank": trade.get("rank")})
+
+    def _judge_bar(self, trade, bar):
+        ms, o, h, l, c, v = bar
+        half = trade["spread_pct"] / 200.0
+        for leg in LEGS:
+            L = trade["legs"][leg]
+            if not L["open"]:
+                continue
+            if leg == "LONG":
+                if l <= L["sl"]:
+                    self._close_leg(trade, leg, min(L["sl"], o) * (1 - half), "STOP", ms, False)
+                elif h >= L["tp"]:
+                    self._close_leg(trade, leg, L["tp"], "TARGET", ms, True)
+            else:
+                if h >= L["sl"]:
+                    self._close_leg(trade, leg, max(L["sl"], o) * (1 + half), "STOP", ms, False)
+                elif l <= L["tp"]:
+                    self._close_leg(trade, leg, L["tp"], "TARGET", ms, True)
+        if any(trade["legs"][k]["open"] for k in LEGS) and ms + 60000 >= trade["deadline_ms"]:
+            for leg in LEGS:
+                if trade["legs"][leg]["open"]:
+                    px = c * (1 - half) if leg == "LONG" else c * (1 + half)
+                    self._close_leg(trade, leg, px, "TIME", ms, False)
+
+    @staticmethod
+    def _funding_to(trade, until_ms):
+        """Apply every funding settlement up to `until_ms` to the legs that are still open (long pays a positive rate, short receives it)."""
+        nxt = int(trade.get("next_funding_ms") or 0)
+        hours = int(trade.get("fund_hours") or 8)
+        rate = float(trade.get("fund_rate_pct") or 0.0)
+        guard = 0
+        while nxt and until_ms >= nxt and guard < 200:
+            for leg in LEGS:
+                L = trade["legs"][leg]
+                if L["open"]:
+                    L["funding_pct"] += -rate if leg == "LONG" else rate
+            nxt += hours * 3600000
+            guard += 1
+        trade["next_funding_ms"] = nxt
+
+    def _close_all_open(self, trade, price, reason, ms):
+        for leg in LEGS:
+            if trade["legs"][leg]["open"]:
+                self._close_leg(trade, leg, price, reason, ms, False)
+
+    def poll(self, now):
+        """Follow every pending / open virtual trade with the 1-minute candles since its last check."""
+        now_ms = int(now.timestamp() * 1000)
+        for tid, trade in list(self.state["trades"].items()):
+            try:
+                if trade["state"] not in ("PENDING", "OPEN"):
+                    continue
+                ticker = self.api.fetch_ticker(trade["symbol"])
+                time.sleep(REQUEST_GAP)
+                if trade["state"] == "OPEN":
+                    if ticker:
+                        trade["fund_rate_pct"] = float(ticker.get("funding") or 0) * 100.0
+                    if now_ms - trade["checked_ms"] > 990 * 60000:                # more history than one call returns: no guess, flagged
+                        self._close_all_open(trade, float(ticker["last"]) if ticker else trade["base"], "DATA_GAP", now_ms)
+                        trade["state"] = "CLOSED"
+                        self._dirty = True
+                        continue
+                since = trade["created_ms"] // 60000 * 60000 if trade["state"] == "PENDING" else trade["checked_ms"]
+                need = max(3, min(1000, (now_ms - since) // 60000 + 3))
+                raw = self.api.fetch_klines(trade["symbol"], "1m", need)
+                time.sleep(REQUEST_GAP)
+                bars = [(int(b["start"].timestamp() * 1000), float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"]), float(b["volume"])) for b in raw]
+                for bar in bars:
+                    if trade["state"] == "PENDING":
+                        if bar[0] < since:
+                            continue
+                        if bar[0] >= trade["expires_ms"]:
+                            break
+                        if bar[3] <= trade["limit"]:
+                            self._fill(trade, bar, ticker)
+                        continue
+                    if bar[0] < trade["checked_ms"]:
+                        continue
+                    self._funding_to(trade, bar[0])
+                    self._judge_bar(trade, bar)
+                    trade["checked_ms"] = bar[0] + 60000
+                    if not any(trade["legs"][k]["open"] for k in LEGS):
+                        break
+                if trade["state"] == "PENDING" and now_ms >= trade["expires_ms"] + 120000:       # judged only after the candles of its whole life were read
+                    trade["state"] = "EXPIRED"
+                    self.state["counters"]["expired"] += 1
+                    self._dirty = True
+                    self._row({"ev": "expired", "id": tid, "kind": trade["kind"], "symbol": trade["symbol"], "frame": trade["frame"]})
+                if trade["state"] == "OPEN":
+                    self._funding_to(trade, now_ms)
+                    if not any(trade["legs"][k]["open"] for k in LEGS):
+                        trade["state"] = "CLOSED"
+                    self._dirty = True
+            except Exception as exc:
+                self._error(exc)
+        closed = [k for k, t in self.state["trades"].items() if t["state"] in ("CLOSED", "EXPIRED")]
+        if len(closed) > 300:                                                  # the rows live in the jsonl; keep the state small
+            for k in closed[:-300]:
+                self.state["trades"].pop(k, None)
+            self._dirty = True
+
+    # ------------------------------------------------------------------ cycle
+    def step(self, now, now_mono):
+        self.status["cycles"] += 1
+        try:
+            if not self.universe or now_mono - self.universe_at >= UNIVERSE_EVERY:
+                self.refresh_universe(now_mono)
+            loads = 0
+            calls_ok = calls_failed = 0
+            for u in self.universe:
+                symbol = u["symbol"]
+                for frame in FRAMES:
+                    initial = (symbol, frame) not in self.bars
+                    if initial and loads >= MAX_LOADS_PER_CYCLE:
+                        continue
+                    try:
+                        used, fresh = self.sync_bars(symbol, frame, now)
+                        if used:
+                            calls_ok += 1
+                            time.sleep(REQUEST_GAP)
+                            loads += 1 if initial else 0
+                        if fresh:
+                            self.evaluate(symbol, frame, now)
+                            time.sleep(0.02)
+                    except Exception as exc:                                  # one symbol failing (delisted, rate limit) must not stop the others
+                        self._error(exc)
+                        calls_failed += 1
+                        time.sleep(REQUEST_GAP)
+            active = any(t["state"] in ("PENDING", "OPEN") for t in self.state["trades"].values())
+            if active and now_mono - self._last_poll >= POLL_EVERY:
+                self._last_poll = now_mono
+                self.poll(now)
+            if calls_failed and not calls_ok:
+                return False                                                  # the exchange cannot be reached: the loop backs off
+            self.status["last_ok_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+        except Exception as exc:
+            self._error(exc)
+            return False
+        finally:
+            self._save_state()
+            self._write_status(now_mono)
+        return True
+
+
+_STATE = {"thread": None, "stop": threading.Event()}
+
+
+def _loop(root):
+    shadow = Shadow(root)
+    failures = 0
+    while not _STATE["stop"].is_set():
+        if (Path(root) / "coin" / OFF_FLAG).exists():
+            _STATE["stop"].wait(60.0)
+            continue
+        ok = shadow.step(dt.datetime.now(UTC), time.monotonic())
+        failures = 0 if ok else min(failures + 1, 6)
+        _STATE["stop"].wait(CYCLE_SLEEP * (2 ** failures))                    # 5 s ... 5 min while the exchange cannot be reached
+
+
+def start(root):
+    if _STATE["thread"] is not None:
+        return False
+    th = threading.Thread(target=_loop, args=(root,), name="ARTITRADE_V108_SHORT_SHADOW", daemon=True)
+    _STATE["thread"] = th
+    th.start()
+    return True

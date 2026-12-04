@@ -2004,6 +2004,8 @@ def hub_records_ui_v104():
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_rdg.start(root)   # 1.0.4: gate-holder stacks, per-thread CPU, heap census -> stock/runtime_diag_v104.jsonl
         import trade_score_v104 as _tsc
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_tsc.flush(root)   # 1.0.4: stored once per 30 s, old holding cohort discarded once
+        import short_shadow_v108 as _sshadow
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_sshadow.start(root)   # 1.0.8: virtual short of the coin reference / MA entries on the Bybit top-50 (paper, public data, own thread and files)
     except Exception:
         pass
     try:
