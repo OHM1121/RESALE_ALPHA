@@ -3997,182 +3997,65 @@ public final class UnifiedVisualActivity extends Activity {
         content.addView(box,new LinearLayout.LayoutParams(-1,-2));
     }
 
+    private final java.util.Map<String,Float> integratedBoardMemory=new java.util.HashMap<>();
+    private String integratedBoardKey="";
+
+    /** 1.1.8 (#243): the integrated dashboard per strategy in three groups (stock / coin Upbit / coin virtual short Bybit), see IntegratedBoardUi. */
     private void renderIntegratedHome(){
-        TextView title=text("통합 운용 대시보드",20);
-        title.setTypeface(null,Typeface.BOLD);
-        content.addView(title);
         double realized=0,unrealized=0;
         int knownR=0,knownU=0,totalScopes=0;
+        boolean anyError=false;
         for(String m:new String[]{"stock","coin"}){
             for(String[] def:strategyList(m)){
                 Stats v=stats(m,def[0]);
                 totalScopes++;
                 if(finite(v.realized)){realized+=v.realized;knownR++;}
                 if(finite(v.unrealized)){unrealized+=v.unrealized;knownU++;}
+                if(v.sourceError)anyError=true;
             }
         }
-        java.util.List<IntegratedHolding> held=integratedHoldings();
         boolean complete=knownR==totalScopes&&knownU==totalScopes;
-        boolean anyError=false;
-        for(String marketName:new String[]{"stock","coin"}){
-            for(String[] sourceDef:strategyList(marketName)){
-                if(stats(marketName,sourceDef[0]).sourceError)anyError=true;
+        java.util.ArrayList<IntegratedBoardUi.Group> groups=new java.util.ArrayList<>();
+        String[] titles={"주식","코인 · 업비트","코인 숏 · Bybit 가상"};
+        int[] accents={Color.rgb(112,166,255),Color.rgb(74,222,160),Color.rgb(176,150,255)};
+        for(int g=0;g<3;g++){
+            IntegratedBoardUi.Group group=new IntegratedBoardUi.Group();
+            group.title=titles[g];
+            group.accent=accents[g];
+            String m=g==0?"stock":"coin";
+            for(String[] def:strategyList(m)){
+                boolean isShort=isShortStrategy(def[0]);
+                if((g==2)!=isShort)continue;
+                Stats v=stats(m,def[0]);
+                IntegratedBoardUi.Tile tile=new IntegratedBoardUi.Tile();
+                tile.market=m;tile.strategy=def[0];tile.title=def[1];
+                tile.total=v.total;tile.realized=v.realized;tile.unrealized=v.unrealized;tile.win=v.win;
+                tile.closed=v.flowSold;tile.held=v.positions.length();tile.error=v.sourceError;
+                if(isShort){
+                    JSONObject summary=ledger(m,def[0]).optJSONObject("rule_summary");
+                    tile.ruleSummary=summary==null?new JSONObject():summary;
+                }
+                group.tiles.add(tile);
             }
+            groups.add(group);
         }
-        String incompleteText=anyError?"원장 조회 오류":"원장 확인 중";
-        LinearLayout hero=card();
-        hero.setPadding(dp(15),dp(10),dp(15),dp(10));
-        TextView info=text("전략 8개 · 주식 5 / 코인 3 · 보유 "+held.size()+"종목",12);
-        info.setTextColor(PremiumUi.MUTED);hero.addView(info);
-        TextView totalTitle=text("전체 손익  =  확정 + 보유",12);
-        totalTitle.setTextColor(PremiumUi.MUTED);
-        totalTitle.setPadding(0,dp(6),0,dp(2));hero.addView(totalTitle);
-        double aggregate=realized+unrealized;
-        TextView total=text(complete?WonFormat.signed(aggregate):incompleteText,27);
-        total.setTypeface(null,Typeface.BOLD);
-        autoSingle(total,16,27);
-        if(complete)paintProfit(total,aggregate);
-        hero.addView(total);
-        LinearLayout sums=new LinearLayout(this);
-        sums.setOrientation(LinearLayout.HORIZONTAL);
-        addLargeMoneyMetric(sums,"●","확정 손익"+(knownR<totalScopes?" ("+knownR+"/"+totalScopes+")":""),
-                            knownR>0?realized:Double.NaN,Color.rgb(176,190,208));
-        addLargeMoneyMetric(sums,"○","보유 손익"+(knownU<totalScopes?" ("+knownU+"/"+totalScopes+")":""),
-                            knownU>0?unrealized:Double.NaN,Color.rgb(176,190,208));
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);
-        sp.setMargins(0,dp(7),0,0);hero.addView(sums,sp);
-        LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);
-        h.setMargins(0,dp(7),0,0);content.addView(hero,h);
-
-        // 0.9.8 (#221, owner): the card "손익 구성 · 확정 vs 보유" repeated the two figures of the hero card right above it and is removed.
-        TextView rankTitle=text("전략별 누적손익 비교",15);
-        rankTitle.setTypeface(null,Typeface.BOLD);
-        rankTitle.setPadding(dp(2),dp(8),0,dp(3));
-        content.addView(rankTitle);
-        java.util.ArrayList<HorizontalStrategyBarsView.Item> rankItems=new java.util.ArrayList<>();
-        for(String rm:new String[]{"stock","coin"})
-            for(String[] rd:strategyList(rm)){
-                Stats rv=stats(rm,rd[0]);
-                rankItems.add(new HorizontalStrategyBarsView.Item(
-                    ("stock".equals(rm)?"주 ":"코 ")+rd[1],finite(rv.total)?rv.total:Double.NaN));
-            }
-        LinearLayout rankCard=card();
-        rankCard.setPadding(dp(6),dp(6),dp(6),dp(6));
-        HorizontalStrategyBarsView rankView=new HorizontalStrategyBarsView(this);
-        rankView.setItems(rankItems);
-        rankCard.addView(rankView,new LinearLayout.LayoutParams(-1,dp(rankItems.size()*36+16)));
-        content.addView(rankCard,new LinearLayout.LayoutParams(-1,-2));
-
+        String visit="integrated/"+page;
+        if(!visit.equals(integratedBoardKey)){integratedBoardMemory.remove("entered");integratedBoardKey=visit;}
+        IntegratedBoardUi board=new IntegratedBoardUi(this,realized+unrealized,knownR>0?realized:Double.NaN,knownU>0?unrealized:Double.NaN,
+            complete,anyError?"원장 조회 오류":"원장 확인 중",groups,integratedBoardMemory,new IntegratedBoardUi.Host(){
+                @Override public void open(String m,String s){
+                    integratedMode=false;market=m;strategy=s;
+                    page="home";resetHistoryFilter();persistNavigation();showShell();
+                }
+            });
+        content.addView(board.view(),new LinearLayout.LayoutParams(-1,-2));
         TextView allTrend=text("전 전략 실현손익 추세",15);
         allTrend.setTypeface(null,Typeface.BOLD);
-        allTrend.setPadding(dp(2),dp(8),0,dp(3));
+        allTrend.setPadding(dp(2),dp(14),0,dp(5));
         content.addView(allTrend);
         LinearLayout graph=integratedTrend(uiSnapshot.trends.get("integrated/all"),
             "주식 + 코인 · 실현손익 합산",128);
         content.addView(graph,new LinearLayout.LayoutParams(-1,dp(128)));
-
-        TextView strategyTitle=text("전략별 실적 · 확정 / 보유 손익",15);
-        strategyTitle.setTypeface(null,Typeface.BOLD);
-        strategyTitle.setPadding(dp(2),dp(8),0,dp(4));
-        content.addView(strategyTitle);
-        // One shared scale for every 확정/보유 bar on this page.
-        double splitScale=1;
-        for(String m:new String[]{"stock","coin"})
-            for(String[] def:strategyList(m)){
-                Stats v=stats(m,def[0]);
-                if(finite(v.realized))splitScale=Math.max(splitScale,Math.abs(v.realized));
-                if(finite(v.unrealized))splitScale=Math.max(splitScale,Math.abs(v.unrealized));
-            }
-        boolean wide=getResources().getConfiguration().screenWidthDp>=720;
-        for(String m:new String[]{"stock","coin"}){
-            double groupR=0,groupU=0;boolean anyR=false,anyU=false;int groupHeld=0;
-            for(String[] def:strategyList(m)){
-                Stats v=stats(m,def[0]);
-                if(finite(v.realized)){groupR+=v.realized;anyR=true;}
-                if(finite(v.unrealized)){groupU+=v.unrealized;anyU=true;}
-                groupHeld+=v.positions.length();
-            }
-            double groupScale=Math.max(splitScale,1d);
-            if(anyR)groupScale=Math.max(groupScale,Math.abs(groupR));
-            if(anyU)groupScale=Math.max(groupScale,Math.abs(groupU));
-            final String groupKey="home/"+m;
-            boolean collapsed=isGroupCollapsed(groupKey);
-            LinearLayout groupHeader=collapsibleHeader(groupKey,("stock".equals(m)?"주식":"코인")+" · 전략 "+strategyList(m).length+"개",
-                "보유 "+groupHeld+"종목",collapsed,anyR?groupR:Double.NaN,anyU?groupU:Double.NaN,groupScale,
-                m.equals("stock")?Color.rgb(112,166,255):Color.rgb(74,222,160));
-            LinearLayout.LayoutParams ghLp=new LinearLayout.LayoutParams(-1,-2);
-            ghLp.setMargins(0,dp(4),0,dp(6));
-            content.addView(groupHeader,ghLp);
-            if(collapsed)continue;
-            LinearLayout pair=null;int count=0;
-            for(String[] def:strategyList(m)){
-                String s=def[0];
-                Stats v=stats(m,s);
-                LinearLayout tile=card();
-                tile.setPadding(dp(9),dp(7),dp(9),dp(7));
-                LinearLayout heading=new LinearLayout(this);
-                heading.setGravity(Gravity.CENTER_VERTICAL);
-                TextView name=text(scopeTitle(m,s),14);
-                name.setTypeface(null,Typeface.BOLD);
-                heading.addView(name,new LinearLayout.LayoutParams(0,dp(25),1));
-                View tileDot=new View(this);
-                tileDot.setBackground(bg(IntegratedPalette.strategy(m,s),0,6));
-                LinearLayout.LayoutParams dotLp=new LinearLayout.LayoutParams(dp(10),dp(10));
-                dotLp.setMargins(0,0,dp(7),0);
-                heading.addView(tileDot,0,dotLp);
-                TextView hold=text("보유 "+v.positions.length()+" · 매도 "+v.flowSold+"건",11);
-                hold.setTextColor(PremiumUi.MUTED);
-                heading.addView(hold);
-                tile.addView(heading);
-                TextView current=text(finite(v.total)?WonFormat.signed(v.total):(v.sourceError?"원장 조회 오류":"원장 확인 중"),20);
-                current.setTypeface(null,Typeface.BOLD);
-                autoSingle(current,12,20);
-                if(finite(v.total))paintProfit(current,v.total);
-                tile.addView(current,new LinearLayout.LayoutParams(-1,dp(29)));
-                PnlSplitView split=new PnlSplitView(this);
-                split.set(v.realized,v.unrealized,splitScale);
-                LinearLayout.LayoutParams splitLp=new LinearLayout.LayoutParams(-1,dp(PnlSplitView.HEIGHT_DP));
-                splitLp.setMargins(0,dp(2),0,dp(2));
-                tile.addView(split,splitLp);
-                MetricProgressView winBar=new MetricProgressView(this);
-                winBar.setMetric("승률",v.win);
-                tile.addView(winBar,new LinearLayout.LayoutParams(-1,dp(30)));
-                RealizedTrend.Series series=uiSnapshot.trends.get(
-                    StrategyDashboardScope.trend(m,s,"all"));
-                PnlSparklineView chart=new PnlSparklineView(this);
-                chart.setSeries(series==null?
-                    new RealizedTrend.Series(new long[0],new double[0]):series,
-                    "확정 "+(finite(v.realized)?WonFormat.signed(v.realized):"—"));
-                tile.addView(chart,new LinearLayout.LayoutParams(-1,dp(88)));
-                tile.setContentDescription(scopeTitle(m,s)+" · 손익 "+
-                    (finite(v.total)?WonFormat.signed(v.total):(v.sourceError?"원장 조회 오류":"원장 확인 중"))+
-                    " · 확정 "+(finite(v.realized)?WonFormat.signed(v.realized):"—")+
-                    " · 보유 "+(finite(v.unrealized)?WonFormat.signed(v.unrealized):"—")+
-                    " · 탭하면 해당 전략 열기");
-                final String chosenMarket=m,chosenStrategy=s;
-                tile.setOnClickListener(view->{
-                    integratedMode=false;market=chosenMarket;strategy=chosenStrategy;
-                    page="home";resetHistoryFilter();persistNavigation();showShell();
-                });
-                PremiumUi.tapMotion(tile);
-                if(!wide){
-                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-                    lp.setMargins(0,0,0,dp(6));content.addView(tile,lp);
-                }else{
-                    if(count%2==0){
-                        pair=new LinearLayout(this);
-                        pair.setOrientation(LinearLayout.HORIZONTAL);
-                        LinearLayout.LayoutParams rowLp=
-                            new LinearLayout.LayoutParams(-1,-2);
-                        rowLp.setMargins(0,0,0,dp(6));content.addView(pair,rowLp);
-                    }
-                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
-                    if(count%2!=0)lp.setMargins(dp(6),0,0,0);
-                    pair.addView(tile,lp);
-                }
-                count++;
-            }
-        }
     }
     // ---- collapsible sections (dashboard markets, holdings strategies) -----------------------------------------
     private java.util.HashSet<String> collapsedGroups;

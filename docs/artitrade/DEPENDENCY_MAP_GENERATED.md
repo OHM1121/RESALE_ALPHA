@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 104 nodes) + a static source scan of 238 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 105 nodes) + a static source scan of 239 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -340,6 +340,7 @@ flowchart LR
 | HOLDING_FRAME_BADGE_V012 | 1 | ACTIVITY_UI, HOLD_SESSIONS_V107, UI_RECORDS | - | #96, #231, #234 |
 | HOLD_SESSIONS_V107 | 1 | - | HOLDING_FRAME_BADGE_V012 | #231, #234 |
 | HUB_DECORATORS | 6 | EXECUTION, POST_EXIT, PYTHON_RUNTIME | PYTHON_RUNTIME, UI_RECORDS | #53 |
+| INTEGRATED_BOARD_V118 | 1 | - | - | #243 |
 | KRX_PARENT_COVERAGE_V009 | 2 | AT_HISTORY_RECOVERY, STOCK_AT, STOCK_FEED | - | #80, #86 |
 | LEDGER_BACKUP_SPLIT_V0110 | 4 | HISTORY_EXPORT_PART_LIMIT_V0100 | - | #119, #208 |
 | LEDGER_RESET_V0130 | 2 | - | HISTORY_RESET_V0140 | #121 |

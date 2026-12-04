@@ -5781,6 +5781,62 @@
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; the board only presents the hub record of the short ledgers on the two short tabs. This group's ledger, rule, engine and files are unchanged.",
         "SHORT_BOARD_V117": "FIXED: new view class (board, bar, curve) with once-per-visit entrance, value glide, height expand / collapse, motion off at animation scale 0"
       }
+    },
+    {
+      "id": "INTEGRATED-BOARD-1180-01",
+      "issue": 243,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04 (screenshot of the integrated dashboard: one list row 코 기준봉(S) 8,201원 beside the others): summing the short strategy as one row is meaningless; show per strategy, clearly separate stock / coin / short strategies, simple, shapes and numbers, free UI, no footnotes",
+      "category": "OWNER_UI_REDESIGN_INTEGRATED_BOARD",
+      "title": "Integrated dashboard redrawn per strategy in three groups with result bars, win rings and six rule columns for the short strategies",
+      "evidence": "test_v1180_integrated_board.py (5) wiring guards (three groups, short tiles carry the rule summary, old list / split views gone from the integrated home, owner order of the six columns, no footnote words, motion switch); Java compiled in CI only",
+      "root": "The integrated home was one long list of 10 strategies + a repeated per-strategy card block; the short strategies sat in it as a single summed row, hiding the six rules that are the comparison the owner needs. The home now groups strategies by what they are (stock, Upbit coin, Bybit virtual short) and gives the short tiles their six rule columns, so strategy-level and rule-level results are visible on one screen.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.8",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShortBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "none (presentation only)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "INTEGRATED_BOARD_V118",
+        "SHORT_BOARD_V117",
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1180_integrated_board.py"
+      ],
+      "notes": "R14 plans. A (chosen) own board class for the integrated home (the Activity only prepares the numbers); B patch the old list: rejected (it cannot show rule columns). Downsides: the per-strategy realised / held split bars and sparklines of the old tiles are gone from this page (still on every strategy page); the combined realised trend chart stays below the groups; the integrated holdings, daily profit and analysis pages are unchanged; the ring shows the win rate of closed positions; not device-verified.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: renderIntegratedHome now prepares three groups and hands them to the board; the strategy pages and the other integrated pages are unchanged",
+        "AI_RESEARCH": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "BACKUP": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only the integrated dashboard's drawing changes, with the same numbers. This group's ledger, rule, engine and files are unchanged.",
+        "INTEGRATED_BOARD_V118": "FIXED: new view class (hero, tiles, rings, bars, six rule columns), motion once per visit, glide, off at animation scale 0"
+      }
     }
   ],
   "known_normal": [

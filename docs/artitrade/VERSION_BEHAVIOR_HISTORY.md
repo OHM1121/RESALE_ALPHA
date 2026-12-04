@@ -347,3 +347,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.7 (#242) per-rule board
 - **Normal after 1.1.7:** the two short tabs show the board (no generic frame cards, no feed card); without a closed trade the rows say "거래 없음" / "진행 n건" and the bars are empty; the first rule in the list is open; "표본 부족" under 30 closed trades; the board is redrawn every refresh without replaying the entrance.
 - **Not a defect / open:** the integrated dashboards still count the strategy as one row.
+
+## 1.1.8 (#243) integrated dashboard per strategy
+- **Normal after 1.1.8:** the integrated home shows hero (total, 확정, 보유), three groups with their totals, tiles per strategy; the two short tiles show six columns (empty grey stubs and "—" without trades); the best rule is outlined only from 30 closed trades; a tile tap opens that strategy.
+- **Not a defect / open:** integrated holdings, daily profit and analysis pages are unchanged and still include the short strategies by the strategy list.

@@ -761,3 +761,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the 1.1.5 "six-rule table with detail list" is replaced by the board (same numbers, rule-first layout).
 - **Now active (1.1.7):** on 기준봉(S) and MA(S): header with link state and pause, total result, six rule rows (diverging result bar, closed trades, win rate, average %, profit factor, "표본 부족" below 30 trades), tap a rule: time-frame chips, result curve, latest trades with buy / sell price, time and market score. Rows rise in once per visit, bars / numbers glide, the curve draws itself, the detail opens by height; no motion when the system animation scale is 0.
 - **예상 결함:** a rule with fewer than 30 trades is only a hint; the curve shows the latest 60 closed trades; compiled in CI only; not device-verified.
+
+## 2026-12-04 (later): integrated dashboard per strategy (owner, issue #243, version 1.1.8)
+- **Owner instruction:** summing the short strategy into one row of the integrated list is meaningless; show per strategy, separate stock / coin / short clearly, simple, shapes and numbers, UI freedom, no footnotes.
+- **기존 기준설정일 / 기존 기준:** 1.1.6 / 1.1.7 integrated home: one list of all strategies (short as one summed row) + a block per strategy.
+- **새 지시와 충돌하는 부분:** the 0.9.8 / 0.2.4 layout (comparison bars, fold-able market blocks) is replaced; the fold state helpers stay for the holdings page.
+- **Now active (1.1.8):** three groups - 주식, 코인 · 업비트, 코인 숏 · Bybit 가상 - with the group total; each strategy a tile (result that glides, result bar on one common scale, win-rate ring, closed trades, held positions; tap = open the strategy); the two short strategies as full-width tiles with six rule columns (전매 / 분할 x 롱 / 기존 / 거울). The hero keeps total, 확정 and 보유. The combined realised-result chart stays at the bottom.
+- **예상 결함:** the per-strategy realised / held split bars and sparklines are no longer on this page (they stay on each strategy page); compiled in CI only; not device-verified.

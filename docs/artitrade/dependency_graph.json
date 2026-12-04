@@ -2419,6 +2419,21 @@
         "test_v1150_short_hub.py",
         "test_v1150_short_screens.py"
       ]
+    },
+    {
+      "id": "INTEGRATED_BOARD_V118",
+      "kind": "java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java"
+      ],
+      "depends_on": [],
+      "issues": [
+        243
+      ],
+      "contract": "1.1.8 (#243): the integrated dashboard per strategy in three groups (stock / coin on Upbit / coin virtual short on Bybit): hero total with confirmed / held pills, a tile per strategy (name, result that glides, result bar on one common scale, win-rate ring, closed trades, held positions; tap opens the strategy), the two short strategies as full-width tiles with six rule columns (전매 / 분할 x 롱 / 기존 / 거울, bar up for profit, down for loss, whole-won number at the bar end, the best rule outlined from 30 closed trades on). Presentation only; numbers come from Stats and rule_summary; last shown values kept in memory so values glide; motion off at animation scale 0; no footnote text.",
+      "tests": [
+        "test_v1180_integrated_board.py"
+      ]
     }
   ],
   "audit_scope": {

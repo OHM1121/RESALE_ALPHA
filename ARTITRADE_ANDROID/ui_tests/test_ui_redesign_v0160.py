@@ -38,12 +38,13 @@ class UiRedesignV0160(unittest.TestCase):
         self.assertIn("for(String[] def:strategyList(m))", body)
 
     def test_integrated_dashboard_has_comparison_charts(self):
+        # 1.1.8 (owner 12-04): the comparison is drawn per strategy by IntegratedBoardUi (result bar on one scale, win ring, six rule columns)
         ui = read("UnifiedVisualActivity.java")
         body = ui[ui.index("private void renderIntegratedHome()"):ui.index("private void renderIntegratedPositions()")]
-        self.assertIn("전략별 누적손익 비교", body)
-        self.assertIn("손익 구성", body)
-        self.assertIn("MetricProgressView winBar", body)
-        self.assertIn("HorizontalStrategyBarsView", body)
+        self.assertIn("IntegratedBoardUi board=new IntegratedBoardUi(", body)
+        board = read("IntegratedBoardUi.java")
+        for token in ("class Bar", "class Ring", "class RuleColumns"):
+            self.assertIn(token, board)
 
     def test_unknown_values_never_become_zero(self):
         v = read("IntegratedVisualViews.java")

@@ -287,3 +287,6 @@ Owner: a ledger reset is performance AND holdings of every strategy. `ledger_res
 
 ## #242 — 1.1.7 compact per-rule board on 기준봉(S) / MA(S) (2026-12-04)
 Owner (screenshot): the tab showed the generic frame cards, so the rules could not be compared. `ShortBoardUi` draws one row per rule (result bar, sample, win rate, profit factor), the tapped rule opens with time frames, curve and trades; `short_hub_v115` adds rule_summary / rule_series / cell_series / cell_trades. 12 tests.
+
+## #243 — 1.1.8 integrated dashboard per strategy (2026-12-04)
+Owner (screenshot): the short strategy sat as one summed row in the integrated list. `IntegratedBoardUi` draws three groups (stock / Upbit coin / Bybit virtual short) with a tile per strategy and six rule columns for the short ones; the old list and per-strategy card block are removed; three old source-text tests updated to the new design.

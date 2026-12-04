@@ -59,22 +59,16 @@ class Dashboard(unittest.TestCase):
     ui = read('UnifiedVisualActivity.java')
 
     def test_profit_kinds_are_named_in_words(self):
-        home = self.ui[self.ui.index('private void renderIntegratedHome()'):self.ui.index('private TextView quoteDot()')]
-        for text in ('확정 손익', '보유 손익', '확정 / 보유 손익'):
-            self.assertIn(text, home)
-        # 0.2.5: the explanatory captions under the two figures were cut off on the phone and were removed.
-        self.assertNotIn('매도 완료 · 금액 확정', home)
-        self.assertNotIn('보유 중 · 시세 따라 변동', home)
-        self.assertNotIn('"실현 ("', home)
-        self.assertIn('PnlSplitView split=new PnlSplitView(this);', home)      # per strategy tile
+        # 1.1.8: the hero of IntegratedBoardUi names the two kinds (확정 / 보유) with a dot and a figure each; no explanatory captions
+        board = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/artitrade/mobile/IntegratedBoardUi.java").read_text("utf8")
+        self.assertIn('pill("확정", realized, "hero|realized")', board)
+        self.assertIn('pill("보유", unrealized, "hero|unrealized")', board)
+        for text in ('매도 완료 · 금액 확정', '보유 중 · 시세 따라 변동', '"실현 ("'):
+            self.assertNotIn(text, board)
 
-    def test_markets_fold_and_keep_their_profit_bars(self):
+    def test_markets_are_three_groups_not_folding_lists(self):
         home = self.ui[self.ui.index('private void renderIntegratedHome()'):self.ui.index('private TextView quoteDot()')]
-        self.assertIn('collapsibleHeader(groupKey', home)
-        self.assertIn('if(collapsed)continue;', home)
-        head = self.ui[self.ui.index('private LinearLayout collapsibleHeader('):self.ui.index('private TextView quoteDot()')]
-        self.assertIn('PnlSplitView split=new PnlSplitView(this);', head)       # bar is part of the header
-        self.assertIn('setGroupsCollapsed(', head)
+        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상"}', home)
 
     def test_fold_state_is_saved_and_survives_refresh(self):
         self.assertIn('"collapsed_groups_v1"', self.ui)

@@ -271,9 +271,6 @@ final class ShortBoardUi {
             openRule = selRule;
             fillDetail(selRule, false);
         }
-        TextView foot = tv("규칙을 누르면 시간봉별 결과와 거래 내역이 열립니다 · 표본 " + MIN_SAMPLE + "건 미만은 참고만 하세요", 11, PremiumUi.MUTED, false);
-        foot.setPadding(dp(4), dp(10), dp(4), dp(2));
-        root.addView(foot, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private View ruleRow(final int i, int rank, JSONObject s, double maxAbs) {
