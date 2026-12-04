@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 93 nodes) + a static source scan of 213 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 95 nodes) + a static source scan of 216 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -52,6 +52,7 @@ flowchart LR
   COIN_LEDGER_REPAIR_V0840 --> EXECUTION
   COIN_MA --> COIN_FEED
   COIN_MA --> EXECUTION
+  COIN_MARK_REFRESH_V097 --> COIN_GENERAL
   COIN_TARGET_RECOVERY_V0830 --> COIN_FEED
   COIN_TARGET_RECOVERY_V0830 --> COIN_MA
   COIN_TARGET_RECOVERY_V0830 --> COIN_UNIVERSE_V0800
@@ -308,9 +309,10 @@ flowchart LR
 | CLOSE_FEED_COALESCE_V0270 | 1 | STOCK_CLOSE, STOCK_SHARED_WS_OWNER | - | #142 |
 | CLOSE_FOLLOWUP_ASOF | 1 | AI_RESEARCH, STOCK_CLOSE | - | #69, #75 |
 | COIN_FEED | 10 | - | COIN_GENERAL, COIN_MA, COIN_TARGET_RECOVERY_V0830, COIN_TREND, COIN_UNIVERSE_V0800, MARKET_REGIME_V0290, MARKET_SCORE, MA_CLOCK_ENTRY_V0790, MA_COIN_HELD_EXIT_PRIORITY_V018, NL1118_PAPER_RESTING_V011, NL1118_REV1_VERIFIED_LOW_STOP_V018, POST_EXIT, PRELOAD_VERIFIED_V016, PYTHON_RUNTIME, SERVICE, STRATEGY_PAUSE_V0730, WS_BOOK_COALESCE_V0230 | #191, #193, #194, #195 |
-| COIN_GENERAL | 4 | COIN_FEED, EXECUTION | AT_SURGE_FILTER_V0290, COIN_UNIVERSE_V0800, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STRATEGY_PAUSE_V0730 | #79, #98, #181, #188 |
+| COIN_GENERAL | 4 | COIN_FEED, EXECUTION | AT_SURGE_FILTER_V0290, COIN_MARK_REFRESH_V097, COIN_UNIVERSE_V0800, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STRATEGY_PAUSE_V0730 | #79, #98, #181, #188 |
 | COIN_LEDGER_REPAIR_V0840 | 3 | COIN_MA, COIN_TARGET_RECOVERY_V0830, EXECUTION | BLIND_STAGE_FIX_V0850, LEDGER_UNBLOCK_V0850 | #203, #204, #206 |
 | COIN_MA | 10 | COIN_FEED, EXECUTION | BLIND_STAGE_FIX_V0850, CFG_SINGLE_PAPER_CLEANUP_V015, COIN_LEDGER_REPAIR_V0840, COIN_TARGET_RECOVERY_V0830, COIN_UNIVERSE_V0800, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, MARKET_SCORE_SIZE_V0200, MA_CLOCK_ENTRY_V0790, MA_COIN_HELD_EXIT_PRIORITY_V018, NL1118_OLD_POLICY_RETIRE_V011, NL1118_PAPER_LEGACY_PURGE_V012, NL1118_PAPER_RESTING_V011, NL1118_REV1_VERIFIED_LOW_STOP_V018, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STRATEGY_PAUSE_V0730 | #181, #187, #188, #196 |
+| COIN_MARK_REFRESH_V097 | 1 | COIN_GENERAL | - | #220 |
 | COIN_TARGET_RECOVERY_V0830 | 4 | COIN_FEED, COIN_MA, COIN_UNIVERSE_V0800, EXECUTION | BLIND_STAGE_FIX_V0850, COIN_LEDGER_REPAIR_V0840 | #202 |
 | COIN_TREND | 5 | COIN_FEED, EXECUTION, MARKET_SCORE | BLIND_STAGE_FIX_V0850, DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, NL1118_REV1_VERIFIED_LOW_STOP_V018, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STRATEGY_PAUSE_V0730, TREND_COST_PROVENANCE_V016, TREND_ENTRY_RULE_1120, TREND_PIXEL_ANGLE_V008, TREND_SHARED_OWNERSHIP | #114, #181, #187, #188 |
 | COIN_UNIVERSE_V0800 | 3 | COIN_FEED, COIN_GENERAL, COIN_MA, MA_CLOCK_ENTRY_V0790 | COIN_TARGET_RECOVERY_V0830 | #200, #201 |
@@ -357,6 +359,7 @@ flowchart LR
 | PRELOAD_VERIFIED_V016 | 5 | COIN_FEED, SERVICE, STOCK_FEED, TREND_SHARED_OWNERSHIP, UI_RECORDS | PRELOAD_STOCK_SYMBOLS_V017 | #102, #104, #106 |
 | PYTHON_RUNTIME | 2 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, HUB_DECORATORS, MARKET_SCORE, STOCK_AT, STOCK_CLOSE, STOCK_FEED, STOCK_GMO, STOCK_MA, STOCK_TREND | GMO_D1_RECOVERY_V008, GMO_RECONNECT_RECORD_HOOK_V010, HUB_DECORATORS, POSITION_UID_V015, STRATEGY_BRIDGE | #53, #54, #60 |
 | RR_SIZE_AND_GEN_RTE_V0340 | 11 | COIN_GENERAL, COIN_MA, COIN_TREND, MARKET_SCORE_SIZE_V0200, STOCK_AT, STOCK_MA, STOCK_TREND | - | #149, #150 |
+| RUNTIME_BREADCRUMB_V097 | 1 | - | - | #220 |
 | SERVICE | 6 | ANTI_ROLLBACK, BACKUP, COIN_FEED, FRESH_EPOCH, SERVICE_MONITOR_LOOP_V0182, STOCK_FEED, STRATEGY_BRIDGE, UI_RECORDS | ACTIVITY_UI, BROKER_SELL_READONLY_V008, DAILY_REMOTE_BACKUP_PROTOCOL_V009, PRELOAD_VERIFIED_V016, TREND_SHARED_OWNERSHIP | #70, #75, #111, #209 |
 | SERVICE_MONITOR_LOOP_V0182 | 4 | ANTI_ROLLBACK, STRATEGY_BRIDGE | SERVICE | #111, #209 |
 | SQLITE_HEADER_GUARD_V095 | 1 | LEDGER_UNBLOCK_V0850 | - | #218 |
@@ -373,7 +376,7 @@ flowchart LR
 | STOCK_PENDING_NATIVE_RETRY_V017 | 3 | AT_HISTORY_RECOVERY, EXECUTION, STOCK_AT_SIGNED_SCORE_ROOT_V013, STOCK_FEED | - | #104 |
 | STOCK_SHARED_WS_OWNER | 2 | STOCK_FEED | CLOSE_FEED_COALESCE_V0270, GMO_0D_RESTART_V009, GMO_D1_RECOVERY_V008, STOCK_AT, STOCK_CLOSE, STOCK_GMO, STOCK_MA, STOCK_TREND | #68, #77 |
 | STOCK_SUBSCRIPTION_PLANNER_V0200 | 1 | STOCK_AT, STOCK_CLOSE, STOCK_FEED, STOCK_MA, STOCK_TREND | STOCK_NEAR_SIGNAL_COVERAGE_V0260 | #116, #117, #118 |
-| STOCK_TREND | 7 | EXECUTION, MARKET_SCORE, STOCK_FEED, STOCK_SHARED_WS_OWNER | BLIND_STAGE_FIX_V0850, DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, NIGHT_FUTURES_GATE_V0260, NL1118_REV1_VERIFIED_LOW_STOP_V018, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STOCK_NEAR_SIGNAL_COVERAGE_V0260, STOCK_SUBSCRIPTION_PLANNER_V0200, STOCK_TREND_AT_UNIVERSE_V0200, STRATEGY_PAUSE_V0730, TREND_COST_PROVENANCE_V016, TREND_ENTRY_RULE_1120, TREND_PIXEL_ANGLE_V008, TREND_SHARED_OWNERSHIP | #181, #185, #187, #210 |
+| STOCK_TREND | 8 | EXECUTION, MARKET_SCORE, STOCK_FEED, STOCK_SHARED_WS_OWNER | BLIND_STAGE_FIX_V0850, DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, NIGHT_FUTURES_GATE_V0260, NL1118_REV1_VERIFIED_LOW_STOP_V018, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STOCK_NEAR_SIGNAL_COVERAGE_V0260, STOCK_SUBSCRIPTION_PLANNER_V0200, STOCK_TREND_AT_UNIVERSE_V0200, STRATEGY_PAUSE_V0730, TREND_COST_PROVENANCE_V016, TREND_ENTRY_RULE_1120, TREND_PIXEL_ANGLE_V008, TREND_SHARED_OWNERSHIP | #185, #187, #210, #220 |
 | STOCK_TREND_AT_UNIVERSE_V0200 | 2 | STOCK_AT, STOCK_FEED, STOCK_TREND | - | #116, #117 |
 | STRATEGY_BRIDGE | 1 | PYTHON_RUNTIME | BROKER_SELL_READONLY_V008, SERVICE, SERVICE_MONITOR_LOOP_V0182 | #53, #60 |
 | STRATEGY_PAUSE_V0730 | 12 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, EXECUTION, STOCK_AT, STOCK_CLOSE, STOCK_GMO, STOCK_MA, STOCK_TREND | MA_CLOCK_ENTRY_V0790 | #192, #196, #197 |
@@ -421,7 +424,7 @@ flowchart LR
 | orders | legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v067_coin_runtime.py, reference_integrity_v059.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, ma_clock_entry_v0790.py, market_trend_wallet_v043.py |
 | position_observations | ai_research_v040.py | ai_trade_lifecycle_v042.py |
 | position_state | market_trend_v043.py | ai_approved_collect_v048.py, ai_strategy_analysis_v040.py |
-| positions | blind_stage_fix_v0850.py, coin_ledger_repair_v0840.py, coin_partial_entry_v094.py, coin_target_recovery_v0830.py, entry_ctx_backfill_v0600.py, entry_ctx_backfill_v0620.py, ledger_reset_v0130.py, legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v061_stock_runtime.py, ma_v067_coin_runtime.py, ma_v067_stock_runtime.py, market_trend_runtime_v043.py, market_trend_wallet_v043.py, market_trend_wallet_v054.py, reference_1118_runtime.py, stock_at_policy_reconcile_v091.py, stock_manual_v086.py, trend_partial_entry_v094.py | ai_approved_collect_v048.py, ai_trend_analysis_v047.py, android_manual_paper_sell_v085.py, android_runtime_v078.py, cfg_single_paper_cleanup_v015.py, coin_book_gate_v0690.py, ma_epoch_v062.py, ma_epoch_v067.py, ma_v061_fast_entry.py, night_futures_gate_v0260.py, phone_buy_evidence_v035.py, phone_policy_reference_v059.py, position_uid_v015.py, stock_priority_runtime_v093.py, stock_quote_truth_v066.py, trade_decision_basis_v095.py, trade_history_evidence_v057.py, ui_ledger_ro_v0460.py |
+| positions | blind_stage_fix_v0850.py, coin_ledger_repair_v0840.py, coin_partial_entry_v094.py, coin_target_recovery_v0830.py, entry_ctx_backfill_v0600.py, entry_ctx_backfill_v0620.py, ledger_reset_v0130.py, legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v061_stock_runtime.py, ma_v067_coin_runtime.py, ma_v067_stock_runtime.py, market_trend_runtime_v043.py, market_trend_wallet_v043.py, market_trend_wallet_v054.py, reference_1118_runtime.py, stock_at_policy_reconcile_v091.py, stock_manual_v086.py, trend_partial_entry_v094.py | ai_approved_collect_v048.py, ai_trend_analysis_v047.py, android_manual_paper_sell_v085.py, android_runtime_v078.py, cfg_single_paper_cleanup_v015.py, coin_book_gate_v0690.py, coin_mark_refresh_v097.py, ma_epoch_v062.py, ma_epoch_v067.py, ma_v061_fast_entry.py, night_futures_gate_v0260.py, phone_buy_evidence_v035.py, phone_policy_reference_v059.py, position_uid_v015.py, stock_priority_runtime_v093.py, stock_quote_truth_v066.py, trade_decision_basis_v095.py, trade_history_evidence_v057.py, ui_ledger_ro_v0460.py |
 | research | legacy_purge_v012.py, ma_v061_stock_runtime.py, ma_v067_stock_runtime.py | UnifiedVisualActivity.java, android_runtime_v078.py, entry_failure_audit_v075.py |
 | research_followups | close_followup_integrity_v008.py | android_runtime_v078.py |
 | score_events | market_research_v033.py | MarketResearchScoreLookup.java, ai_strategy_analysis_v037.py, ai_trade_lifecycle_v042.py, android_ai_evidence_export_v046.py, entry_ctx_backfill_v0600.py |

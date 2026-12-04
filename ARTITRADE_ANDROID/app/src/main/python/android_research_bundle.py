@@ -320,6 +320,13 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                     raise ValueError("Android error report must be an object")
                 reports["analysis/error_history_summary.json"]=json.dumps(
                     report,ensure_ascii=False,indent=2).encode("utf8")
+            try:
+                # 0.9.7: process breadcrumbs (RSS / threads / clean-exit flag of this and the previous run), evidence only
+                crumb=Path(root)/"runtime_breadcrumb_v097.json"
+                if crumb.is_file() and crumb.stat().st_size<400_000:
+                    reports["analysis/runtime_breadcrumb_v097.json"]=crumb.read_bytes()
+            except Exception:
+                pass
             reports["analysis/README_ko.txt"]=(
                 "ARTITRADE 주식·코인 오류 원본 — "+scope+"\n"
                 "오류화면은 표시하지 않지만 원본 SQLite/JSON/JSONL은 유지됨.\n"

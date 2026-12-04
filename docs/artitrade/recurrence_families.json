@@ -451,6 +451,43 @@
      "coin MA 5m: stopped by the owner 2026-11-30"
    ],
    "check_first": "SELECT at,frame,reason,payload FROM decisions WHERE symbol=? AND strategy='ma' ORDER BY at (execution_decisions_v074.sqlite3); a symbol with no rows was not in the top 50 at that time."
+ },
+ {
+  "id": "EVENT_ONLY_VISIBILITY",
+  "title": "A state the owner needs to see (a price mark, a wait row, a skip reason, the reason of an exit) exists only after an event, so between events the screen is stale or empty and the export holds nothing",
+  "keywords": [
+   "138",
+   "베라",
+   "BERA",
+   "현재가",
+   "평가가격",
+   "오집계",
+   "stale mark",
+   "매수대기",
+   "미출력",
+   "수급매매",
+   "피제이전자",
+   "튕김",
+   "먹통",
+   "종료",
+   "MT_ARMED",
+   "bare continue"
+  ],
+  "history": [
+   "0.9.7 #220 (BERA 12-01): positions.mark of a quiet coin kept the last ledger value (138) while the live price was 117; fixed by a clock-driven refresh of every OPEN coin position (coin_mark_refresh_v097).",
+   "0.9.7 #220 (stock MarketTrend 11-30 export): 144 of 154 armed watches had no execution row because _entry_window leaves through bare continue; evidence rows MT_ARMED_* added.",
+   "0.9.7 #220 (supply-demand 12-02/12-03, OPEN): gmo_scan evaluates ~200 codes in the first 8 minutes after the close and the rest hours later, so a late-found D candidate is not in the wait list on D; scan coverage fix pending a 12-02/03 export.",
+   "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries."
+  ],
+  "why_recurred": "Screens and ledgers are fed by arriving messages or by a decision loop that logs only what it decides; a symbol / state that gets no message, or a rule that leaves through a plain continue, leaves no value and no row, so the owner sees a stale number or nothing and the export cannot say why.",
+  "root_fix": "For every value shown to the owner give it a clock-driven refresh and a recorded age; for every decision loop write one evidence row per (symbol, frame, bar, reason) for each early exit; never fix a rule before the row exists.",
+  "coverage": [
+   "coin mark: reference + MA open positions (0.9.7)",
+   "stock MarketTrend armed watches: MT_ARMED_* (0.9.7)",
+   "coin MarketTrend: not reviewed",
+   "stock MA / closing bet / supply-demand skip rows: not reviewed (closing bet has scan_skips)"
+  ],
+  "check_first": "SELECT reason,count(*) FROM decisions WHERE reason LIKE 'MT_ARMED_%' GROUP BY 1 (execution_decisions_v074.sqlite3); positions.mark vs the live price for every OPEN coin row; gmo_scan checked_at histogram per trade_date."
  }
  ]
 }

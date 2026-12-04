@@ -1949,6 +1949,12 @@ def hub_records_ui_v104():
     except Exception:
         pass
     try:
+        # 0.9.7 (#220): crash / restart breadcrumbs (RSS, threads, clean exit flag), one small file, started once
+        import runtime_breadcrumb_v097 as _bc
+        if root is not None:_bc.start(root)
+    except Exception:
+        pass
+    try:
         return runtime.hub_records(for_ui=True)
     except sqlite3.DatabaseError:
         # the first refresh after a header damage: repair now and read once more (a second failure is raised as before)
@@ -2596,6 +2602,16 @@ _install_close_followup_v008()
 from market_trend_preplan_v099 import install as _install_trend_preplan_v099
 _install_trend_preplan_v099()
 
+# 0.9.7 (#220): evidence-only audit of every armed stock MarketTrend watch (why it did not become a BUY). No entry rule changes.
+try:
+    import mt_armed_audit_v097 as _mt_armed_audit_v097
+    _mt_armed_audit_v097.install()
+except Exception as _mta_exc:
+    try:
+        _core.__dict__.setdefault('_v097_mt_armed_audit_error',repr(_mta_exc)[:200])
+    except Exception:
+        pass
+
 def ledger_audit(manifest_json):
     """Read actual phone SQLite files with the same sqlite3 used by strategy engines.
 
@@ -2879,6 +2895,16 @@ try:
 except Exception as _held_exc:
     try:
         _core.__dict__.setdefault('_v0550_gmo_held_exit_error',repr(_held_exc)[:200])
+    except Exception:
+        pass
+
+# 0.9.7 (#220): the ledger price of every OPEN coin position is refreshed from the live WebSocket / REST ticker price every few seconds (display valuation only).
+try:
+    import coin_mark_refresh_v097 as _coin_mark_refresh_v097
+    _coin_mark_refresh_v097.install()
+except Exception as _cmr_exc:
+    try:
+        _core.__dict__.setdefault('_v097_coin_mark_refresh_error',repr(_cmr_exc)[:200])
     except Exception:
         pass
 
