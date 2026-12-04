@@ -299,3 +299,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.0.6 (#230) PJ전자 12-03 ledger put right by the 0.5 % / 2 % rule
 - **Normal after 1.0.6:** after 15:35 on a weekday (or any time outside 09:00-15:35) the supply-demand state shows 006140 with 52 shares at an average of 4,885 (was 24), cash 136,801 won lower, order `D+1_V097_KRX_L2` FILLED (limit 4,905), `..._L3` CANCELED; the audit has two `GMO_LADDER_REPAIR_V105` rows (the evidence: L1 fill 24 @4,885, 59 shares left of the 83 displayed, final low 4,840 above rung 3 = 4,830) and `PAPER_LADDER_FILL_V0510 ... basis=GMO_LADDER_REPAIR_V105; NOT BROKER FILL`; the stock folder has `PROJECTGMO_V1.0_account_state.PRE_LADDER_REPAIR_V105.json` (copy made before) and `gmo_ladder_repair_v105.json` (result). The repair runs once; if the position was already sold or an exit started it does nothing.
 - **Not a defect / open:** the L2 fill is a paper estimate booked at the L1 fill moment; other past entries with open L2 / L3 rungs are repaired by the same rule when they exist (none other in the 12-04 export).
+
+## 1.0.7 (#231) holding period in trading sessions
+- **Normal after 1.0.7:** every stock holding card row "보유 기간" reads `N거래일째`; supply-demand: `N거래일째 · 16일째 (MM-DD) 시초 매도` (12-04: LS네트웍스 12 / 12-10, 하림지주 10 / 12-14). Coin cards unchanged.
+- **Not a defect / open:** a run-time closure is not known to the card; the card is a plan, a sale needs a fresh KRX print (see #229 priority lane, device-unverified).

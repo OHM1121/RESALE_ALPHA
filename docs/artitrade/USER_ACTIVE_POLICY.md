@@ -675,3 +675,10 @@ a new instruction appears different. Cross-check original
 - **Now active (1.0.5):** `Preplanner.LADDER_DROPS_ACTIVE = (0, 0.005, 0.02)`, `LADDER_FROM_CONDITION = True`. PJ전자 12-03 (condition 4,930, ask 4,885): rungs 4,930 / 4,905 / 4,830 -> rungs 1 and 2 are bought at once at the current price (65 % of the limit), rung 3 rests and fills when a trade comes down to 4,830. Unchanged: D+1 window only, no buy after an exit started (#168), per-stock limit, wallet cash, 3 s freshness, gap below every rung = everything at the current price, real-mode stop.
 - **예상 결함:** a stock that trades only between rung 2 and 1 tick above rung 3 never fills rung 3 (about 35 % of the limit stays unbought); the cheaper rungs are paper limit orders without queue proof (R15 listing). Not seen on a device.
 
+
+## 2026-12-04 (later): Holding period on stock holding cards in trading days; supply-demand sell day = session 16 (owner, issue #231, version 1.0.7)
+- **Owner instruction:** "보유종목 탭에서 시점 카드에 보유 기간 적어놓는거를 거래일 기준으로 바꾸라 ... 매도일은 16일로 해".
+- **기존 기준설정일 / 기존 기준:** the engine rule has been trading-session based since the vendor engine (`Settings.final_open_day = 16`, `D+16_OPEN`; buy day = session 1); the card showed elapsed calendar time ("N일 N시간").
+- **새 지시와 충돌하는 부분:** none for the rule (unchanged: sell at the open of session 16, on a fresh KRX quote); only the card text changes. "16일" is read as the 16th session counting the buy day as 1 (the engine's own D+16).
+- **Now active (1.0.7):** every STOCK holding card shows `N거래일째`; supply-demand adds `· 16일째 (MM-DD) 시초 매도`, on the day `오늘 매도일`, after it `매도일 경과`; a stock row with a saved `hold_diagnostic.hold_days` (stock AT) shows `· H일째 (MM-DD) 만기`. Coin cards keep the elapsed time. `HoldSessions.java`; closed days mirror `d_calendar.STATIC_CLOSED` (test).
+- **예상 결함:** a closure added at run time (`krx_closed_dates.txt`) is unknown to the card (count one too high on that day); the card shows the planned day, not a sale (a sale still needs a fresh KRX print; 12-04 export: held codes got no evaluated price after 11-26).

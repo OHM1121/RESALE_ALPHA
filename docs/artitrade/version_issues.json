@@ -4955,6 +4955,59 @@
         "test_v1060_gmo_ladder_repair.py"
       ],
       "notes": "R14 plans. A (chosen) one-shot, ledger-evidence-only repair through Engine.fill / _cancel inside the engine lock, quiet hours, marker, state copy; B edit the state JSON file: rejected (the running service holds the state in memory and would overwrite it; a half-written file stops the engine); C only change the rule for future entries and leave 12-03 as it is: rejected by the owner. Downsides: the L2 fill is booked at the L1 fill moment (09:05:55) with the L1 price: a paper estimate from a book that confirmed L1 (59 shares left of 83), not a broker fill; cash and cost basis change retroactively (position 24 -> 52 shares, average unchanged 4,885); if the app is not started after 15:35 the repair waits for the next quiet hour; the position may have been sold by then: it is then skipped, never re-opened. Repair of other past entries uses the same function and the same conditions."
+    },
+    {
+      "id": "HOLD-SESSIONS-1070-01",
+      "issue": 231,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: the holding card's 'holding period' must count trading days (not elapsed days) and the supply-demand sell day is the 16th day",
+      "category": "OWNER_UI_UNIT_OF_THE_ENGINE",
+      "title": "Stock holding card: holding period in trading sessions (buy day = 1) and, for supply-demand, the engine's sell session 16 with its date",
+      "evidence": "engine rule read from code: Settings.final_open_day = 16, D+16_OPEN / D+16_OVERDUE_CATCHUP on a fresh KRX quote with trading_day_index >= 16, index = _index(entry_date, today) counting sessions; 12-04 export: 000680 entry 11-19 = session 12 (D+16 = 12-10), 003380 entry 11-23 = session 10 (D+16 = 12-14); the card showed elapsed days / hours; HoldSessionsTest + test_v1070_hold_sessions (3)",
+      "root": "The card showed a wall-clock duration while every holding rule of the engine is counted in trading sessions, so the owner's '15 days' (calendar) and the engine's D+16 (sessions) could not be compared on the screen. The card now uses the engine's unit.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.0.7",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": true,
+      "nodes": [
+        "HOLD_SESSIONS_V107",
+        "HOLDING_FRAME_BADGE_V012"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: only the text of one row of the stock holding card changes (labels and layout untouched); falls back to the old elapsed-time text when the buy time is unknown",
+        "AI_RESEARCH": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "ANTI_ROLLBACK": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "BACKUP": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "BROKER_SELL_READONLY_V008": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "CANDIDATE_RESET_V0150": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "FRESH_EPOCH": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HISTORY_RESET_V0140": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HOLDING_FRAME_BADGE_V012": "FIXED: the 'holding period' row of the stock holding card (UnifiedVisualActivity.buildHoldingCard) now shows trading sessions instead of elapsed calendar days / hours; coin cards and the frame badge are unchanged",
+        "HOLD_SESSIONS_V107": "FIXED: new pure helper HoldSessions (session index, n-th session date, label); 12-04 case: LS네트웍스 (buy 11-19) = session 12, sell session 16 = 12-10; 하림지주 (buy 11-23) = session 10, 12-14; weekends, 12-25, 12-31 skipped; HoldSessionsTest (JVM) + test_v1070_hold_sessions (closed days = d_calendar.STATIC_CLOSED, sell session = Settings.final_open_day, count = d_gmo_runtime._index)",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "LEDGER_UNBLOCK_V0850": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "MA_CLOCK_ENTRY_V0790": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "POST_EXIT": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "SQLITE_HEADER_GUARD_V095": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "TREND_COST_PROVENANCE_V016": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "UI_DASHBOARD_CARDS_V0240": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently"
+      },
+      "tests": [
+        "test_v1070_hold_sessions.py",
+        "HoldSessionsTest.java"
+      ],
+      "notes": "R14 plans. A (chosen) count sessions in a small Java helper that mirrors d_calendar.STATIC_CLOSED, guarded by a test that compares both; B add the count to every position row in Python: rejected for now (five different row builders, hot hub path); C keep elapsed time and add the session number: rejected by the owner (replace). Downsides: a closure added at run time through krx_closed_dates.txt is not known to Java (the count can be one too high on that day); the closed list ends with 2026 like the engine's own; for supply-demand the exit still needs a fresh KRX print (see the 12-04 answer: held codes got no evaluated price since 11-26) - the card shows the planned day, not a sale."
     }
   ],
   "known_normal": [

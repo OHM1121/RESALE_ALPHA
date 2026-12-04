@@ -4147,6 +4147,13 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout when=infoPanel("시점",Color.rgb(176,150,255),"");
         panelRow(when,"매수 시각",boughtAt>0?shortKst(boughtAt):fillTimeOf(p,"positions",sourceStrategy),Color.rgb(168,193,219));
         String held=holdDuration(boughtAt,System.currentTimeMillis());
+        if(isStockPosition(p)){
+            // 1.0.7 (owner 12-04): stock holdings count TRADING sessions (buy day = 1); the supply-demand sell day is session 16.
+            JSONObject holdDiag=p.optJSONObject("hold_diagnostic");
+            int holdLimit=holdDiag==null?0:holdDiag.optInt("hold_days",0);
+            String sessions=HoldSessions.label("gmo".equals(sourceStrategy),holdLimit,HoldSessions.dayOf(boughtAt),HoldSessions.dayOf(System.currentTimeMillis()));
+            if(!sessions.isEmpty())held=sessions;
+        }
         panelRow(when,"보유 기간",held.isEmpty()?"—":held,Color.rgb(168,193,219));
         // 1.0.4 (owner 12-04): the market score at the moment of the BUY (journal join in the ledger layer; entry_ctx for older stock rows)
         double buyScore=p.optDouble("buy_score",Double.NaN);

@@ -1185,10 +1185,12 @@
       ],
       "depends_on": [
         "ACTIVITY_UI",
-        "UI_RECORDS"
+        "UI_RECORDS",
+        "HOLD_SESSIONS_V107"
       ],
       "issues": [
-        96
+        96,
+        231
       ],
       "contract": "Left holding status square renders original wallet timeframe 5분/30분/60분/일봉; remove duplicate timeframe from stock/coin symbol text. Nonframe GMO/CW categories shown only as grounded source strategy category. Pending/SELL UI unchanged. Integrated holdings also show timeframe on the left, no missing chart origin."
     },
@@ -2277,6 +2279,18 @@
         220
       ],
       "contract": "0.9.7 (#220): daemon thread writes runtime_breadcrumb_v097.json (ring of 240 samples every 15 s: RSS, threads, fds; clean_exit flag; summary of the previous run) at the ledger root; the file is carried only by the errors export (analysis/runtime_breadcrumb_v097.json), not by ledger backup / reset / rollback guard (they act on SQLite/JSON lists or suffixes it does not match)."
+    },
+    {
+      "id": "HOLD_SESSIONS_V107",
+      "kind": "java",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java"
+      ],
+      "depends_on": [],
+      "issues": [
+        231
+      ],
+      "contract": "1.0.7 (#231, owner 12-04): the 'holding period' row of a stock holding card counts KRX trading sessions (buy day = 1), not elapsed calendar days / hours; supply-demand shows the engine's sell session (Settings.final_open_day = 16, D+16_OPEN) and its calendar date; a stock row with a saved hold_diagnostic.hold_days shows that limit as 'maturity'. Pure JVM, display only; the closed days mirror d_calendar.STATIC_CLOSED (test_v1070_hold_sessions compares both lists, the sell session and the engine's _index). Coin cards are unchanged."
     }
   ],
   "audit_scope": {

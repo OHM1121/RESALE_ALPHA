@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 95 nodes) + a static source scan of 228 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 96 nodes) + a static source scan of 229 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -107,6 +107,7 @@ flowchart LR
   GMO_RECONNECT_RECORD_HOOK_V010 --> STOCK_GMO
   HISTORY_RESET_V0140 --> LEDGER_RESET_V0130
   HOLDING_FRAME_BADGE_V012 --> ACTIVITY_UI
+  HOLDING_FRAME_BADGE_V012 --> HOLD_SESSIONS_V107
   HOLDING_FRAME_BADGE_V012 --> UI_RECORDS
   HUB_DECORATORS --> EXECUTION
   HUB_DECORATORS --> POST_EXIT
@@ -332,7 +333,8 @@ flowchart LR
 | GMO_RECONNECT_RECORD_HOOK_V010 | 2 | EXECUTION, PYTHON_RUNTIME, STOCK_GMO | - | #90 |
 | HISTORY_EXPORT_PART_LIMIT_V0100 | 2 | - | LEDGER_BACKUP_SPLIT_V0110 | #118 |
 | HISTORY_RESET_V0140 | 2 | LEDGER_RESET_V0130 | CANDIDATE_RESET_V0150 | #123 |
-| HOLDING_FRAME_BADGE_V012 | 1 | ACTIVITY_UI, UI_RECORDS | - | #96 |
+| HOLDING_FRAME_BADGE_V012 | 1 | ACTIVITY_UI, HOLD_SESSIONS_V107, UI_RECORDS | - | #96, #231 |
+| HOLD_SESSIONS_V107 | 1 | - | HOLDING_FRAME_BADGE_V012 | #231 |
 | HUB_DECORATORS | 6 | EXECUTION, POST_EXIT, PYTHON_RUNTIME | PYTHON_RUNTIME, UI_RECORDS | #53 |
 | KRX_PARENT_COVERAGE_V009 | 2 | AT_HISTORY_RECOVERY, STOCK_AT, STOCK_FEED | - | #80, #86 |
 | LEDGER_BACKUP_SPLIT_V0110 | 4 | HISTORY_EXPORT_PART_LIMIT_V0100 | - | #119, #208 |
