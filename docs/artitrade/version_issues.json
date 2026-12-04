@@ -5957,9 +5957,9 @@
       "title": "Open virtual positions: price refreshed every 3 s by its own lane (also inside a long scan), age shown on the card",
       "evidence": "test_v1200_short_ledger.py (28): during ONE scan of 80 symbols the ticker of the held symbol is fetched at least 8 times with gaps <= 4.5 s of scan time and the ledger marks follow (mark = 98.5, mark_at > 0); a failing price request is counted and does not stop the scan; chain test (shadow -> ledger -> hub record -> card fields) from 1.2.0; test_v1150_short_screens.py (age label wiring)",
       "root": "1) Why the price did not move for minutes: the mark was never written (SHORT-MARK-1190-01, fixed in 1.1.9 / 1.2.0), so the 15 s poll never reached the screen - not a slow poll. 2) Even with the mark written, the poll ran only after a full scan of 50 symbols x 4 frames inside the same cycle (the exchange calls at every 5-minute / 30-minute boundary take tens of seconds) so the interval could stretch beyond 15 s. The price now has its own lane inside the cycle: every 3 s, at the start of the cycle and between symbols of the scan, one small ticker request per HELD symbol; the cycle sleeps 2 s (was 5 s) while a trade is followed. Exits stay on closed 1-minute candles (unchanged).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.2.1",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47367822033: all tests, Java compiled, signed APK built, release 1.2.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
