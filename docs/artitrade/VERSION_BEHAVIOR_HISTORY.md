@@ -376,3 +376,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.5 (#250 / #251) short strategies in operation settings and stop dialog
 - **Normal after 1.2.5:** the stop dialog has a "코인 숏 · Bybit 가상" section (전체 + four frames per strategy); ticking changes the marks after about 1 s without closing or scrolling the window; a stopped short strategy gets no new virtual entries and its pending virtual orders show CANCELLED (STRATEGY_STOPPED) while held positions still close by their rules; the operation page has seed cards for 기준봉(S) / MA(S) per frame (10,000 - 2,000,000,000).
 - **Not a defect / open:** change is applied at the next short cycle; not device-verified.
+
+## 1.2.6 (#252) Bybit link state
+- **Normal after 1.2.6:** right after a start the board says "연결 대기" until the first Bybit answer, then "Bybit 연결 정상"; after the network returns it is OK again within about 40 s; "응답 없음" only when Bybit has not answered for 3 minutes (a real outage or a block - see `last_error` in coin/short_shadow_v108_status.json).
+- **Not a defect:** HTTP 403 / timeouts in `last_error` when the phone's network blocks Bybit.

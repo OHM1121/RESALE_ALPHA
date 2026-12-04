@@ -818,3 +818,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none (the whole-loop flag file still works and is cleared by the board button).
 - **Now active (1.2.5):** per strategy and per time frame pause and wallet seed for the shorts, in coin/short_control_v125.json, read by the short loop each cycle. Pause = no new signals, pending virtual orders cancelled, held virtual positions keep their exit rules. Seed change moves seed and cash of that frame's wallets by the same amount. The stop dialog is built once and the check marks are updated in place. The stop row sits directly under the operation setting row.
 - **예상 결함:** takes effect at the next short cycle (seconds); a seed change also reaches the two long reference wallets of that frame; no max-holding field for the shorts; not device-verified.
+
+## 2026-12-05: Bybit link shows "응답 없음" after the network and the program were restarted (owner, issue #252, version 1.2.6)
+- **Owner report:** internet and program both stopped; after turning them on again the short board says 응답 없음.
+- **기존 기준설정일 / 기존 기준:** 1.0.9 - 1.2.5: link OK = a Bybit answer within 3 minutes, taken from `last_ok_at` that was set only at the end of a whole scan cycle (written at most every 60 s); after a failed cycle the loop paused up to 5 minutes.
+- **새 지시와 충돌하는 부분:** none.
+- **Now active (1.2.6):** every answered Bybit request stamps the time; the status file gets it every 10 s from inside the scan; a restart starts from an empty status (shown as waiting, not as an hours-old time); the pause after failures is at most 40 s. A real outage still shows 응답 없음 after 3 minutes.
+- **예상 결함:** a Bybit block on the phone's network (HTTP 403) still shows 응답 없음 (correct); one more small file write every 10 s; not device-verified.

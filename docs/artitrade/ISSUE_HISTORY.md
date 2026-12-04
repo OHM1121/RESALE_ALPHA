@@ -314,3 +314,6 @@ Owner: add 기준봉(S) / MA(S) to the amount settings and to the stop dialog. N
 
 ## #251 — 1.2.5 stop dialog flicker / jump to top (2026-12-05)
 Cause: every tap dismissed and rebuilt the dialog after 1.1 s. Now built once and updated in place; button moved under 운용 설정 in the drawer.
+
+## #252 — 1.2.6 Bybit link "응답 없음" after restart / outage (2026-12-05)
+Cause: link time written only when a whole scan cycle ended + old status file kept after restart + pause up to 5 min after failures. Now stamped on every answer, written every 10 s inside the scan, cleared at start, pause <= 40 s. 5 new tests.
