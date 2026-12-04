@@ -1,14 +1,14 @@
-name: ARTITRADE 1.2.0 original-signer APK (trusted branch, pinned source)
+name: ARTITRADE 1.1.3 original-signer APK (trusted branch, pinned source)
 on:
   push:
     branches: [artitrade-phone-main-v070-live-orders-20261112]
     paths:
-      - .github/workflows/artitrade-1200-trusted-branch-signer.yml
+      - .github/workflows/artitrade-1103-trusted-branch-signer.yml
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: artitrade-1200-trusted-original-signer
+  group: artitrade-1103-trusted-original-signer
   cancel-in-progress: false
 jobs:
   build-and-release:
@@ -21,19 +21,19 @@ jobs:
       # USER STANDING RULE (docs/artitrade/USER_STANDING_RULES.md, rule R1):
       # version name, APK file name and release tag are numeric dot-separated
       # ONLY. No v-prefix, date, FIX/TEST or any other text.
-      VERSION: 1.2.0
+      VERSION: 1.1.3
       VERSION_CODE: '247'
       PREVIOUS_VERSION: 1.1.2
       PREVIOUS_VERSION_CODE: '246'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
-      SOURCE: 661953e8d6e1a05e3dffc15a1a3bae2bdcdd2545
+      SOURCE: f1894b459f3308fc89e9bc1f4af8807e7d21bc3e
       SIGNER_SHA256: 37967ed67598f4137045db4a31b16e156993f6c7c88c9d93d0905b27d5f723c6
       PATCHED_ENGINE_SHA256: 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 661953e8d6e1a05e3dffc15a1a3bae2bdcdd2545
+          ref: f1894b459f3308fc89e9bc1f4af8807e7d21bc3e
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -286,7 +286,7 @@ jobs:
             test_v1070_hold_sessions.py \
             test_v1080_short_shadow.py \
             test_v1110_full_mirror.py \
-            test_v1200_short_ledger.py \
+            test_v1103_short_ledger.py \
             test_v0760_link_status.py \
             test_v033_market_research.py \
             test_v033_market_research_export.py \
@@ -345,11 +345,11 @@ jobs:
       - name: Upload the signed APK as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ARTITRADE_1_2_0_SIGNED_APK
+          name: ARTITRADE_1_1_3_SIGNED_APK
           path: |
-            1.2.0.apk
-            1.2.0.sha256
-            1.2.0.txt
+            1.1.3.apk
+            1.1.3.sha256
+            1.1.3.txt
           retention-days: 30
           if-no-files-found: error
       - name: Publish the signed APK as a prerelease (tag and file name are the bare version)
