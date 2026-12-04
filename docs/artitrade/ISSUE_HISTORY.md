@@ -281,3 +281,6 @@ The short ledgers (1.1.3) are published as hub records in the coin ledger shape 
 
 ## #240 — 1.1.6 stock ledger gate split (2026-12-04)
 Owner: split the stock reference-bar ledger like the coin ones. Root: one Python gate for everything of the stock D store, held for seconds by research / screen / bookkeeping work. `stock_gate_split_v116`: `DStore.lock` becomes a two-gate object (trading / data) with the original gate interface; independent workers and the screen snapshot use the data gate, everything that decides stays on the trading gate. 14 tests incl. a concurrent research writer against 60 paper-tick updates on the real store. Not a second file (no effect on the freezes).
+
+## #241 — 1.1.6 the one-time reset includes the supply-demand ledger (2026-12-04)
+Owner: a ledger reset is performance AND holdings of every strategy. `ledger_reset_v114.run_gmo_once` resets the GMO JSON state (seed cash, no holdings / orders / fills; signals, scores, used keys, audit kept) before the engines, own DONE file and backup; tested on a copy of the real phone state (3 holdings removed, the vendor engine loads the result).

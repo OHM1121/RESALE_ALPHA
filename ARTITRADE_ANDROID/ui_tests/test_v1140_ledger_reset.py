@@ -117,7 +117,7 @@ class CoinWalletReset(unittest.TestCase):
         self.assertEqual(read(path, "SELECT id FROM positions"), [(9,)])
 
     def test_gmo_can_never_be_a_reset_target(self):
-        self.assertTrue(all("gmo" not in rel.lower() for _, rel in reset.SPECS))
+        self.assertTrue(all("gmo" not in rel.lower() for _, rel in reset.SPECS))      # the GMO JSON is reset by run_gmo_once, never as a SQLite wallet
         with patch.object(reset, "SPECS", (("stock_at", "stock/PROJECTGMO_V1.0_x.sqlite3"),)):
             with self.assertRaises(reset.UnsafeLedgerReset):
                 reset._active(self.root)
@@ -294,6 +294,103 @@ class ShortLedgers(unittest.TestCase):
             guard.verify_and_checkpoint(str(root), require_existing=False)
             self.assertEqual(reset.run_once(str(root))["status"], "DONE")
             self.assertEqual(before, (sha(keep), sha(note)))
+
+
+class GmoLedger(unittest.TestCase):
+    """1.1.6: the owner's reset means performance AND holdings of every strategy, supply-demand (수급매매) included."""
+
+    def state(self):
+        return {"version": "PROJECTGMO V1.1", "cfg": {"seed": 2000000.0}, "cash": 1463955.62, "realized": 476.1,
+                "positions": {"000680": {"code": "000680", "qty": 166}}, "orders": {"PROJECTGMO-0000001": {"id": "PROJECTGMO-0000001", "state": "FILLED"}},
+                "fills": [{"code": "003380", "net_profit": 476.1}], "buy_fills": [{"code": "000680"}], "reversed_fills": [],
+                "signals": {"000680": {"code": "000680"}}, "signal_scores": {"000680": 60}, "used": ["000680|2026-11-19"],
+                "audit": [{"kind": "OLD", "detail": "x", "code": "", "time": ""}], "next_id": 7}
+
+    def build(self, tmp):
+        root = make_root(tmp)
+        path = root / "stock" / "PROJECTGMO_V1.0_account_state.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(self.state()))
+        (root / "stock" / "gmo_held_lane_v0550.json").write_text(json.dumps({"version": "X", "codes": {"000680": 1}}))
+        return root, path
+
+    def test_wallet_back_to_seed_positions_orders_fills_gone_research_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = self.build(tmp)
+            out = reset.run_gmo_once(str(root))
+            self.assertEqual(out["status"], "DONE")
+            st = json.loads(path.read_text())
+            self.assertEqual((st["cash"], st["realized"]), (2000000.0, 0.0))
+            for key, empty in (("positions", {}), ("orders", {}), ("fills", []), ("buy_fills", []), ("reversed_fills", [])):
+                self.assertEqual(st[key], empty, key)
+            self.assertEqual((st["signals"], st["signal_scores"], st["used"], st["next_id"]), (self.state()["signals"], {"000680": 60}, ["000680|2026-11-19"], 7))
+            self.assertEqual(st["audit"][0]["kind"], "OLD")
+            self.assertEqual(st["audit"][-1]["kind"], "PAPER_LEDGER_RESET_V116")
+            lane = json.loads((root / "stock" / "gmo_held_lane_v0550.json").read_text())
+            self.assertEqual(lane["codes"], {})
+
+    def test_backup_outside_the_tree_once_only_and_a_second_run_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = self.build(tmp)
+            before = path.read_bytes()
+            reset.run_gmo_once(str(root))
+            backup = root.parent / reset.GMO_BACKUP
+            self.assertEqual(backup.read_bytes(), before)
+            after = path.read_bytes()
+            self.assertEqual(reset.run_gmo_once(str(root))["status"], "ALREADY_RESET")
+            self.assertEqual(path.read_bytes(), after)
+
+    def test_real_mode_missing_state_and_broker_traces_do_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            self.assertEqual(reset.run_gmo_once(str(root))["status"], "NO_GMO_STATE")
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = self.build(tmp)
+            with patch.dict(os.environ, {"ARTITRADE_REAL_MODE": "1"}):
+                self.assertIn("skipped", reset.run_gmo_once(str(root)))
+            self.assertEqual(json.loads(path.read_text())["cash"], 1463955.62)
+            st = self.state()
+            st["orders"]["PROJECTGMO-0000001"]["note"] = "KIWOOM_ORDER_NO 123"
+            path.write_text(json.dumps(st))
+            self.assertEqual(reset.run_gmo_once(str(root))["status"], "LIVE_OR_BROKER_EVIDENCE_FAIL_CLOSED")
+
+    def test_run_json_resets_gmo_even_when_the_other_wallets_were_done_before_and_survives_a_gmo_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = self.build(tmp)
+            guard.verify_and_checkpoint(str(root), require_existing=False)
+            reset.run_once(str(root))                                            # the 1.1.4 behaviour: everything but GMO
+            self.assertEqual(json.loads(path.read_text())["cash"], 1463955.62)
+            out = json.loads(reset.run_json(str(root)))
+            self.assertEqual(out["status"], "ALREADY_RESET")
+            self.assertEqual(out["gmo"]["status"], "DONE")
+            self.assertEqual(json.loads(path.read_text())["positions"], {})
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path = self.build(tmp)
+            guard.verify_and_checkpoint(str(root), require_existing=False)
+            with patch.object(reset, "run_gmo_once", side_effect=ValueError("boom")):
+                out = json.loads(reset.run_json(str(root)))
+            self.assertEqual(out["gmo"]["status"], "GMO_RESET_FAILED")
+            self.assertIn(out["status"], ("DONE", "NO_SOURCE_WALLETS"))             # the other wallets' result stays as it was (this fixture has none)
+
+    def test_the_vendor_engine_loads_the_reset_state(self):
+        try:
+            from projectgmo.engine import Engine
+        except Exception:
+            self.skipTest("vendor engine not on sys.path")
+        real = Path("/tmp/claude-0/err1204/restored/stock/PROJECTGMO_V1.0_account_state.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            path = root / "stock" / "PROJECTGMO_V1.0_account_state.json"
+            path.parent.mkdir(parents=True)
+            if real.is_file():
+                path.write_bytes(real.read_bytes())                              # a copy of a real phone state (local only)
+            else:
+                self.skipTest("no real state copy here")
+            reset.run_gmo_once(str(root))
+            eng = Engine.from_state(path.read_text())
+            self.assertEqual((eng.cash, eng.realized, len(eng.positions), len(eng.orders)), (2000000.0, 0.0, 0, 0))
+            self.assertGreater(len(eng.audit), 100)
+            self.assertEqual(eng.next_id, json.loads(real.read_text())["next_id"])
 
 
 class JavaHook(unittest.TestCase):

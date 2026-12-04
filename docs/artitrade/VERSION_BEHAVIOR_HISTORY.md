@@ -339,3 +339,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.6 (#240) stock ledger gate split
 - **Normal after 1.1.6:** `stock/db_gate_long_hold_v0400.jsonl` shows fewer holds by ARTITRADE_D_CANDIDATE_RESEARCH_ONLY / REALTIME_READONLY / screen threads; the diagnostics line `db_gate` has a nested `data_gate` block; holds by `artitrade-fix14-higher-frame-rest` and `ARTITRADE_D_HISTORY_INDICATORS` can remain (they stay on the trading gate on purpose).
 - **Not a defect / open:** a screen refresh may show a transient mix of two instants; the enqueue loops are not chunked yet; turn the split off with an empty file `stock/gate_split_v116_off` if a regression is suspected.
+
+## 1.1.6 (#241) the reset includes 수급매매
+- **Normal after 1.1.6:** after the first start 수급매매 shows 2,000,000 cash, no holding, no fill; `ARTITRADE_GMO_LEDGER_RESET_V116_DONE.json` exists beside the 1.1.4 DONE file; the old state is in `ARTITRADE_GMO_STATE_BEFORE_RESET_V116.json`; the GMO audit has one `PAPER_LEDGER_RESET_V116` row.
+- **Not a defect / open:** a state with a broker trace is left untouched (status LIVE_OR_BROKER_EVIDENCE_FAIL_CLOSED).

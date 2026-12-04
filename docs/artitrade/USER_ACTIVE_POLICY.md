@@ -747,3 +747,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none. A second ledger FILE was not made: every writer takes the same Python gate first, so it would not remove the freezes (see issue #240).
 - **Now active (1.1.6):** the gate is split into a trading gate and a data gate. Research writers, the start-up preload, the KRX probe, the after-hours copy, the screen snapshot and the rank bookkeeping use the data gate (52 % of the held time in the export); paper ticks, exits, cash and every worker that enqueues signals / edits pending orders keep the trading gate (the fix14 higher-frame and history-indicator loops, 46 % of the held time, stay there on purpose). Off switch: file stock/gate_split_v116_off.
 - **예상 결함:** the enqueue loops still hold the trading gate until they are chunked; the SQLite writer lock still serialises the two gates' writes; effect measurable only from the next export (db_gate now has data_gate); not device-verified.
+
+## 2026-12-04 (later): the one-time reset includes the supply-demand ledger (owner, issue #241, version 1.1.6)
+- **Owner instruction:** "원장 초기화 = 지금까지 실적 초기화 + 보유종목 전부" - the supply-demand (수급매매) ledger is reset too (the 1.1.4 plan had left it out because of its open position).
+- **기존 기준설정일 / 기존 기준:** 1.1.4 plan (2026-12-04): everything except 수급매매.
+- **새 지시와 충돌하는 부분:** the 1.1.4 line "GMO excluded" is replaced by this entry (1.1.4 was never installed on the phone).
+- **Now active (1.1.6):** at the first start, before any engine: every strategy wallet incl. 수급매매 back to its seed, holdings / orders / fills removed; kept: candles, market-score journal, research / error / AI history, the 수급매매 signals + scores, settings, keys.
+- **예상 결함:** the open 수급매매 position disappears without a paper sale; export the history ZIP first if the old record is wanted.

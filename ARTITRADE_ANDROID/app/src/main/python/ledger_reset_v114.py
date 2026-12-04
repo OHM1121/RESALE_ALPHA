@@ -1,14 +1,14 @@
-"""1.1.4 (#238, owner 2026-12-04 'A안'): one-time PAPER ledger reset of every strategy wallet EXCEPT the GMO (수급매매) ledger.
+"""1.1.4 (#238, owner 2026-12-04 'A안'): one-time PAPER ledger reset of every strategy wallet (1.1.6: the GMO (수급매매) JSON ledger too, `run_gmo_once`).
 
 The same proven machinery as ``ledger_reset_v0130`` (0.1.3, 11-20) under a NEW tag / marker / stage / DONE file, plus the two new virtual-short ledgers
 (기준봉(S), MA(S)). What is reset: wallets back to the seed, positions, fills (executions), pending orders and the rows linked to them. What is kept: candles,
-market-score journal, research / error / AI history, settings, keys, the GMO files.
+market-score journal, research / error / AI history, settings, keys.
 
 Safety contract (the earlier freezes came from ledger repair loops that held the ledger gate while the engine ran):
 * runs once, BEFORE any engine, exchange socket or screen refresh starts (Java ``LedgerAntiRollbackV002``), so no lock is contested;
 * every touched ledger is backed up first (SQLite backup API) and restored if anything fails before the anti-rollback witness is rebased;
 * the witness is rebased ONLY for the touched ledgers, any other ledger change aborts; a DONE file prevents a second run;
-* REAL / broker-linked rows are never deleted (fail closed); GMO files are never opened; schemas and engine tables are untouched.
+* REAL / broker-linked rows are never deleted (fail closed); the GMO state is reset by its own function; schemas and engine tables are untouched.
 """
 from __future__ import annotations
 
@@ -382,5 +382,81 @@ def run_once(root):
             raise
 
 
+GMO_TAG = "A_GMO_LEDGER_RESET_V116"
+GMO_STATE = "stock/PROJECTGMO_V1.0_account_state.json"
+GMO_HELD_LANE = "stock/gmo_held_lane_v0550.json"
+GMO_DONE = "ARTITRADE_GMO_LEDGER_RESET_V116_DONE.json"
+GMO_BACKUP = "ARTITRADE_GMO_STATE_BEFORE_RESET_V116.json"
+
+
+def run_gmo_once(root):
+    """1.1.6 (owner 2026-12-04: "원장 초기화 = 실적 초기화 + 보유종목 전부"): the supply-demand (수급매매) ledger goes back to its seed as well.
+
+    The GMO ledger is one JSON state file (not SQLite): cash -> seed, realized -> 0, positions / orders / fills / buy_fills / reversed_fills emptied. KEPT: the signals and their scores (research of the D
+    events), the `used` keys (a code + entry date that was already handled is not re-entered), the audit history (plus one reset row), the cfg, next_id (order ids stay unique).
+    Runs before any engine (the same Java hook), its own DONE file (independent of the other wallets), a copy of the state is kept outside the guarded tree first, the write is atomic.
+    The anti-rollback guard does not watch this file. A failure leaves the state untouched and never stops the app."""
+    root = Path(root)
+    if root.name != "ARTITRADE_PHONE_MAIN_V070" or root.parent.name != "files":
+        raise UnsafeLedgerReset("EXACT_PHONE_PRIVATE_ROOT_REQUIRED")
+    if os.environ.get("ARTITRADE_REAL_MODE") == "1":
+        return {"ok": True, "skipped": "REAL_TRADING_CONFIG_NO_AUTORESET"}
+    done = root.parent / GMO_DONE
+    if done.is_file():
+        return {"ok": True, "status": "ALREADY_RESET"}
+    state_path = root / GMO_STATE
+    if not state_path.is_file() or state_path.is_symlink():
+        return {"ok": True, "status": "NO_GMO_STATE"}
+    with _LOCK:
+        raw = state_path.read_bytes()
+        state = json.loads(raw.decode("utf-8"))
+        if not isinstance(state, dict) or "cash" not in state or "positions" not in state:
+            raise UnsafeLedgerReset("GMO_STATE_SHAPE_UNKNOWN")
+        # a broker / live trace anywhere in the state: fail closed (the state of a PAPER engine never has one)
+        text = json.dumps(state.get("orders", {}), ensure_ascii=False) + json.dumps(state.get("fills", []), ensure_ascii=False)
+        if any(word in text.upper() for word in ("LIVE_ORDER", "BROKER_ORDER_NO", "KIWOOM_ORDER_NO")):
+            return {"ok": True, "status": "LIVE_OR_BROKER_EVIDENCE_FAIL_CLOSED"}
+        backup = root.parent / GMO_BACKUP
+        if not backup.exists():
+            tmp = backup.with_suffix(".tmp")
+            tmp.write_bytes(raw)
+            os.replace(tmp, backup)
+        removed = {"positions": len(state.get("positions") or {}), "orders": len(state.get("orders") or {}), "fills": len(state.get("fills") or []),
+                   "buy_fills": len(state.get("buy_fills") or [])}
+        seed = float((state.get("cfg") or {}).get("seed") or 2000000.0)
+        state["cash"] = seed
+        state["realized"] = 0.0
+        state["positions"] = {}
+        state["orders"] = {}
+        state["fills"] = []
+        state["buy_fills"] = []
+        state["reversed_fills"] = []
+        audit = state.get("audit")
+        if not isinstance(audit, list):
+            audit = state["audit"] = []
+        if not (audit and isinstance(audit[-1], dict) and audit[-1].get("kind") == "PAPER_LEDGER_RESET_V116"):
+            audit.append({"code": "", "kind": "PAPER_LEDGER_RESET_V116", "time": _clock(),
+                          "detail": "owner reset: wallet back to the seed, positions / orders / fills removed (%s)" % json.dumps(removed, sort_keys=True)})
+        tmp = state_path.with_suffix(".reset_v116.tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, state_path)
+        lane = root / GMO_HELD_LANE
+        if lane.is_file():
+            try:
+                lane_state = json.loads(lane.read_text("utf-8"))
+                if isinstance(lane_state, dict):
+                    lane_state["codes"] = {}
+                    _json_atomic(lane, lane_state)
+            except (OSError, ValueError):
+                pass
+        _json_atomic(done, {"tag": GMO_TAG, "status": "DONE", "at": _clock(), "removed": removed, "seed": seed})
+        return {"ok": True, "status": "DONE", "removed": removed, "seed": seed}
+
+
 def run_json(root):
-    return json.dumps(run_once(root), ensure_ascii=False, sort_keys=True)
+    result = run_once(root)
+    try:
+        result["gmo"] = run_gmo_once(root)
+    except Exception as exc:                                                 # a failure here must never stop the app or undo the other wallets
+        result["gmo"] = {"ok": False, "status": "GMO_RESET_FAILED", "error": type(exc).__name__}
+    return json.dumps(result, ensure_ascii=False, sort_keys=True)
