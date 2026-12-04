@@ -4367,6 +4367,56 @@
         "test_v0250_dashboard_merge_and_fold.py"
       ],
       "notes": "R14 plan: A (chosen) delete; B fold it: rejected (owner asked to delete). Integrated ranking bars kept by owner decision."
+    },
+    {
+      "id": "ANALYSIS-ACTIONS-1020-01",
+      "issue": 225,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04 screenshot of the analysis tab: comparisons instead of improvements",
+      "category": "OWNER_REQUIREMENT_MISSED_ACTIONABLE_OUTPUT",
+      "title": "Analysis tab: concrete changes with the past effect instead of bucket-versus-rest comparisons",
+      "evidence": "AnalysisV0990Test.java; replay on the real 11-30 coin ledger: reference 30m -103,477 (33 trades), MA 5m -141,249 (99 trades), both consistent in both halves",
+      "root": "0.9.9 implemented a descriptive comparison; the owner asked for the levers to change (requirement misread)",
+      "status": "SOURCE_FIXED",
+      "fix_version": "0.10.2",
+      "ci": "CI_PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AnalysisV0990.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: renderAnalysisTab lists per strategy the concrete changes from AnalysisV0990.suggestions (stop a frame / hour / weekday, a -3 % stop) with the past effect in KRW; the %p-versus-rest lines and the hold-time line are removed; a frame already stopped is read through the existing strategyStopped (market switched only for the call); the dashboard cards are not edited; AnalysisV0990Test (suggestions, consistency of halves, whole-strategy bucket not suggested, stop upper bound) and a replay on the real 11-30 coin ledger",
+        "UI_DASHBOARD_CARDS_V0240": "FIXED: renderAnalysisTab lists per strategy the concrete changes from AnalysisV0990.suggestions (stop a frame / hour / weekday, a -3 % stop) with the past effect in KRW; the %p-versus-rest lines and the hold-time line are removed; a frame already stopped is read through the existing strategyStopped (market switched only for the call); the dashboard cards are not edited; AnalysisV0990Test (suggestions, consistency of halves, whole-strategy bucket not suggested, stop upper bound) and a replay on the real 11-30 coin ledger",
+        "HOLDING_FRAME_BADGE_V012": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "TREND_COST_PROVENANCE_V016": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "MA_CLOCK_ENTRY_V0790": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "ENGINE_HANG_SUPERVISOR_V0310": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "BROKER_SELL_READONLY_V008": "N/A: owners of this file by node membership only; no line of theirs changed",
+        "AI_RESEARCH": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "ANTI_ROLLBACK": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "BACKUP": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "CANDIDATE_RESET_V0150": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "FRESH_EPOCH": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "HISTORY_RESET_V0140": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "LEDGER_UNBLOCK_V0850": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "POST_EXIT": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write",
+        "SQLITE_HEADER_GUARD_V095": "OK: no file, table or column is created or changed (creates_files false, data_touch empty); display only, no ledger write"
+      },
+      "tests": [
+        "AnalysisV0990Test.java"
+      ],
+      "notes": "R14 plan: A (chosen) counterfactual skip-this-bucket + -3 % stop from the fill rows; B 1-minute-candle stop simulation in the app: rejected (network, heavy; stays in tools/artitrade/analysis). Downsides: hindsight, stop effect is an upper bound, no market-score / BTC lever yet."
     }
   ],
   "known_normal": [

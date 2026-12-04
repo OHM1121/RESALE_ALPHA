@@ -127,25 +127,88 @@ final class AnalysisV0990 {
         if (bigN > 0) out.avgBigLossPct = bigSum / bigN;
         if (holdWinN > 0) out.avgHoldMinWin = holdWin / holdWinN;
         if (holdLossN > 0) out.avgHoldMinLoss = holdLoss / holdLossN;
-        remarks(out, out.byHour, "시간대", true);
-        remarks(out, out.byWeekday, "요일", true);
-        remarks(out, out.byFrame, "시간봉", false);
-        if (bigN >= 5 && out.trades > 0)
-            out.remarks.add(String.format(Locale.KOREA, "손실 -3%% 이하 %d건(전체 %d건 중 %.0f%%), 평균 %.1f%%.", bigN, out.trades, bigN * 100.0 / out.trades, out.avgBigLossPct));
         return out;
     }
 
-    /** A remark only when a bucket has MIN_N trades and its win rate differs from all OTHER trades by GAP_PP points. */
-    private static void remarks(Result out, Map<String, Bucket> buckets, String what, boolean timeOfBuy) {
-        int totalN = 0, totalWins = 0;
-        for (Bucket b : buckets.values()) { totalN += b.n; totalWins += b.wins; }
-        for (Bucket b : buckets.values()) {
-            if (b.n < MIN_N || totalN - b.n < MIN_N) continue;
-            double rest = (totalWins - b.wins) * 100.0 / (totalN - b.n);
-            double gap = b.winRate() - rest;
-            if (Math.abs(gap) < GAP_PP) continue;
-            out.remarks.add(String.format(Locale.KOREA, "%s %s%s: 승률 %.0f%% (%d건) — 나머지 %.0f%%보다 %.0f%%p %s.",
-                what, b.label, timeOfBuy ? " 매수" : "", b.winRate(), b.n, rest, Math.abs(gap), gap < 0 ? "낮음" : "높음"));
+    // ------------------------------------------------------------------------------------------------ what to change
+    /** One concrete change and what the SAME past trades would have earned with it (hindsight: the rule is found in the same data). */
+    static final class Suggestion {
+        String kind;          // FRAME | HOUR | WEEKDAY | STOP
+        String bucket;        // e.g. "30m", "00~04시"
+        int n;                // trades affected
+        long pnlOfThose;      // their summed result (KRW)
+        long gain;            // result improvement if the change had been in place (KRW)
+        boolean consistent;   // the bucket lost money in BOTH chronological halves
+        double winRate;
+    }
+
+    static final double STOP_PCT = 3.0;
+
+    private static String hourBucket(long entryAt) {
+        return HOURS[java.time.Instant.ofEpochMilli(entryAt).atZone(RealizedTrend.KST).getHour() / 4];
+    }
+
+    private static String weekday(long entryAt) {
+        return WEEKDAYS[java.time.Instant.ofEpochMilli(entryAt).atZone(RealizedTrend.KST).getDayOfWeek().getValue() - 1];
+    }
+
+    /**
+     * Changes that would have raised the result, best first (at most 4):
+     *  - stop buying in a frame / hour / weekday whose trades (>= MIN_N) lost money, if the loss repeats in both halves of the history;
+     *  - a -3 % stop (upper bound: a trade that dipped below -3 % and then won cannot be seen in the fill rows).
+     * Nothing is returned when the evidence is not that large.
+     */
+    static List<Suggestion> suggestions(List<Trade> trades) {
+        List<Suggestion> out = new ArrayList<>();
+        if (trades == null || trades.size() < MIN_N * 2) return out;
+        long[] exits = new long[trades.size()];
+        for (int i = 0; i < exits.length; i++) exits[i] = trades.get(i).exitAt;
+        java.util.Arrays.sort(exits);
+        long median = exits[exits.length / 2];
+        long totalN = trades.size();
+        for (String kind : new String[]{"FRAME", "HOUR", "WEEKDAY"}) {
+            Map<String, List<Trade>> groups = new LinkedHashMap<>();
+            for (Trade t : trades) {
+                String key = "FRAME".equals(kind) ? t.frame : t.entryAt > 0 ? ("HOUR".equals(kind) ? hourBucket(t.entryAt) : weekday(t.entryAt)) : "";
+                if (!key.isEmpty()) groups.computeIfAbsent(key, k -> new ArrayList<>()).add(t);
+            }
+            for (Map.Entry<String, List<Trade>> e : groups.entrySet()) {
+                List<Trade> g = e.getValue();
+                if (g.size() < MIN_N || g.size() >= totalN) continue;       // too few, or it IS the whole strategy
+                long sum = 0, firstHalf = 0, secondHalf = 0;
+                int wins = 0, a = 0, b = 0;
+                for (Trade t : g) {
+                    sum += Math.round(t.pnl);
+                    if (t.win()) wins++;
+                    if (t.exitAt <= median) { firstHalf += Math.round(t.pnl); a++; } else { secondHalf += Math.round(t.pnl); b++; }
+                }
+                if (sum >= 0) continue;
+                Suggestion s = new Suggestion();
+                s.kind = kind; s.bucket = e.getKey(); s.n = g.size(); s.pnlOfThose = sum; s.gain = -sum;
+                s.winRate = wins * 100.0 / g.size();
+                s.consistent = a >= 3 && b >= 3 && firstHalf < 0 && secondHalf < 0;
+                out.add(s);
+            }
         }
+        // a -3 % stop: every trade that ended worse than -3 % would have been cut at -3 % (fees ignored)
+        int big = 0; long bigSum = 0, gain = 0;
+        for (Trade t : trades) {
+            double p = t.pct();
+            if (Double.isNaN(p) || p > -STOP_PCT || t.cost <= 0) continue;
+            big++; bigSum += Math.round(t.pnl);
+            gain += Math.round(-t.cost * STOP_PCT / 100.0 - t.pnl);
+        }
+        if (big >= 5 && gain > 0) {
+            Suggestion s = new Suggestion();
+            s.kind = "STOP"; s.bucket = "-" + (int) STOP_PCT + "%"; s.n = big; s.pnlOfThose = bigSum; s.gain = gain;
+            s.consistent = false;
+            out.add(s);
+        }
+        out.sort((x, y) -> Long.compare(y.gain, x.gain));
+        // consistent ones first, then the rest, at most four
+        List<Suggestion> ranked = new ArrayList<>();
+        for (Suggestion s : out) if (s.consistent || "STOP".equals(s.kind)) ranked.add(s);
+        for (Suggestion s : out) if (!s.consistent && !"STOP".equals(s.kind)) ranked.add(s);
+        return ranked.size() > 4 ? new ArrayList<>(ranked.subList(0, 4)) : ranked;
     }
 }

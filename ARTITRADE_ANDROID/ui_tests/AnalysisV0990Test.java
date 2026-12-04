@@ -32,10 +32,35 @@ public final class AnalysisV0990Test {
         check(night.n == 14 && night.wins == 3 && morning.n == 14 && morning.wins == 11, "hour buckets");
         check(night.bigLosses == 4, "four losses of -4 % in the night bucket, got " + night.bigLosses);
         check(r.bigLosses == 4 && Math.abs(r.avgBigLossPct - (-4.0)) < 1e-9, "big losses overall");
-        boolean nightRemark = false, morningRemark = false;
-        for (String s : r.remarks) { if (s.contains("00~04시")) nightRemark = true; if (s.contains("08~12시")) morningRemark = true; }
-        check(nightRemark && morningRemark, "both buckets have n >= 12 and a gap >= 12 points: " + r.remarks);
         check(r.avgHoldMinWin == 50.0 && r.avgHoldMinLoss == 50.0, "hold minutes " + r.avgHoldMinWin);
+        // 0.10.2: suggestions say WHAT to change and what the same trades would have earned
+        List<AnalysisV0990.Suggestion> sug = AnalysisV0990.suggestions(trades);
+        AnalysisV0990.Suggestion five = null;
+        for (AnalysisV0990.Suggestion g : sug) if ("FRAME".equals(g.kind) && "5m".equals(g.bucket)) five = g;
+        check(five != null && five.n == 14 && five.gain == 1650 && five.pnlOfThose == -1650, "stopping 5m would have added 1,650: " + sug.size());
+        check(!five.consistent, "all exits fall in one half here: not consistent");
+        // interleaved history: a frame that loses in both halves is recommended first, a winning frame never
+        JSONArray two = new JSONArray();
+        for (int i = 0; i < 30; i++) {
+            String day = "2026-12-" + String.format("%02d", 1 + i % 10);
+            trade(two, 100 + i, day + " 02:10:00", day + " 05:00:00", -300, 10000, "30m", 1);
+            trade(two, 200 + i, day + " 09:10:00", day + " 11:00:00", 200, 10000, "5m", 1);
+        }
+        List<AnalysisV0990.Suggestion> best = AnalysisV0990.suggestions(AnalysisV0990.trades(two));
+        check(!best.isEmpty() && "FRAME".equals(best.get(0).kind) && "30m".equals(best.get(0).bucket), "30m first: " + best.size());
+        check(best.get(0).gain == 9000 && best.get(0).consistent && best.get(0).n == 30, "gain 30 x 300, consistent");
+        for (AnalysisV0990.Suggestion g : best) check(!"5m".equals(g.bucket) || !"FRAME".equals(g.kind), "a winning frame is never suggested");
+        // a bucket that IS the whole strategy is not suggested (that would be switching the strategy off)
+        JSONArray only = new JSONArray();
+        for (int i = 0; i < 30; i++) trade(only, 300 + i, "2026-12-01 02:10:00", "2026-12-0" + (1 + i % 5) + " 05:00:00", -100, 10000, "30m", 1);
+        for (AnalysisV0990.Suggestion g : AnalysisV0990.suggestions(AnalysisV0990.trades(only))) check(!"FRAME".equals(g.kind), "single-frame strategy: no frame suggestion");
+        // -3 % stop: five trades of -6 % -> cut at -3 % would have added 3 % of cost each (upper bound)
+        JSONArray stop = new JSONArray();
+        for (int i = 0; i < 6; i++) trade(stop, 400 + i, "2026-12-01 02:10:00", "2026-12-01 05:00:00", -600, 10000, "30m", 1);
+        for (int i = 0; i < 20; i++) trade(stop, 500 + i, "2026-12-0" + (1 + i % 9) + " 09:10:00", "2026-12-0" + (1 + i % 9) + " 11:00:00", 50, 10000, "30m", 1);
+        AnalysisV0990.Suggestion st = null;
+        for (AnalysisV0990.Suggestion g : AnalysisV0990.suggestions(AnalysisV0990.trades(stop))) if ("STOP".equals(g.kind)) st = g;
+        check(st != null && st.n == 6 && st.gain == 6 * 300, "stop gain 6 x 300: " + (st == null ? "none" : st.gain));
         // too little evidence: nothing is claimed
         JSONArray few = new JSONArray();
         for (int i = 1; i <= 8; i++) trade(few, i, "2026-12-01 02:10:00", "2026-12-01 03:00:00", -10, 1000, "5m", 1);

@@ -3508,7 +3508,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void renderAnalysisTab(){
-        TextView title=text("분석 · 전략별 개선점",20);
+        TextView title=text("분석 · 무엇을 바꾸면 손익이 나아지나",19);
         title.setTypeface(null,Typeface.BOLD);
         content.addView(title,new LinearLayout.LayoutParams(-1,dp(30)));
         LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-1,dp(34));
@@ -3521,55 +3521,82 @@ public final class UnifiedVisualActivity extends Activity {
         }
         java.util.ArrayList<AnalysisV0990.Trade> all=new java.util.ArrayList<>();
         java.util.ArrayList<String> labels=new java.util.ArrayList<>();
-        java.util.ArrayList<AnalysisV0990.Result> perStrategy=new java.util.ArrayList<>();
+        java.util.ArrayList<java.util.List<AnalysisV0990.Trade>> perTrades=new java.util.ArrayList<>();
+        java.util.ArrayList<String[]> perScope=new java.util.ArrayList<>();
         for(String m:new String[]{"stock","coin"})
             for(String[] def:strategyList(m)){
                 if(!inScope(analysisScope,analysisStrategy,m,def[0]))continue;
+                perScope.add(new String[]{m,def[0]});
                 java.util.List<AnalysisV0990.Trade> one=AnalysisV0990.trades(stats(m,def[0]).executions);
                 all.addAll(one);
                 labels.add(scopeTitle(m,def[0]));
-                perStrategy.add(AnalysisV0990.analyse(one));
+                perTrades.add(one);
             }
         AnalysisV0990.Result total=AnalysisV0990.analyse(all);
+        double sumAll=0;for(AnalysisV0990.Trade t:all)sumAll+=t.pnl;
         LinearLayout head=card();
         head.setPadding(dp(12),dp(7),dp(12),dp(7));
-        TextView headline=text(total.trades==0?"끝난 거래 없음":"끝난 거래 "+total.trades+"건 · 승률 "+pct(total.winRate)+" · 평균 "+
-            (Double.isNaN(total.avgPct)?"—":String.format(Locale.KOREA,"%+.2f%%",total.avgPct)),16);
+        TextView headline=text(total.trades==0?"끝난 거래 없음":"끝난 거래 "+total.trades+"건 · 승률 "+pct(total.winRate)+" · 손익 "+WonFormat.signed(Math.round(sumAll)),16);
         headline.setTypeface(null,Typeface.BOLD);
+        autoSingle(headline,12,16);
         head.addView(headline,new LinearLayout.LayoutParams(-1,dp(26)));
-        TextView facts=text("매수 시각을 아는 거래 "+total.withEntryTime+"건 · 손실 -3% 이하 "+total.bigLosses+"건"+
-            (Double.isNaN(total.avgHoldMinWin)||Double.isNaN(total.avgHoldMinLoss)?"":" · 평균 보유 이익 "+holdText(total.avgHoldMinWin)+" / 손실 "+holdText(total.avgHoldMinLoss)),12);
+        TextView facts=text("아래 금액은 \"그 변경이 과거에 있었다면 같은 거래의 손익이 얼마 달라졌나\"입니다. 같은 자료에서 찾은 규칙이라 앞으로는 이보다 작을 수 있고, 건수가 적으면 제안하지 않습니다.",11);
         facts.setTextColor(PremiumUi.MUTED);
         head.addView(facts,new LinearLayout.LayoutParams(-1,-2));
         content.addView(head,new LinearLayout.LayoutParams(-1,-2));
 
-        // per-strategy cards: the remarks only appear where the evidence is large enough
         for(int i=0;i<labels.size();i++){
-            AnalysisV0990.Result r=perStrategy.get(i);
+            java.util.List<AnalysisV0990.Trade> one=perTrades.get(i);
+            double sum=0;int wins=0;for(AnalysisV0990.Trade t:one){sum+=t.pnl;if(t.win())wins++;}
             LinearLayout box=card();
             box.setPadding(dp(11),dp(6),dp(11),dp(6));
-            TextView name=text(labels.get(i)+" · "+(r.trades==0?"거래 없음":r.trades+"건 · 승률 "+pct(r.winRate)),14);
+            TextView name=text(labels.get(i)+" · "+(one.isEmpty()?"거래 없음":one.size()+"건 · 승률 "+pct(wins*100.0/one.size())+" · 손익 "+WonFormat.signed(Math.round(sum))),14);
             name.setTypeface(null,Typeface.BOLD);
+            autoSingle(name,11,14);
             box.addView(name,new LinearLayout.LayoutParams(-1,dp(24)));
-            if(r.remarks.isEmpty()){
-                TextView none=text(r.trades<AnalysisV0990.MIN_N?"거래 "+AnalysisV0990.MIN_N+"건 미만 · 판단 보류":"시간대·요일·시간봉 사이에 뚜렷한 차이 없음",12);
+            java.util.List<AnalysisV0990.Suggestion> list=AnalysisV0990.suggestions(one);
+            if(list.isEmpty()){
+                TextView none=text(one.size()<AnalysisV0990.MIN_N*2?"거래가 "+(AnalysisV0990.MIN_N*2)+"건 미만이라 세팅 변경을 제안할 수 없음":"세팅을 바꿀 만큼 뚜렷하고 일관된 근거가 없음",12);
                 none.setTextColor(PremiumUi.MUTED);
                 box.addView(none);
             }
-            for(String remark:r.remarks){
-                TextView line=text("• "+remark,12);
-                line.setTextColor(PremiumUi.TEXT);
+            for(AnalysisV0990.Suggestion g:list){
+                String what,how;
+                if("FRAME".equals(g.kind)){
+                    String keepMarket=market;market=perScope.get(i)[0];
+                    boolean already=strategyStopped(perScope.get(i)[1],g.bucket);
+                    market=keepMarket;
+                    what=tfLabel(g.bucket)+(already?" 매수 정지 (이미 정지됨 · 유지)":" 매수 정지");
+                    how=already?"이미 정지한 시간봉입니다. 다시 켜지 말 것":"전략 화면에서 이 시간봉 정지";
+                }else if("HOUR".equals(g.kind)){
+                    what=g.bucket+" 신규매수 제한";
+                    how="앱에 시간대 제한 기능이 아직 없음(만들어야 함)";
+                }else if("WEEKDAY".equals(g.kind)){
+                    what=g.bucket+"요일 신규매수 제한";
+                    how="앱에 요일 제한 기능이 아직 없음(만들어야 함)";
+                }else{
+                    what="손절을 "+g.bucket+"에 설정";
+                    how="상한 추정: 중간에 -3%를 찍고 이익으로 끝난 거래는 체결 기록에 없어 실제 효과는 더 작을 수 있음";
+                }
+                TextView line=text("▶ "+what+"  →  과거 손익 "+WonFormat.signed(g.gain),13);
+                line.setTypeface(null,Typeface.BOLD);
+                line.setTextColor(g.consistent||"STOP".equals(g.kind)?PremiumUi.PROFIT:PremiumUi.TEXT);
+                line.setPadding(0,dp(4),0,0);
                 box.addView(line);
+                String why=("STOP".equals(g.kind)?"-3% 이하로 끝난 ":"해당 ")+g.n+"건 합계 "+WonFormat.signed(g.pnlOfThose)+
+                    ("STOP".equals(g.kind)?"":" (승률 "+pct(g.winRate)+")")+
+                    ("STOP".equals(g.kind)?"":g.consistent?" · 전반·후반 모두 손실":" · 전반·후반 중 한쪽은 손실 아님(참고만)");
+                TextView detail=text(why+"\n"+how,11);
+                detail.setTextColor(PremiumUi.MUTED);
+                box.addView(detail);
             }
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
             lp.setMargins(0,dp(6),0,0);
             content.addView(box,lp);
         }
-        analysisTable("매수 시간대별 (한국시간)",total.byHour);
-        analysisTable("매수 요일별",total.byWeekday);
-        analysisTable("시간봉별",total.byFrame);
-        TextView limit=text("시장점수 구간·비트코인 추세별 분석은 체결 기록에 그 값이 아직 연결되지 않아 넣지 않았습니다. "+
-            "건수가 적은 구간은 문장으로 제안하지 않고 표에만 건수와 함께 보여 줍니다.",11);
+        analysisTable("근거 · 매수 시간대별 (한국시간)",total.byHour);
+        analysisTable("근거 · 시간봉별",total.byFrame);
+        TextView limit=text("시장점수 구간·비트코인 추세별 분석은 체결 기록에 그 값이 아직 연결되지 않아 넣지 않았습니다.",11);
         limit.setTextColor(PremiumUi.MUTED);
         limit.setPadding(dp(2),dp(8),0,dp(4));
         content.addView(limit);

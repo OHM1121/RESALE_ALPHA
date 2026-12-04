@@ -275,3 +275,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 0.10.1 (#224) Duplicate card removed
 - **Normal after 0.10.1:** the per-strategy dashboard has no 확정 / 보유 bar card between the buy / sell counts and the realized trend (owner decision 12-04); the figures stay in the 누적손익 card and in the per-frame cards. The integrated page keeps "전략별 누적손익 비교" (owner: keep).
+
+## 0.10.2 (#225) Analysis tab shows what to change
+- **Normal after 0.10.2:** each strategy card in 통합 > 분석 lists changes with "과거 손익 +N원" (what the same past trades would have earned): stop a time frame, limit a buy hour / weekday (the app has no such limit yet), or a -3 % stop (upper bound). Green = the loss repeats in both halves of the history; plain = one half is not a loss (reference only). A frame already stopped shows "이미 정지됨 · 유지". Under 24 trades or without consistent evidence it says so and proposes nothing. The amounts are hindsight (same data) and can be smaller going forward.
