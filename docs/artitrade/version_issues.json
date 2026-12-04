@@ -5018,9 +5018,9 @@
       "title": "Virtual short of the coin reference-bar / MA signals on the Bybit top-50 USDT perpetuals (paper, public data, three legs from the same fill)",
       "evidence": "study FLIP_SHORT_20261204.md: same entries mirrored net of 0.1 % round trip MA +0.60 %, reference +0.66 %, MarketTrend -0.41 %, falling market only; owner samples confirm the Bybit tickers / klines formats; test_v1080_short_shadow.py (9)",
       "root": "The evidence is from the Upbit KRW market in one falling regime (17 days); only a paper run on the exchange the shorts would use, with long and short from the SAME fill, can show whether the effect holds there and in a rising market",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.8",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47291604986, source fafb64f2, apk sha256 3f4f2f75a3c6acd7e29d5540838d723b2911510b7728389ed2725af5cdc73e6c, signer same as 1.0.7)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
