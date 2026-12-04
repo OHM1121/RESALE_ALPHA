@@ -1970,6 +1970,8 @@ def hub_records_ui_v104():
         import runtime_breadcrumb_v097 as _bc
         import os as _os
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_bc.start(root)   # the CI sets it: tests call this function on throw-away folders
+        import spread_blackbox_v0104 as _bb
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_bb.start(root)   # own small file at the ledger root, one low-priority writer thread
     except Exception:
         pass
     try:
@@ -2934,6 +2936,16 @@ try:
 except Exception as _btc_exc:
     try:
         _core.__dict__.setdefault('_v0100_btc_context_error',repr(_btc_exc)[:200])
+    except Exception:
+        pass
+
+# 0.10.4 (#227): spread black box. Reads messages the app already receives (Kiwoom socket via at_close_bridge.publish, Upbit book / price); no new subscription.
+try:
+    import spread_blackbox_v0104 as _spread_blackbox_v0104
+    _spread_blackbox_v0104.install()
+except Exception as _bb_exc:
+    try:
+        _core.__dict__.setdefault('_v0104_spread_blackbox_error',repr(_bb_exc)[:200])
     except Exception:
         pass
 

@@ -56,7 +56,8 @@ def _candidate(root: Path, file: Path) -> bool:
         "execution_entry_plans_v107.sqlite3",
         "entry_failure_audit_v075.sqlite3",
         "entry_failure_audit_v075.json",
-        "execution_evidence_v074.sqlite3"):
+        "execution_evidence_v074.sqlite3",
+        "spread_blackbox_v0104.sqlite3"):     # 0.10.4: the spread trails before surges are research evidence and travel with the exports
         return True
     parts = rel.parts
     if not parts or parts[0] not in ("stock", "coin"):
