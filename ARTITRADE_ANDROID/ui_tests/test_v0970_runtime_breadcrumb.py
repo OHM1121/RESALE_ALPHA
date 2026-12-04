@@ -52,6 +52,29 @@ class Breadcrumb(unittest.TestCase):
             with zipfile.ZipFile(out / resp["files"][0]["name"]) as z:
                 self.assertEqual(json.loads(z.read("analysis/runtime_breadcrumb_v097.json")), crumb)
 
+    def test_hub_function_starts_it_once_and_the_switch_disables_it(self):
+        import os
+        from unittest.mock import patch
+        import android_runtime_v078 as ar
+
+        class Runtime:
+            started = True
+
+            def __init__(self, root):
+                self.root = root
+
+            def hub_records(self, for_ui=False):
+                return "{}"
+
+        for disabled in ("1", "0"):
+            B._STARTED = False
+            with tempfile.TemporaryDirectory() as tmp:
+                fake_core = type("C", (), {"_RUNTIME": Runtime(Path(tmp))})
+                with patch.object(ar, "_core", fake_core), patch.dict(os.environ, {"ARTITRADE_DISABLE_BREADCRUMB": disabled}):
+                    self.assertEqual(ar.hub_records_ui_v104(), "{}")
+                    self.assertEqual(B._STARTED, disabled == "0")
+                time.sleep(0.05)
+
 
 if __name__ == "__main__":
     unittest.main()

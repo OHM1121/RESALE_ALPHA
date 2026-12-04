@@ -1951,7 +1951,8 @@ def hub_records_ui_v104():
     try:
         # 0.9.7 (#220): crash / restart breadcrumbs (RSS, threads, clean exit flag), one small file, started once
         import runtime_breadcrumb_v097 as _bc
-        if root is not None:_bc.start(root)
+        import os as _os
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_bc.start(root)   # the CI sets it: tests call this function on throw-away folders
     except Exception:
         pass
     try:
