@@ -5223,9 +5223,9 @@
       "title": "Virtual short: six named rule legs (new: 분할 거울(숏)), day frame, gap fills at the candle open",
       "evidence": "test_v1110_full_mirror.py (13), test_v1080_short_shadow.py (17), ShadowShortSummaryTest; role swap = the long's real exit function on the actual path booked as a short",
       "root": "The owner's 분할 거울 is the role-swap of the staged process (stage on the loss side, one cut on the profit side); 1.1.1 only had the direction-reflected staged leg (now 분할 기존). Fills used the candle's extreme for stops; they now use level or the gap open.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.2",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47331031346, source 476fa417, apk sha256 6cb765d0f3fba7fdb7cd1d538d595cd7372cffe9594d2891e1e64b749c0d83b8, signer same as 1.1.1)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
