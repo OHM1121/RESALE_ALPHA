@@ -5543,9 +5543,9 @@
       "title": "Stock ledger gate split into a trading gate and a data gate (research, screen reads and rank bookkeeping off the gate the paper trades wait on)",
       "evidence": "test_v1160_gate_split.py (14): a research worker holding its gate does not delay the main-thread paper tick (< 0.1 s), two trade threads still exclude each other, the signal-enqueue / paper-tick / asyncio / unnamed threads stay on the trading gate, the four research / preload / probe / after-hours workers use the data gate, the screen snapshot override, reentrancy and foreign release, timeouts, nested trade -> data release order, metrics of both gates, install idempotent and the two off switches, rank bookkeeping on the data gate, and 60 paper-tick updates against a concurrent research writer on the real DStore with no 'database is locked' and the exact cash result; data from the 12-04 export: of 5,494 s in 1,003 holds of >= 5 s, 2,832 s (52 %) were by threads / paths that now use the data gate (research, preload, screen snapshots, rank bookkeeping, after-hours copy, KRX probe), 2,540 s (46 %) by the fix14 higher-frame / history-indicator enqueue loops that stay on the trading gate on purpose, 123 s other",
       "root": "The stock AT ledger shares ONE Python gate (DStore.lock) with candle imports, research writers, screen snapshots and rank bookkeeping, so any of them holding it for seconds delays every paper tick (12-04 export: 1,003 holds of >= 5 s). A second ledger FILE would not change that (every writer takes the same gate first); the lock domain is what is split. Moved: threads that only read or only write independent research / bookkeeping tables. Not moved: workers that enqueue signals or edit pending orders (they hold the trading state: their check-then-act sequences keep their exclusion), so 46 % of the held time (the fix14 / history-indicator enqueue loops) still blocks the trading gate until those loops are chunked.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.6",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47341842365, release 1.1.6, apk sha256 3b2328691d3b8f0522f93271cb323ba73a0282dd31f280881daab59379b94f80)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/stock_gate_split_v116.py",
@@ -5648,9 +5648,9 @@
       "title": "The one-time reset also resets the supply-demand (수급매매) ledger: wallet back to the seed, holdings / orders / fills removed",
       "evidence": "test_v1140_ledger_reset.py (20, 5 for this change): state values, research kept (signals, scores, used keys, audit + one reset row), backup outside the tree, once only, real mode / missing state / broker trace do nothing, run_json resets GMO even when the other wallets were done before and a GMO failure does not undo them; real-data trial on a COPY of the 12-04 phone state: 3 holdings, 7 orders, 1 fill, 14 buy fills removed, cash 2,000,000, the vendor engine (Engine.from_state) loads the result, second run ALREADY_RESET",
       "root": "OWNER_DECISION. 1.1.4 excluded GMO as a precaution (it held a position); the owner defines a reset as performance AND holdings of every strategy. The GMO ledger is one JSON state (not SQLite, not watched by the anti-rollback guard), so it is reset by its own function with its own DONE file, independent of the SQLite wallets.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.6",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47341842365, release 1.1.6, apk sha256 3b2328691d3b8f0522f93271cb323ba73a0282dd31f280881daab59379b94f80)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v114.py"
