@@ -6344,6 +6344,54 @@
         "TREND_COST_PROVENANCE_V016": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged.",
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; only how the stop dialog redraws changes. This group's rules, ledgers and files are unchanged."
       }
+    },
+    {
+      "id": "SHORT-LINK-1260-01",
+      "issue": 252,
+      "family": "UI_STALE_SNAPSHOT",
+      "found": "owner 2026-12-05: after the internet and the program had both stopped and were started again the short board shows 'Bybit 응답 없음'",
+      "category": "OWNER_UI_DEFECT_SHORT_LINK",
+      "title": "Link state of the virtual shorts follows the real last answer of Bybit (stamped on every answer, written every 10 s from inside the scan, restart clears the old status, pause after failures at most 40 s)",
+      "evidence": "test_v1260_short_link.py (5): an answered request is stamped and a failed one is not; a restart replaces the hours-old status file; the link time follows the answers inside one long scan; written at most every beat; the pause after failures is at most 40 s. Earlier short tests unchanged: 1080 (15), 1200 (41), 1250 (25), 1150 hub / screens (13 / 5)",
+      "root": "The board showed STALE (no Bybit answer for 3 minutes) from `last_ok_at`, which was set only when a WHOLE scan cycle (50 symbols x 4 frames) ended and written at most every 60 s. After a restart the old status file of before the stop stayed on disk until the first cycle ended (minutes), and after a failed cycle (no network) the loop paused 5 s x 2^n up to 5 minutes, so the link stayed 'no answer' for minutes after the network was back. Now every answered Bybit request stamps the time, the status file gets the link time every 10 s from inside the scan, a restart starts from an empty (waiting) status and the pause after failures is at most 40 s.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.6",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
+      ],
+      "data_touch": [
+        "coin/short_shadow_v108_status.json (written every 10 s, was every cycle end / 60 s)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_SHADOW_V108"
+      ],
+      "tests": [
+        "test_v1260_short_link.py"
+      ],
+      "notes": "R14 plans. A (chosen) stamp every answer + beat from inside the scan + clean status at start + shorter pause. B only raise the 3-minute limit of the screen: rejected (hides a real outage, the stamp would still wait for the cycle end). C one extra thread only for the link: rejected (a second thread to keep alive for a timestamp). Downsides: one more small file write every 10 s (a few hundred bytes); an answered request of ANY kind counts as link OK, also when the later scan step fails; the shorter pause means more retries while the network is down (public GET, no key, spaced 5 - 40 s); not device-verified, and a real block of Bybit on the phone's network (HTTP 403) still shows 'no answer' - correctly.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "AI_RESEARCH": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "BACKUP": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "POST_EXIT": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "PYTHON_RUNTIME": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged.",
+        "SHORT_CONTROL_V125": "OK: control file and its reader are not touched",
+        "SHORT_SHADOW_SCREEN_V109": "OK: reads the same last_ok_at field and format; only the time it is written changed",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged."
+      }
     }
   ],
   "known_normal": [

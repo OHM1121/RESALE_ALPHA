@@ -45,6 +45,8 @@ PRICE_EVERY = 3.0                                                         # 1.2.
 CYCLE_SLEEP = 5.0
 CYCLE_SLEEP_ACTIVE = 2.0
 MAX_LOADS_PER_CYCLE = 6
+BEAT_EVERY = 10.0                                                          # 1.2.6: seconds between link-state writes while a scan runs
+MAX_BACKOFF_STEPS = 3                                                      # 1.2.6: the pause after failures is 5 s x 2^n, at most 40 s (was up to 5 min: the app showed no answer for minutes after the network came back)
 REQUEST_GAP = 0.12
 TAKER = 0.055
 MAKER = 0.02
@@ -87,6 +89,7 @@ class Shadow:
         self.lines = 0
         self._last_poll = 0.0
         self._last_status = 0.0
+        self._last_beat = 0.0
         self._dirty = False
         self._summary_due = True
         self.ledgers = {}
@@ -94,6 +97,7 @@ class Shadow:
         self.control = _ctl.Control(root)
         self._load_state()
         self._open_ledgers(root)
+        self._beat(force=True)                   # 1.2.6: a restart no longer shows the old status file (hours old = "no answer") while the first scan runs
 
     def _open_ledgers(self, root):
         """1.2.0: the ledgers of 기준봉(S) / MA(S). A ledger that cannot be opened is left out - the shadow goes on without it."""
@@ -155,6 +159,28 @@ class Shadow:
                             "pending": sum(1 for t in trades if t["state"] == "PENDING"), "open": sum(1 for t in trades if t["state"] == "OPEN"),
                             "counters": dict(self.state["counters"]), "bars_keys": len(self.bars)})
         self.write_summary()
+        try:
+            tmp = self.dir / (STATUS_FILE + ".tmp")
+            tmp.write_text(json.dumps(self.status, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.dir / STATUS_FILE)
+        except OSError:
+            pass
+
+    def _beat(self, force=False):
+        """1.2.6: the link state (last answer of Bybit) is written every BEAT_EVERY seconds from INSIDE the scan, not only when a whole cycle ends: a first scan after a restart / outage takes minutes and used to look like 'no answer'."""
+        real = time.monotonic()
+        if not force and real - self._last_beat < BEAT_EVERY:
+            return
+        self._last_beat = real
+        try:
+            ms = int(getattr(self.api, "last_ok_ms", lambda: 0)() or 0)
+        except Exception:
+            ms = 0
+        if ms:
+            iso = _iso(ms)
+            if iso > str(self.status.get("last_ok_at") or ""):
+                self.status["last_ok_at"] = iso
+        self.status["updated_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
         try:
             tmp = self.dir / (STATUS_FILE + ".tmp")
             tmp.write_text(json.dumps(self.status, ensure_ascii=False), encoding="utf-8")
@@ -572,6 +598,7 @@ class Shadow:
     def _price_lane(self, force=False):
         """The latest ticker price of every OPEN trade into its open legs (the 'current price' of the holding cards). Called at the start of a cycle and from inside the scan loop, so a long scan never
         makes the price older than PRICE_EVERY. One small request per held symbol; a failure is counted and ignored (the scan and the exits go on)."""
+        self._beat()
         real = time.monotonic()
         if not force and real - self._price_real_at < PRICE_EVERY:
             return
@@ -668,7 +695,7 @@ def _loop(root):
             _STATE["stop"].wait(60.0)
             continue
         ok = shadow.step(dt.datetime.now(UTC), time.monotonic())
-        failures = 0 if ok else min(failures + 1, 6)
+        failures = 0 if ok else min(failures + 1, MAX_BACKOFF_STEPS)
         busy = any(t["state"] in ("PENDING", "OPEN") for t in shadow.state["trades"].values())
         _STATE["stop"].wait((CYCLE_SLEEP_ACTIVE if busy and failures == 0 else CYCLE_SLEEP) * (2 ** failures))      # 2 s while a trade is followed, else 5 s ... 5 min while the exchange cannot be reached
 

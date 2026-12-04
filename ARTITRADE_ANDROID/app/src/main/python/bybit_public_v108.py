@@ -28,6 +28,14 @@ class BybitError(RuntimeError):
     pass
 
 
+_LAST = {"ok_ms": 0}
+
+
+def last_ok_ms():
+    """1.2.6: wall-clock ms of the latest request Bybit answered (any request), so the link state does not wait for a whole scan cycle to end."""
+    return _LAST["ok_ms"]
+
+
 def get_json(path, params=None, timeout=10.0, opener=None):
     url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
     request = urllib.request.Request(url, headers={"User-Agent": "ARTITRADE-paper-shadow/1.0.8", "Accept": "application/json"})
@@ -40,6 +48,7 @@ def get_json(path, params=None, timeout=10.0, opener=None):
         raise BybitError(type(exc).__name__ + ": " + str(exc)[:120]) from exc
     if not isinstance(obj, dict) or obj.get("retCode") != 0:
         raise BybitError("retCode %s %s" % (obj.get("retCode") if isinstance(obj, dict) else "?", str(obj.get("retMsg") if isinstance(obj, dict) else "")[:80]))
+    _LAST["ok_ms"] = int(dt.datetime.now(UTC).timestamp() * 1000)
     return obj
 
 
