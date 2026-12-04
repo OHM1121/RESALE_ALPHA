@@ -5070,9 +5070,9 @@
       "title": "Analysis tab block 'virtual short' (long / short same width / short mirror, per strategy, recent trades, link state) and a flag for results decided inside one 1-minute candle",
       "evidence": "a 1-minute candle's high / low contain every trade of the minute, so a touch is never missed, but the order inside the minute is unknown; when both the stop and the target of a leg are touched in one candle the stop is counted first and the exit row now says `ambiguous` (counted and shown on the screen); ShadowShortSummaryTest, test_v1080_short_shadow.py (12)",
       "root": "Without the screen the paper experiment could not be read on the phone; without the flag the size of the 1-minute-candle limit was unknown. If the flagged share turns out material the live trade stream is the next step.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.9",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47294300493, source 4cf226a6, apk sha256 84df48e2f8a8137f400d9b4517d79a10ea533f5b9e27ffe3b46242c5a26216a8, signer same as 1.0.8; not handed over: superseded by 1.1.0)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
@@ -5108,6 +5108,59 @@
         "test_v1080_short_shadow.py"
       ],
       "notes": "R14 plans. A (chosen) Python writes a small aggregated summary file, Java only reads it (no Chaquopy call on the UI thread, no change to the hub payload); B add a key to the hub JSON: rejected (parse / dump of the large hub string on every refresh); C compute from the jsonl in Java: rejected (4 MB parse on the UI thread). Downsides: the screen is as old as the last write (60 s, or at a trade close); the numbers are the shadow's simplified exits, not the Upbit ledger; under 30 trades the screen says so; the same-candle share is only counted, the order inside the minute stays unknown; the Java block was syntax-checked only (CI compiles it)."
+    },
+    {
+      "id": "HOLD-FORMAT-1100-01",
+      "issue": 234,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04 (screenshot of the holding card): the holding-period text is clipped on the left; wanted '보유기간 01:10:23 (일:시:분) (14/16)' short; and why does the coin card keep the old format - coins have a holding period too",
+      "category": "OWNER_UI_FORMAT",
+      "title": "Holding period of stock and coin cards as DD:HH:MM (n/limit); coin limit from the position's hold_until",
+      "evidence": "screenshot: '... (12-24) 시초 매도' cut off at the left (value too long for the half-width cell); coin positions carry hold_until (positions table, reference / MA wallets); HoldSessionsTest",
+      "root": "The 1.0.7 text packed a count, a date and a rule into one cell; the coin card was never moved to the engine's own unit (the holding limit of the position).",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.0",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "HOLD_SESSIONS_V107",
+        "HOLDING_FRAME_BADGE_V012"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: one text row of the holding card; labels and layout untouched",
+        "AI_RESEARCH": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "ANTI_ROLLBACK": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "BACKUP": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "BROKER_SELL_READONLY_V008": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "CANDIDATE_RESET_V0150": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "FRESH_EPOCH": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HISTORY_RESET_V0140": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "HOLDING_FRAME_BADGE_V012": "FIXED: the 'holding period' row of every holding card (stock AND coin) now reads DD:HH:MM (n/limit); the old text was too long and was clipped on the left (owner screenshot 12-04); an unreadable buy time falls back to the old elapsed text",
+        "HOLD_SESSIONS_V107": "FIXED: HoldSessions gains elapsed (DD:HH:MM), stockLabel (n/limit), coinLabel (days held / days allowed from the row's hold_until) and parseMillis; the 1.0.7 wordy label is removed; HoldSessionsTest (JVM) 12-04 cases: LS네트웍스 15:10:23 (12/16), a saved stock limit, no limit, sell day 16/16, 17/16 after it, coin 01:10:23 (1.4/2.5), no hold_until, no-offset = KST, unreadable text",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "LEDGER_UNBLOCK_V0850": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "MA_CLOCK_ENTRY_V0790": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "POST_EXIT": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "SQLITE_HEADER_GUARD_V095": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "TREND_COST_PROVENANCE_V016": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently",
+        "UI_DASHBOARD_CARDS_V0240": "OK: read-only display change in UnifiedVisualActivity (one text row) plus a new pure Java class; no ledger, SQL table, file, network or engine rule is touched, nothing is written, nothing walks a folder differently"
+      },
+      "tests": [
+        "HoldSessionsTest.java",
+        "test_v1070_hold_sessions.py"
+      ],
+      "notes": "R14 plans. A (chosen) one short value 'DD:HH:MM (n/limit)'; B two rows (time, session): rejected by the owner's wording; C keep the date in the text: rejected (it was the cause of the clipping). Downsides: the first part is elapsed calendar time (weekends count) while n is trading sessions (stock); a coin row without hold_until shows the time only; the coin limit is the position's own deadline (it can be changed by the engine for MA positions); the Java card is compiled only in CI."
     }
   ],
   "known_normal": [

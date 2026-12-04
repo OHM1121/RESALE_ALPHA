@@ -311,3 +311,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.0.9 (#233) virtual-short screen
 - **Normal after 1.0.9:** analysis tab (all / coin scope) starts with the card "가상 숏 · Bybit 상위 50": "● 연결 정상" within 3 minutes of the last Bybit answer, otherwise "● 응답 없음" (with the last error in the empty state) or "● 대기 중" before the first answer; the numbers stay "—" / "거래 없음" until the first trade is closed; under 30 closed trades a yellow line says the sample is small. The card is up to 60 s old.
 - **Not a defect / open:** the same-candle count in the footnote is not an error, it is the number of results where stop and target were both touched in one minute (stop counted first); the screen is not shown in the stock-only scope.
+
+## 1.1.0 (#234) holding period format
+- **Normal after 1.1.0:** the card row "보유 기간" reads e.g. `15:10:23 (12/16)` (supply-demand, 12th of 16 sessions), `15:10:23 (12)` (a stock rule without a limit), `01:10:23 (1.4/2.5)` (coin, 1.4 of 2.5 days); a coin row without `hold_until` shows the time only.
+- **Not a defect / open:** the time part includes weekends; (n/limit) counts sessions for stock and days for coin.

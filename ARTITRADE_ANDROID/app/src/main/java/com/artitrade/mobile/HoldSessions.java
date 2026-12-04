@@ -52,17 +52,47 @@ final class HoldSessions {
         return millis <= 0 ? null : Instant.ofEpochMilli(millis).atZone(KST).toLocalDate();
     }
 
-    /** Text of the card row "보유 기간". gmo: the 16th session is the sell day; limit (other stock rules with a saved limit) 0 = none. */
-    static String label(boolean gmo, int limit, LocalDate entry, LocalDate today) {
-        int n = sessionIndex(entry, today);
-        if (n < 1) return "";
+    /** "DD:HH:MM" elapsed between two instants (days : hours : minutes), "" when unknown. */
+    static String elapsed(long fromMillis, long toMillis) {
+        if (fromMillis <= 0 || toMillis < fromMillis) return "";
+        long minutes = (toMillis - fromMillis) / 60000L;
+        return String.format(java.util.Locale.ROOT, "%02d:%02d:%02d", minutes / 1440L, (minutes % 1440L) / 60L, minutes % 60L);
+    }
+
+    /** Stock card, 1.1.0 (owner 12-04): "DD:HH:MM (n/limit)" - n = the trading session of today (buy day = 1), limit = 16 for supply-demand, a saved hold limit for other rules, none = "(n)". */
+    static String stockLabel(long boughtMillis, long nowMillis, boolean gmo, int limit) {
+        String time = elapsed(boughtMillis, nowMillis);
+        if (time.isEmpty()) return "";
+        int n = sessionIndex(dayOf(boughtMillis), dayOf(nowMillis));
         int sell = gmo ? GMO_SELL_SESSION : limit;
-        if (sell < 1) return n + "거래일째";
-        LocalDate due = sessionDate(entry, sell);
-        String when = due == null ? "" : " (" + due.format(MD) + ")";
-        String act = gmo ? "시초 매도" : "만기";
-        if (n < sell) return n + "거래일째 · " + sell + "일째" + when + " " + act;
-        if (n == sell) return n + "거래일째 · 오늘 매도일" + when;
-        return n + "거래일째 · 매도일(" + sell + "일째" + when + ") 경과";
+        if (n < 1) return time;
+        return time + " (" + n + (sell >= 1 ? "/" + sell : "") + ")";
+    }
+
+    /** Coin card: "DD:HH:MM (days held / days allowed)" from the position's own hold_until; without it only the elapsed time. */
+    static String coinLabel(long boughtMillis, long nowMillis, long holdUntilMillis) {
+        String time = elapsed(boughtMillis, nowMillis);
+        if (time.isEmpty()) return "";
+        if (holdUntilMillis <= boughtMillis) return time;
+        double held = (nowMillis - boughtMillis) / 86400000.0, allowed = (holdUntilMillis - boughtMillis) / 86400000.0;
+        return time + " (" + days(held) + "/" + days(allowed) + ")";
+    }
+
+    private static String days(double d) {
+        double r = Math.round(d * 10.0) / 10.0;
+        return r == Math.rint(r) ? String.valueOf((long) r) : String.format(java.util.Locale.ROOT, "%.1f", r);
+    }
+
+    /** Epoch millis of an ISO date-time as the ledger writes it (offset, or KST when none); 0 when unreadable. */
+    static long parseMillis(String text) {
+        if (text == null || text.trim().isEmpty() || "null".equalsIgnoreCase(text.trim())) return 0L;
+        String t = text.trim().replace(' ', 'T');
+        try {
+            return java.time.OffsetDateTime.parse(t).toInstant().toEpochMilli();
+        } catch (Exception ignored) { }
+        try {
+            return java.time.LocalDateTime.parse(t.length() > 19 && !t.contains("+") && !t.endsWith("Z") ? t.substring(0, 19) : t).atZone(KST).toInstant().toEpochMilli();
+        } catch (Exception ignored) { }
+        return 0L;
     }
 }

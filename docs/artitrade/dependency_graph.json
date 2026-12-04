@@ -1193,7 +1193,8 @@
       ],
       "issues": [
         96,
-        231
+        231,
+        234
       ],
       "contract": "Left holding status square renders original wallet timeframe 5분/30분/60분/일봉; remove duplicate timeframe from stock/coin symbol text. Nonframe GMO/CW categories shown only as grounded source strategy category. Pending/SELL UI unchanged. Integrated holdings also show timeframe on the left, no missing chart origin."
     },
@@ -2291,9 +2292,10 @@
       ],
       "depends_on": [],
       "issues": [
-        231
+        231,
+        234
       ],
-      "contract": "1.0.7 (#231, owner 12-04): the 'holding period' row of a stock holding card counts KRX trading sessions (buy day = 1), not elapsed calendar days / hours; supply-demand shows the engine's sell session (Settings.final_open_day = 16, D+16_OPEN) and its calendar date; a stock row with a saved hold_diagnostic.hold_days shows that limit as 'maturity'. Pure JVM, display only; the closed days mirror d_calendar.STATIC_CLOSED (test_v1070_hold_sessions compares both lists, the sell session and the engine's _index). Coin cards are unchanged."
+      "contract": "1.0.7 (#231) / 1.1.0 (#234, owner 12-04): the 'holding period' row of every holding card shows `DD:HH:MM (n/limit)`: elapsed days:hours:minutes since the buy; stock n = today's KRX trading session (buy day = 1), limit = 16 for supply-demand (`Settings.final_open_day`, D+16_OPEN), a saved hold limit for other stock rules, none = `(n)`; coin: (days held / days allowed) from the position's hold_until, without it the time only. Pure JVM, display only; the closed days mirror d_calendar.STATIC_CLOSED (test_v1070_hold_sessions compares both lists, the sell session and the engine's _index)."
     },
     {
       "id": "SHORT_SHADOW_V108",

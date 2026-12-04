@@ -260,3 +260,6 @@ Owner: the coin MA / reference-bar longs lose, so put the same conditions on a f
 
 ## #233 — 1.0.9 virtual-short screen and the 1-minute-candle limit (2026-12-04)
 Owner: show the performance of the virtual short on the phone, clean and premium; and asked whether candles alone can miss an exit. Answer from the data model: a 1-minute candle's high / low contain every trade of that minute, so no touch is missed, but the order of a stop and a target touched inside ONE minute is unknown (stop counted first). 1.0.9: `short_shadow_v108` writes `coin/short_shadow_v108_summary.json` (aggregates per leg, strategy and frame, counts, 12 latest trades, link state) and flags such results `ambiguous`; `ShadowShortSummary` + a block at the top of the analysis tab read it (no hub payload change, no UI-thread SQL).
+
+## #234 — 1.1.0 holding period as DD:HH:MM (n/limit), stock and coin (2026-12-04)
+Owner screenshot of the 1.0.7 card: the long text "... (12-24) 시초 매도" was cut off on the left; the owner asked for "01:10:23 (일:시:분) (14/16)" and for the coin card to get the same (coins have a holding period too). `HoldSessions.elapsed / stockLabel / coinLabel` (coin limit = the position's `hold_until`); the wordy 1.0.7 label is removed. 1.0.9 (virtual-short screen) was built but is superseded by 1.1.0, which contains it.

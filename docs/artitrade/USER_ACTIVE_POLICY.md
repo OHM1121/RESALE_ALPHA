@@ -696,3 +696,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none; display only.
 - **Now active (1.0.9):** the analysis tab (scope all / coin) opens with the block "가상 숏 · Bybit 상위 50": link chip (연결 정상 / 응답 없음 / 대기 중), three tiles (롱 / 숏 같은 폭 / 숏 거울) with average %, win rate and n (the best average outlined), per-strategy averages (기준봉 / MA), counts (fills, expired, pending, open), the 12 latest closed trades, a footnote with the number of results decided inside one 1-minute candle; under 30 trades it says the sample is too small. Source: `coin/short_shadow_v108_summary.json` written by the shadow every 60 s and when a trade closes.
 - **예상 결함:** a candle never misses a touch (high / low cover the whole minute) but the order inside the minute is unknown: flagged `ambiguous` and counted (stop first); if that share is material the Bybit trade stream is the next step. The block is as old as the last write; the Java block was compiled only by CI.
+
+## 2026-12-04 (later): Holding period of the holding cards as DD:HH:MM (n/limit), stock and coin (owner, issue #234, version 1.1.0; replaces the 1.0.7 wording)
+- **Owner instruction:** the 1.0.7 text was clipped on the left; "보유기간 01:10:23(일, 시간, 분) (14/16) 이렇게 간단하게 표시해. 그리고 왜 코인부분은 보유기간 형식 안바꿔. 코인도 홀딩기간이 있잖아."
+- **기존 기준설정일 / 기존 기준:** 1.0.7 (#231): "N거래일째 · 16일째 (MM-DD) 시초 매도" for stock, elapsed text for coin.
+- **새 지시와 충돌하는 부분:** none (display only; the supply-demand sell session 16 is unchanged).
+- **Now active (1.1.0):** every holding card shows `DD:HH:MM (n/limit)`: DD:HH:MM = elapsed days : hours : minutes since the buy; stock n = today's trading session (buy day = 1), limit = 16 for supply-demand (the sell day), the saved hold limit of other stock rules, none = `(n)`; coin: `(days held / days allowed)` from the position's `hold_until`, e.g. `01:10:23 (1.4/2.5)`; without it the time only.
+- **예상 결함:** the time part counts calendar time (weekends too) while n counts sessions; coin MA deadlines are rewritten by the engine; compiled only by CI.
