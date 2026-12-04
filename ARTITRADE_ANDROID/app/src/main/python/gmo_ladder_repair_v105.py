@@ -135,15 +135,16 @@ def repair_one(service, code, day, rungs, today_iso):
         l3 = rungs.get("L3")
         if l3 is not None and l3.state == "NEW" and l3.filled == 0:
             low = _day_low(service, code, day)
-            end = day + "T15:20:00+09:00"
+            end = day + "T15:20:00+09:00"                        # the cancel moment (the D+1 day is over)
+            touch = day + "T15:10:00+09:00"                      # a fill must lie inside the engine's D+1 buy window (it ends at 15:20 on the shipped engine); the real moment of the touch is unknown
             if low is not None and low <= price["L3"]:
                 want = int(math.floor(per * share["L3"] / (price["L3"] * (1 + fee))))
                 qty = max(0, min(want, int(math.floor(engine.cash / (price["L3"] * (1 + fee))))))
                 if qty > 0:
                     l3.limit, l3.requested = price["L3"], qty
-                    engine._log(code, MARK, "%s: %s %s filled at its rung price %d: the final low %d touched it" % (day, l3.id, l3.purpose, price["L3"], low), end)
-                    engine.fill(l3.id, qty, float(price["L3"]), end)
-                    steps.append({"order": l3.id, "filled": qty, "price": price["L3"], "at": end})
+                    engine._log(code, MARK, "%s: %s %s filled at its rung price %d: the final low %d touched it (moment unknown: booked inside the window)" % (day, l3.id, l3.purpose, price["L3"], low), touch)
+                    engine.fill(l3.id, qty, float(price["L3"]), touch)
+                    steps.append({"order": l3.id, "filled": qty, "price": price["L3"], "at": touch})
             elif low is not None:
                 engine._log(code, MARK, "%s: %s %s cancelled: rung 3 = %d (2 %% below the condition %d) was never touched, final low %d; the D+1 day is over"
                             % (day, l3.id, l3.purpose, price["L3"], condition, low), end)
