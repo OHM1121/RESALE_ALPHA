@@ -4590,9 +4590,9 @@
       "title": "Stock AT exits independent of the live pipeline (print ring replay, completed-bar stop catch-up, lot-size plan); supply-demand rungs flat at the condition price; buy / sell market score on every trade; price-map holding card; strptime CPU fix; runtime diagnostics; version 1.0.4",
       "evidence": "error export 12-04 11:03: feed_health_v0450.jsonl (94-98 % of the frames discarded per regular session 11-30..12-04), ARTITRADE_D.sqlite3 (090360: TP1 12-03 16:56 @70,700, LIVE_WS_0B minute bars 68,000 / 68,100 at 09:20-09:22, plan last_verified_tick_at 10:09:31, 4 shares still OPEN; 9 of 39 plans with qty0 of the first lot), engine hang dump (8 of ~25 threads in _strptime), PROJECTGMO account state (006140: L1 24 shares, L2 / L3 NEW after 26 h), runtime_breadcrumb (RSS ~1 GB). Tests: test_v1040_remainder_guard (14), test_v1040_gmo_fill_to_limit (5), test_v1040_trade_score (10), test_v1040_fast_strptime (9), test_v1040_runtime_diag (8), AnalysisV0990Test; updated pinned tests listed in the impact verdicts",
       "root": "CONFIRMED for the exit: the rule NL1118_AFTER_FIRST_PLUS_1_STOP was never asked because the held stock's exit is evaluated only on ticks that reach the consumer within 3 s and the pipeline discards 94-98 %; CONFIRMED for the lot: topup_rr never refreshed the plan; CONFIRMED for PJ전자: rungs 2 / 3 sat below the traded price. NOT confirmed: why the pipeline is saturated (the evidenced contributor is _strptime CPU; the gate holder `asyncio_N` and the ~1 GB memory are measured by runtime_diag_v104 from now on), why the phone loses its network, screen-off behaviour (no screen record exists)",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.0.4",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47280638815, source 8ac29adf, apk sha256 bfa17b8696d62ba58ab6950a70f51ba4285544fa0cbf01de3634372b5a1f5dad, signer same as 0.10.3)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/build.gradle",
