@@ -5171,9 +5171,9 @@
       "title": "Virtual short: five named legs - 롱 단순 / 숏 맞반대 / 숏 역할교환 (two-line rules) and 롱 실제청산 / 숏 완전거울 (the real long exit process and its exact mirror)",
       "evidence": "property test (random price paths): the unchanged long exit function on the reflected price path gives the same sales and the same net as the long on the real path; `test_v1110_full_mirror.py` (8), `test_v1080_short_shadow.py` (14), ShadowShortSummaryTest",
       "root": "The owner's two statements (long profit-sell becomes the short's loss-sell, long loss-sell becomes the short's profit-sell; and 'exactly opposite') are different rules; the 1.0.8 simplified legs could not carry the long's staged process (30 % first sale, +1 % protection, 35 % second sale, trailing, return to entry, lookback close stop). Reflecting the price path reuses the real code, so nothing can drift from the long.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.1.1",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47321666120, source c400ffcf, apk sha256 df963f1b5582bc2a61d6a70d15cbd3d98d41717c9cd5a80f344b9de420b1adac, signer same as 1.1.0)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_full_mirror_v111.py",
