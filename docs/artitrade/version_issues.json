@@ -6142,9 +6142,9 @@
       "title": "Step 1 of the program-wide UI: strategy home board and integrated holdings overview",
       "evidence": "test_v1240_strategy_board.py (9): the home hands the Stats of the whole strategy and of every time frame to the board, no frame-card stack / fold-all buttons, the four counts still open their lists, ring / bar / curve / glyph components, once-per-visit motion and the animation-scale switch, the strategy specific blocks before the board (recovery caption, close-betting diagnostic, feed card, short branch) kept; holdings: donut + counters replace the two text-and-bar rows, every strategy with holdings is a slice, sections below unchanged; five old source-text tests that pinned the old layout were updated to the new design",
       "root": "The most visited pages were stacks of text, numbers and foldable cards. They are now boards of shapes: ring (win rate), bars (result on one scale), curve (result over time), glyph chips (counts that open the lists), donut (holdings per strategy). The numbers are the same Stats as before, so nothing a page showed is lost. The remaining pages (daily profit, analysis, market, lists) follow in later steps.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.2.4",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47375766085: all tests, Java compiled, signed APK built, release 1.2.4)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
