@@ -2388,6 +2388,21 @@
       "tests": [
         "test_v1150_short_hub.py"
       ]
+    },
+    {
+      "id": "STOCK_GATE_SPLIT_V116",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/stock_gate_split_v116.py"
+      ],
+      "depends_on": [],
+      "issues": [
+        240
+      ],
+      "contract": "1.1.6 (#240, owner 12-04 'stock reference-bar ledger split'): DStore.lock (the one Python gate every stock D writer takes first) becomes a SplitGate over TWO TradePriorityRLock instances: the trading gate (positions, orders, cash, signal decisions: everything that decides) and a data gate for threads named CANDIDATE_RESEARCH / REALTIME_READONLY / KRX_AFTERMARKET_POLICY_PROBE / V0530_OFFHOURS, for the screen snapshot (hub_records_ui_v104 inside data_domain()) and for DStore.record_rank_snapshot. Same interface as the original gate (acquire / release / with / urgent / snapshot_metrics, diagnostic attributes from the trading gate). The signal-enqueue workers (fix14 higher frame, HISTORY_INDICATORS, gap repair) and the paper ticks stay on the trading gate. Off switch: stock/gate_split_v116_off or ARTITRADE_GATE_SPLIT=0 at store creation; an install failure leaves the single gate. No vendor file is edited.",
+      "tests": [
+        "test_v1160_gate_split.py"
+      ]
     }
   ],
   "audit_scope": {

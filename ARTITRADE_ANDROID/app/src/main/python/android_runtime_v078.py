@@ -2009,7 +2009,14 @@ def hub_records_ui_v104():
     except Exception:
         pass
     try:
-        return runtime.hub_records(for_ui=True)
+        # 1.1.6 (#240): the screen snapshot only READS the ledgers - on the data gate it can no longer hold the gate the paper trades wait on
+        from stock_gate_split_v116 import data_domain as _gate_data_domain
+    except Exception:
+        _gate_data_domain=None
+    try:
+        if _gate_data_domain is None:return runtime.hub_records(for_ui=True)
+        with _gate_data_domain():
+            return runtime.hub_records(for_ui=True)
     except sqlite3.DatabaseError:
         # the first refresh after a header damage: repair now and read once more (a second failure is raised as before)
         try:
@@ -2017,7 +2024,9 @@ def hub_records_ui_v104():
             if root is not None:_hg.sweep(root)
         except Exception:
             pass
-        return runtime.hub_records(for_ui=True)
+        if _gate_data_domain is None:return runtime.hub_records(for_ui=True)
+        with _gate_data_domain():
+            return runtime.hub_records(for_ui=True)
 
 
 def score_snapshot_v005():
@@ -2861,6 +2870,17 @@ try:
 except Exception as _diag_exc:
     try:
         _core.__dict__.setdefault('_v0400_diag_error',repr(_diag_exc)[:200])
+    except Exception:
+        pass
+
+# 1.1.6 (#240): the stock ledger gate is split in two (trading / data); the independent half (research, screen reads, rank bookkeeping) no longer holds the gate the paper trades wait on.
+# Off switch: stock/gate_split_v116_off or ARTITRADE_GATE_SPLIT=0. A failure here leaves the single gate.
+try:
+    from stock_gate_split_v116 import install as _install_stock_gate_split_v116
+    _install_stock_gate_split_v116()
+except Exception as _gate_exc:
+    try:
+        _core.__dict__.setdefault('_v116_gate_split_error',repr(_gate_exc)[:200])
     except Exception:
         pass
 

@@ -278,3 +278,6 @@ Owner "A": all strategy wallets back to the seed, positions / fills / orders rem
 
 ## #239 — 1.1.5 tabs 기준봉(S) / MA(S) with holdings, fills and the six-rule table (2026-12-04)
 The short ledgers (1.1.3) are published as hub records in the coin ledger shape (`short_hub_v115`), the two tabs are added right of their originals, the existing holdings / fills / frame-chart code reads them, and the six-rule table (frame x rule) with a trade detail list (buy / sell price, time, market score) is added to the strategy home page. Tests: 11 (ledger -> record mapping, entry = BUY / exit = SELL for the existing counters, empty record on failure, busy writer, Java wiring text guards).
+
+## #240 — 1.1.6 stock ledger gate split (2026-12-04)
+Owner: split the stock reference-bar ledger like the coin ones. Root: one Python gate for everything of the stock D store, held for seconds by research / screen / bookkeeping work. `stock_gate_split_v116`: `DStore.lock` becomes a two-gate object (trading / data) with the original gate interface; independent workers and the screen snapshot use the data gate, everything that decides stays on the trading gate. 14 tests incl. a concurrent research writer against 60 paper-tick updates on the real store. Not a second file (no effect on the freezes).

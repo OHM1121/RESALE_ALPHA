@@ -335,3 +335,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.5 (#239) tabs 기준봉(S) / MA(S)
 - **Normal after 1.1.5:** two new tabs (기준봉(S) right of 기준봉, MA(S) right of MA); without a trade yet the table shows "—" / "0건"; a holding card shows the rule in the name (e.g. "BTC · 분할 거울(숏)"), prices with "USDT", no force-sell button; a short counts as a "BUY" at its entry and a "SELL" at its exit in the lists (the real side is kept in the row); the link chip says 대기 중 until the first Bybit answer.
 - **Not a defect / open:** the totals of a short strategy are the sum of its six wallets; the stock gate split follows in 1.1.6; the pause button stops BOTH short strategies (one loop) and takes up to a minute to resume.
+
+## 1.1.6 (#240) stock ledger gate split
+- **Normal after 1.1.6:** `stock/db_gate_long_hold_v0400.jsonl` shows fewer holds by ARTITRADE_D_CANDIDATE_RESEARCH_ONLY / REALTIME_READONLY / screen threads; the diagnostics line `db_gate` has a nested `data_gate` block; holds by `artitrade-fix14-higher-frame-rest` and `ARTITRADE_D_HISTORY_INDICATORS` can remain (they stay on the trading gate on purpose).
+- **Not a defect / open:** a screen refresh may show a transient mix of two instants; the enqueue loops are not chunked yet; turn the split off with an empty file `stock/gate_split_v116_off` if a regression is suspected.
