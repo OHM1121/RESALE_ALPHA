@@ -3810,7 +3810,7 @@ public final class UnifiedVisualActivity extends Activity {
         title.setSingleLine(true);
         autoSingle(title,13,16);
         titles.addView(title,new LinearLayout.LayoutParams(-1,dp(24)));
-        TextView subtitle=text("코인 기준봉·MA 신호를 롱·숏 여러 규칙으로 같이 가상 매매 · 주문 없음",12);
+        TextView subtitle=text("코인 기준봉·MA 신호를 롱·숏 6가지 규칙으로 같이 가상 매매 · 주문 없음",12);
         subtitle.setTextColor(PremiumUi.MUTED);
         subtitle.setSingleLine(true);
         autoSingle(subtitle,9,12);
@@ -3846,10 +3846,10 @@ public final class UnifiedVisualActivity extends Activity {
             elp.setMargins(0,dp(9),0,0);
             box.addView(empty,elp);
         }else{
-            shadowGroupTitle("① 단순 규칙 · 목표·손절 2선","맞반대 = 롱과 같은 폭, 방향만 반대 · 역할교환 = 롱의 목표 폭이 숏 손절 폭, 롱의 손절 폭이 숏 익절 폭",box,9);
+            shadowGroupTitle("① 전매 · 목표 또는 손절에 닿으면 전량 청산","기존(숏) = 롱과 같은 폭, 방향만 반대 · 거울(숏) = 롱의 목표 폭과 손절 폭을 서로 바꿈",box,9);
             shadowTileRow(box,s,0,3);
-            shadowGroupTitle("② 실제 청산법 그대로 · 분할매도·보호선·고점추적","완전거울 = 롱의 실제 청산 코드를 가격만 뒤집어 그대로 적용한 정확한 반대 (롱이 하는 모든 일의 반대)",box,12);
-            shadowTileRow(box,s,3,5);
+            shadowGroupTitle("② 분할 · 롱의 실제 청산 과정 (분할매도·보호선·고점추적)","기존(숏) = 내릴 때 분할 익절, 오르면 전량 손절 · 거울(숏) = 오를 때 나눠 손절, 내리면 전량 익절",box,12);
+            shadowTileRow(box,s,3,6);
             int n=0;
             for(String legName:ShadowShortSummary.LEGS)n=Math.max(n,s.all(legName).n);
             if(n<ShadowShortSummary.MIN_SAMPLE){
@@ -3873,11 +3873,11 @@ public final class UnifiedVisualActivity extends Activity {
             counts.setPadding(dp(2),dp(8),0,0);
             box.addView(counts);
             if(!s.recent.isEmpty()){
-                TextView rh=text("최근 끝난 거래 · 롱 실제 / 숏 완전거울 / 숏 역할교환",12);
+                TextView rh=text("최근 끝난 거래 · 분할(롱) / 분할 기존(숏) / 분할 거울(숏)",12);
                 rh.setTextColor(PremiumUi.MUTED);
                 rh.setPadding(dp(2),dp(11),0,dp(2));
                 box.addView(rh);
-                int[] shown={3,4,2};
+                int[] shown={3,4,5};
                 for(ShadowShortSummary.Recent r:s.recent){
                     LinearLayout row=new LinearLayout(this);
                     row.setGravity(Gravity.CENTER_VERTICAL);

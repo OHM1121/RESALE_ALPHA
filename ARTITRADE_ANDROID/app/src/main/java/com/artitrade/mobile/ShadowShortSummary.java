@@ -13,10 +13,11 @@ import org.json.JSONObject;
  * Pure JVM; never writes, never touches a ledger. A missing / unreadable file is "no data yet", not an error.
  */
 final class ShadowShortSummary {
-    /** Order = the order on the screen. 0..2: two-line rules (long / short opposite direction / short swapped roles); 3..4: the REAL long exit process and its exact mirror. */
-    static final String[] LEGS = {"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL"};
-    static final String[] TITLES = {"롱 · 단순", "숏 · 맞반대", "숏 · 역할교환", "롱 · 실제청산", "숏 · 완전거울"};
-    static final String[] SHORT_TITLES = {"롱단순", "맞반대", "역할교환", "롱실제", "완전거울"};
+    /** Order = the order on the screen. 0..2: 전매 (sell everything at one line); 3..5: 분할 (the real staged exit of the long).
+     *  기존(숏) = the long's widths with the direction turned round; 거울(숏) = the long's roles swapped (its profit-sell process cuts the short's loss, its stop is the short's profit). */
+    static final String[] LEGS = {"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"};
+    static final String[] TITLES = {"전매(롱)", "전매 기존(숏)", "전매 거울(숏)", "분할(롱)", "분할 기존(숏)", "분할 거울(숏)"};
+    static final String[] SHORT_TITLES = {"전매롱", "전매기존", "전매거울", "분할롱", "분할기존", "분할거울"};
     static final int MIN_SAMPLE = 30;
 
     static final class Leg {
@@ -24,7 +25,7 @@ final class ShadowShortSummary {
     }
     static final class Recent {
         String symbol="", kind="", frame="", at="";
-        double[] net={Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN};
+        double[] net={Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN};
     }
 
     final JSONObject root;

@@ -123,3 +123,61 @@ class Pair(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoleSwap(unittest.TestCase):
+    """분할 거울(숏): the long's real process on the REAL price path, booked as a short (its targets are stop-outs, its stops are take profits)."""
+
+    def swap_leg(self, kind="reference", lookback=None):
+        return M.init_leg(kind, "5m", 100.0, True, 100.0, 103.3, lookback, FAR, swap=True)
+
+    def test_a_fall_to_the_long_stop_is_the_whole_short_profit(self):
+        L = self.swap_leg()
+        sales = run(L, [(100, 100.1, 96.0, 96.2)])
+        self.assertEqual([x["reason"] for x in sales], ["NL1118_REFERENCE_HARD_STOP"])
+        self.assertTrue(sales[0]["maker"])                                        # a take-profit limit of the short
+        self.assertAlmostEqual(sales[0]["price"], 96.7, places=6)                 # at the level, not at the candle's low
+        self.assertAlmostEqual(sales[0]["frac"], 1.0)
+        self.assertGreater(M.net_pct(L), 3.1)
+
+    def test_a_rise_is_cut_in_stages_the_long_first_sale_becomes_a_partial_stop_out(self):
+        L = self.swap_leg()
+        sales = run(L, [(100, 102.5, 101.5, 102.4)])
+        self.assertEqual(sales[0]["reason"], "NL1118_TP1")
+        self.assertAlmostEqual(sales[0]["frac"], 0.3, places=3)
+        self.assertFalse(sales[0]["maker"])                                       # a stop-out: taker, at the level
+        self.assertAlmostEqual(sales[0]["price"], 102.0, places=6)
+        self.assertTrue(L["open"])                                                # 70 % of the short is still open
+        sales2 = run(L, [(102.4, 104.5, 102.0, 104.3)])
+        self.assertEqual(sales2[0]["reason"], "NL1118_TP2")                        # +4.04 %: 35 % more
+        self.assertLess(M.net_pct(L), -1.0)
+
+    def test_an_ma_lookback_close_stop_is_a_take_profit_of_the_short(self):
+        L = self.swap_leg("ma", lookback=2.0)                                      # long stop price = 98 (judged on COMPLETED frame bars only)
+        bars = [(100, 100.2, 99.0, 99.5)] * 4 + [(99.5, 99.6, 97.0, 97.4)]         # minutes 0-4 = one 5-minute bar closing at 97.4 < 98 (touching inside it changes nothing)
+        sales = run(L, bars, fs=300)
+        self.assertEqual(sales, [])
+        self.assertTrue(L["open"])
+        sales = []
+        for i, bar in enumerate([(97.4, 97.5, 97.1, 97.3)], start=5):               # the next bar opens: the completed bar's close is judged
+            sales += M.step(L, (i * 60000,) + bar + (1.0,), 0.0, 300)
+        self.assertTrue(any("LOOKBACK" in x["reason"] for x in sales), sales)
+        self.assertFalse(L["open"])
+        self.assertGreater(M.net_pct(L), 0)                                        # a fall is the short's gain
+
+    def test_expiry_force_close_and_round_trip_costs(self):
+        L = M.init_leg("reference", "5m", 100.0, True, 100.0, 103.3, None, 5 * 60000, swap=True)
+        sales = run(L, [(100, 100.2, 99.9, 100.1)] * 8)
+        self.assertEqual(sales[-1]["reason"], "NL1118_REFERENCE_HOLD_EXPIRY")
+        self.assertFalse(L["open"])
+        L2 = self.swap_leg()
+        M.force_close(L2, 100.0, 0.0, "DATA_GAP")
+        self.assertAlmostEqual(M.net_pct(L2), -2 * M.TAKER, places=6)
+
+    def test_a_gap_decides_the_fill_not_the_candle_extreme(self):
+        L = self.swap_leg()
+        sales = run(L, [(95.0, 95.5, 94.0, 94.5)])                                 # opens BELOW the long stop: the short's limit fills at the open
+        self.assertAlmostEqual(sales[0]["price"], 95.0, places=6)
+        L = self.swap_leg()
+        sales = run(L, [(103.0, 103.5, 102.8, 103.2)])                             # opens ABOVE the first target: the short is stopped out at the open
+        self.assertAlmostEqual(sales[0]["price"], 103.0, places=6)

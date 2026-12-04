@@ -34,9 +34,9 @@ import short_full_mirror_v111 as M
 VERSION = "SHORT_SHADOW_V108"
 UTC = dt.timezone.utc
 KST = dt.timezone(dt.timedelta(hours=9))
-FRAMES = ("5m", "30m", "60m")
-STEP = {"5m": 300, "30m": 1800, "60m": 3600}
-BARS_NEEDED = {"5m": 320, "30m": 130, "60m": 150}
+FRAMES = ("5m", "30m", "60m", "day")
+STEP = {"5m": 300, "30m": 1800, "60m": 3600, "day": 86400}
+BARS_NEEDED = {"5m": 320, "30m": 130, "60m": 150, "day": 160}
 UNIVERSE_N = 50
 UNIVERSE_EVERY = 600.0
 POLL_EVERY = 15.0
@@ -46,7 +46,7 @@ REQUEST_GAP = 0.12
 TAKER = 0.055
 MAKER = 0.02
 SIMPLE_LEGS = ("LONG", "SHORT_SAME", "SHORT_MIRROR")      # two-line (target / stop) legs, like for like with each other
-FULL_LEGS = ("LONG_FULL", "SHORT_FULL")                    # 1.1.1: the real long exit process, and its exact mirror (short_full_mirror_v111)
+FULL_LEGS = ("LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR")                    # 1.1.1: the real long exit process, and its exact mirror (short_full_mirror_v111)
 LEGS = SIMPLE_LEGS + FULL_LEGS
 MAX_LINES = 12000
 MAX_SEEN = 4000
@@ -300,11 +300,12 @@ class Shadow:
             tp, sl = self._leg_levels(leg, entry, trade["gain"], trade["stop"])
             trade["legs"][leg] = {"entry": entry, "tp": tp, "sl": sl, "open": True, "funding_pct": 0.0}
         for leg in FULL_LEGS:
-            short = leg == "SHORT_FULL"
+            short = leg != "LONG_FULL"
+            swap = leg == "SHORT_FULL_MIRROR"
             entry = base * (1 - half) if short else base * (1 + half)
             dist = (base - trade["lb_low"]) if (trade["kind"] == "ma" and trade.get("lb_low") is not None) else None
             try:
-                full = M.init_leg(trade["kind"], trade["frame"], entry, short, trade.get("ref_low"), trade.get("ref_high"), dist, trade["deadline_ms"])
+                full = M.init_leg(trade["kind"], trade["frame"], entry, short, trade.get("ref_low"), trade.get("ref_high"), dist, trade["deadline_ms"], swap=swap)
                 full["entry"] = entry
                 trade["legs"][leg] = full
             except Exception as exc:                                              # a leg that cannot be built is left out, the others go on

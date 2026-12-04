@@ -28,9 +28,9 @@ public final class ShadowShortSummaryTest {
         check(s.kind("reference", "LONG").n == 2 && s.kind("ma", "LONG").n == 0 && s.frame("5m", "LONG").n == 0, "groups");
         check(s.ambiguousTotal() == 2, "ambiguous total");
         check(s.bestLeg() == 2, "best leg is the role-swap short");
-        check(s.bestLeg(0, 3) == 2 && s.bestLeg(3, 5) == 4, "best leg inside each group");
-        check(s.all("SHORT_FULL").n == 4 && s.all("LONG_FULL").avg == -0.5 && ShadowShortSummary.LEGS.length == 5 && ShadowShortSummary.TITLES.length == 5, "full legs");
-        check(s.recent.size() == 1 && s.recent.get(0).net[1] == 1.9 && Double.isNaN(s.recent.get(0).net[2]) && s.recent.get(0).net[4] == 0.8 && Double.isNaN(s.recent.get(0).net[3]), "recent trade with missing legs");
+        check(s.bestLeg(0, 3) == 2 && s.bestLeg(3, 6) == 4, "best leg inside each group");
+        check(s.all("SHORT_FULL").n == 4 && s.all("LONG_FULL").avg == -0.5 && ShadowShortSummary.LEGS.length == 6 && ShadowShortSummary.TITLES.length == 6 && ShadowShortSummary.TITLES[2].equals("전매 거울(숏)") && ShadowShortSummary.TITLES[5].equals("분할 거울(숏)"), "full legs");
+        check(s.recent.size() == 1 && s.recent.get(0).net[1] == 1.9 && Double.isNaN(s.recent.get(0).net[2]) && s.recent.get(0).net[4] == 0.8 && Double.isNaN(s.recent.get(0).net[3]) && Double.isNaN(s.recent.get(0).net[5]), "recent trade with missing legs");
         long ok = java.time.OffsetDateTime.parse("2026-12-05T09:59:00+09:00").toInstant().toEpochMilli();
         check(s.linkState(ok + 60000L).equals("OK") && s.linkState(ok + 600000L).equals("STALE"), "link state");
         check(ShadowShortSummary.parse("{not json") == null && ShadowShortSummary.read(new java.io.File("/nonexistent/x.json")) == null, "missing / broken file = no data");

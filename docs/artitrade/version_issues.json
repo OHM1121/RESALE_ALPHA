@@ -5213,6 +5213,47 @@
         "ShadowShortSummaryTest.java"
       ],
       "notes": "R14 plans. A (chosen) reflect the price (2E-P) and run the real long exit function; names: 맞반대 (same widths, direction only), 역할교환 (long target width <-> long stop width), 완전거울 (the whole real process mirrored), 롱 실제청산 (the long counterpart of 완전거울); B re-implement the staged exits for the short: rejected (a second copy would drift from the long); C price ratio 1/P: rejected (the pnl would not equal the short's). Downsides: the reflection is linear (exact for the short's % return on the entry notional); the observed-price order inside a candle is open, worst first; market-score exit and the first-sale fill rules of the real engine (confirmed fills) are not modelled; a 100 % rise would drive the reflected price to zero (clamped; the hard stop acts long before); MA lookback distance uses the base price; the Java block is compiled by CI only."
+    },
+    {
+      "id": "SHORT-NAMING-1120-01",
+      "issue": 236,
+      "family": "DASHBOARD_LEDGER_LINK",
+      "found": "owner 2026-12-04: names 전매(롱) / 전매 기존(숏) / 전매 거울(숏) / 분할(롱) / 분할 기존(숏) / 분할 거울(숏); 분할 거울 = the long's staged process used for the short's loss side and the long's stop as the short's profit; day frame too",
+      "category": "OWNER_RULE_NAMES_AND_SIXTH_LEG",
+      "title": "Virtual short: six named rule legs (new: 분할 거울(숏)), day frame, gap fills at the candle open",
+      "evidence": "test_v1110_full_mirror.py (13), test_v1080_short_shadow.py (17), ShadowShortSummaryTest; role swap = the long's real exit function on the actual path booked as a short",
+      "root": "The owner's 분할 거울 is the role-swap of the staged process (stage on the loss side, one cut on the profit side); 1.1.1 only had the direction-reflected staged leg (now 분할 기존). Fills used the candle's extreme for stops; they now use level or the gap open.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.1.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_full_mirror_v111.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/ShadowShortSummary.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_FULL_MIRROR_V111",
+        "SHORT_SHADOW_V108",
+        "SHORT_SHADOW_SCREEN_V109"
+      ],
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: texts and tile groups of the virtual-short block only",
+        "PYTHON_RUNTIME": "OK: no change in android_runtime_v078",
+        "SHORT_FULL_MIRROR_V111": "FIXED: swap legs (분할 거울(숏)) added and fills now use the candle open for gaps (tests: 13, incl. role-swap fall = whole short profit at the level, staged stop-outs, MA lookback close stop = take profit, gap fills, expiry / force close; the random-path equality of long and reflected short still holds)",
+        "SHORT_SHADOW_SCREEN_V109": "FIXED: six titles / legs, two tile groups, six-column table; JVM test extended",
+        "SHORT_SHADOW_V108": "FIXED: sixth leg, day frame (Bybit interval D, 160 bars), titles; 1.1.1 trades without the sixth leg still finish (tests 17)"
+      },
+      "tests": [
+        "test_v1110_full_mirror.py",
+        "test_v1080_short_shadow.py",
+        "ShadowShortSummaryTest.java"
+      ],
+      "notes": "R14 plans. A (chosen) run the real long exit function unchanged, once on the reflected path (분할 기존) and once on the actual path with short bookings (분할 거울); B hand-write the swapped staged rules: rejected (drift from the long). Downsides: worst-first order inside a candle differs per leg by design; the taker / maker split of the swapped leg is an assumption (stop-outs taker, long stops maker); the 1.1.1 fills used the candle extreme for stops (more pessimistic) - numbers recorded by 1.1.1 are therefore not comparable with 1.1.2; the Java block compiles only in CI. NOT yet done (next versions): strategies 기준봉(S) / MA(S) as tabs with wallets, holdings, fills and the per-position table; the stock ledger split."
     }
   ],
   "known_normal": [

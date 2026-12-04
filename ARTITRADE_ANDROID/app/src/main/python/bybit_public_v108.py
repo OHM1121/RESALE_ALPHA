@@ -19,8 +19,8 @@ from decimal import Decimal, InvalidOperation
 VERSION = "BYBIT_PUBLIC_V108"
 BASE = "https://api.bybit.com"
 UTC = dt.timezone.utc
-INTERVAL = {"1m": "1", "5m": "5", "30m": "30", "60m": "60"}
-STEP_SECONDS = {"1m": 60, "5m": 300, "30m": 1800, "60m": 3600}
+INTERVAL = {"1m": "1", "5m": "5", "30m": "30", "60m": "60", "day": "D"}
+STEP_SECONDS = {"1m": 60, "5m": 300, "30m": 1800, "60m": 3600, "day": 86400}
 STABLE_BASES = ("USDC", "USDE", "FDUSD", "TUSD", "DAI", "USDD", "PYUSD")
 
 

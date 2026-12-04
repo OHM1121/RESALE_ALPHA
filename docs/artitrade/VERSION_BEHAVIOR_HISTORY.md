@@ -319,3 +319,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.1.1 (#235) virtual short: five legs
 - **Normal after 1.1.1:** every filled virtual trade has five `exit` rows (LONG, SHORT_SAME, SHORT_MIRROR, LONG_FULL, SHORT_FULL) and `partial` rows for the sales of the full legs (e.g. NL1118_TP1 30 %, then AFTER_FIRST_PLUS_1_STOP 70 %); the screen shows two tile groups; trades opened by 1.0.8 show "—" for the two full legs.
 - **Not a defect / open:** the full legs end later than the two-line legs (they stay open after a first sale); `reason` of a full leg reads like `TP1>AFTER_FIRST_PLUS_1_STOP`.
+
+## 1.1.2 (#236) virtual short: six named legs
+- **Normal after 1.1.2:** the analysis-tab block shows two groups of three tiles (전매: 롱 / 기존(숏) / 거울(숏); 분할: 롱 / 기존(숏) / 거울(숏)); filled trades have six `exit` rows; 일봉 signals appear after the first daily bars load. Results recorded by 1.1.1 use a more pessimistic stop fill and are not comparable.
+- **Not a defect / open:** 분할 거울(숏) loses in rising markets in small stages and wins once in one step when the price falls to the long's stop distance; a long wait with no 일봉 signal is normal.

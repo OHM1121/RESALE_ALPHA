@@ -31,7 +31,7 @@ def reflect(price, entry):
     return max(2.0 * entry - price, entry * FLOOR)
 
 
-def init_leg(kind, frame, entry, short, ref_low, ref_high, lookback_distance, deadline_ms):
+def init_leg(kind, frame, entry, short, ref_low, ref_high, lookback_distance, deadline_ms, swap=False):
     """A new leg. `entry` is the leg's own fill price (long: above the base by half a spread, short: below it).
     `lookback_distance` = base - lowest low of the last 50 completed frame bars (MA only; None / <= 0 = the stop is ignored, as the rule says)."""
     t = pol.targets(entry, frame, kind, ref_low, ref_high)
@@ -40,8 +40,12 @@ def init_leg(kind, frame, entry, short, ref_low, ref_high, lookback_distance, de
              "deadline": dt.datetime.fromtimestamp(deadline_ms / 1000.0, UTC).isoformat()}
     if kind == "ma" and lookback_distance is not None and lookback_distance > 0:
         state.update(nl1120=True, nl1120_stop_price=entry - lookback_distance, nl1120_stop_confirmed=False)
-    return {"pol": state, "E": entry, "short": bool(short), "rem": 1.0, "gross": 0.0, "fees": TAKER, "open": True, "bk": None, "bk_close": None,
+    return {"pol": state, "E": entry, "short": bool(short), "swap": bool(swap), "rem": 1.0, "gross": 0.0, "fees": TAKER, "open": True, "bk": None, "bk_close": None,
             "reasons": [], "funding_pct": 0.0, "events": 0}
+
+
+SWAP_MAKER = ("NL1118_REFERENCE_HARD_STOP", "NL1118_HARD_STOP_15PCT")      # role swap: the long's stops are the short's take profits (limit orders)
+SWAP_RISING = ("NL1118_TP1", "NL1118_TP2")                                  # role swap: the long's targets are the short's stop-outs (price rising)
 
 
 def _adverse(fp, entry, short, half):
@@ -82,17 +86,20 @@ def step(leg, bar, half, frame_seconds):
         return []
     ms, o, h, l, c, _v = bar
     p, entry, short = leg["pol"], leg["E"], leg["short"]
+    swap = bool(leg.get("swap"))
     bucket = ms // (frame_seconds * 1000)
     if leg["bk"] is None:
         leg["bk"] = bucket
     elif bucket > leg["bk"]:                                                 # a completed frame bar: the lookback-low CLOSE stop (MA) is judged on its close only
         if p.get("nl1120") is True and leg["bk_close"] is not None:
-            closed = reflect(leg["bk_close"], entry) if short else leg["bk_close"]
+            closed = reflect(leg["bk_close"], entry) if (short and not swap) else leg["bk_close"]
             if closed < float(p["nl1120_stop_price"]):
                 p["nl1120_stop_confirmed"] = True
         leg["bk"] = bucket
     leg["bk_close"] = c
-    if short:
+    if swap:
+        seq = [o, h, l, c]                                                    # the short is hurt by the high: worst first
+    elif short:
         seq = [reflect(o, entry), reflect(h, entry), reflect(l, entry), reflect(c, entry)]
     else:
         seq = [o, l, h, c]
@@ -108,12 +115,26 @@ def step(leg, bar, half, frame_seconds):
             if take <= MIN_FRACTION:
                 break
             level = _level(reason, p)
-            maker = reason in TARGET_REASONS
-            if maker:
-                fill = level
+            po = o if (swap or not short) else reflect(o, entry)                 # the candle's OPEN in the leg's own price space: a gap decides the fill, never the candle's extreme
+            if swap:
+                # the long's process on the REAL price path, booked as a short: its targets are stop-outs (price rising), its stops are take profits (price falling)
+                maker = reason in SWAP_MAKER
+                if level is None:
+                    fill = c * (1.0 + half)
+                elif reason in SWAP_RISING:
+                    fill = max(level, po) * (1.0 + half)
+                elif maker:
+                    fill = min(level, po)
+                else:
+                    fill = min(level, po) * (1.0 + half)
             else:
-                fill = min(level, price) if level is not None else price
-                fill = _adverse(fill, entry, short, half)
+                maker = reason in TARGET_REASONS
+                if level is None:
+                    fill = _adverse(reflect(c, entry) if short else c, entry, short, half)
+                elif maker:
+                    fill = max(level, po)
+                else:
+                    fill = _adverse(min(level, po), entry, short, half)
             p["qty"] = float(p["qty"]) - take
             leg["rem"] = max(0.0, leg["rem"] - take)
             if reason == "NL1118_TP1":
@@ -122,7 +143,7 @@ def step(leg, bar, half, frame_seconds):
             elif reason == "NL1118_TP2":
                 p["stage"] = 2
                 p["stage2_filled"] = float(p.get("stage2_filled", 0.0)) + take
-            leg["gross"] += take * (fill / entry - 1.0) * 100.0
+            leg["gross"] += take * ((entry - fill) / entry if swap else (fill / entry - 1.0)) * 100.0
             leg["fees"] += take * (MAKER if maker else TAKER)
             leg["reasons"].append(reason.replace("NL1118_", "").replace("NL1120_", ""))
             leg["events"] += 1
@@ -139,9 +160,14 @@ def force_close(leg, price, half, reason="TIME"):
     if not leg["open"]:
         return None
     p, entry, short = leg["pol"], leg["E"], leg["short"]
-    fp = _adverse(reflect(price, entry) if short else price, entry, short, half)
-    take = float(p["qty"])
-    leg["gross"] += take * (fp / entry - 1.0) * 100.0
+    if leg.get("swap"):
+        fp = price * (1.0 + half)
+        take = float(p["qty"])
+        leg["gross"] += take * (entry - fp) / entry * 100.0
+    else:
+        fp = _adverse(reflect(price, entry) if short else price, entry, short, half)
+        take = float(p["qty"])
+        leg["gross"] += take * (fp / entry - 1.0) * 100.0
     leg["fees"] += take * TAKER
     leg["reasons"].append(reason)
     p["qty"] = 0.0

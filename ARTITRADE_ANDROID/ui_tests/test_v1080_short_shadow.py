@@ -222,7 +222,7 @@ class Engine(unittest.TestCase):
         self.assertEqual(set(data["recent"][0]["net"]), set(S.LEGS))
         self.assertIn("last_ok_at", data["link"])
         exits = [r for r in self.rows() if r["ev"] == "exit" and r["kind"] == "reference"]
-        self.assertEqual(len(exits), 5)                                           # three simple legs + the two full-process legs
+        self.assertEqual(len(exits), 6)                                           # three two-line legs + three full-process legs
         self.assertTrue(all(r["ambiguous"] for r in exits if r["leg"] in S.SIMPLE_LEGS))
         self.assertTrue(all(not r["ambiguous"] for r in exits if r["leg"] in S.FULL_LEGS))
 
@@ -275,6 +275,21 @@ class Engine(unittest.TestCase):
                 t["legs"].pop(k, None)
         self.sh.poll(later)
         self.assertTrue(all(t["state"] in ("CLOSED", "OPEN", "PENDING", "EXPIRED") for t in self.sh.state["trades"].values()))
+
+    def test_the_role_swap_full_leg_runs_beside_the_others_and_the_day_frame_is_watched(self):
+        self.assertIn("day", S.FRAMES)
+        self.assertEqual(S.LEGS, ("LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"))
+        self.run_step()
+        self.minute(0, 100.5, 100.6, 99.9, 100.0)                                # fill
+        self.minute(1, 100.0, 100.0, 96.0, 96.2)                                 # falls to the long's stop level
+        later = self.now + dt.timedelta(minutes=10)
+        self.run_step(later)
+        self.sh.poll(later)
+        t = [x for x in self.sh.state["trades"].values() if x["kind"] == "reference" and x["frame"] == "5m"][0]
+        fm = t["legs"]["SHORT_FULL_MIRROR"]
+        self.assertEqual(fm["reason"], "REFERENCE_HARD_STOP")                      # the long's stop is the swapped short's take profit
+        self.assertGreater(fm["net_pct"], 3.0)
+        self.assertLess(t["legs"]["LONG_FULL"]["net_pct"], -3.0)
 
     def test_nothing_in_the_module_can_place_an_order(self):
         text = (Path(S.__file__).read_text(encoding="utf-8") + Path(B.__file__).read_text(encoding="utf-8")).lower()
