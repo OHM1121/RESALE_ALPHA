@@ -3979,9 +3979,9 @@
       "title": "Dashboard win rate counted SELL rows, the realized line was summed from loaded rows, MarketTrend frame counts were missing or row based; stock MarketTrend wait list shows only armed watches",
       "evidence": "11-30 coin MA ledger: 5m 99 closed positions, 1,726 SELL rows (position 50 has 1,566), 43 winning positions = 43.4 % vs 110 / 1,726 = 6.4 % by row; MarketTrend wallet frame block had no bought_count; ui_tests test_v0980_trend_frame_counts.py (3), test_v0980_mt_wait_rows.py (3), DashboardCountPolicyV0980Test, RealizedTrendTest",
       "root": "Java computed the frame win rate and the line from the loaded execution rows while the strategy level and the card used per-position / wallet figures; the MarketTrend frame block lacked the count keys",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.9.8",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47236252594, source 8718fef, apk sha256 e34e6704160a337e3f754a86a31cbe29689b547e6c430eda2699e13bc999a8d8, signer 37967ed6...f723c6 same as 0.9.7)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
