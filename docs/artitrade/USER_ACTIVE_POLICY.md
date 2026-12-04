@@ -718,10 +718,10 @@ a new instruction appears different. Cross-check original
 - **Now active (1.1.2):** six legs per fill (names above) in the analysis-tab block, day frame added to the Bybit watch, stop fills at the level or the gap open.
 - **예상 결함:** taker / maker split of the swapped leg is an assumption; numbers of 1.1.1 and 1.1.2 are not comparable (fill rule); strategies, wallets and tabs still to do.
 
-## 2026-12-04 (later): Strategies 기준봉(S) and MA(S) - step 1: the ledgers (owner, issue #237, version 1.2.0)
+## 2026-12-04 (later): Strategies 기준봉(S) and MA(S) - step 1: the ledgers (owner, issue #237, version 1.1.3)
 - **Owner instruction:** run the virtual-short strategies like the other ones (기준봉(S) right of 기준봉, MA(S) right of MA; 5m / 30m / 60m / day): dashboard, holdings, fills history, ledger history, market score recorded; wire every connected tab (dashboard integrated, dashboard coin, integrated holdings, integrated daily profit, ...); position ids kept apart.
 - **기존 기준설정일 / 기존 기준:** 1.0.8-1.1.2: the virtual short exists only as files + an analysis block.
 - **새 지시와 충돌하는 부분:** none for the live strategies. The stock-ledger split ordered earlier is NOT started (paused by the owner).
-- **Now active (1.2.0):** two ledgers - `coin/short_ref/short_paper.sqlite3` (기준봉(S)) and `coin/short_ma/short_paper.sqlite3` (MA(S)) - each with 24 wallets (4 frames x 6 rules, coin seeds), positions (one id per rule), executions (open + every sale) and the market score at the buy and at every sale. Own writer thread, own connection, no shared lock. NOT visible on a screen yet.
-- **Next:** 1.2.1 tabs + holdings + fills + the six-column per-position table; 1.2.2 dashboards / integrated views / daily profit / analysis; 1.2.3 export / backup / reset checks.
+- **Now active (1.1.3):** two ledgers - `coin/short_ref/short_paper.sqlite3` (기준봉(S)) and `coin/short_ma/short_paper.sqlite3` (MA(S)) - each with 24 wallets (4 frames x 6 rules, coin seeds), positions (one id per rule), executions (open + every sale) and the market score at the buy and at every sale. Own writer thread, own connection, no shared lock. NOT visible on a screen yet.
+- **Next:** 1.1.4 tabs + holdings + fills + the six-column per-position table; 1.1.5 dashboards / integrated views / daily profit / analysis; 1.1.6 export / backup / reset checks.
 - **예상 결함:** position size 10 % of the wallet seed is a rule of this experiment; USDT prices with KRW notional; the score is the Upbit-based coin score; nothing on a screen.
