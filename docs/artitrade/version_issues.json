@@ -6086,9 +6086,9 @@
       "title": "Integrated dashboard: the virtual short strategies are shown but not added to the total, 확정, 보유 or the combined result curve",
       "evidence": "test_v1180_integrated_board.py (7): the hero loops skip the short strategies and the combined result curve takes neither their fills nor their realised figure; the short group header says (합계 제외)",
       "root": "The integrated home summed every strategy of the list, the experiment included. The two short strategies stay visible as their own group with their own total but the hero (전체 손익, 확정, 보유) and the combined realised curve are built from the real strategies only.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.2.3",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47373617061: all tests, Java compiled, signed APK built, release 1.2.3)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
