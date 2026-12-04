@@ -4211,9 +4211,9 @@
       "title": "Coin reference bar: BTC overbought (-1..+1 bars, same frame) cancels the candidate / pending order; BTC follow / opposite / unrelated record shown next to the coin name",
       "evidence": "ui_tests/test_v1000_btc_context.py (11); research STRATEGY_TUNING §27-28, FINDINGS_INDEX C21: BTC overbought trades in the 11-30 ledger = 1, so the rule cannot be backtested; hour-of-day no effect; BTC re-rise after RSI14 <= 30 candidate (p 0.048, one-day cluster)",
       "root": "OWNER_DECISION (entry rule); overbought is ASSUMED = Wilder RSI(20) >= 70 on completed BTC bars (owner gave no definition); bar +1 is judged at the fill because it does not exist at registration",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "0.10.0",
-      "ci": "CI_PENDING",
+      "ci": "CI_VERIFIED (run 47238842241, source 4ad1152, apk sha256 ab225b86b068481011e8a58ea2343b9faa733a6dbd233d0f217a30ea75c0a056, signer 37967ed6...f723c6 same as 0.9.9)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/coin_btc_context_v0100.py",
