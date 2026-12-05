@@ -115,3 +115,10 @@ Same rule as §11 with the period = a UTC-aligned block (takeover = last quarter
 * **8 h**: n 31-66 (6.6-14 / month), win 51-55 %, mean -0.8 to -1.4 %; first half +2.1 to +4.7 %, second half -3.5 to -5.0 % (collapses).
 * **4 h**: n 44-153 (9-31 / month), win 51-55 %, mean -1.0 to -1.5 %, second half -1.6 to -2.8 %. Controls n 279 -1.70 %.
 * Reading: shorter blocks give 4-7x more trades but the edge disappears: a 4 h net taker dump is routine noise, only a day-scale dump carries the 'supply exhausted' meaning. 12 h with >= 3x is the only shorter variant that keeps both halves positive (n 21, +1.29 %); not enough to replace the daily rule.
+
+### 11c. Same dump / takeover rule, checked at every 4-hour close instead of the daily close (owner: "the DAILY close was the condition, change it to the 4 h close"; `capflow4hclose.py`)
+Dump = net taker selling of the last 24 h >= M x the mean of the 20 previous 24 h windows (>= 5 positive); takeover = net taker flow of the last 6 h >= 0; 'down' checked at each 4 h close (6 per day): A = the 4 h bar closes below the previous 4 h close, B = below the close 24 h earlier. Entry in the next 4 h (limit d % below), +5 % / -8 % / 16 d, 18 liquid coins, 125 days, 7,169 candidate 4 h closes.
+* A: n 13-60 (3.1-14.4 / month), win 41-62 %, mean -0.25 to -2.31 %; first half +1.3 to +2.3 % (n 16-34), second half -3.5 to -8.2 %.
+* B: n 28-97 (6.7-23.2 / month), win 54-65 %, mean -0.89 to +0.19 %; first half +2.3 to +4.0 % (win 79-94 %), second half -3.0 to -5.9 % (win 18-39 %).
+* Controls: takeover without dump n 166-228, -1.5 to -1.6 %; dump without takeover n 113-119, -1.3 to -1.5 %.
+* Reading: 3-5x more trades than the daily check (daily 2.5x: n 13), but the edge is gone: the first half is strong, the second half collapses, every 4 h variant averages about zero or less. A dump seen at a 4 h close is often still in progress; the daily close ends a whole session of selling. §11 (daily) stays the only version with both halves positive, on a very small n.
