@@ -128,3 +128,9 @@ First target +4 % (the supply-demand execution partial sale in `projectgmo/selec
 * dump >= 2x, next open: n 21, win 17 / loss 4, 81 %, mean net +1.47 % (halves 89 % +2.42 % n 9 / 75 % +0.75 % n 12); limit 1 % below: n 17, 76 %, +0.92 %.
 * dump >= 2.5x: n 12, 83 %, +1.75 % (6 / 6 halves, 83 % / 83 %); dump >= 3x: n 9, 78 %, +1.07 %.
 * With a +5 % first target the means are +2.28 / +2.58 / +1.85 %. The win rate is a property of the exit rule (§11 table), so the mean net return stays the main criterion.
+
+### 11e. What a seed of 200 would have become (owner question; `capseed.py`)
+Daily dump >= 2x + takeover (§11), buy D+1 open, stop 8 %, day-16 close, net of cost, signals 2026-08-01 .. 2026-11-13 (no signal in July or after 11-13).
+* **No target (the row with the +23.6 % average win)**: 19 signal trades, mean +3.71 % per trade but ALL-IN one-at-a-time (signals during an open position skipped): 7 of 19 taken, 200 -> 167.5 (-16.2 %), worst drop -26.1 %; QUARTER (25 % of the start seed per trade, max 4 open): 18 taken, 200 -> 209.0 (+4.5 %), worst drop -9.0 %. The big winners overlapped with open positions, so the per-trade mean does not turn into money.
+* **First target +4 % (stop 8 %, day-16)**: 21 signals; ALL-IN: 13 of 21 taken (11 wins, 2 stops), 200 -> 253.1 (+26.5 %), worst drop -8.3 %; QUARTER: 21 taken, 200 -> 215.4 (+7.7 %), worst drop -3.7 %.
+* Simplifications: a stop fills at the stop price (no slippage), hourly path, no position limit other than the stated rule; ~3.5 months of signals, 2 losses in the +4 % version.
