@@ -32,3 +32,10 @@
 
 ## Open
 Funding not seen yet (jsonl funding_pct 0.0 at these hold times); stop width cap for shorts (52 % stop is not executable in real, R15) - owner decides; need >= 3 days incl. a rising spell.
+
+## BTC state at the entries (owner question 2026-12-05, `btcstate.py`)
+BTC = KRW-BTC 1-hour closes from the public Upbit API (proxy for BTCUSDT). Upbit set = 201 coin positions entered 11-21..11-29 (the only Upbit ledger on disk; the 12-04 ledger is not); Bybit set = 37 virtual-short fills 12-04 16:51 .. 12-05 09:54. Hindsight, small n, no multiple-comparison correction.
+* Daily: BTC below its daily MA20 / MA60 / MA120 at **100 %** of the Upbit entries and of the Bybit fills -> constant, cannot explain who lost.
+* Upbit, reference bar (n 73): BTC 1h below MA120 -> win 16 %, mean -0.77 % (n 36) vs above 40 % / -0.11 % (n 37); reference 5m: 28 % / +0.25 % (n 14) vs 78 % / +1.67 % (n 14); BTC 1h RSI14 < 40: 26 % / -1.07 % (n 19) vs 29 % / -0.21 % (n 54). MA (n 103): below MA120 47 % / -0.93 % vs above 60 % / -0.62 % (n 10): no clear difference. Reference BIG losses (<= -2 %, n 20): BTC above 1h MA20 / MA120 in 75 % / 70 %, RSI14 > 60 in 60 % (small losses 34 % / 25 % / 6 %) = entries after a BTC rally, whereas many SMALL losses sit below MA120.
+* Bybit (37 fills): BTC below 1h MA20 / MA60 / MA120 in 95 / 100 / 100 %, RSI14 < 40 in 92 %, 24 h change negative in 95 % (below -2 % in 86 %): one oversold-crash state. LONG won (34) and lost (3), SHORT_SAME won (18) and lost (8) in the SAME state -> BTC state does not separate them.
+* Same BTC state, opposite result: Upbit reference with BTC under 1h MA120 wins 16 %, Bybit LONG_FULL (the real exit process) in the same state wins 64 % (18 of 28) -> BTC moving average / RSI is not what decides these results.
