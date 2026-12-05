@@ -122,3 +122,9 @@ Dump = net taker selling of the last 24 h >= M x the mean of the 20 previous 24 
 * B: n 28-97 (6.7-23.2 / month), win 54-65 %, mean -0.89 to +0.19 %; first half +2.3 to +4.0 % (win 79-94 %), second half -3.0 to -5.9 % (win 18-39 %).
 * Controls: takeover without dump n 166-228, -1.5 to -1.6 %; dump without takeover n 113-119, -1.3 to -1.5 %.
 * Reading: 3-5x more trades than the daily check (daily 2.5x: n 13), but the edge is gone: the first half is strong, the second half collapses, every 4 h variant averages about zero or less. A dump seen at a 4 h close is often still in progress; the daily close ends a whole session of selling. §11 (daily) stays the only version with both halves positive, on a very small n.
+
+### 11d. Win = FIRST TARGET reached, 'draw' = target missed but sold at / above the buy price (owner definition, 2026-12-05; `capflowwin.py`)
+First target +4 % (the supply-demand execution partial sale in `projectgmo/selector.py`; +5 % is the research target), stop 8 %, day-16 exit, daily dump + takeover rule (§11), 18 liquid coins. Win/(win+loss), draws ignored; no draw occurred (every target miss ended at the -8 % stop or below the buy price on day 16).
+* dump >= 2x, next open: n 21, win 17 / loss 4, 81 %, mean net +1.47 % (halves 89 % +2.42 % n 9 / 75 % +0.75 % n 12); limit 1 % below: n 17, 76 %, +0.92 %.
+* dump >= 2.5x: n 12, 83 %, +1.75 % (6 / 6 halves, 83 % / 83 %); dump >= 3x: n 9, 78 %, +1.07 %.
+* With a +5 % first target the means are +2.28 / +2.58 / +1.85 %. The win rate is a property of the exit rule (§11 table), so the mean net return stays the main criterion.
