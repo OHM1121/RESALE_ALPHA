@@ -90,15 +90,18 @@ def main(X, L, V, H, max_spread):
     ev = events(max_spread, X, L, V, H)
     print("signals: %d (fall >= %g %%, location >= %g, turnover >= %gx, hold %dh, spread <= %.2f %%)" % (len(ev), X, L, V, H, max_spread))
     data = []
+    dropped = []
     for k, (t0, m, e60, cost) in enumerate(ev):
         rows = minutes(m, t0, H)
-        if len(rows) < H * 60 * 0.6:
+        # thin coins have minutes without a trade (no candle): keep an event when the data starts within 10 min of the buy and reaches the end of the hold (3 h tolerance); events whose hold has not finished yet are dropped
+        if not rows or rows[0][0] - t0 > 600 or rows[-1][0] < t0 + H * 3600 - 3 * 3600 or t0 + H * 3600 > time.time():
+            dropped.append((m, t0, len(rows)))
             continue
         entry = rows[0][1]
         data.append((t0, m, entry, cost, rows))
         if k % 20 == 0:
             print("  fetched %d / %d" % (k + 1, len(ev)), flush=True)
-    print("events with minute data: %d" % len(data))
+    print("events with usable minute data: %d, dropped %d (no data at the buy or hold not finished): %s" % (len(data), len(dropped), ", ".join("%s %s (%d min)" % (m, dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%m-%d"), n) for m, t, n in dropped[:12])))
     mae = []; mae_h = []
     for t0, m, entry, cost, rows in data:
         lows = [(r[3], r[0]) for r in rows]
