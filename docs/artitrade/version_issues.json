@@ -6577,7 +6577,7 @@
       "root": "The shadow called coin_ma_engine.ma_reference_decision for the MA signal. In the app that function is REPLACED by ma_v067_coin_runtime._historical_bear (the 'completed bear reversal' rule), which returns no candidate on live candles: 0 MA signals in the 17 hours of the 12-05 export (80 signals, all reference). The real coin MA entry is REVERSAL_UP (ma_v067_policy.prewatch_upward_alignment: the four short lines 5 / 10 / 20 / 60 all rise and all lie below MA120, first formed; the coin does not check the MA120 slope) judged at close - 10 .. 2 s, bought at the ask at once. The shadow now judges that rule with the closed bar's close as the price and fills the next 1-minute open (immediate), the stop / target / hold values come from the same policy functions as before.",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.9",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
