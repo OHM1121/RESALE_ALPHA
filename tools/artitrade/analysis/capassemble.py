@@ -224,10 +224,17 @@ def stats(R, K, idx, j):
 
 
 def main(train_months=12):
-    t0, n, arr = load()
-    print("coins %d, hours %d, from %s" % (len(arr), n, dt.datetime.fromtimestamp(t0, dt.timezone.utc).strftime("%Y-%m-%d")))
-    names, Xf, meta = features(t0, n, arr)
-    R, K, X, F = outcomes(t0, arr, meta)
+    import pickle
+    cache = os.path.join(WORK, "assemble_cache.pkl")
+    if os.path.exists(cache):
+        t0, names, Xf, meta, R, K, X, F = pickle.load(open(cache, "rb"))
+        print("cache loaded")
+    else:
+        t0, n, arr = load()
+        print("coins %d, hours %d, from %s" % (len(arr), n, dt.datetime.fromtimestamp(t0, dt.timezone.utc).strftime("%Y-%m-%d")))
+        names, Xf, meta = features(t0, n, arr)
+        R, K, X, F = outcomes(t0, arr, meta)
+        pickle.dump((t0, names, Xf, meta, R, K, X, F), open(cache, "wb"))
     ne = len(meta)
     ts = np.array([t0 + m[1] * 3600 for m in meta])
     first = ts.min()
@@ -236,7 +243,7 @@ def main(train_months=12):
     print("decision points %d (train %d to %s, test %d to %s)" % (ne, len(train), dt.datetime.fromtimestamp(cut, dt.timezone.utc).strftime("%Y-%m-%d"), len(test), dt.datetime.fromtimestamp(ts.max(), dt.timezone.utc).strftime("%Y-%m-%d")))
     Rflat = R.reshape(ne, -1)
     pool = cond_pool(Xf, train)
-    top, masks = search(Xf, Rflat, train)
+    top, masks = search(Xf, Rflat, train, pool)
     print("search: %d conditions; top rules by TRAIN score (mean - 1 s.e.), then what they did on the unseen TEST" % len(pool))
     passed = []
     for key, j, sc, mean, nn in top[:25]:
@@ -255,7 +262,7 @@ def main(train_months=12):
     rng = np.random.default_rng(11)
     perm = rng.permutation(ne)
     Rs = Rflat[perm]
-    topc, masksc = search(Xf, Rs, train)
+    topc, masksc = search(Xf, Rs, train, pool)
     passc = 0
     Rr = R[perm]; Kk = K[perm]
     for key, j, sc, mean, nn in topc[:25]:
