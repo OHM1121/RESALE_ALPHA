@@ -6485,7 +6485,7 @@
       "root": "Owner policy change. Score gates since 0.2.9 / 0.4.3 / NEW LEGACY 11.18: reference bar needs a fresh positive score (an UP symbol lifts it), coin reference also no buy at >= +40 or < 0; MA / MarketTrend no NEW buy at >= +5 (DOWN symbol) / >= +10 (SIDEWAYS), coin >= +40. All three gates (at_market_score_gate_v107.buy_allowed, reference_1118_runtime stock D19 path, market_regime_v0290.ma_trend_decision) now read ONE switch ENTRY_SCORE_GATES = False.",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.8",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/at_market_score_gate_v107.py",
