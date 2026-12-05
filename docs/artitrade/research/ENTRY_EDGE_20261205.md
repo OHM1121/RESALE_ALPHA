@@ -134,3 +134,44 @@ Daily dump >= 2x + takeover (§11), buy D+1 open, stop 8 %, day-16 close, net of
 * **No target (the row with the +23.6 % average win)**: 19 signal trades, mean +3.71 % per trade but ALL-IN one-at-a-time (signals during an open position skipped): 7 of 19 taken, 200 -> 167.5 (-16.2 %), worst drop -26.1 %; QUARTER (25 % of the start seed per trade, max 4 open): 18 taken, 200 -> 209.0 (+4.5 %), worst drop -9.0 %. The big winners overlapped with open positions, so the per-trade mean does not turn into money.
 * **First target +4 % (stop 8 %, day-16)**: 21 signals; ALL-IN: 13 of 21 taken (11 wins, 2 stops), 200 -> 253.1 (+26.5 %), worst drop -8.3 %; QUARTER: 21 taken, 200 -> 215.4 (+7.7 %), worst drop -3.7 %.
 * Simplifications: a stop fills at the stop price (no slippage), hourly path, no position limit other than the stated rule; ~3.5 months of signals, 2 losses in the +4 % version.
+
+### 11f. TWO YEARS (2024-10 .. 2026-11) of the daily dump >= 2x + takeover rule, by year and month (owner: "pull 2 years, year / month table with totals"; `fetch2y.py`, `capmonth.py`)
+18 liquid coins (chosen by TODAY's liquidity; BIGTIME from 2025-04, CFG from 2026-03), Upbit hourly + Binance taker flow, buy D+1 open, first target +4 % (sold there), stop 8 %, day-16 close, net of fee + today's spread; QUARTER capital rule (25 % of a seed of 200 per trade, no compounding, max 4 open; never binding here), booked in the buy month. 133 signals.
+| year-month | trades | win (+4 %) | loss | draw | sum of net returns (%) | mean per trade (%) | P&L on seed 200 (25 % per trade) |
+|---|---|---|---|---|---|---|---|
+| 2024-10 | 1 | 0 | 1 | 0 | -8.26 | -8.26 | -4.13 |
+| 2024-11 | 3 | 3 | 0 | 0 | +11.31 | +3.77 | +5.66 |
+| 2024-12 | 3 | 2 | 1 | 0 | -0.58 | -0.19 | -0.29 |
+| **2024 total** | 7 | 5 | 2 | 0 | +2.48 | +0.35 | +1.24 |
+| 2025-01 | 3 | 3 | 0 | 0 | +11.40 | +3.80 | +5.70 |
+| 2025-02 | 5 | 1 | 4 | 0 | -29.06 | -5.81 | -14.53 |
+| 2025-03 | 9 | 4 | 5 | 0 | -26.19 | -2.91 | -13.09 |
+| 2025-04 | 2 | 2 | 0 | 0 | +7.60 | +3.80 | +3.80 |
+| 2025-05 | 8 | 7 | 1 | 0 | +18.26 | +2.28 | +9.13 |
+| 2025-06 | 3 | 3 | 0 | 0 | +11.52 | +3.84 | +5.76 |
+| 2025-07 | 8 | 5 | 3 | 0 | -5.86 | -0.73 | -2.93 |
+| 2025-08 | 4 | 1 | 3 | 0 | -20.88 | -5.22 | -10.44 |
+| 2025-09 | 8 | 7 | 1 | 0 | +18.19 | +2.27 | +9.09 |
+| 2025-10 | 2 | 2 | 0 | 0 | +7.50 | +3.75 | +3.75 |
+| 2025-11 | 4 | 4 | 0 | 0 | +15.17 | +3.79 | +7.58 |
+| 2025-12 | 5 | 4 | 1 | 0 | +6.92 | +1.38 | +3.46 |
+| **2025 total** | 61 | 43 | 18 | 0 | +14.55 | +0.24 | +7.28 |
+| 2026-01 | 5 | 1 | 4 | 0 | -28.99 | -5.80 | -14.50 |
+| 2026-02 | 3 | 2 | 1 | 0 | -0.63 | -0.21 | -0.31 |
+| 2026-03 | 7 | 4 | 3 | 0 | -9.60 | -1.37 | -4.80 |
+| 2026-04 | 8 | 7 | 1 | 0 | +26.05 | +3.26 | +13.03 |
+| 2026-05 | 8 | 4 | 4 | 0 | -18.03 | -2.25 | -9.02 |
+| 2026-06 | 7 | 4 | 3 | 0 | -9.82 | -1.40 | -4.91 |
+| 2026-07 | 6 | 4 | 2 | 0 | -1.37 | -0.23 | -0.68 |
+| 2026-08 | 7 | 6 | 1 | 0 | +14.24 | +2.03 | +7.12 |
+| 2026-09 | 9 | 8 | 1 | 0 | +21.66 | +2.41 | +10.83 |
+| 2026-10 | 1 | 1 | 0 | 0 | +3.75 | +3.75 | +1.88 |
+| 2026-11 | 4 | 2 | 2 | 0 | -8.87 | -2.22 | -4.43 |
+| **2026 total** | 65 | 43 | 22 | 0 | -11.60 | -0.18 | -5.80 |
+| **all** | 133 | 91 | 42 | 0 | +5.43 | +0.04 | +2.71 |
+
+win / (win + loss) = 68 %; P&L on seed 200 = +1.4 % of the seed; worst single trade -8.3 %
+
+* **Verdict: no edge over two years.** 91 wins / 42 losses (68 %), mean per trade +0.04 % (sum +5.4 % over 133 trades), P&L on seed 200 +2.7 (+1.4 %) in 26 months; 2024 +1.2, 2025 +7.3, 2026 -5.8 (seed units). Win 68 % is only about break-even for a +4 % target against an -8 % stop.
+* The 5-month window that looked good (Aug-Sep 2026: +7.1, +10.8) was the best stretch; the same table has 2025-02 (-14.5), 2025-03 (-13.1), 2025-08 (-10.4), 2026-01 (-14.5), 2026-05 (-9.0).
+* Caveats: coin set chosen by present liquidity (survivorship), no slippage on stops, today's spread as the cost; both biases flatter the result, so the true figure is not better than shown.
