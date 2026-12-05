@@ -1,5 +1,5 @@
 """2026-12-05 (owner: "강제 전량 매도 청산 기준을 ATR3 규칙으로 바꾸면 원장 기준 성과가 어떻게 바뀌나, 숏 제외"):
-replay of every CLOSED coin position of the ledger with the forced full-sale stop replaced by  stop = entry - 3 x ATR14 (the strategy's own frame, completed bars before the buy).
+replay of every CLOSED coin position of the ledger with the forced full-sale stop replaced by  stop = entry - K x ATR(N) with the OWNER'S definition K = 2, N = 3: stop width % = ATR(3) at the buy / price x 100 x 2 (strategy frame, the last 3 completed bars before the buy).
 * kept as they happened: every non-stop sale (TP1 / TP2 / trailing / return-to-entry / time / market-score exit), at its time, price and quantity;
 * removed: stop-type sales (reasons with STOP: hard stop, reference hard stop, lookback-low close stop, -15 %);
 * added: when a bar's low reaches the ATR stop, the quantity still held is sold at the stop (or at the bar's open if it gapped below);
@@ -13,7 +13,8 @@ import load
 
 WORK = os.environ.get("ARTITRADE_ANALYSIS_WORK", os.getcwd())
 FEE = 0.0005
-K = float(os.environ.get("ATR_K", "3"))
+K = float(os.environ.get("ATR_K", "2"))            # owner definition 2026-12-05: stop width % = ATR(3) at the buy / price x 100 x 2  ->  stop = entry - 2 x ATR(3)
+N = int(os.environ.get("ATR_N", "3"))              # ATR period (simple mean of the true range of the last N completed bars of the strategy frame)
 UNIT = {"5m": 5, "30m": 30, "60m": 60}
 STEP = {"5m": 300, "30m": 1800, "60m": 3600, "day": 86400}
 HOLD_H = {"5m": 48, "30m": 80, "60m": 120, "day": 360}
@@ -61,10 +62,10 @@ def replay(p, tf_bars, tf, target_pct):
     step = STEP[tf]
     ts = [b[0] for b in tf_bars]
     i0 = bisect.bisect_right(ts, p["entry_t"] - step) - 1                 # last bar COMPLETED before the buy
-    if i0 < 15:
+    if i0 < N + 2:
         return None
-    tr = [max(tf_bars[k][2] - tf_bars[k][3], abs(tf_bars[k][2] - tf_bars[k - 1][4]), abs(tf_bars[k][3] - tf_bars[k - 1][4])) for k in range(i0 - 13, i0 + 1)]
-    atr = sum(tr) / 14
+    tr = [max(tf_bars[k][2] - tf_bars[k][3], abs(tf_bars[k][2] - tf_bars[k - 1][4]), abs(tf_bars[k][3] - tf_bars[k - 1][4])) for k in range(i0 - N + 1, i0 + 1)]
+    atr = sum(tr) / N
     e = p["entry"]
     stop = e - K * atr
     qty = p["qty0"]
@@ -120,7 +121,7 @@ def main():
         groups[(name[p["src"]], p["tf"])].append((p, r))
         groups[(name[p["src"]], "전체")].append((p, r))
         groups[("전 코인", "전체")].append((p, r))
-    print("ATR multiple %.1f; positions replayed %d" % (K, len(rows)))
+    print("ATR(%d) x %.1f; positions replayed %d" % (N, K, len(rows)))
     print("strategy | frame | n | actual: win / mean / KRW | ATR%d stop: win / mean / KRW-equivalent | stop width median | ATR stops hit | halves (mean diff)" % K)
     for key in sorted(groups, key=lambda k: (k[0] != "전 코인", k)):
         g = sorted(groups[key], key=lambda x: x[0]["entry_t"])
