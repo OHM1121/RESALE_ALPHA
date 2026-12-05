@@ -6392,6 +6392,87 @@
         "SHORT_SHADOW_SCREEN_V109": "OK: reads the same last_ok_at field and format; only the time it is written changed",
         "SQLITE_HEADER_GUARD_V095": "OK: not edited; the short shadow writes the same status file with the same fields a little more often. This group's rules, ledgers and files are unchanged."
       }
+    },
+    {
+      "id": "COIN-LISTING-1270-01",
+      "issue": 253,
+      "family": "OWNER_RULE_PARTIAL_SCOPE",
+      "found": "owner 2026-12-05: coin MarketTrend bought KRW-MEME2 (listed 12-02 20:00) at 12-05 02:00 and sold it at -15 %; \"내가 상장 3개월 미만 종목 사지 말라했잖아\"",
+      "category": "OWNER_RULE_SCOPE",
+      "title": "No NEW coin entry of a symbol listed less than 3 months ago in every coin strategy (MA, MarketTrend, reference bar) and in the Bybit virtual shorts",
+      "evidence": "test_v1270_listing_age.py (12): MEME2 at its buy time (3 days after the listing) is blocked; MarketTrend / MA decision blocks a 30-day-old coin, passes a 365-day-old one, blocks an unknown age, the +40 score block still wins, stock is never asked; the reference-bar gate refuses a 3-day-old coin and allows an old one; the Bybit universe leaves out a perpetual launched 10 days ago, keeps all (flagged UNVERIFIED) when launch times were never readable; parser. 6 older test files mark their synthetic coins as long-listed (listing_fixture) because an unknown age now blocks every coin strategy.",
+      "root": "The 0.4.3 owner rule (11-27 workbook) was written next to coin MA and implemented in the MA runtime only. MarketTrend and the reference bar use other buy paths and never asked the listing age, so MEME2 was bought three days after its listing; its lookback-low stop then read the listing candle (low 0.355 = the listing open) and only the -15 % cap acted. The check now sits in the shared coin decision of MA / MarketTrend (market_regime_v0290.ma_trend_decision) and in the coin reference-bar gate (at_market_score_gate_v107.buy_allowed), the same function (buy_record_v0430.coin_listing_block, daily candles, unknown age blocks). The virtual shorts skip perpetuals launched < 90 days ago (Bybit instruments-info launchTime, read every 6 h; never known = no filter, flagged).",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.7",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/market_regime_v0290.py",
+        "ARTITRADE_ANDROID/app/src/main/python/at_market_score_gate_v107.py",
+        "ARTITRADE_ANDROID/app/src/main/python/buy_record_v0430.py",
+        "ARTITRADE_ANDROID/app/src/main/python/bybit_public_v108.py",
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
+      ],
+      "data_touch": [
+        "none (no ledger row is changed; held positions keep their exits)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "MARKET_REGIME_V0290",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013",
+        "SHORT_SHADOW_V108",
+        "COIN_TREND"
+      ],
+      "tests": [
+        "test_v1270_listing_age.py",
+        "test_v0430_owner_sheet_1127.py",
+        "test_v107_at_negative_market_gate.py",
+        "test_v016_preload_trend_ledger.py",
+        "test_v002_eight_virtual_paper_end_to_end.py",
+        "test_v004_abnormal_reconnect_six.py",
+        "test_v0980_trend_frame_counts.py"
+      ],
+      "notes": "R14 plans. A (chosen) one shared check on the two common coin buy paths (MA + MarketTrend decision, reference-bar gate); B a separate check in each strategy runtime: rejected (the same partial-scope defect can come back with the next strategy); C exclude young coins from the scanners only: rejected (pending orders and other buy paths would still buy). Downsides: fewer coin entries; an unknown listing age (network) blocks a NEW entry of any coin strategy until it is read (cached per day, 20 s failure cool-down); the MarketTrend / reference buy path may wait up to 1.5 s once per coin per day for the daily candles; the lookback-low stop still reads every completed bar (a coin older than 3 months has no listing candle in a 200-bar window of 30m / 60m, so MEME2-like stops cannot recur for new buys); stock not covered (the rule was given for coins); not device-verified.",
+      "impact_reviewed": {
+        "BLIND_STAGE_FIX_V0850": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "NL1118_REV1_VERIFIED_LOW_STOP_V018": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "RR_SIZE_AND_GEN_RTE_V0340": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "STRATEGY_PAUSE_V0730": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "TREND_COST_PROVENANCE_V016": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "TREND_ENTRY_RULE_1120": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "TREND_PIXEL_ANGLE_V008": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "TREND_SHARED_OWNERSHIP": "N/A: added with 1.2.7 (#253): this node did not exist when this change was made; the listing-age block is read only on the coin buy paths changed in this entry; nothing this older entry touched calls it",
+        "ACTIVITY_UI": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "AI_RESEARCH": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "AT_SURGE_FILTER_V0290": "OK: unchanged; runs before the gate as before",
+        "BACKUP": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "COIN_FEED": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "COIN_TREND": "FIXED: MarketTrend wallet already returns the decision block before buying; it now includes the listing block",
+        "ENTRY_CONTEXT_V0370": "OK: reads buy_record for the record only; no change",
+        "FILL_QUOTE_V092": "OK: imports buy_record for the score; no change",
+        "FRESH_EPOCH": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "MARKET_REGIME_V0290": "FIXED: coin MA / MarketTrend decision blocks a symbol listed < 3 months (or of unknown age) after the +40 score block",
+        "MARKET_SCORE_SIZE_V0200": "OK: passes the decision through unchanged",
+        "POST_EXIT": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "PYTHON_RUNTIME": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "SHORT_CONTROL_V125": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "SHORT_SHADOW_SCREEN_V109": "OK: status gains listing_filter / young_skipped fields; screen reads unchanged fields",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "STOCK_AT": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "STOCK_AT_SIGNED_SCORE_ROOT_V013": "FIXED: coin reference-bar gate refuses a symbol listed < 3 months (or unknown); stock branch unchanged",
+        "STOCK_FEED": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "STOCK_PENDING_NATIVE_RETRY_V017": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged.",
+        "STOCK_TREND": "OK: not edited; only NEW coin entries of symbols listed < 3 months are refused earlier on the shared paths; this group's rules, ledgers and files are unchanged."
+      }
     }
   ],
   "known_normal": [

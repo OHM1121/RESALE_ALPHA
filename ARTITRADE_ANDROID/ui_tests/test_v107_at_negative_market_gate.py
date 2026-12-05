@@ -81,7 +81,8 @@ class MarketGateTest(unittest.TestCase):
         self.snapshots["coin"]["score"]=1.0
         self.assertIsNone(self.old._buy_if_touch(None,"5m",{},None))
         self.assertFalse(self.d19._buy_limit_depth(None,{},None,"KRX",1)[0])
-        self.assertEqual(self.base._buy(None,{},None,None,None),123.0)
+        import listing_fixture; listing_fixture.listed_long_ago("KRW-OLD")   # 1.2.7 (#253): a real order names its coin; the listing age is checked
+        self.assertEqual(self.base._buy(None,{"market":"KRW-OLD","tf":"5m"},None,None,None),123.0)
         self.snapshots["stock"]["score"]=0.1
         self.assertEqual(self.old._buy_if_touch(None,"5m",{},None),"STOCK_LEGACY_BUY")
         self.assertEqual(self.d19._buy_limit_depth(None,{},None,"KRX",1),

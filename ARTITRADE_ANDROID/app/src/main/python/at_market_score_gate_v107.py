@@ -74,6 +74,8 @@ def buy_allowed(root,market,symbol=None,frame=None,conn=None):
         try:
             import buy_record_v0430 as record
             if not record.coin_reference_allowed(evidence):return False
+            # 1.2.7 (#253): no NEW coin reference-bar entry of a symbol listed less than 3 months ago (unknown age blocks too).
+            if symbol and record.coin_listing_block(symbol):return False
         except Exception:
             pass
     positive=evidence["positive"]

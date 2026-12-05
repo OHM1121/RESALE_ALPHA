@@ -34,6 +34,7 @@ class Runtime:
 
 class SixAbnormal(unittest.TestCase):
     def setUp(self):
+        import listing_fixture; listing_fixture.listed_long_ago('KRW-BTC', 'KRW-SIMAT', 'KRW-SIMT', 'KRW-STALE', 'KRW-UNKNOWN')  # 1.2.7 (#253): synthetic coins are long-listed
         t=tempfile.TemporaryDirectory(prefix='ARTITRADE_V004_ABNORMAL_')
         self.addCleanup(t.cleanup);self.root=Path(t.name)
 

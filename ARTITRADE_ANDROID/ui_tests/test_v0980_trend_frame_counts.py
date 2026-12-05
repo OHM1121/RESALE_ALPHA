@@ -39,6 +39,7 @@ class RT:
 
 class FrameCounts(TestCase):
     def setUp(self):
+        import listing_fixture; listing_fixture.listed_long_ago('KRW-AAA', 'KRW-BBB', 'KRW-CCC', 'KRW-DDD')  # 1.2.7 (#253): synthetic coins are long-listed
         self.t = TemporaryDirectory()
         self.addCleanup(self.t.cleanup)
         self.w = TrendWalletV054(RT(self.t.name))

@@ -825,3 +825,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none.
 - **Now active (1.2.6):** every answered Bybit request stamps the time; the status file gets it every 10 s from inside the scan; a restart starts from an empty status (shown as waiting, not as an hours-old time); the pause after failures is at most 40 s. A real outage still shows 응답 없음 after 3 minutes.
 - **예상 결함:** a Bybit block on the phone's network (HTTP 403) still shows 응답 없음 (correct); one more small file write every 10 s; not device-verified.
+
+## 2026-12-05: no coin listed less than 3 months, in EVERY coin strategy (owner, issue #253, version 1.2.7)
+- **Owner instruction:** "내가 상장 3개월 미만 종목 사지 말라했잖아" (after MarketTrend bought KRW-MEME2 three days after its listing and sold it at -15 %).
+- **기존 기준설정일 / 기존 기준:** 2026-11-27 (0.4.3, workbook pink text): the rule was recorded next to coin MA and implemented for coin MA only.
+- **새 지시와 충돌하는 부분:** the 0.4.3 scope "coin MA only" is widened to every coin strategy (MA, MarketTrend, reference bar) and the Bybit virtual shorts.
+- **Now active (1.2.7):** a NEW coin entry is refused when the KRW daily candles show the coin listed less than 90 days ago, or when the age cannot be read (missing evidence is not permission); checked in the shared MA / MarketTrend decision and in the reference-bar gate. Held positions keep their exits. The virtual shorts skip perpetuals launched less than 90 days ago (Bybit launch time, read every 6 h).
+- **예상 결함:** fewer coin entries; a network failure blocks new coin entries until the age is read (cached per day); stock not covered (the rule was given for coins); not device-verified.

@@ -143,7 +143,11 @@ def listing_age_days(symbol, now=None):
 
 
 def coin_listing_block(symbol, now=None):
-    """Reason when a NEW coin MA entry must not be opened (listed < 3 months, or age unknown), else None."""
+    """Reason when a NEW coin entry must not be opened (listed < 3 months, or age unknown), else None.
+
+    1.2.7 (#253, owner 2026-12-05 "상장 3개월 미만 종목 사지 말라했잖아"): applies to EVERY coin strategy - MA (0.4.3), MarketTrend
+    (via market_regime_v0290.ma_trend_decision) and the reference bar (via at_market_score_gate_v107.buy_allowed). Before 1.2.7 only MA had
+    it, so MarketTrend bought KRW-MEME2 three days after its listing (12-05 02:00) and its lookback stop read the listing candle."""
     days, why = listing_age_days(symbol, now)
     if days is None:
         return "COIN_LISTING_AGE_UNVERIFIED_V0430:%s:%s" % (symbol, why)

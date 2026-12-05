@@ -219,6 +219,9 @@ def ma_trend_decision(root, market, score=None, now=None, score_known=False,
         try:
             import buy_record_v0430 as record
             out["block"] = record.coin_score_block(symbol, frame, score)
+            # 1.2.7 (#253): no NEW coin entry of a symbol listed less than 3 months ago (MarketTrend and MA; unknown age blocks too).
+            if not out["block"] and symbol:
+                out["block"] = record.coin_listing_block(symbol, now)
         except Exception:
             pass
     if applied == UP:

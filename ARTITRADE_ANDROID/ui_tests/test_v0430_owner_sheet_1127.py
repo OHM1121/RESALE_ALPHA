@@ -30,6 +30,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         for store in (record._CLOSES, record._FAIL, record._LISTING):
             store.clear()
+        record._LISTING["KRW-A"] = ("19700101", 3650)        # 1.2.7 (#253): the listing rule now covers every coin strategy
+        record._LISTING["KRW-B"] = ("19700101", 3650)
 
 
 class Rules(Base):

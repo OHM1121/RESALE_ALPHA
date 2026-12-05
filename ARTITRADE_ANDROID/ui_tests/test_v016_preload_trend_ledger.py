@@ -137,6 +137,7 @@ class PaperRT:
 
 class TrendSourceCost(TestCase):
     def setUp(self):
+        import listing_fixture; listing_fixture.listed_long_ago('KRW-SAME', 'KRW-SIMCOIN')  # 1.2.7 (#253): synthetic coins are long-listed
         temp=TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.rt=PaperRT(temp.name)

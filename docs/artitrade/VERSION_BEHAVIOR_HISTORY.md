@@ -380,3 +380,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.6 (#252) Bybit link state
 - **Normal after 1.2.6:** right after a start the board says "연결 대기" until the first Bybit answer, then "Bybit 연결 정상"; after the network returns it is OK again within about 40 s; "응답 없음" only when Bybit has not answered for 3 minutes (a real outage or a block - see `last_error` in coin/short_shadow_v108_status.json).
 - **Not a defect:** HTTP 403 / timeouts in `last_error` when the phone's network blocks Bybit.
+
+## 1.2.7 (#253) listing age for every coin strategy
+- **Normal after 1.2.7:** MarketTrend / reference-bar / MA refuse a NEW buy of a coin listed less than 3 months ago (issue rows / decision block `COIN_LISTED_UNDER_3_MONTHS_V0430:<coin>:<days>d`, or `COIN_LISTING_AGE_UNVERIFIED_V0430` while the age cannot be read); short status shows `listing_filter` OK and `young_skipped`.
+- **Not a defect:** fewer coin entries; new coin entries pause briefly when the network is down.

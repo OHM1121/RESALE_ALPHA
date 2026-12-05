@@ -46,6 +46,10 @@ class Runtime:
     def halt_market(self,*a):raise AssertionError('NO LIVE')
 
 class EightRealPaperWallets(unittest.TestCase):
+    def setUp(self):
+        import listing_fixture; listing_fixture.listed_long_ago('KRW-SIMAT', 'KRW-SIMMA', 'KRW-SIMT')  # 1.2.7 (#253): synthetic coins are long-listed
+        super().setUp()
+
     def fresh(self):
         t=tempfile.TemporaryDirectory(prefix='artitrade-v002-e2e-')
         self.addCleanup(t.cleanup)

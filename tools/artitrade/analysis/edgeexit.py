@@ -25,7 +25,8 @@ def barrier(rows, x, i, ks, kt, H, mid_target=False):
 
 
 def main(frame, needles):
-    res, data, base, hs, t_mid = E.run(frame, -1.0)
+    mx = os.environ.get("MAXSPREAD")
+    res, data, base, hs, t_mid = E.run(frame, -1.0, float(mx) if mx else None)
     btc_rows, btc_x = data.get("KRW-BTC", (None, None))
     btc_up = {}
     if btc_rows:

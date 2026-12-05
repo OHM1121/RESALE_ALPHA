@@ -45,6 +45,8 @@ PRICE_EVERY = 3.0                                                         # 1.2.
 CYCLE_SLEEP = 5.0
 CYCLE_SLEEP_ACTIVE = 2.0
 MAX_LOADS_PER_CYCLE = 6
+LISTING_MIN_DAYS = 90                                                      # 1.2.7 (#253): the owner's "no coin listed less than 3 months", also for the virtual shorts
+LAUNCH_EVERY = 6 * 3600.0
 BEAT_EVERY = 10.0                                                          # 1.2.6: seconds between link-state writes while a scan runs
 MAX_BACKOFF_STEPS = 3                                                      # 1.2.6: the pause after failures is 5 s x 2^n, at most 40 s (was up to 5 min: the app showed no answer for minutes after the network came back)
 REQUEST_GAP = 0.12
@@ -90,6 +92,8 @@ class Shadow:
         self._last_poll = 0.0
         self._last_status = 0.0
         self._last_beat = 0.0
+        self._launch = {}
+        self._launch_at = 0.0
         self._dirty = False
         self._summary_due = True
         self.ledgers = {}
@@ -194,8 +198,30 @@ class Shadow:
         self.status["last_error_at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
 
     # --------------------------------------------------------------- universe
+    def _young(self, now_mono):
+        """1.2.7 (#253, owner rule "no coin listed less than 3 months"): symbols whose perpetual was launched < LISTING_MIN_DAYS ago.
+        The launch times are read once per LAUNCH_EVERY; when they cannot be read the last known list is used (none known yet = no filter, counted)."""
+        if now_mono - self._launch_at >= LAUNCH_EVERY or not self._launch:
+            try:
+                got = getattr(self.api, "fetch_launch_times", None)
+                if got is not None:
+                    self._launch = got() or self._launch
+                    self._launch_at = now_mono
+            except Exception as exc:
+                self._error(exc)
+        if not self._launch:
+            self.status["listing_filter"] = "UNVERIFIED"
+            return set()
+        limit_ms = (time.time() - LISTING_MIN_DAYS * 86400) * 1000
+        young = {s for s, ms in self._launch.items() if ms and ms > limit_ms}
+        self.status["listing_filter"] = "OK"
+        return young
+
     def refresh_universe(self, now_mono):
         rows = self.api.fetch_tickers()
+        young = self._young(now_mono)
+        rows = [r for r in rows if r["symbol"] not in young]
+        self.status["young_skipped"] = len(young)
         top = self.api.top_by_turnover(rows, UNIVERSE_N)
         self.universe = [{"symbol": r["symbol"], "turnover": float(r["turnover"]), "rank": i + 1} for i, r in enumerate(top)]
         btc = next((r for r in rows if r["symbol"] == "BTCUSDT"), None)

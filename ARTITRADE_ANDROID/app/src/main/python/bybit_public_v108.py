@@ -122,6 +122,21 @@ def fetch_tickers(**kw):
     return parse_tickers(get_json("/v5/market/tickers", {"category": "linear"}, timeout=15.0, **kw))
 
 
+def parse_launch_times(obj):
+    """1.2.7 (#253): {symbol: launchTime ms} of the linear USDT perpetuals (instruments-info)."""
+    out = {}
+    for row in ((obj or {}).get("result") or {}).get("list") or []:
+        try:
+            out[str(row["symbol"])] = int(row.get("launchTime") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def fetch_launch_times(**kw):
+    return parse_launch_times(get_json("/v5/market/instruments-info", {"category": "linear", "limit": 1000}, timeout=15.0, **kw))
+
+
 def fetch_ticker(symbol, **kw):
     rows = parse_tickers(get_json("/v5/market/tickers", {"category": "linear", "symbol": symbol}, **kw))
     return rows[0] if rows else None
