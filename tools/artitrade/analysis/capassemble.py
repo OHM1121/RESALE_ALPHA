@@ -15,7 +15,7 @@ WORK = E.WORK
 HOLDS = (4 * 24, 16 * 24)
 TARGETS = (3, 4, 6, 8)
 STOPS = (5, 8, 12)
-ENTRIES = (("open", 0.0), ("lim1", 1.0), ("lim2", 2.0))
+ENTRIES = (("open", 0.0, 0.0), ("lim1", 1.0, 0.0), ("lim2", 2.0, 0.0), ("lim2t", 2.0, 0.4), ("lim2tt", 2.0, 1.0))  # name, limit % below the close, extra % the price must trade THROUGH the limit before it counts as filled (queue-priority safety)
 EXITS = [(T, S, H) for T in TARGETS for S in STOPS for H in HOLDS]
 
 
@@ -101,13 +101,13 @@ def outcomes(t0, arr, meta):
     for ev, (m, i, cost) in enumerate(meta):
         a = arr[m]; O, H, L, C = a["O"], a["H"], a["L"], a["C"]
         c1 = C[i - 1]
-        for ei, (en, d) in enumerate(ENTRIES):
+        for ei, (en, d, thr) in enumerate(ENTRIES):
             if d == 0:
                 f = i; entry = O[i]
             else:
                 lim = c1 * (1 - d / 100); f = None
                 for k in range(i, i + 4):
-                    if L[k] <= lim:
+                    if L[k] <= lim * (1 - thr / 100):
                         f = k; entry = min(lim, O[k]); break
                 if f is None:
                     continue
