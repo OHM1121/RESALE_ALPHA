@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import threading
 import time
 
 VERSION = "FILL_QUOTE_V092"
@@ -30,6 +31,23 @@ DDL = """CREATE TABLE IF NOT EXISTS fill_quote_v092(
     market_score REAL, score_basis TEXT, score_stale INTEGER, score_age_s REAL, score_session TEXT,
     source TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', recorded_at TEXT NOT NULL,
     PRIMARY KEY(position_id, side, at))"""
+
+
+_CTX = threading.local()
+
+
+def set_quote(quote):
+    """1.3.0 (#256): the verified book quote ({ask, bid, ask_size, bid_size}) the strategy is about to BUY with; read once by the next `take_quote()` of this thread (record only)."""
+    _CTX.quote = (quote, time.monotonic()) if isinstance(quote, dict) else None
+
+
+def take_quote(max_age_s=30.0):
+    """The quote set by this thread within `max_age_s` (an older one belongs to a buy that never reached the record), or None."""
+    held = getattr(_CTX, "quote", None)
+    _CTX.quote = None
+    if not held or time.monotonic() - held[1] > max_age_s:
+        return None
+    return held[0]
 
 
 def _num(value):

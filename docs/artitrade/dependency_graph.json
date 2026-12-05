@@ -2482,6 +2482,23 @@
       "tests": [
         "test_v1250_short_control.py"
       ]
+    },
+    {
+      "id": "FILL_DEPTH_V130",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/fill_depth_v130.py"
+      ],
+      "depends_on": [
+        "FILL_QUOTE_V092"
+      ],
+      "issues": [
+        256
+      ],
+      "contract": "1.3.0 (#256, owner): RECORD ONLY depth of the Upbit order book around every coin BUY (MA, reference bar, MarketTrend): one public REST read of the 15 levels of both sides by a background thread right after the BUY record, stored with sizes in its own file coin/fill_depth_v130.sqlite3 (single writer, WAL), keyed (strategy, position_id, side, at); a failed read leaves a row with a note. It never decides, sizes, blocks or changes a fill or a sell, needs no key and cannot place an order. The MarketTrend fill_quote row now carries the bid and its size of the quote the BUY used (the three trend callers hand the verified quote over with fill_quote_v092.set_quote).",
+      "tests": [
+        "test_v1300_fill_depth.py"
+      ]
     }
   ],
   "audit_scope": {

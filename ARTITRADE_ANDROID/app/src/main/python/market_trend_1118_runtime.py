@@ -361,6 +361,10 @@ def _entry_window(self,market,now):
         name=(str(candidates[code][1]) if isinstance(
             candidates[code],(tuple,list)) else str(code))
         try:
+            try:
+                __import__('fill_quote_v092').set_quote(fresh)             # 1.3.0 (#256): the bid / size of this quote go into the fill record
+            except Exception:
+                pass
             position,result=self.standalone_wallet.buy(
                 market,frame,code,name,fresh["ask"],fresh["ask_size"],
                 at,finish.isoformat(),rsi)

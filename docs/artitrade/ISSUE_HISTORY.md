@@ -326,3 +326,6 @@ Owner: remove the market-score conditions for every strategy. The three buy gate
 
 ## #255 — 1.2.9 MA(S) uses the real coin MA entry rule (2026-12-05)
 The virtual MA short called a function the app replaces (completed bear reversal): 0 signals. Now REVERSAL_UP on closed candles, immediate fill. Replay: real rule 1,206 signals / 28 days (5m, 20 coins) vs 125. 7 tests.
+
+## #256 — 1.3.0 MarketTrend bid + order-book depth at every coin buy (2026-12-05)
+Owner: record 1 (MarketTrend bid at the buy) and 3 (depth). The trend callers hand their quote to the fill record (thread-local, no signature change); `fill_depth_v130` stores 15 levels of both sides in its own file by a background REST read after the fill. 14 tests.

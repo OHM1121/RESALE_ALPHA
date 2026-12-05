@@ -846,3 +846,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none (R15: the paper follows the real process).
 - **Now active (1.2.9):** MA(S) signal = the real coin MA entry REVERSAL_UP (5 / 10 / 20 / 60 lines all rising, all below MA120, first formed; coin: MA120 slope not checked) judged on the closed Bybit candle, filled at the next 1-minute open like the real immediate buy; first target / stop / hold as the MA policy.
 - **예상 결함:** the real MA judges at close - 10..2 s with the live price, the shadow with the final close; many MA signals per day (about 2 per coin-day on 5m); not device-verified.
+
+## 2026-12-05: record the MarketTrend bid and the order-book depth at every coin buy (owner, issue #256, version 1.3.0)
+- **Owner instruction:** "1, 3번 기록 해야해" (MarketTrend buy bid; order-book depth).
+- **기존 기준설정일 / 기존 기준:** 0.9.2 (#213): `fill_quote_v092` keeps the best bid / ask and the top-level sizes of the BUY; MarketTrend had no bid (`BID_NOT_PASSED_TO_THE_BUY_PATH`); no depth anywhere.
+- **새 지시와 충돌하는 부분:** none (record only).
+- **Now active (1.3.0):** the MarketTrend BUY record carries the bid and its size of the quote it bought with. Every coin BUY (MA, reference bar, MarketTrend) gets a 15-level order-book snapshot (both sides, sizes, 5- and 15-level values, spread) read from the public Upbit API by a background thread right after the fill, stored in `coin/fill_depth_v130.sqlite3` (own file, included in the export). A failed read leaves a row with a note. Nothing decides, sizes or blocks anything.
+- **예상 결함:** the depth is a snapshot about a second AFTER the fill, not the book the fill saw; one more small public request per coin buy; stock MarketTrend gets the bid but no depth; the SELL side and the 2-minute spread history are not recorded yet; not device-verified.

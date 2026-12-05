@@ -300,8 +300,18 @@ class TrendWalletV054:
                         try:
                             # 0.9.2 (#213): the ask (and its size) the fill used; the bid is not passed to this path (record only, never raises).
                             import fill_quote_v092 as fq
+                            quote=fq.take_quote()
+                            # 1.3.0 (#256): the bid of the same verified quote (was NULL: BID_NOT_PASSED_TO_THE_BUY_PATH); used only when its ask is the ask of this fill.
+                            same=isinstance(quote,dict) and quote.get('ask') is not None and abs(float(quote['ask'])-float(ask))<1e-12
                             fq.record_buy(c,market,pos.position_id,symbol,'trend',frame,stamp,real_price,real_qty,ask=ask,ask_qty=ask_size,
-                                          source='TREND_ASK_AT_FILL')
+                                          bid=quote.get('bid') if same else None,bid_qty=quote.get('bid_size') if same else None,
+                                          source='TREND_QUOTE_AT_FILL' if same else 'TREND_ASK_AT_FILL')
+                        except Exception:
+                            pass
+                        try:
+                            if market=='coin':
+                                import fill_depth_v130 as depth
+                                depth.record_async(self.root,'trend',pos.position_id,symbol,frame,stamp)
                         except Exception:
                             pass
                         c.execute('''INSERT INTO executions(event_key,position_id,tf,symbol,at,side,qty,

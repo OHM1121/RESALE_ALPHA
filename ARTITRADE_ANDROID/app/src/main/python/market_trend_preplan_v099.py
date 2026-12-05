@@ -386,6 +386,10 @@ class PreparedCoinTrend:
             planned_qty=float(proof["qty"])
             safe_depth=min(float(q["ask_size"]),
                            (2*planned_qty if self.market=="coin" else planned_qty))
+            try:
+                __import__('fill_quote_v092').set_quote(dict(q,ask=float(q["ask"]),ask_size=safe_depth))    # 1.3.0 (#256): the bid / size of this quote go into the fill record
+            except Exception:
+                pass
             position,reason=co.standalone_wallet.buy(
                 self.market,frame,code,name,float(q["ask"]),safe_depth,
                 at,barid,live)

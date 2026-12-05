@@ -1079,6 +1079,12 @@ def install():
                                   source='UPBIT_BOOK_AT_FILL',**fq.from_coin_book(book))
                 except Exception:
                     pass
+                try:
+                    # 1.3.0 (#256): 15-level depth snapshot right after the fill, background thread, record only.
+                    import fill_depth_v130 as depth
+                    depth.record_async(depth.root_of_ledger(self.path),'ma',pos['id'],order['market'],order['tf'],str(pos['entry_at']))
+                except Exception:
+                    pass
         return res
     ma.MACoinLedger._buy=buy
 

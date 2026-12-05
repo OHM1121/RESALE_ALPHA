@@ -392,3 +392,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.9 (#255) MA(S) signals
 - **Normal after 1.2.9:** MA(S) tab fills with positions (about 2 signals per coin-day on 5m at first); the entry price is the open of the minute after the closed bar; `short_shadow_v108.jsonl` has `signal` / `fill` rows with kind `ma`.
 - **Not a defect:** MA(S) rows differ slightly from the Upbit MA entries (final close instead of the 10..2 s live price).
+
+## 1.3.0 (#256) bid and depth at the buy
+- **Normal after 1.3.0:** `fill_quote_v092` rows of MarketTrend buys have `bid`, `bid_qty`, `spread_pct` and source `TREND_QUOTE_AT_FILL`; `coin/fill_depth_v130.sqlite3` has one row per coin buy (`strategy`, `position_id`) with `bid_levels` / `ask_levels` (15 levels) and `snap_age_ms` of a few hundred ms to ~1.5 s; a row with `note REST_FAILED:...` means the exchange could not be read at that moment.
+- **Not a defect:** the depth is not the exact book of the fill (snapshot after it); older buys have no depth.

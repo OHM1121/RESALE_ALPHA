@@ -981,6 +981,10 @@ class Coordinator:
             result=None
             unsafe=False
             try:
+                try:
+                    __import__('fill_quote_v092').set_quote(verified)         # 1.3.0 (#256): the bid / size of this quote go into the fill record
+                except Exception:
+                    pass
                 p,disposition=self.standalone_wallet.buy(
                     market,frame,code,name,verified["ask"],
                     verified["ask_size"],at,barid,signal["rsi20_closed"])
