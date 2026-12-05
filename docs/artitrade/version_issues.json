@@ -6565,6 +6565,59 @@
         "STRATEGY_PAUSE_V0730": "OK: not edited; only the market-score NEW-buy blocks are switched off; this group's rules, ledgers and files are unchanged.",
         "TREND_SHARED_OWNERSHIP": "OK: not edited; only the market-score NEW-buy blocks are switched off; this group's rules, ledgers and files are unchanged."
       }
+    },
+    {
+      "id": "SHORT-MA-RULE-1290-01",
+      "issue": 255,
+      "family": "OWNER_RULE_PARTIAL_SCOPE",
+      "found": "owner 2026-12-05: coin MA 5m was the most traded strategy, but the virtual MA short (MA(S)) has no fill and no waiting order at all",
+      "category": "OWNER_DEFECT_SHORT_MA",
+      "title": "MA(S) uses the real coin MA entry rule (REVERSAL_UP) and fills at once like the real MA buy",
+      "evidence": "test_v1290_short_ma_rule.py (7): the fixture forms REVERSAL_UP exactly at its last bar (not one bar earlier, not with < 122 bars); the shadow turns it into an MA candidate (immediate, first target 2 % of the 5m frame, stop 15 %), also when the old vendor function raises if called; the trade fills at the open of the next 1-minute candle even when the price never trades down to the close; a reference trade is still a resting limit; a stopped MA strategy still makes no signal. Replay of the real rule on public candles (20 coins): 5m 1,206 signals in 28 days (2.1 per coin-day) against 125 for the old function; 60m 623 in 116 days against 143. Older short tests keep their fixture through a stand-in for the MA signal.",
+      "root": "The shadow called coin_ma_engine.ma_reference_decision for the MA signal. In the app that function is REPLACED by ma_v067_coin_runtime._historical_bear (the 'completed bear reversal' rule), which returns no candidate on live candles: 0 MA signals in the 17 hours of the 12-05 export (80 signals, all reference). The real coin MA entry is REVERSAL_UP (ma_v067_policy.prewatch_upward_alignment: the four short lines 5 / 10 / 20 / 60 all rise and all lie below MA120, first formed; the coin does not check the MA120 slope) judged at close - 10 .. 2 s, bought at the ask at once. The shadow now judges that rule with the closed bar's close as the price and fills the next 1-minute open (immediate), the stop / target / hold values come from the same policy functions as before.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.2.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/short_shadow_v108.py"
+      ],
+      "data_touch": [
+        "coin/short_ma/short_paper.sqlite3 (first rows from now on), coin/short_shadow_v108_state.json / jsonl rows with kind ma"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SHORT_SHADOW_V108",
+        "SHORT_LEDGER_V120"
+      ],
+      "tests": [
+        "test_v1290_short_ma_rule.py",
+        "test_v1080_short_shadow.py",
+        "test_v1200_short_ledger.py",
+        "test_v1250_short_control.py"
+      ],
+      "notes": "R14 plans. A (chosen) judge the real REVERSAL_UP on the closed bar and fill at the next minute open; B patch the app's replaced function back for the shadow thread: rejected (it would change the real MA path); C wait for the 10..2 s window with live ticks like the real MA: rejected (the shadow reads closed candles only, a different data path; the closed-bar close is the same price within seconds). Downsides: the real MA's price is the live price 2-10 s before the close, the shadow's is the final close (a difference of a few ticks); entry at the next minute open is one minute later than the real buy; MA signals are frequent (about 2 per coin-day on 5m), so the 50-coin universe adds many virtual positions per day (one live position per symbol / frame as before); the frames 30m / 60m / day use the same rule; not device-verified.",
+      "impact_reviewed": {
+        "LEDGER_RESET_V114": "N/A: added with 1.2.9 (#255): this node did not exist when this change was made; the shadow's MA candidate function is read only inside short_shadow_v108; nothing this older entry touched calls it",
+        "SHORT_HUB_V115": "N/A: added with 1.2.9 (#255): this node did not exist when this change was made; the shadow's MA candidate function is read only inside short_shadow_v108; nothing this older entry touched calls it",
+        "ACTIVITY_UI": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "AI_RESEARCH": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "ANTI_ROLLBACK": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "AT_HISTORY_RECOVERY": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "BACKUP": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "FRESH_EPOCH": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "HISTORY_RESET_V0140": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "POST_EXIT": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged.",
+        "PYTHON_RUNTIME": "OK: no startup change",
+        "SHORT_CONTROL_V125": "OK: the pause check for kind ma is unchanged",
+        "SHORT_SHADOW_SCREEN_V109": "OK: reads the same fields (trades gain kind ma rows)",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; only the virtual short's MA signal source changes. This group's rules, ledgers and files are unchanged."
+      }
     }
   ],
   "known_normal": [

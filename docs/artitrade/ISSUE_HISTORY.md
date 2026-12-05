@@ -323,3 +323,6 @@ MarketTrend bought KRW-MEME2 three days after listing; the 0.4.3 rule existed fo
 
 ## #254 — 1.2.8 no market-score buy conditions (2026-12-05)
 Owner: remove the market-score conditions for every strategy. The three buy gates read one switch (off); scores still recorded; the -10 reference exit kept. 9 tests.
+
+## #255 — 1.2.9 MA(S) uses the real coin MA entry rule (2026-12-05)
+The virtual MA short called a function the app replaces (completed bear reversal): 0 signals. Now REVERSAL_UP on closed candles, immediate fill. Replay: real rule 1,206 signals / 28 days (5m, 20 coins) vs 125. 7 tests.

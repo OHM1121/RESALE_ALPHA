@@ -839,3 +839,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** all of the above are switched off (one switch `ENTRY_SCORE_GATES`, old rules kept behind it).
 - **Now active (1.2.8):** no strategy refuses a NEW buy because of the market score (or because the score is stale / missing). The score is still recorded at every buy and sell. Still on: the reference-bar exit at score -10 for positions bought at a positive score (an exit; say if it should go too), the coin listing rule (1.2.7), surge / ATR filters, buy-size factors stay off (0.9.3).
 - **예상 결함:** more buys in falling markets; not device-verified.
+
+## 2026-12-05: the virtual MA short uses the real coin MA entry rule (owner question, issue #255, version 1.2.9)
+- **Owner question:** the coin MA 5m was the most traded strategy, why does MA(S) have no waiting order and no fill?
+- **기존 기준설정일 / 기존 기준:** 1.0.8 (12-04): the shadow's MA signal = `coin_ma_engine.ma_reference_decision` (the app replaces it by the completed-bear-reversal rule: no signal on live candles).
+- **새 지시와 충돌하는 부분:** none (R15: the paper follows the real process).
+- **Now active (1.2.9):** MA(S) signal = the real coin MA entry REVERSAL_UP (5 / 10 / 20 / 60 lines all rising, all below MA120, first formed; coin: MA120 slope not checked) judged on the closed Bybit candle, filled at the next 1-minute open like the real immediate buy; first target / stop / hold as the MA policy.
+- **예상 결함:** the real MA judges at close - 10..2 s with the live price, the shadow with the final close; many MA signals per day (about 2 per coin-day on 5m); not device-verified.

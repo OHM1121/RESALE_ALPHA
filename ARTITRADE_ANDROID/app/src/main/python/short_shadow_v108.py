@@ -294,7 +294,6 @@ class Shadow:
         if tick is None:
             tick = self.ticks[symbol] = self.api.infer_tick(history)
         import d_upbit
-        import coin_ma_engine
         made = 0
         candidates = []
         try:
@@ -304,8 +303,8 @@ class Shadow:
         except Exception as exc:
             self._error(exc)
         try:
-            result, cand = coin_ma_engine.ma_reference_decision(history, frame, symbol, tick, now)
-            if cand and result.get("status") == "QUALIFIED":
+            cand = self._ma_reversal_up(history, symbol, frame)
+            if cand:
                 candidates.append(("ma", cand))
         except Exception as exc:
             self._error(exc)
@@ -315,6 +314,23 @@ class Shadow:
                 continue
             made += self._open_pending(kind, symbol, frame, cand, now, float(lb_low) if lb_low is not None else None)
         return made
+
+    @staticmethod
+    def _ma_reversal_up(history, symbol, frame):
+        """1.2.9 (#255): the REAL coin MA entry on the closed Bybit candles - ma_v067_policy.prewatch_upward_alignment, the rule behind the Upbit MA trades: the four short lines 5 / 10 / 20 / 60 all rise
+        AND all lie below MA120, first formed (the previous bar did not qualify); the coin MA does not check the MA120 slope. The real rule is judged at close - 10 .. 2 s with the live price; here the
+        bar's close is that price (the bar has just closed). Before 1.2.9 the shadow called coin_ma_engine.ma_reference_decision, which the app replaces by the 'completed bear reversal' rule: 0 signals in 17 hours.
+        The real MA buys at the ask at once, so the candidate is flagged `immediate` (filled at the open of the next 1-minute candle, no resting limit)."""
+        import ma_v067_policy as policy
+        if len(history) < 122:
+            return None
+        cur = history[-1]
+        verdict = policy.prewatch_upward_alignment([b["close"] for b in history[:-1]], cur["close"], ma120_down=policy.ma120_down_required("coin"))
+        if verdict.get("kind") != "REVERSAL_UP":
+            return None
+        return {"frame": frame, "market": symbol, "ref_at": cur["start"].isoformat(), "limit": cur["close"], "score": 80.0,
+                "features": {"open": str(cur["open"]), "high": str(cur["high"]), "low": str(cur["low"]), "close": str(cur["close"]), "ma_v067_kind": "REVERSAL_UP",
+                             "ma_120_delta": verdict.get("ma_120_delta"), "immediate": True}}
 
     def _open_pending(self, kind, symbol, frame, cand, now, lb_low=None):
         tid = "%s:%s:%s:%s" % (kind, symbol, frame, cand["ref_at"])
@@ -340,7 +356,8 @@ class Shadow:
         trade = {"id": tid, "kind": kind, "symbol": symbol, "frame": frame, "state": "PENDING", "limit": float(cand["limit"]), "gain": gain, "stop": stop,
                  "created_ms": int(now.timestamp() * 1000), "expires_ms": int((now.timestamp() + life) * 1000), "hold_hours": hold_h, "ref_at": cand["ref_at"],
                  "score": cand.get("score"), "rank": rank, "btc24h": self.btc_change24h, "legs": {},
-                 "ref_low": (cand.get("features") or {}).get("low"), "ref_high": (cand.get("features") or {}).get("high"), "lb_low": lb_low}
+                 "ref_low": (cand.get("features") or {}).get("low"), "ref_high": (cand.get("features") or {}).get("high"), "lb_low": lb_low,
+                 "immediate": bool((cand.get("features") or {}).get("immediate"))}
         self.state["trades"][tid] = trade
         self.state["counters"]["signals"] += 1
         self._dirty = True
@@ -360,7 +377,7 @@ class Shadow:
     def _fill(self, trade, bar, ticker):
         ms, o, h, l, c, v = bar
         spread_frac = float((ticker["ask"] - ticker["bid"]) / ((ticker["ask"] + ticker["bid"]) / 2)) if ticker else 0.0
-        base = min(trade["limit"], o)
+        base = o if trade.get("immediate") else min(trade["limit"], o)
         half = spread_frac / 2.0
         trade["state"] = "OPEN"
         trade["filled_ms"] = ms
@@ -585,7 +602,7 @@ class Shadow:
                             continue
                         if bar[0] >= trade["expires_ms"]:
                             break
-                        if bar[3] <= trade["limit"]:
+                        if bar[3] <= trade["limit"] or trade.get("immediate"):                 # 1.2.9: the coin MA buys at once (first minute after the signal)
                             self._fill(trade, bar, ticker)
                         continue
                     if bar[0] < trade["checked_ms"]:

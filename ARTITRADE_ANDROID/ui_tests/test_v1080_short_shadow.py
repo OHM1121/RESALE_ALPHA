@@ -104,8 +104,21 @@ class Api:
         return out[-limit:]
 
 
+def _ma_signal_like_the_old_fixture(history, symbol, frame):
+    """1.2.9 (#255): the shadow now judges the REAL coin MA rule (REVERSAL_UP, tested in test_v1290_short_ma_rule). These older tests need an MA signal on the same candle as the reference bar
+    (two signals per candle); the flat synthetic candles do not form the real MA alignment, so the signal is supplied here as a resting-limit candidate at the bar low, as the old fixture produced it."""
+    cur = history[-1]
+    if frame != "5m" or cur["volume"] < 10:                                     # only the special 5m candle of the fixture, as the old rule qualified it
+        return None
+    return {"frame": frame, "market": symbol, "ref_at": cur["start"].isoformat(), "limit": cur["low"], "score": 80.0,
+            "features": {"open": str(cur["open"]), "high": str(cur["high"]), "low": str(cur["low"]), "close": str(cur["close"])}}
+
+
 class Engine(unittest.TestCase):
     def setUp(self):
+        old_ma = S.Shadow.__dict__["_ma_reversal_up"]
+        S.Shadow._ma_reversal_up = staticmethod(_ma_signal_like_the_old_fixture)
+        self.addCleanup(setattr, S.Shadow, "_ma_reversal_up", old_ma)
         S.time.sleep = lambda *_: None
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

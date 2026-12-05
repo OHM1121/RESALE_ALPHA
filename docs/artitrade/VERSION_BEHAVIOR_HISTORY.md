@@ -388,3 +388,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.8 (#254) no market-score buy conditions
 - **Normal after 1.2.8:** reference bar, MA and MarketTrend buy at any market score (negative, above +40, stale); no `MARKET_SCORE_NOT_POSITIVE`, `COIN_SCORE_AT_OR_ABOVE_40` or `SYMBOL_REGIME_SCORE_NO_NEW_BUY` blocks; the score still appears on the holding card.
 - **Not a defect:** a reference position bought at a negative score has no -10 exit (that exit only arms for positions bought at a positive score).
+
+## 1.2.9 (#255) MA(S) signals
+- **Normal after 1.2.9:** MA(S) tab fills with positions (about 2 signals per coin-day on 5m at first); the entry price is the open of the minute after the closed bar; `short_shadow_v108.jsonl` has `signal` / `fill` rows with kind `ma`.
+- **Not a defect:** MA(S) rows differ slightly from the Upbit MA entries (final close instead of the 10..2 s live price).
