@@ -64,7 +64,7 @@ def main():
     prepped = {m: (M.prep(D), cost) for m, (D, cost) in ad.items()}
     exits = {"c>MA5": (None, None, 10, True), "T4/S10/10d": (10, 4, 10, False), "T6/S10/10d": (10, 6, 10, False), "T3/S8/5d": (8, 3, 5, False)}
     results = {}
-    for thr, trend, bname, brd, lim, xname in itertools.product((5, 10, 15), ("none", 50, 100, 200), btcf, ("none", "b6"), (0, 1, 2), exits):
+    for thr, trend, bname, brd, lim, xname in itertools.product((5, 10, 15), ("none", 50, 150, 200), btcf, ("none", "b6"), (0, 1, 2), exits):
         stop, tgt, hold, usema = exits[xname]
         tr_all = []
         for m, (D, cost) in prepped.items():
