@@ -6404,7 +6404,7 @@
       "root": "The 0.4.3 owner rule (11-27 workbook) was written next to coin MA and implemented in the MA runtime only. MarketTrend and the reference bar use other buy paths and never asked the listing age, so MEME2 was bought three days after its listing; its lookback-low stop then read the listing candle (low 0.355 = the listing open) and only the -15 % cap acted. The check now sits in the shared coin decision of MA / MarketTrend (market_regime_v0290.ma_trend_decision) and in the coin reference-bar gate (at_market_score_gate_v107.buy_allowed), the same function (buy_record_v0430.coin_listing_block, daily candles, unknown age blocks). The virtual shorts skip perpetuals launched < 90 days ago (Bybit instruments-info launchTime, read every 6 h; never known = no filter, flagged).",
       "status": "SOURCE_FIXED",
       "fix_version": "1.2.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/market_regime_v0290.py",
