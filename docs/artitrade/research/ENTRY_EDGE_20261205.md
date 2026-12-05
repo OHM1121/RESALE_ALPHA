@@ -175,3 +175,46 @@ win / (win + loss) = 68 %; P&L on seed 200 = +1.4 % of the seed; worst single tr
 * **Verdict: no edge over two years.** 91 wins / 42 losses (68 %), mean per trade +0.04 % (sum +5.4 % over 133 trades), P&L on seed 200 +2.7 (+1.4 %) in 26 months; 2024 +1.2, 2025 +7.3, 2026 -5.8 (seed units). Win 68 % is only about break-even for a +4 % target against an -8 % stop.
 * The 5-month window that looked good (Aug-Sep 2026: +7.1, +10.8) was the best stretch; the same table has 2025-02 (-14.5), 2025-03 (-13.1), 2025-08 (-10.4), 2026-01 (-14.5), 2026-05 (-9.0).
 * Caveats: coin set chosen by present liquidity (survivorship), no slippage on stops, today's spread as the cost; both biases flatter the result, so the true figure is not better than shown.
+
+## 12. Assembling building blocks (owner: "use the supply-demand LOGIC, assemble / disassemble combinations of your own, find the best record"; `fetch2y.py`, `capassemble.py`, `capassemble2.py`, `capassemble3.py`)
+Data: ~2 years (2024-09 .. 2026-11) of Upbit hourly candles + Binance taker flow for 60 coins; 36,682 daily decision points (09:00 KST close). Blocks: 14 situation features (returns, distance below the 7-day high, location / rebound in the 24 h range, value vs the 20-day mean, net taker sell multiple, taker buy share, takeover of the last 6 h / 2 h, BTC 24 h return, market breadth = coins down >= 5 % in 24 h), 3 + 2 entries (next open, limit 1 % / 2 % below the close, and 'limit 2 % that must be traded through by 0.4 % / 1 %'), 24 exits (target +3/+4/+6/+8 %, stop 5/8/12 %, time exit 4 / 16 days).
+* **Train-then-test (`capassemble.py`)**: rules chosen on the first 12 months (win 90-99 %, +6 to +7 % per trade, n 60-140, all 'BTC up >= 1.3 % while coins fall') collapsed to -4 to +0.9 % on the unseen 14 months; 0 of the top 25 passed (shuffle check: 1 of 25).
+* **Consistency across three chronological thirds (`capassemble2.py`)**: 41 of 5,936 single / pair rules x 72 columns had mean >= +0.5 % in ALL three thirds (n >= 25 each) vs 0-1 on shuffled outcomes. Nearly all contain **market breadth >= 6 (>= 6 of 60 coins down >= 5 % in 24 h)** and a **resting limit buy 2 % below the close**.
+* **Capital-limited reality (`capassemble3.py`; <= 2 new trades a day, most oversold first, one position per coin, <= 4 open, 25 % of a seed of 200 per trade, no compounding)**: no condition at all, same entry / exit: 1,050 trades, -52 % (the filter, not the exit, creates the edge); breadth >= 6 alone, lim2, +4 % / -12 % / 16 d: 307 trades, win 80 %, mean +0.51 %, +78 (+39 %), worst drop -14 %, 13 of 26 months negative; breadth >= 6 + taker buy share <= 0.47, lim2, +6 % / -12 % / 4 d: 204 trades, win 65 % (127 / 69 / 8 draws), mean +0.84 %, **+85.4 on 200 (+42.7 %)**, worst drop -10.5 %, 9 of 26 months negative; same filter with +4 % / 16 d: 205 trades, win 84 %, +109 (+54.6 %).
+* **Fragile to the fill assumption**: a market (next-open) entry loses -74 to -99 %; limit 1 % ~ 0 to +10 %; limit 2 % touched = best. With the price required to trade THROUGH the limit by 0.4 %: breadth + buy share <= 0.47 gives +24.7 % (+4 % / 16 d) / +37.0 % (+6 % / 4 d); through by 1.0 %: +9.9 % / +5.6 %.
+* Year / month table of 'breadth >= 6 + taker buy share <= 0.47, lim2 (touch), +6 % / -12 % / 4 d':
+
+| year-month | trades | win | loss | draw | sum net % | P&L (seed 200) |
+|---|---|---|---|---|---|---|
+| 2024-10 | 2 | 2 | 0 | 0 | +11.40 | +5.70 |
+| 2024-11 | 11 | 9 | 2 | 0 | +39.88 | +19.94 |
+| 2024-12 | 8 | 6 | 2 | 0 | +19.50 | +9.75 |
+| **2024** | 21 | 17 | 4 | 0 | +70.78 | **+35.39** |
+| 2025-01 | 4 | 2 | 2 | 0 | -0.19 | -0.09 |
+| 2025-02 | 11 | 6 | 5 | 0 | -17.45 | -8.73 |
+| 2025-03 | 10 | 6 | 4 | 0 | -0.52 | -0.26 |
+| 2025-04 | 6 | 4 | 1 | 1 | +13.73 | +6.87 |
+| 2025-05 | 8 | 4 | 3 | 1 | -5.55 | -2.77 |
+| 2025-06 | 4 | 2 | 2 | 0 | +4.64 | +2.32 |
+| 2025-07 | 9 | 6 | 3 | 0 | +6.50 | +3.25 |
+| 2025-08 | 4 | 2 | 0 | 2 | +15.62 | +7.81 |
+| 2025-09 | 6 | 4 | 1 | 1 | +16.89 | +8.44 |
+| 2025-10 | 8 | 6 | 2 | 0 | +8.29 | +4.15 |
+| 2025-11 | 10 | 4 | 4 | 2 | -8.28 | -4.14 |
+| 2025-12 | 14 | 9 | 5 | 0 | -2.39 | -1.20 |
+| **2025** | 94 | 55 | 32 | 7 | +31.31 | **+15.66** |
+| 2026-01 | 9 | 6 | 3 | 0 | +11.55 | +5.77 |
+| 2026-02 | 10 | 7 | 3 | 0 | +25.75 | +12.87 |
+| 2026-03 | 5 | 3 | 2 | 0 | +4.39 | +2.20 |
+| 2026-04 | 8 | 5 | 3 | 0 | +13.53 | +6.76 |
+| 2026-05 | 8 | 4 | 4 | 0 | -3.41 | -1.71 |
+| 2026-06 | 12 | 5 | 7 | 0 | -32.44 | -16.22 |
+| 2026-07 | 8 | 5 | 3 | 0 | +0.17 | +0.09 |
+| 2026-08 | 7 | 5 | 1 | 1 | +22.72 | +11.36 |
+| 2026-09 | 8 | 6 | 2 | 0 | +19.06 | +9.53 |
+| 2026-10 | 10 | 7 | 3 | 0 | +13.01 | +6.50 |
+| 2026-11 | 4 | 2 | 2 | 0 | -5.70 | -2.85 |
+| **2026** | 89 | 55 | 33 | 1 | +68.62 | **+34.31** |
+| **all** | 204 | 127 | 69 | 8 | +170.71 | **+85.36** |
+
+* Verdict: the family 'market-wide sell-off + resting limit 2 % below + wide stop' is the first thing in this study that is positive in every third on a large sample and not reproduced by shuffled data; the exact rule (R5) was picked from 41 passing rules, so its own figures are optimistic; the fill assumption halves or worse the result; survivorship (today's coin list), no slippage on the -12 % stop and today's spread as cost all flatter it. It is a paper-test candidate (C36), not a proven strategy.
