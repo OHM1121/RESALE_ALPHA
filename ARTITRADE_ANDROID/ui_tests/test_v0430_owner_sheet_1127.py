@@ -28,6 +28,7 @@ def candles(n, step_minutes, end, base=100.0):
 
 class Base(unittest.TestCase):
     def setUp(self):
+        import at_market_score_gate_v107 as _g, unittest.mock as _m; _p = _m.patch.object(_g, "ENTRY_SCORE_GATES", True); _p.start(); self.addCleanup(_p.stop)  # 1.2.8 (#254): the old score gates, tested behind their switch
         for store in (record._CLOSES, record._FAIL, record._LISTING):
             store.clear()
         record._LISTING["KRW-A"] = ("19700101", 3650)        # 1.2.7 (#253): the listing rule now covers every coin strategy

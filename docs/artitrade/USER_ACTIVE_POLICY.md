@@ -832,3 +832,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the 0.4.3 scope "coin MA only" is widened to every coin strategy (MA, MarketTrend, reference bar) and the Bybit virtual shorts.
 - **Now active (1.2.7):** a NEW coin entry is refused when the KRW daily candles show the coin listed less than 90 days ago, or when the age cannot be read (missing evidence is not permission); checked in the shared MA / MarketTrend decision and in the reference-bar gate. Held positions keep their exits. The virtual shorts skip perpetuals launched less than 90 days ago (Bybit launch time, read every 6 h).
 - **예상 결함:** fewer coin entries; a network failure blocks new coin entries until the age is read (cached per day); stock not covered (the rule was given for coins); not device-verified.
+
+## 2026-12-05: market score no longer decides a buy, every strategy (owner, issue #254, version 1.2.8)
+- **Owner instruction:** "시장점수 조건 없애 모든 전략에 대해서".
+- **기존 기준설정일 / 기존 기준:** NEW LEGACY 11.18 D5 + 0.2.9 (11-22): reference bar (stock + coin) buys only at a fresh positive score unless the symbol is UP; MA / MarketTrend no NEW buy at >= +5 (DOWN) / >= +10 (SIDEWAYS); 0.4.3 (11-27 pink text): coin no buy at >= +40, coin reference no buy at a negative score.
+- **새 지시와 충돌하는 부분:** all of the above are switched off (one switch `ENTRY_SCORE_GATES`, old rules kept behind it).
+- **Now active (1.2.8):** no strategy refuses a NEW buy because of the market score (or because the score is stale / missing). The score is still recorded at every buy and sell. Still on: the reference-bar exit at score -10 for positions bought at a positive score (an exit; say if it should go too), the coin listing rule (1.2.7), surge / ATR filters, buy-size factors stay off (0.9.3).
+- **예상 결함:** more buys in falling markets; not device-verified.

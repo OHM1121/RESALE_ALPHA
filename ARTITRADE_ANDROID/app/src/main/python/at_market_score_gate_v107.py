@@ -11,6 +11,11 @@ from execution_entry_plans_v107 import record_plan
 
 _INSTALLED=False
 _NOT_POSITIVE="MARKET_SCORE_NOT_FRESH_STRICTLY_POSITIVE_AT_BUY"
+# 1.2.8 (#254, owner 2026-12-05 "시장점수 조건 없애 모든 전략에 대해서"): the market score no longer decides a NEW buy in ANY strategy
+# (reference bar stock + coin: positive-score rule, coin +40 / negative blocks; MA / MarketTrend: the regime no-buy table and the coin +40 block).
+# The score is still RECORDED at every BUY and SELL; the reference-bar -10 exit (positions bought at a positive score) is an exit and stays.
+# True brings every old gate back unchanged.
+ENTRY_SCORE_GATES=False
 
 def _observe(root,market,strategy,frame,symbol,reference,reason,
              candidate_target=None,extra=None):
@@ -67,6 +72,14 @@ def buy_allowed(root,market,symbol=None,frame=None,conn=None):
 
     0.3.0: the regime is judged on the bought symbol on its own frame."""
     if root is None:return False
+    if not ENTRY_SCORE_GATES:
+        if market=="coin" and symbol:
+            try:
+                import buy_record_v0430 as record
+                if record.coin_listing_block(symbol):return False      # 1.2.7 listing rule is not a score rule: it stays
+            except Exception:
+                return False
+        return True
     evidence=score_evidence(root,market)
     if market=="coin":
         # 0.4.3 (#158, owner pink text): coin reference bar - no buy at score +40 or more, and none at a negative

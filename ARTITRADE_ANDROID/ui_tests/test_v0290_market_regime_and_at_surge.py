@@ -92,6 +92,10 @@ class SymbolBars(unittest.TestCase):
 
 
 class MaTrendTable(unittest.TestCase):
+    def setUp(self):
+        import at_market_score_gate_v107 as _g, unittest.mock as _m; _p = _m.patch.object(_g, "ENTRY_SCORE_GATES", True); _p.start(); self.addCleanup(_p.stop)  # 1.2.8 (#254): the old score gates, tested behind their switch
+        super().setUp()
+
     def decide(self, value, score):
         return regime.ma_trend_decision("/x", "stock", score=score, score_known=True,
                                         symbol="005930", frame="30m", closes=SERIES[value])

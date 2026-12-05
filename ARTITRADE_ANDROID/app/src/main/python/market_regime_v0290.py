@@ -201,6 +201,15 @@ def _score(root, market):
         return None
 
 
+def _score_gates():
+    """1.2.8 (#254): the market-score NEW-buy blocks are off for every strategy (switch in at_market_score_gate_v107)."""
+    try:
+        import at_market_score_gate_v107 as gate
+        return bool(gate.ENTRY_SCORE_GATES)
+    except Exception:
+        return False
+
+
 def ma_trend_decision(root, market, score=None, now=None, score_known=False,
                       symbol=None, frame=None, closes=None, conn=None):
     """MA / MarketTrend sizing at a BUY of `symbol` on `frame`.
@@ -218,7 +227,7 @@ def ma_trend_decision(root, market, score=None, now=None, score_known=False,
         # 0.4.3 (#158, owner pink text): coin MA / MarketTrend never open a NEW entry at score +40 or more (any regime).
         try:
             import buy_record_v0430 as record
-            out["block"] = record.coin_score_block(symbol, frame, score)
+            out["block"] = record.coin_score_block(symbol, frame, score) if _score_gates() else None
             # 1.2.7 (#253): no NEW coin entry of a symbol listed less than 3 months ago (MarketTrend and MA; unknown age blocks too).
             if not out["block"] and symbol:
                 out["block"] = record.coin_listing_block(symbol, now)
@@ -244,7 +253,7 @@ def ma_trend_decision(root, market, score=None, now=None, score_known=False,
         # 0.9.3 (owner 2026-11-30): the market-score / regime buy-limit reduction is removed from the policy. The factor that the
         # table would have given is kept for the record; the NEW-entry block below (no new buy at a high score) is a different rule and stays.
         out["factor_would_be"] = factor
-    if value >= no_buy_at and not out["block"]:
+    if _score_gates() and value >= no_buy_at and not out["block"]:
         out["block"] = "%s:%s:%s:%s_SCORE_%+.1f_AT_OR_ABOVE_%+.0f" % (
             BLOCK_REASON, symbol, frame, applied, value, no_buy_at)
     return out

@@ -243,7 +243,8 @@ def install():
         positive=(proof.get("basis")=="SIGNED_MARKET_SCORE_V033" and
                   nl.validate_stock_score(proof.get("score")))
         data=dict(row)
-        if not positive and not _up_market("stock",data.get("code"),data.get("tf"),c):
+        import at_market_score_gate_v107 as _gate
+        if _gate.ENTRY_SCORE_GATES and not positive and not _up_market("stock",data.get("code"),data.get("tf"),c):
             if proof.get("basis")!="SIGNED_MARKET_SCORE_V033":
                 return False,"NL1118_MARKET_SCORE_UNAVAILABLE:"+str(proof.get("basis") or "UNKNOWN")
             return False,"NL1118_MARKET_SCORE_NOT_POSITIVE"

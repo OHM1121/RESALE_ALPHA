@@ -44,6 +44,7 @@ class _VerifiedDepth:
 
 class SignedPositiveToNativeExecution(unittest.TestCase):
     def setUp(self):
+        import at_market_score_gate_v107 as _g, unittest.mock as _m; _p = _m.patch.object(_g, "ENTRY_SCORE_GATES", True); _p.start(); self.addCleanup(_p.stop)  # 1.2.8 (#254): the old score gates, tested behind their switch
         tmp=tempfile.TemporaryDirectory(prefix="at-0-0-13-regression-")
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)/"ARTITRADE_PHONE_MAIN_V070"

@@ -9,6 +9,7 @@ import at_market_score_gate_v107 as gate
 
 class MarketGateTest(unittest.TestCase):
     def setUp(self):
+        import at_market_score_gate_v107 as _g, unittest.mock as _m; _p = _m.patch.object(_g, "ENTRY_SCORE_GATES", True); _p.start(); self.addCleanup(_p.stop)  # 1.2.8 (#254): the old score gates, tested behind their switch
         self.tmp=tempfile.TemporaryDirectory()
         self.root=Path(self.tmp.name)
         (self.root/"coin"/"base").mkdir(parents=True)

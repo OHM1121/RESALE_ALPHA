@@ -58,6 +58,7 @@ class MarketTrendAndMa(Base):
             self.assertIn("COIN_LISTING_AGE_UNVERIFIED_V0430", self.decision("KRW-UNK")["block"])
 
     def test_score_block_still_wins(self):
+        mock.patch.object(gate, "ENTRY_SCORE_GATES", True).start(); self.addCleanup(mock.patch.stopall)   # 1.2.8: score gates only behind their switch
         record._LISTING["KRW-OLD"] = ("20261204", 365)
         d = regime.ma_trend_decision("/nonexistent", "coin", score=45.0, score_known=True, symbol="KRW-OLD", frame="30m", closes=[1.0] * 10, now=NOW)
         self.assertIn("COIN_SCORE_AT_OR_ABOVE_40", d["block"])

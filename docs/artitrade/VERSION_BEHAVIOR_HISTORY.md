@@ -384,3 +384,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.2.7 (#253) listing age for every coin strategy
 - **Normal after 1.2.7:** MarketTrend / reference-bar / MA refuse a NEW buy of a coin listed less than 3 months ago (issue rows / decision block `COIN_LISTED_UNDER_3_MONTHS_V0430:<coin>:<days>d`, or `COIN_LISTING_AGE_UNVERIFIED_V0430` while the age cannot be read); short status shows `listing_filter` OK and `young_skipped`.
 - **Not a defect:** fewer coin entries; new coin entries pause briefly when the network is down.
+
+## 1.2.8 (#254) no market-score buy conditions
+- **Normal after 1.2.8:** reference bar, MA and MarketTrend buy at any market score (negative, above +40, stale); no `MARKET_SCORE_NOT_POSITIVE`, `COIN_SCORE_AT_OR_ABOVE_40` or `SYMBOL_REGIME_SCORE_NO_NEW_BUY` blocks; the score still appears on the holding card.
+- **Not a defect:** a reference position bought at a negative score has no -10 exit (that exit only arms for positions bought at a positive score).

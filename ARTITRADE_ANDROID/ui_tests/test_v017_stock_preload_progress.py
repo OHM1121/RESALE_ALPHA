@@ -33,7 +33,10 @@ class StockPreloadAndPositiveScoreRegression(unittest.TestCase):
         src=(PY/"at_market_score_gate_v107.py").read_text("utf8")
         self.assertIn('"positive":value>0',src)
         # 0.2.9 (owner sheet 11.22): positive score OR an UP market (buy_allowed); root None still refuses.
-        self.assertIn('if root is None:return False\n    evidence=score_evidence(root,market)',src)
+        # 1.2.8 (#254): the score gates sit behind ENTRY_SCORE_GATES (off); the old order is unchanged behind it.
+        self.assertIn('if root is None:return False\n    if not ENTRY_SCORE_GATES:',src)
+        self.assertIn('        return True\n    evidence=score_evidence(root,market)',src)
+        self.assertIn('ENTRY_SCORE_GATES=False',src)
         self.assertIn('positive=evidence["positive"]',src)
         self.assertIn('if not buy_allowed(root,"stock",_pending_code(self,c,tf),tf,c):',src)
         self.assertIn('if not buy_allowed(root,"stock",symbol,frame,c):',src)

@@ -320,3 +320,6 @@ Cause: link time written only when a whole scan cycle ended + old status file ke
 
 ## #253 — 1.2.7 no coin listed < 3 months in every coin strategy (2026-12-05)
 MarketTrend bought KRW-MEME2 three days after listing; the 0.4.3 rule existed for MA only. Shared check on the MA / MarketTrend decision and the reference-bar gate; Bybit shorts skip young perpetuals. New family OWNER_RULE_PARTIAL_SCOPE. 12 tests.
+
+## #254 — 1.2.8 no market-score buy conditions (2026-12-05)
+Owner: remove the market-score conditions for every strategy. The three buy gates read one switch (off); scores still recorded; the -10 reference exit kept. 9 tests.
