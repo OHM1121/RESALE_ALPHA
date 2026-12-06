@@ -74,6 +74,7 @@ Source: all-ledger export 2026-11-30 13:18 (coin 213 closed positions 11-10..11-
 | C58 | candidate 1 alone in 2024 (owner 2026-12-06) | 5,000,000 won, 1/5 per entry, 30 % withdrawn: Upbit line +130,178 won (+2.6 %, 20 entries), Binance line -14,968 won (-0.3 %, 16 entries); active only Apr-Sep 2024 | ENTRY_EDGE §35 |
 | C59 | candidate 4 (long) alone in 2024 (owner 2026-12-06) | 5,000,000 won, 1/5 per entry, 30 % withdrawn: total 5,885,840 won (+17.7 %), 18 entries; 2024-11 alone +755,036 won; 2024-06 -223,940 won (one NEAR trade -22.4 %); no entries Jan-May, Jul-Sep | ENTRY_EDGE §36 |
 | C60 | candidate 1 alone 2024-2026, 5,000,000 won, compounding, 1/4 per position (owner 2026-12-06) | Upbit line: 9,493,065 won (+89.9 %), 92 entries, 5 of 35 months negative, max fall 11.5 %, 2024 +87,325 / 2025 +2,107,265 / 2026 +2,298,475 won; Binance line 8,842,256 won (+76.8 %); two Novembers = 56 % of the profit | ENTRY_EDGE §37 |
+| C61 | what surging coins have in common, 2024-2026 (owner 2026-12-06, unasked analysis) | 552 surges (>= +15 % a day): small coins >= +25 % (29) fade -6.6 % in 5 days (62 % fall >= 10 %), BTC below its 50-day line fades -5.2 % vs +5.9 % above (same sign in 3 years), prior 30-day rise >= 20 % continues +7.0 %, funding >= 0.05 % continues +8.8 %; small-coin surges 1 / 29 / 59 per year; the 2026-11 profit is one three-day cluster (BREV, MMT) | ENTRY_EDGE §38 |
 
 ## Not tested / open (as of 2026-11-30)
 * Rising markets (long-term trend UP): none in the data. Weekends / holidays for stock: none.
