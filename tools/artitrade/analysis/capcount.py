@@ -53,16 +53,19 @@ def main():
     C = long_counts()
     res = pickle.load(open(os.path.join(G.W, "capshort2_trades.pkl"), "rb"))
     tr = sorted(res[(95, "none", "BTC<50d", "u6", 1, None)], key=lambda x: x["t0"])
-    open_ = []; perday = collections.Counter(); S = collections.Counter()
+    open_ = []; perday = collections.Counter(); S = collections.Counter(); taken = []
     for x in tr:
         if perday[x["t0"] // 86400] >= 2:
             continue
         open_ = [o for o in open_ if o > x["t0"]]
         if len(open_) >= 4:
             continue
-        open_.append(x["t1"]); perday[x["t0"] // 86400] += 1
+        open_.append(x["t1"]); perday[x["t0"] // 86400] += 1; taken.append(x)
         d = dt.datetime.fromtimestamp(x["t0"], dt.timezone.utc); S[(d.year, d.month)] += 1
-    print("| 월 | 후보1(숏) 거래 | 후보3 새로 시작한 사이클 | 후보3 매수 체결 | 후보3 목표가 매도 | 후보3 50일선 이탈 강제매도 |")
+    X = collections.Counter()
+    for x in taken:
+        d = dt.datetime.fromtimestamp(x["t1"], dt.timezone.utc); X[(d.year, d.month)] += 1
+    print("| 월 | 후보1 진입 체결 | 후보1 청산 체결 | 후보3 진입 체결 | 후보3 청산 체결(목표가) | 후보3 청산 체결(50일선 이탈) |")
     print("|---|---|---|---|---|---|")
     tot = collections.Counter()
     for y in (2025, 2026):
@@ -71,12 +74,12 @@ def main():
             if (y, mth) > (2026, 11):
                 continue
             k = (y, mth); c = C[k]
-            row = (S[k], c["start"], c["buy"], c["take"], c["forced"])
+            row = (S[k], X[k], c["buy"], c["take"], c["forced"])
             print("| %d년 %d월 | %d건 | %d건 | %d건 | %d건 | %d건 |" % ((y, mth) + row))
-            for nm, v in zip(("s", "st", "b", "t", "f"), row):
+            for nm, v in zip(("s", "x", "b", "t", "f"), row):
                 yt[nm] += v; tot[nm] += v
-        print("| **%d년 합계** | %d건 | %d건 | %d건 | %d건 | %d건 |" % (y, yt["s"], yt["st"], yt["b"], yt["t"], yt["f"]))
-    print("| **전체** | %d건 | %d건 | %d건 | %d건 | %d건 |" % (tot["s"], tot["st"], tot["b"], tot["t"], tot["f"]))
+        print("| **%d년 합계** | %d건 | %d건 | %d건 | %d건 | %d건 |" % (y, yt["s"], yt["x"], yt["b"], yt["t"], yt["f"]))
+    print("| **전체** | %d건 | %d건 | %d건 | %d건 | %d건 |" % (tot["s"], tot["x"], tot["b"], tot["t"], tot["f"]))
 
 
 if __name__ == "__main__":
