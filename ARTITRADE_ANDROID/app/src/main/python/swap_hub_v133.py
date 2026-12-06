@@ -45,7 +45,7 @@ def _name(market, side):
 
 
 def _runtime_status(root):
-    """1.3.10: swap_status.json of the scan thread (alive, last scan, last error) - read only, {} when missing or damaged."""
+    """1.4.0: swap_status.json of the scan thread (alive, last scan, last error) - read only, {} when missing or damaged."""
     try:
         return json.loads((Path(root) / "coin" / "swap" / "swap_status.json").read_text("utf-8"))
     except Exception:

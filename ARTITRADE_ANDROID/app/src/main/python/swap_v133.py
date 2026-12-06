@@ -24,7 +24,7 @@ import swap_engine_v133 as E
 import swap_ledger_v133 as LG
 
 VERSION = "SWAP_V133"
-HOUR_CANDLES = 72                       # 1.3.10: hourly candles read for a late order (the valid day is at most 3 days back)
+HOUR_CANDLES = 72                       # 1.4.0: hourly candles read for a late order (the valid day is at most 3 days back)
 UTC = dt.timezone.utc
 UNIVERSE_N = 60                         # the research list had 60 coins; the program's top-50 limit stays for every OTHER strategy (owner 2026-12-06)
 SCAN_DELAY_S = 180                      # the daily candle is final a little after 00:00 UTC
@@ -36,7 +36,7 @@ UPBIT = "https://api.upbit.com"
 NOT_TRADED_BASES = ("USDT", "USDC", "USDE", "DAI", "TUSD", "FDUSD")
 STATUS_FILE = "swap_status.json"
 _STATE = {"thread": None, "stop": False, "root": None}
-_LIVE = {}                              # 1.3.10: what swap_status.json says (the thread is alive, the last scan, the last error)
+_LIVE = {}                              # 1.4.0: what swap_status.json says (the thread is alive, the last scan, the last error)
 
 
 class FetchError(RuntimeError):
@@ -239,7 +239,7 @@ def gather(src, today, held, pending_markets):
     krw, perp = {}, {}
     for m in markets:
         rows = None
-        for attempt in (0, 1):                                              # 1.3.10: one market that answers with an error (a delisted held coin) no longer stops the whole scan
+        for attempt in (0, 1):                                              # 1.4.0: one market that answers with an error (a delisted held coin) no longer stops the whole scan
             try:
                 rows = src.upbit_days(m, today)
                 break
@@ -279,7 +279,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
     if krw is None:
         krw, perp, order, spreads = gather(src, today, held, pend)
         try:
-            live_opens = src.live_opens(held | pend)                         # 1.3.10: also the coins of the resting orders (one can be filled and decided at the same close)
+            live_opens = src.live_opens(held | pend)                         # 1.4.0: also the coins of the resting orders (one can be filled and decided at the same close)
         except Exception:
             live_opens = {}
     try:
@@ -288,7 +288,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
     except Exception:
         paused = False
     in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
-    late_at = None if in_window else now.timestamp()                       # 1.3.10: a scan after the order window still places the orders; they are judged on the hours after the placement
+    late_at = None if in_window else now.timestamp()                       # 1.4.0: a scan after the order window still places the orders; they are judged on the hours after the placement
     hours_cache = {}
     hist_cache = {}
 
@@ -351,7 +351,7 @@ def _status(root, **kw):
 
 
 def _loop(root):
-    """1.3.10: the ledger and the source are created INSIDE the guarded loop (a damaged SQLite header or a missing module used to kill the thread silently before its first pass); every pass says
+    """1.4.0: the ledger and the source are created INSIDE the guarded loop (a damaged SQLite header or a missing module used to kill the thread silently before its first pass); every pass says
     in swap_status.json that the thread is alive."""
     ledger = None
     src = None
@@ -399,7 +399,7 @@ def _loop(root):
 
 
 def start(root):
-    """Idempotent: one daemon thread per process; a thread that has died (1.3.10) is started again by the next call."""
+    """Idempotent: one daemon thread per process; a thread that has died (1.4.0) is started again by the next call."""
     if root is None or (_STATE["thread"] is not None and _STATE["thread"].is_alive()):
         return False
     _STATE["stop"] = False

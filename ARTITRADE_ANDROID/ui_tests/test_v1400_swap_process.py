@@ -1,4 +1,4 @@
-"""1.3.10 (owner 2026-12-06: 'is there a case like the stock one where an order waits but never becomes a buy, or where not even an order is placed? find and fix the trading-process errors').
+"""1.4.0 (owner 2026-12-06: 'is there a case like the stock one where an order waits but never becomes a buy, or where not even an order is placed? find and fix the trading-process errors').
 Found in the swap process: (1) a scan after the 2-hour order window (an Upbit outage, an app restart) placed NO order and marked the day done: the signals of that day vanished silently; (2) the scan thread was started inside one try block
 together with seven other recorders (an exception of any of them skipped it silently) and its ledger / source were created outside the guarded loop (a damaged SQLite header killed it before its first pass); (3) a dead thread was never
 started again and nothing said whether the thread was alive. Fixes: late orders are placed, marked and judged ONLY on the hourly candles after the placement; the start has its own guarded block; the loop creates its resources inside the guard

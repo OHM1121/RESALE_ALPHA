@@ -1988,7 +1988,7 @@ def hub_records_ui_v104():
         return '{}'
     root=getattr(runtime,'root',None)
     try:
-        # 1.3.10 (#268): the 스와핑 scan thread starts in ITS OWN guarded block (before the other recorders): an exception of any of them used to skip it silently (one try for all of them)
+        # 1.4.0 (#268): the 스와핑 scan thread starts in ITS OWN guarded block (before the other recorders): an exception of any of them used to skip it silently (one try for all of them)
         import os as _os_sw
         if root is not None and _os_sw.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
             import strategy_pause_v0730 as _sp133

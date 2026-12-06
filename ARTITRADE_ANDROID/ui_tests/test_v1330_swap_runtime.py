@@ -133,7 +133,7 @@ class DailyRun(unittest.TestCase):
             led.close()
 
     def test_a_scan_started_late_in_the_day_still_places_the_orders_marked_late_v1310(self):
-        """1.3.10: a scan after the order window (an Upbit outage, an app restart) used to drop the signals of that day silently; the orders are placed now, marked, judged only on the hours after the placement."""
+        """1.4.0: a scan after the order window (an Upbit outage, an app restart) used to drop the signals of that day silently; the orders are placed now, marked, judged only on the hours after the placement."""
         with tempfile.TemporaryDirectory() as root:
             led = LG.Ledger(root)
             state = E.new_state()

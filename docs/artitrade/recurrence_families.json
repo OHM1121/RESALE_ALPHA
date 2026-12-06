@@ -744,7 +744,7 @@
       "root_fix": "Every research filter / feature states its information time (signal close, order time, fill, exit); a filter is judged only on features known at the order; the program build repeats the research on the program's own inputs before it is built (test_v1330_swap_engine replays the research engine).",
       "coverage": {
         "swap strategy": "covered (plain pair, no lone filter)",
-        "1.3.10 process audit (#268)": "covered for the swap strategy: late scan, thread start / health, stuck position, stopped-strategy fills (see test_v1310_swap_process.py)",
+        "1.4.0 process audit (#268)": "covered for the swap strategy: late scan, thread start / health, stuck position, stopped-strategy fills (see test_v1400_swap_process.py)",
         "1.3.9 no daily entry limit (#267)": "covered for PAPER; the real-money cautions are saved in docs/artitrade/LIVE_TRADING_PRECONDITIONS.md (R28): NOT covered for live use",
         "1.3.8 20 % + refill (#266)": "covered: the golden fixture and the engine use the same month-end rule (loss month with savings smaller than the loss included)",
         "1.3.7 candidate 6 (#265)": "covered: program rules repeated in the golden fixture (listing >= 90 days, one position per coin, program fill rule), shuffled-world check 0 of 60 (ENTRY_EDGE section 65)",
@@ -775,6 +775,18 @@
         "capbtcjump*.py": "fixed",
         "capcond / capnet / capbt30 / capstop / capregime2": "checked: per-coin or time-grid series, not affected"
       }
+    },
+    {
+      "id": "VERSION_NUMBER_TWO_DIGITS",
+      "title": "A version number got a two-digit part (x.y.10) although the owner's rule is: every number of a version is ONE digit",
+      "keywords": ["version", "버전", "버전명", "한 자리", "한자리", "digit", "next_version", "1.3.10", "0.10.0"],
+      "history": [
+        "0.9.9 -> 0.10.0 .. 0.10.4 (2026-12-04): owner 'every number of a version is one digit'; folded into 1.0.x by tools/artitrade/next_version.py.",
+        "2026-12-06: after 1.3.9 the next build was named 1.3.10 by hand; the owner repeated the rule ('how many times do I have to say one digit'); renamed to 1.4.0 (next_version.py 1.3.9 -> 1.4.0)."
+      ],
+      "why_it_came_back": "The new version was written by hand (the last number + 1) instead of being taken from tools/artitrade/next_version.py; the rule lives in USER_STANDING_RULES R1 but the build / issue steps never ran the tool.",
+      "root_fix": "EVERY new version number comes from `python3 tools/artitrade/next_version.py <last version>` BEFORE the version issue, build.gradle, workflow and file names are written; x.y.9 is followed by x.(y+1).0, x.9.9 by (x+1).0.0. Never type a version by hand.",
+      "coverage": {"build.gradle / version issue / workflow / test file names of 1.4.0": "fixed"}
     }
   ]
 }
