@@ -131,6 +131,17 @@ class DailyRun(unittest.TestCase):
             self.assertEqual(S.run_days(root, led, led.load_state(), FakeSource(), now), 0)        # nothing to do twice
             led.close()
 
+    def test_a_scan_started_late_in_the_day_creates_no_order(self):
+        with tempfile.TemporaryDirectory() as root:
+            led = LG.Ledger(root)
+            state = E.new_state()
+            state["last_day"] = LAST - 2
+            now = dt.datetime.fromtimestamp((LAST + 1) * 86400 + 5 * 3600, dt.timezone.utc)      # 5 hours after the close
+            S.run_days(root, led, state, FakeSource(), now)
+            self.assertEqual(led.load_state()["last_day"], LAST)
+            self.assertEqual(led.load_state()["pending"], [])
+            led.close()
+
     def test_a_stopped_swap_strategy_creates_no_order(self):
         import unittest.mock as mock
         with tempfile.TemporaryDirectory() as root, mock.patch.object(SP, "is_paused", lambda m, s, f=None: (m, s) == ("coin", "swap")):

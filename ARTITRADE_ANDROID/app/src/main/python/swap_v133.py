@@ -3,7 +3,7 @@
 One low-priority daemon thread, started once with the runtime (`start(root)`), no key, no order endpoint, no lock of any other strategy:
 * once per closed UTC day (09:00 KST + 3 minutes) it reads the daily candles of the 60 KRW markets with the highest 24 h trading value (Upbit public API, the BTC market always inside) and of the Bybit USDT perpetual of
   the same coin (the short leg), runs `swap_engine_v133.scan` for every closed day it has not processed yet and writes the events and the new engine state in ONE transaction (swap_ledger_v133);
-* new resting orders are created only for the LATEST closed day: a day the app was not running is never filled in afterwards as a new signal (existing orders and positions are still settled, marked `late`);
+* new resting orders are created only for the LATEST closed day and only when the scan runs within 2 hours of the close (an app started at 14:00 places its first orders the next day): a day the app was not running is never filled in afterwards as a new signal (existing orders and positions are still settled, marked `late`);
 * a stopped strategy (strategy_pause_v0730 'coin/swap') creates no new order; held positions keep their exits;
 * every 60 s the latest price of the open positions is stored for the screen (display only, never part of a decision).
 Costs are the research's (model costs, see swap_engine_v133): a paper fill is the research fill rule on the finished daily candle, not a live quote. The strategy opens NO real order: real broker orders stay disabled.
@@ -27,6 +27,7 @@ VERSION = "SWAP_V133"
 UTC = dt.timezone.utc
 UNIVERSE_N = 60                         # the research list had 60 coins; the program's top-50 limit stays for every OTHER strategy (owner 2026-12-06)
 SCAN_DELAY_S = 180                      # the daily candle is final a little after 00:00 UTC
+ORDER_WINDOW_S = 7200                   # a scan later than 2 h after the close creates no new order (an order placed at 14:00 must not be judged on the low of 03:00)
 POLL_S = 30.0
 MARK_EVERY_S = 60.0
 REQUEST_GAP = 0.165                     # Upbit public quotation limit: well below 10 requests a second
@@ -249,6 +250,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
         paused = SP.is_paused("coin", "swap")
     except Exception:
         paused = False
+    in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
     hist_cache = {}
 
     def funding(market, t_in, t_out):
@@ -275,7 +277,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
                 opens[("SHORT", m)] = nxt[0][1]
         if day == last_closed:
             opens.update(live_opens or {})                                     # the open of TODAY, from the exchange tickers (the forming candle)
-        ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused), order=order, opens=opens)
+        ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused and in_window), order=order, opens=opens)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1
