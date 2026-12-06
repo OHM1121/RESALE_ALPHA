@@ -58,7 +58,7 @@ def build():
         day = x["t0"] // 86400 - 1
         f = (tl if x["side"] == "롱" else ts).get((x["m"], day))
         if not f:
-            continue
+            f = {}                      # fix 2026-12-06: a trade without features (series too short) stays in the table with NaN features
         g = dict(f); g.update(side=x["side"], coin=x["m"], t0=x["t0"], t1=x["t1"], r=x["r"], year=dt.datetime.fromtimestamp(x["t0"], dt.timezone.utc).year,
                  cluster=cluster[(x["side"], x["t0"] // 86400)], dow=dt.datetime.fromtimestamp(x["t0"], dt.timezone.utc).weekday())
         rows.append(g)

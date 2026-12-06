@@ -37,7 +37,7 @@ def main():
         print("\n" + lab)
         print("| BTC 거리 하한 | 남은 신호 | 진입 | 최종 총자산 | 수익률 | 2024 | 2025 | 2026 | 손실 난 달 | 최대 하락 |\n|---|---|---|---|---|---|---|---|---|---|")
         for X in (0, 1, 2, 3, 4, 5):
-            kept = [x for x in tr if x["gap"] >= X]
+            kept = [x for x in tr if np.isnan(x["gap"]) or x["gap"] >= X]
             n, total, yp, neg, mdd = run(kept)
             print("| %s | %d건 | %d건 | %s원 | %+.1f%% | %s | %s | %s | %d개월 | %.1f%% |" % ("없음(지금)" if X == 0 else "%d%% 이상일 때만 진입" % X, len(kept), n, format(round(total), ","), 100 * (total / SEED - 1), format(round(yp[2024]), "+,"), format(round(yp[2025]), "+,"), format(round(yp[2026]), "+,"), neg, 100 * mdd))
 
