@@ -881,3 +881,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none; it narrows the scope of R25 (holdings, lists and other pages are NOT changed).
 - **Now active (1.3.2 source):** the per-strategy dashboard hero = total in won, a thin win-rate bar with `승률 N% · 청산 N건`, and the 확정 / 보유 bars with won amounts; count chips (보유 / 대기 / 매수 / 매도) are 42 dp and carry 건; frame chips and the curve title carry 원.
 - **예상 결함:** the win ring is gone (a thin bar plus text replaces it); not seen on a device; apk not built.
+
+## 2026-12-06: market-count limit stays top-50 for existing strategies; only the future 스와핑 strategy may use all markets (owner, no version, no code change)
+- **Owner instruction:** "existing strategies stay on top-50; apply the unlimited setting to the 스와핑 strategy only" (answer to the proposal to make `MARKET_LIMIT` a setting, 5-minute frames at 50, 30m/60m/day at all 304).
+- **기존 기준:** `coin_universe_v0800.MARKET_LIMIT=50`, market_trend `[:50]`, short_shadow Bybit top-50 - all unchanged.
+- **새 지시와 충돌하는 부분:** the earlier proposal (unlock 30m/60m/day for every strategy) is NOT adopted; the unlock is per strategy and only for 스와핑.
+- **Now active:** nothing changes in the program; when the 스와핑 strategy is built its market limit is its own setting (all markets), default for everything else = 50.
+- **예상 결함:** research on the pair used the top-50 limit (cost ~402,487원 of profit vs all markets); the all-market result is therefore an upper bound until the strategy is built and run live on paper.
