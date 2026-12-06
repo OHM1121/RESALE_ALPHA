@@ -316,13 +316,13 @@ def _loop(root):
                 state = ledger.load_state()
                 if state:
                     book = E.Book(state=state["book"])
-                    longs = [p["market"] for p in book.open if p["side"] == "LONG"]
+                    longs = [p["market"] for p in book.open if E.is_long(p["side"])]
                     shorts = [perp_symbol(p["market"]) for p in book.open if p["side"] == "SHORT"]
                     if longs or shorts:
                         px = src.marks(longs, shorts)
                         marks = {}
                         for p in book.open:
-                            v = px.get(p["market"]) if p["side"] == "LONG" else px.get("BYBIT:" + perp_symbol(p["market"]))
+                            v = px.get(p["market"]) if E.is_long(p["side"]) else px.get("BYBIT:" + perp_symbol(p["market"]))
                             if v:
                                 marks[p["id"]] = (v, time.time())
                         ledger.update_marks(marks)

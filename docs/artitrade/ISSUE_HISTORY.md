@@ -353,3 +353,7 @@ Owner (angry): "discard" means remove, not a label. 1.3.3 / 1.3.4 kept a tab, a 
 
 ## #264 - 1.3.6 the spread black box keeps best-level sizes (2026-12-06)
 Owner: "stock masters say a specific order-book movement appears before a surge in scalping; find it" (the book quantities are being recorded now). From the 12-06 21:32 error-history export (17 parts, verified): `fill_depth_v130` has 22 rows (only at coin BUY fills), `best_book_observations_v058` / `coin_shadow_book_path` hold prices only, the black box trail held prices only - no continuous quantity record exists. Fix: `bid_size` / `ask_size` ride along in every black-box trail sample (a size-only change at most every 5 s), two nullable columns in `bb_samples`. Family FILL_EVIDENCE_MISSING. SOURCE_FIXED, CI pending.
+
+## #265 - 1.3.7 스와핑 gets candidate 6 as a third entry kind (2026-12-06)
+Owner: 'run the randomization check; if valid build the apk'. Check: 0 of 60 shuffled worlds reach the real value (ENTRY_EDGE section 65). Built: `FLUSH` in swap_engine_v133 (signal, 8 % limit, 3-day hold, long costs), `E.is_long` / `E.hold_of`, hub titles 롱(후보6), mark update by `is_long`. Golden fixture regenerated with the research trades and account of the rule set; engine parity tests. Family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO. SOURCE_FIXED, CI pending.
+

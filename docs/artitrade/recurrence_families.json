@@ -744,6 +744,7 @@
       "root_fix": "Every research filter / feature states its information time (signal close, order time, fill, exit); a filter is judged only on features known at the order; the program build repeats the research on the program's own inputs before it is built (test_v1330_swap_engine replays the research engine).",
       "coverage": {
         "swap strategy": "covered (plain pair, no lone filter)",
+        "1.3.7 candidate 6 (#265)": "covered: program rules repeated in the golden fixture (listing >= 90 days, one position per coin, program fill rule), shuffled-world check 0 of 60 (ENTRY_EDGE section 65)",
         "candidates 1 / 4 earlier filters (C66 - C69)": "NOT re-checked for look-ahead: the big-loser and month-loss filters of section 43 / 44 / 46 use signal-close features and are believed known-at-order; the §48 lone rule is the known case"
       }
     },

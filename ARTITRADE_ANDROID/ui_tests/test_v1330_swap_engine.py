@@ -43,6 +43,13 @@ def trades_of(events):
 
 
 class EngineParity(unittest.TestCase):
+    def setUp(self):
+        self._flush = E.ENABLE_FLUSH
+        E.ENABLE_FLUSH = False                                              # the 1.3.3 research has no candidate 6; test_v1370_swap_flush.py replays it
+
+    def tearDown(self):
+        E.ENABLE_FLUSH = self._flush
+
     def test_the_uncapped_trades_equal_the_research_trades(self):
         st, ev = replay(caps=False)
         cut = (LAST - E.HOLD) * 86400                                        # a position still open when the data ends is cut at the last close by the research: compare the finished ones

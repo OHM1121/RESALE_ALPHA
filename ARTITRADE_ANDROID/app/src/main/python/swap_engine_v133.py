@@ -12,6 +12,10 @@ SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day
 COSTS   long: fee 0.10 % round trip + the coin's spread (default 0.30 %) + 0.10 % exit slippage; short: 0.21 % (taker 0.055 % x 2 + slippage 0.05 % x 2) +/- the funding of the holding period.
 ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account (cash + invested, the withdrawn money excluded) AT THE MOMENT OF THE ENTRY (1.3.4, owner 2026-12-06, rule D of ENTRY_EDGE section 52: +2,035,334 won against +2,005,337 won with the month-start size; never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
         at every month end 30 % of a POSITIVE month profit (month = month of the exit) leaves the account (a loss stays in it); the base for the next month is cash + invested after that.
+FLUSH   1.3.7 (owner 2026-12-06, candidate 6, ENTRY_EDGE section 63 / 64): a THIRD kind of entry inside the SAME account, the long in a bear panic. Signal: RSI(2) < 10, regime NOT up (BTC at or below its 50-day average),
+        >= 6 coins of the universe closed down >= 5 % that day. Order for the NEXT day: resting BUY limit 8 % below the signal close, filled only if the day's low traded 0.4 % through it, at min(limit, open).
+        Exit: a daily close above the coin's 5-day average -> sold at the next open; otherwise the close of the 3rd day (the entry day is day 1; the 10-day hold lost 385,897 won in the falling market of 2026-12, 3 days
+        halves the month-end fall: ENTRY_EDGE section 64). No stop. Costs as the long. A coin listed less than 90 days is not bought (as the long). Switch: ENABLE_FLUSH.
 NOT in the rule (researched and rejected, ENTRY_EDGE §48 / capsig.py): the 'skip a lone signal' filter - counted on the signals the program can know it keeps only 94 % of the profit and 6 of 24 months
 are still losing months, which is a trade-off, not an effect (R26).
 """
@@ -28,6 +32,11 @@ SLOTS = 5
 PER_DAY = 2
 KEEP = 0.70                       # 30 % of a positive month leaves the account
 HOLD = 10
+FLUSH_HOLD = 3                    # candidate 6: the 3rd day close
+ENABLE_FLUSH = True               # candidate 6 (1.3.7); the replay tests of the 1.3.3 research switch it off
+FLUSH_RSI = 10.0
+FLUSH_LIMIT_PCT = 8.0
+FLUSH_MIN_BARS = 30
 THROUGH = 0.4
 BREADTH = 6
 BREADTH_MOVE = 0.05
@@ -130,10 +139,29 @@ def short_signal(rows, i, up, up_breadth):
     return closes[i] * (1.0 + SHORT_LIMIT_PCT / 100.0), r
 
 
+def is_long(side):
+    """LONG (candidate 4) and FLUSH (candidate 6) are both bought on Upbit and booked with the long costs; SHORT is the Bybit perpetual."""
+    return side in ("LONG", "FLUSH")
+
+
+def hold_of(side):
+    return FLUSH_HOLD if side == "FLUSH" else HOLD
+
+
+def flush_signal(rows, i, up, down_breadth):
+    """Candidate 6 on the coin's bar i: returns (limit_price, rsi) or None. The regime must be known and NOT up."""
+    if up is None or up or down_breadth < BREADTH or i < 1:
+        return None
+    r = rsi2([x[4] for x in rows[:i + 1]])[i]
+    if r is None or not (r < FLUSH_RSI):
+        return None
+    return rows[i][4] * (1.0 - FLUSH_LIMIT_PCT / 100.0), r
+
+
 def fill_price(side, limit, bar):
     """The next day's bar (day, o, h, l, c): the resting limit is filled only when the bar traded THROUGH it by 0.4 %."""
     _, o, h, l, _c = bar
-    if side == "LONG":
+    if is_long(side):
         return min(limit, o) if l <= limit * (1.0 - THROUGH / 100.0) else None
     return max(limit, o) if h >= limit * (1.0 + THROUGH / 100.0) else None
 
@@ -141,13 +169,13 @@ def fill_price(side, limit, bar):
 def exit_rule(side, rows, i, entry_index):
     """Evaluated on the CLOSED bar i of a position that was filled on bar `entry_index`.
     Returns ('TIME', close) on the 10th day (sold / bought back at that close), ('NEXT_OPEN', None) when the close is on the exit side of the 5-day average (executed at the next open), else None."""
-    if i - entry_index >= HOLD - 1:
+    if i - entry_index >= hold_of(side) - 1:
         return "TIME", rows[i][4]
     closes = [r[4] for r in rows[:i + 1]]
     m5 = sma(closes, 5, i)
     if m5 is None:
         return None
-    if side == "LONG" and closes[i] > m5:
+    if is_long(side) and closes[i] > m5:
         return "NEXT_OPEN", None
     if side == "SHORT" and closes[i] < m5:
         return "NEXT_OPEN", None
@@ -156,7 +184,7 @@ def exit_rule(side, rows, i, entry_index):
 
 def net_percent(side, entry, exit_price, spread=DEFAULT_SPREAD, funding_pct=0.0):
     """Net result of one trade in percent of its size, after costs (and funding for the short)."""
-    if side == "LONG":
+    if is_long(side):
         return 100.0 * (exit_price / entry - 1.0) - (LONG_FEE + spread) - LONG_SLIPPAGE
     return -100.0 * (exit_price / entry - 1.0) + funding_pct - SHORT_COST
 
@@ -312,7 +340,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
             continue
         i = b[0]
         j0 = _index_of(rows, pos["entry_day"])
-        if j0 is not None and i - j0 >= HOLD - 1:
+        if j0 is not None and i - j0 >= hold_of(pos["side"]) - 1:
             booked(day, pos, b[1][4], "TIME", _ts(day, 86400))
             state["decided"].pop(str(pos["id"]), None)
 
@@ -324,7 +352,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     for o in stale:
         ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": o["valid_day"], "reason": "missed scan"})
     order = order or {}
-    for o in sorted(todo, key=lambda o: (0 if o["side"] == "LONG" else 1, order.get(o["market"], 10 ** 6), o["market"])):
+    for o in sorted(todo, key=lambda o: ({"LONG": 0, "SHORT": 1}.get(o["side"], 2), order.get(o["market"], 10 ** 6), o["market"])):       # the research order: candidate 4, candidate 1, then candidate 6
         rows = (perp if o["side"] == "SHORT" else krw).get(o["market"]) or []
         b = _bar(rows, day)
         if b is None:
@@ -373,7 +401,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
 
     # 5b. the exits decided on this close are executed at the open of the next day as soon as that open is known (the research books them at that open)
     for pos in decided_now:
-        px = (opens or {}).get((pos["side"], pos["market"]))
+        px = (opens or {}).get(("LONG" if is_long(pos["side"]) else "SHORT", pos["market"]))
         if px:
             booked(day + 1, pos, px, "MA5", _ts(day + 1))
             state["decided"].pop(str(pos["id"]), None)
@@ -409,6 +437,17 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                 s = short_signal(rows, b[0], False, upb)
                 if s:
                     _queue(state, ev, "SHORT", m, day, s, DEFAULT_SPREAD)
+            if ENABLE_FLUSH:
+                for m in sorted(krw):
+                    rows = krw[m]
+                    b = _bar(rows, day)
+                    if b is None or len(rows) < FLUSH_MIN_BARS or (day - rows[0][0]) < MIN_LISTING_DAYS:
+                        continue
+                    if ("FLUSH", m) in held or ("FLUSH", m) in have or blocked.get("FLUSH|%s" % m, -1) >= day:
+                        continue
+                    s = flush_signal(rows, b[0], False, down)
+                    if s:
+                        _queue(state, ev, "FLUSH", m, day, s, spreads.get(m, DEFAULT_SPREAD))
     state["book"] = book.to_dict()
     state["last_day"] = day
     return ev

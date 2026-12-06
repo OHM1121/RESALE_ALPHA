@@ -14,7 +14,7 @@ import swap_ledger_v133 as LG
 
 VERSION = "SWAP_HUB_V133"
 TF = "day"
-TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)"}
+TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)"}
 
 
 def _f(x, d=0.0):
@@ -71,7 +71,7 @@ def _build(cx):
         unreal += u
         entry, mark = _f(p["entry"]), _f(p["mark"]) or _f(p["entry"])
         qty = _f(p["size"]) / entry if entry > 0 else 0.0
-        hold_day = int(p["entry_day"]) + E.HOLD - 1
+        hold_day = int(p["entry_day"]) + E.hold_of(p["side"]) - 1
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "SWAP:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
                           "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
@@ -81,19 +81,19 @@ def _build(cx):
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
-                          "side_real": "BUY" if o["side"] == "LONG" else "SELL", "leg_side": o["side"], "price": _f(o["limit_price"]), "limit_price": _f(o["limit_price"]), "status": "WAITING",
+                          "side_real": "BUY" if E.is_long(o["side"]) else "SELL", "leg_side": o["side"], "price": _f(o["limit_price"]), "limit_price": _f(o["limit_price"]), "status": "WAITING",
                           "valid_until": LG.day_iso(o["valid_day"] + 1), "signal_at": LG.day_iso(o["signal_day"]), "rsi": _f(o["rsi"]), "rule_title": TITLE.get(o["side"], o["side"]),
-                          "reason": "신호 마감 %s · RSI(2) %.1f · 다음 날 %s" % (LG.day_iso(o["signal_day"])[:10], _f(o["rsi"]), "지정가 4% 아래 매수 대기" if o["side"] == "LONG" else "지정가 1% 위 매도(숏) 대기")})
+                          "reason": "신호 마감 %s · RSI(2) %.1f · 다음 날 %s" % (LG.day_iso(o["signal_day"])[:10], _f(o["rsi"]), {"LONG": "지정가 4% 아래 매수 대기", "FLUSH": "지정가 8% 아래 매수 대기(급락장)"}.get(o["side"], "지정가 1% 위 매도(숏) 대기"))})
     ex_rows = []
     for p in pos:
         base = {"position_id": p["id"], "tf": TF, "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "market": p["market"], "code": p["market"], "strategy": TF,
                 "name": _name(p["market"], p["side"]), "position_uid": "SWAP:%d" % p["id"], "leg_side": p["side"], "buy_score": None}
-        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY" if p["side"] == "LONG" else "SELL", qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)),
+        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY" if E.is_long(p["side"]) else "SELL", qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)),
                             price="%.8g" % _f(p["entry"]), fees=0, tax=0, net_pnl=0, net_profit=0, reason="지정가 체결", buy_amount=_f(p["size"])))
         if p["status"] == "CLOSED":
-            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL" if p["side"] == "LONG" else "BUY",
+            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL" if E.is_long(p["side"]) else "BUY",
                                 qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)), price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "10일째 종가"}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
+                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"])}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
                                 funding_pct=p["funding_pct"], late=bool(p["late"])))
     ex_rows.sort(key=lambda e: e["id"], reverse=True)
     closed = [p for p in pos if p["status"] == "CLOSED"]

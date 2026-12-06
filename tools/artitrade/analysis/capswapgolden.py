@@ -65,20 +65,78 @@ def research(rows):
     for coin, pc in Pp.items():
         ent = (pc["rsi"] > thr) & ~np.isnan(pc["rsi"])
         sh += [dict(x, side="숏", m=coin) for x in P1.eng(pc, ent, pc["ok"][bn] & pc["brd"], lim, stop)]
-    return lg, sh
+    # 1.3.7 candidate 6 (long in a bear panic): RSI(2) < 10, regime NOT up, >= 6 coins down >= 5 %, buy limit 8 % below, exit close > MA5 or the 3rd day (capproof.engine hold = 3), no coin listed < 90 days at the signal
+    fl = []
+    for m, pc in W.coins.items():
+        pc["dn"] = np.array([(not reg[int(d)]) if int(d) in reg else False for d in pc["dd"]])
+        ent = (pc["rsi"] < 10) & ~np.isnan(pc["rsi"]) & pc["dn"] & (pc["cnt"] >= 6)
+        cand = np.flatnonzero(ent)
+        if len(cand):
+            for t in P.engine(pc["dd"], pc["o"], pc["h"], pc["l"], pc["c"], pc["cost"], cand, pc["ex"]["ma5"], 8, hold=3):
+                if t["t0"] >= (DAY0 + 91) * 86400:
+                    fl.append(dict(t, m=m, side="FLUSH"))
+    return lg, sh, fl
+
+
+def sim_one_coin_at_a_time(trades, first, last):
+    """capwdtrade.sim mode D with the program's rule 'one position per coin' (the research sim has none): the same code with one extra check."""
+    import collections
+    from capwdtrade import SEED, ym, month_end
+    cash = float(SEED); invested = 0.0; openp = []; perday = collections.Counter(); taken = []; pool = 0.0
+    mpnl = collections.defaultdict(float); log = collections.OrderedDict(); cur = first; base = float(SEED); coin = lambda x: x["m"].replace("KRW-", "")
+
+    def settle(upto):
+        nonlocal cash, invested, openp
+        keep = []
+        for o in sorted(openp, key=lambda o: o["t1"]):
+            if o["t1"] <= upto:
+                cash += o["size"] + o["pnl"]; invested -= o["size"]; mpnl[ym(o["t1"])] += o["pnl"]
+            else:
+                keep.append(o)
+        openp = keep
+
+    def close_month(key):
+        nonlocal cash, pool, base
+        settle(month_end(*key) - 1)
+        P_ = mpnl[key]
+        if P_ > 0:
+            out = 0.30 * P_; cash -= out; pool += out
+        base = cash + invested
+        log[key] = (P_, base, pool)
+
+    def advance(t):
+        nonlocal cur
+        while month_end(*cur) <= t and cur <= last:
+            close_month(cur); y, m = cur; cur = (y + 1, 1) if m == 12 else (y, m + 1)
+
+    for x in trades:
+        advance(x["t0"]); settle(x["t0"])
+        if len(openp) >= 5 or perday[x["t0"] // 86400] >= 2 or any(coin(o) == coin(x) for o in openp):
+            continue
+        size = min(0.2 * (cash + invested), cash)
+        if size <= 0:
+            continue
+        cash -= size; invested += size; perday[x["t0"] // 86400] += 1
+        o = dict(x, size=size, pnl=size * x["r"] / 100.0); openp.append(o); taken.append(o)
+    advance(month_end(*last) + 1); settle(10 ** 12)
+    return taken, log, cash + pool, pool, cash
 
 
 def main():
     for seed in range(1, 200):
         rows = synth(seed)
-        lg, sh = research(rows)
-        if len(lg) >= 8 and len(sh) >= 8:
+        lg, sh, fl = research(rows)
+        if len(lg) >= 8 and len(sh) >= 8 and len(fl) >= 8:
             break
     trades = sorted(lg + sh, key=lambda x: x["t0"])
-    print("seed", seed, "long", len(lg), "short", len(sh))
+    print("seed", seed, "long", len(lg), "short", len(sh), "flush", len(fl))
+    sa, la, ta, pa, ca = sim_one_coin_at_a_time(sorted(lg + sh + fl, key=lambda x: x["t0"]), (2024, 2), (2025, 3))
     taken, log, total, pool, cash, ent, cl = W2.sim(trades, "D", first=(2024, 2), last=(2025, 3))
     gold = {"seed": seed, "day0": DAY0, "rows": rows,
             "long": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in lg], "short": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in sh],
+            "flush": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in fl],
+            "account_a": {"total": round(ta, 4), "pool": round(pa, 4), "cash": round(ca, 4), "taken": len(sa), "taken_flush": sum(1 for o in sa if o.get("side") == "FLUSH"),
+                          "months": [[k[0], k[1], round(v[0], 4), round(v[1], 4), round(v[2], 4)] for k, v in la.items()]},
             "account": {"total": round(total, 4), "pool": round(pool, 4), "cash": round(cash, 4), "taken": len(taken),
                         "months": [[k[0], k[1], round(v[0], 4), round(v[1], 4), round(v[2], 4)] for k, v in log.items()]}}
     json.dump(gold, open(OUT, "w"), separators=(",", ":"))

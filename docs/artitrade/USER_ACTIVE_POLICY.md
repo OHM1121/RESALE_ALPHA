@@ -909,3 +909,9 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the strategy must not be on any screen: no tab, no home tile, no operation-settings block, no pause row, no label.
 - **Now active (1.3.5 source):** `strategyList()` leaves coin `general` and stock `at` out; the one exception is an open position or a waiting order of it (it must never become invisible): it then shows as a plain 기준봉 tab until it is closed. New entries stay blocked (`strategy_pause_v0730.RETIRED`). Old trades keep their record text in the history.
 - **예상 결함:** the virtual shorts 기준봉(S) are NOT touched (separate request, viewable only); the history rows of old trades still say 기준봉; not device verified.
+
+## 2026-12-06: 스와핑 gets candidate 6 (long in a bear panic, 3-day hold) as a third entry kind (owner: 'run a randomization check; if valid, build the apk at once', issue #265, version 1.3.7)
+- **Owner instruction:** add candidate 6 to 스와핑 (option A: one account), protect it against a bear market that keeps falling, run the randomization check, build the apk if valid.
+- **Now active:** BTC below its 50-day line, RSI(2) < 10, >= 6 coins down >= 5 % -> resting buy limit 8 % below the close; exit close > MA5 (next open) or the 3rd day close; shares the 5 slots / 2 entries a day / 1/5 of the account / 30 % monthly withdrawal with candidates 1 and 4; PAPER only.
+- **새 지시와 충돌하는 부분:** the 10-day hold of the researched candidate 6 is replaced by 3 days (ENTRY_EDGE section 64); 'one position per coin' of the program is stricter than the research.
+

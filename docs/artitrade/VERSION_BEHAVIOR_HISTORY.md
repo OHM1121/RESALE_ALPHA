@@ -431,3 +431,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 * Normal after 1.3.5: `coin/swap/swap_paper.sqlite3` has 0 orders / 0 positions / 0 months and `swap_state.last_day` 20792 (2026-12-05 UTC close) after the first daily scan: no signal yet (BTC below its 50-day line and no coin with RSI(2) > 95 and 6 coins up >= 5 %) is the expected result, `swap_status.json` errors 0.
 * Depth data in this export: `fill_depth_v130` 22 rows (BUY fills 12-05 .. 12-06), `best_book_observations_v058` 134,598 best bid / ask rows over 1.5 h (no sizes); a quantity pattern study needs the spread black box with sizes (1.3.6) in a ledger export.
 
+## 1.3.7 (스와핑 + candidate 6)
+* Normal after 1.3.7: the 스와핑 screen may show orders / positions titled `롱(후보6)` (side text FLUSH in the swap ledger) while BTC is below its 50-day line and at least 6 coins closed down >= 5 % on a day (market-wide panic days: a few per quarter); their reason text says `지정가 8% 아래 매수 대기(급락장)` and the exit `3일째 종가` or `종가가 5일선 반대편 (다음 시가)`. A 롱(후보6) position older than 3 days after its entry day is an error. No order for weeks is normal.
+
