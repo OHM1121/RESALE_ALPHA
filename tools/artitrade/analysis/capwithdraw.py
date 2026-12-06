@@ -18,9 +18,9 @@ def month_end(y, m):
     return int(dt.datetime(ny, nm, 1, tzinfo=dt.timezone.utc).timestamp())
 
 
-def simulate(trades, keep=0.5, frac=0.5, slots=2, per_day=2):
+def simulate(trades, keep=0.5, frac=0.5, slots=2, per_day=2, first=(2025, 1), last=(2026, 11)):
     cash = float(SEED); invested = 0.0; openp = []; perday = collections.Counter(); taken = []
-    pool = 0.0; month_pnl = collections.defaultdict(float); log = collections.OrderedDict(); cur = (2025, 1); base = float(SEED); ent = collections.defaultdict(lambda: [0, 0]); cl = collections.Counter()
+    pool = 0.0; month_pnl = collections.defaultdict(float); log = collections.OrderedDict(); cur = first; base = float(SEED); ent = collections.defaultdict(lambda: [0, 0]); cl = collections.Counter()
 
     def settle(upto):
         nonlocal cash, invested, openp
@@ -43,7 +43,7 @@ def simulate(trades, keep=0.5, frac=0.5, slots=2, per_day=2):
 
     def advance_to(t):
         nonlocal cur
-        while month_end(*cur) <= t and cur <= (2026, 11):
+        while month_end(*cur) <= t and cur <= last:
             close_month(cur)
             y, m = cur; cur = (y + 1, 1) if m == 12 else (y, m + 1)
 
@@ -56,7 +56,7 @@ def simulate(trades, keep=0.5, frac=0.5, slots=2, per_day=2):
             continue
         cash -= size; invested += size; perday[x["t0"] // 86400] += 1
         o = dict(x, size=size, pnl=size * x["r"] / 100.0); openp.append(o); taken.append(o); ent[ym(x["t0"])][0 if x["side"] == "롱" else 1] += 1
-    advance_to(month_end(2026, 11) + 1)
+    advance_to(month_end(*last) + 1)
     settle(10 ** 12)
     total = cash + pool
     return taken, log, total, pool, cash, ent, cl
