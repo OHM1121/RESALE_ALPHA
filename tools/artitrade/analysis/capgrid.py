@@ -24,25 +24,31 @@ def load():
         m = os.path.basename(f)[:-5]
         sp = E.coin_cost(m, -1.0) - 0.10
         if len(rows) >= 18500 and (sp <= 0.30 or m == "KRW-BTC"):
-            coins[m] = rows
+            coins[m] = rows[-18500:]
     return coins
 
 
 COINS = None
 GATE = None
+XFLAT = None
 
 
 def init():
-    global COINS, GATE
+    global COINS, GATE, XFLAT
     COINS = load()
     btc = np.array([r[4] for r in COINS["KRW-BTC"]]); n = len(btc)
     ma50 = np.full(n, np.nan); ma200 = np.full(n, np.nan)
     c = np.cumsum(np.insert(btc, 0, 0.0))
     ma50[1199:] = (c[1200:] - c[:-1200]) / 1200; ma200[4799:] = (c[4800:] - c[:-4800]) / 4800
-    GATE = {"none": np.ones(n, bool), "BTC>200d": np.nan_to_num(btc > ma200, nan=0).astype(bool), "BTC>50d": np.nan_to_num(btc > ma50, nan=0).astype(bool)}
+    full_btc = np.array([r[4] for r in json.load(open(os.path.join(W, "edge", "60m", "KRW-BTC.json")))])
+    cf = np.cumsum(np.insert(full_btc, 0, 0.0)); m50 = np.full(len(full_btc), np.nan); m200 = np.full(len(full_btc), np.nan)
+    m50[1199:] = (cf[1200:] - cf[:-1200]) / 1200; m200[4799:] = (cf[4800:] - cf[:-4800]) / 4800
+    g50 = np.nan_to_num(full_btc > m50, nan=0).astype(bool)[-18500:]; g200 = np.nan_to_num(full_btc > m200, nan=0).astype(bool)[-18500:]
+    GATE = {"none": np.ones(18500, bool), "BTC>200d": g200, "BTC>50d": g50}
+    XFLAT = {"none": np.zeros(18500, bool), "BTC<200d": ~g200, "BTC<50d": ~g50}
 
 
-def sim_coin(rows, cost_side, K, s, t, mode, gate, stop):
+def sim_coin(rows, cost_side, K, s, t, mode, gate, stop, xflat=None):
     n = len(rows)
     cash = 1.0; a = 1.0 / K
     qty = [0.0] * K; bp = [0.0] * K; held = [False] * K; lv = [0.0] * K
@@ -56,6 +62,11 @@ def sim_coin(rows, cost_side, K, s, t, mode, gate, stop):
             held = [False] * K; qty = [0.0] * K
             # first tranche at the open
             qty[0] = a * (1 - cost_side) / o; bp[0] = o; held[0] = True; cash -= a; bought_now[0] = True
+        if anchor is not None and xflat is not None and xflat[i] and any(held):
+            for j in range(K):
+                if held[j]:
+                    cash += qty[j] * o * (1 - cost_side); held[j] = False; qty[j] = 0.0
+            anchor = None; cool_until = i + 24
         if anchor is not None:
             anyheld = any(held)
             # stop
@@ -97,19 +108,19 @@ def sim_coin(rows, cost_side, K, s, t, mode, gate, stop):
 
 
 def run_combo(args):
-    K, s, t, mode, gname, stop = args
+    K, s, t, mode, gname, stop, xname = args
     if COINS is None:
         init()
     tot = None; finals = []; dds = []; sells = 0
     for m, rows in COINS.items():
         cost_side = (E.coin_cost(m, -1.0)) / 200.0
-        eq, sl = sim_coin(rows, cost_side, K, s, t, mode, GATE[gname], stop)
+        eq, sl = sim_coin(rows, cost_side, K, s, t, mode, GATE[gname], stop, XFLAT[xname])
         tot = eq if tot is None else tot + eq
         finals.append(eq[-1] - 1.0); sells += sl
         peak = np.maximum.accumulate(eq); dds.append(float(((eq - peak) / peak).min()))
     port = tot / len(COINS)
     peak = np.maximum.accumulate(port)
-    return dict(args=args, final=100 * (port[-1] - 1), maxdd=100 * float(((port - peak) / peak).min()), worst_coin_dd=100 * min(dds), pos=100 * sum(1 for x in finals if x > 0) / len(finals), sells=sells, port=port[::24].copy())
+    return dict(args=args, per=[float(f) for f in finals], names=list(COINS), final=100 * (port[-1] - 1), maxdd=100 * float(((port - peak) / peak).min()), worst_coin_dd=100 * min(dds), pos=100 * sum(1 for x in finals if x > 0) / len(finals), sells=sells, port=port[::24].copy())
 
 
 def main():
@@ -117,21 +128,21 @@ def main():
     print("coins %d with the full 2 years: %s" % (len(COINS), ", ".join(m[4:] for m in COINS)))
     bh = np.mean([rows[-1][4] / rows[0][4] - 1 for rows in COINS.values()]) * 100
     print("buy and hold of the same coins (equal weight, no costs): %+.1f %%" % bh)
-    grid = list(itertools.product((3, 5, 8), (2, 3, 5), (2, 3, 5), ("avg", "grid"), ("none", "BTC>200d"), (None, 25)))
+    grid = list(itertools.product((3, 5, 8), (3, 5, 8), (2, 3, 5, 8), ("avg",), ("none", "BTC>200d", "BTC>50d"), (None,), ("none", "BTC<200d", "BTC<50d")))
     with Pool(max(1, (os.cpu_count() or 2))) as p:
         res = p.map(run_combo, grid, chunksize=2)
     pickle.dump(res, open(os.path.join(W, "capgrid_res.pkl"), "wb"))
     print("combinations %d" % len(res))
-    print("   K spacing% take% mode gate     stop |  final%   maxDD%  worstcoinDD%  coins>0  sells")
+    print("   K spacing% take% mode gate     stop forced-exit | final%   maxDD%  worstcoinDD%  coins>0  sells")
     for r in sorted(res, key=lambda r: -r["final"])[:15]:
-        K, s, t, mode, g, st = r["args"]
-        print("  %2d %5d %5d %-5s %-8s %-4s | %+7.1f %8.1f %10.1f %8.0f%% %6d" % (K, s, t, mode, g, st, r["final"], r["maxdd"], r["worst_coin_dd"], r["pos"], r["sells"]))
+        K, s, t, mode, g, st, xx = r["args"]
+        print("  %2d %5d %5d %-5s %-8s %-4s %-8s | %+7.1f %8.1f %10.1f %8.0f%% %6d" % (K, s, t, mode, g, st, xx, r["final"], r["maxdd"], r["worst_coin_dd"], r["pos"], r["sells"]))
     print("best by final result with portfolio max drawdown better than -20 %:")
     for r in sorted([r for r in res if r["maxdd"] > -20], key=lambda r: -r["final"])[:8]:
-        K, s, t, mode, g, st = r["args"]
-        print("  %2d %5d %5d %-5s %-8s %-4s | %+7.1f %8.1f %10.1f %8.0f%% %6d" % (K, s, t, mode, g, st, r["final"], r["maxdd"], r["worst_coin_dd"], r["pos"], r["sells"]))
+        K, s, t, mode, g, st, xx = r["args"]
+        print("  %2d %5d %5d %-5s %-8s %-4s %-8s | %+7.1f %8.1f %10.1f %8.0f%% %6d" % (K, s, t, mode, g, st, xx, r["final"], r["maxdd"], r["worst_coin_dd"], r["pos"], r["sells"]))
     print("ingredient means over all combinations (final %):")
-    for pos, nm in ((0, "tranches K"), (1, "spacing %"), (2, "take profit %"), (3, "exit mode"), (4, "BTC gate"), (5, "stop %")):
+    for pos, nm in ((0, "tranches K"), (1, "spacing %"), (2, "take profit %"), (3, "exit mode"), (4, "BTC gate"), (5, "stop %"), (6, "forced exit")):
         agg = collections.defaultdict(list)
         for r in res:
             agg[r["args"][pos]].append(r["final"])
