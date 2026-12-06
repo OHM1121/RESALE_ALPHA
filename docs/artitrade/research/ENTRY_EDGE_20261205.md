@@ -411,3 +411,12 @@ Account 5,000,000 won; each entry = 1/4 of the account at the start of the month
 - funding on the surge day >= 0.05 %: 104 surges 5-day mean +8.8 % (continuation; shorts pay); fewer than 6 coins up >= 5 % that day (isolated pump) 121 surges -2.1 %, 39 % fell >= 10 %; >= 13 coins up 301 surges +3.4 %.
 - new perpetuals within 90 days of listing: 41 surges -3.7 %; closing in the lower half of the day's range (upper wick): 10 surges -8.5 %.
 The 2026-11 profit of candidate 1: BREV 2026-11-17 +92.6 % in a day (turnover 504 times its 30-day median, rank 58, 5 days later -41.3 %), MMT +29.7 % / +57.4 % / +17.1 % on 11-17 / 11-18 / 11-19 (turnover 80 / 408 / 283 times, rank 52-53) = one cluster of small-coin pumps within three days, not a repeating pattern; the best trades of 2025: FIL 2025-11-08 +78 % (rank 21, 18.6 times volume, 5 days later -34.9 %), ADA 2025-03-03 +72 % (rank 9, 10.2 times, -27.9 %), UNI 2025-11-11 +42 % (rank 26, -21.2 %). Descriptive statistics only (rank by today's 60 coins, small samples, no trading rule tested); causes (news, listings) not checked.
+
+## 39. Two surge-study filters on candidate 1 (owner 2026-12-06 'yes'; `capfilt.py`; 5,000,000 won, 1/4 per position, <= 4 positions, compounding, no withdrawal, Upbit line, 2024-01 .. 2026-11)
+Filters read from §38 on the same data (in-sample, not tuned): F = skip when the funding paid on the signal day is >= 0.05 %; P = skip when the coin rose >= 20 % in the 30 days before the signal day.
+| variant | signals | entries | final | return | 2024 | 2025 | 2026 | losing months | max fall | removed trades (mean) | kept (mean) |
+| none | 203 | 92 | 9,493,065 won | +89.9 % | +87,325 | +2,107,265 | +2,298,475 | 5 | 11.5 % | - | +2.10 % |
+| F | 202 | 91 | 9,338,067 won | +86.8 % | +4,261 | +2,072,858 | +2,260,947 | 5 | 11.5 % | +6.64 % (1) | +2.08 % |
+| P | 192 | 86 | 8,305,665 won | +66.1 % | +87,325 | +2,153,267 | +1,065,072 | 6 | 10.9 % | +5.89 % (11) | +1.88 % |
+| F + P | 191 | 85 | 8,170,053 won | +63.4 % | +4,261 | +2,118,110 | +1,047,682 | 6 | 10.9 % | +5.95 % (12) | +1.86 % |
+Random same-day orders, F + P: median 7,502,371 won, 5 % 6,666,482 won, 95 % 8,701,550 won. By year the removed signals: 2024 +6.64 % (1), 2025 -2.54 % (1), 2026 +6.73 % (10). Reading: the continuation seen in all surges (§38) does not hold for the subset that candidate 1 already selects (RSI(2) > 95, market-wide pump, BTC below its 50-day line): the removed trades were winners (+5.95 % each), the filters cost 26 percentage points of return and do not reduce the fall. NOT adopted.
