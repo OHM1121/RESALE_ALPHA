@@ -2006,6 +2006,11 @@ def hub_records_ui_v104():
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_tsc.flush(root)   # 1.0.4: stored once per 30 s, old holding cohort discarded once
         import short_shadow_v108 as _sshadow
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_sshadow.start(root)   # 1.0.8: virtual short of the coin reference / MA entries on the Bybit top-50 (paper, public data, own thread and files)
+        import swap_v133 as _swap
+        import strategy_pause_v0730 as _sp133
+        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+            _sp133.configure(root);_sp133.retire_discarded()   # 1.3.3: the reference-bar strategy of coins and stocks takes no new entry any more (held positions keep their exits)
+            _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
     except Exception:
         pass
     try:
@@ -2115,6 +2120,12 @@ def _hub_records_v078(self,for_ui=False):
             _shub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('short_hub_v115',exc)
+        # 1.3.3: the ledger of the 스와핑 strategy as a hub record (own read-only connection)
+        try:
+            import swap_hub_v133 as _swhub
+            _swhub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('swap_hub_v133',exc)
         # The dedicated Research screen is removed from v0.0.1. Its full
         # historical SQLite joins/legacy score reconciliation must not run
         # again on every 6.5s UI snapshot; full original ledger/AI export

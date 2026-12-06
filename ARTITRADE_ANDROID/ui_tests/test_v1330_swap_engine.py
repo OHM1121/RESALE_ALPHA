@@ -23,7 +23,12 @@ def replay(caps, seed=E.SEED):
     for day in range(DAY0, LAST + 1):
         k = {m: [r for r in rows if r[0] <= day] for m, rows in krw.items()}
         p = {m: [r for r in rows if r[0] <= day] for m, rows in perp.items()}
-        events += E.scan(st, day, k, p, create_orders=True, caps=caps, order=order)
+        opens = {}
+        for m, rows in krw.items():
+            nxt = [r for r in rows if r[0] == day + 1]
+            if nxt:
+                opens[("LONG", m)] = opens[("SHORT", m)] = nxt[0][1]            # the open of the next day: what the live scan reads from the exchange at 09:03 KST
+        events += E.scan(st, day, k, p, create_orders=True, caps=caps, order=order, opens=opens)
     return st, events
 
 

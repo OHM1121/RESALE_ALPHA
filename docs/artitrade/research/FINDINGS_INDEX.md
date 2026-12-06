@@ -91,3 +91,7 @@ Source: all-ledger export 2026-11-30 13:18 (coin 213 closed positions 11-10..11-
 * Stock MA (1 open position), stock MarketTrend (0 trades), GMO (no trades in this ledger), closing bet: no performance data.
 * Writer of the TLS bytes in the POST_EXIT header (file-descriptor reuse): INFERRED, not identified.
 * Why the engine stood still at 10:16 (11-30): unknown.
+
+## 2026-12-06 additions (swapping strategy build, 1.3.3)
+* C71 (ENTRY_EDGE section 50): the existing coin MA 30m and MarketTrend 30m, backtested for 2 years on the program's top-50 universe with the app's own rules, lose money: MA -86.5 %, MarketTrend -61.7 % on a 5,000,000 won account (the pair of candidates 1 + 4 in the same months +80.2 %); per trade mean -0.68 % / -0.95 %, profit factor 0.67 / 0.62; the two-week executed history that looked positive is a 26 / 20 trade sample in a falling market. Confirms C68 (best frame per strategy) only for frequency, contradicts a reading of the executed +21,625 / +6,280 won as an edge. Approximation of the app: see limits in section 50.
+* C72 (ENTRY_EDGE section 51): the 'skip a lone signal' rule of C69 used the fill of the next day (not known at the order): on signals it keeps 94 % of the profit (+4,719,986 won) and 6 losing months (7 without); R26 net -293,358 won = trade-off. Contradicts C69's 'effective' reading for a program; C69 stays valid only as a statement about filled trades. The strategy built into the program is the plain pair.

@@ -714,6 +714,35 @@
         "NOT yet: per-strategy boards, holdings / fills lists, analysis tab, daily profit, settings, short board, history screens (OPEN_REQUESTS 34)"
       ],
       "check_first": "ui_tests/test_v1320_compact_home.py; look at the screen with a strategy that has no trades"
+    },
+    {
+      "id": "STRATEGY_ADOPTION_WITHOUT_LIVE_INFO",
+      "title": "A strategy or filter chosen by a research ranking uses an input that is not known at the moment the order is placed",
+      "keywords": [
+        "필터",
+        "filter",
+        "lone",
+        "외로운",
+        "신호",
+        "체결",
+        "fill",
+        "look-ahead",
+        "스와핑",
+        "swap",
+        "후보1",
+        "후보4",
+        "순위",
+        "1순위"
+      ],
+      "history": [
+        "1.3.3 #261 (owner 12-06: build the first-ranked plan): the 'skip a lone signal' rule counted filled trades (next day) - on signals known at the order it keeps 94 % of the profit and 6 losing months instead of 3 (ENTRY_EDGE section 51)."
+      ],
+      "why_it_came_back": "The research protocol checked R26 (loss removed vs profit removed) but never listed each filter input against 'known when the order is placed'; the research engine returned only FILLED trades, so every feature computed from them carried the fill.",
+      "root_fix": "Every research filter / feature states its information time (signal close, order time, fill, exit); a filter is judged only on features known at the order; the program build repeats the research on the program's own inputs before it is built (test_v1330_swap_engine replays the research engine).",
+      "coverage": {
+        "swap strategy": "covered (plain pair, no lone filter)",
+        "candidates 1 / 4 earlier filters (C66 - C69)": "NOT re-checked for look-ahead: the big-loser and month-loss filters of section 43 / 44 / 46 use signal-close features and are believed known-at-order; the §48 lone rule is the known case"
+      }
     }
   ]
 }

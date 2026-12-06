@@ -6920,6 +6920,79 @@
         "PRELOAD_STOCK_SYMBOLS_V017": "N/A: added with 1.3.2 (#260): this node did not exist when this change was made; the strategy board hero, chips and detail changed layout and units; nothing this older entry touched reads the layout",
         "": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the layout of the strategy board)."
       }
+    },
+    {
+      "id": "SWAP-STRATEGY-1330-01",
+      "issue": 261,
+      "family": "STRATEGY_ADOPTION_WITHOUT_LIVE_INFO",
+      "found": "owner 2026-12-06: 'name the first-ranked plan 스와핑, apply the 30 % withdrawal, take it as ONE complete strategy and build it into the program; it is for real, not a test; discard the reference-bar strategy of stocks and coins and put 스와핑 in its place; seed 2,000,000 won'",
+      "category": "OWNER_REQUEST",
+      "title": "스와핑 strategy (candidates 1 + 4 on one BTC 50-day line, 30 % monthly withdrawal) as a formal paper strategy; reference-bar strategies discarded",
+      "evidence": "test_v1330_swap_engine.py (the program engine replays the research engine on synthetic candles: same trades, same net percent, same monthly account), test_v1330_swap_runtime.py (parsers, daily run with a fake source, ledger + hub numbers equal the engine, retirement of coin reference / stock at, wiring). ENTRY_EDGE section 51: the 'lone signal' rule of the first-ranked plan counted FILLED trades, which a program cannot know at order time; counted on signals it keeps 94 % of the profit and 6 losing months (R26: not effective) so it is NOT built.",
+      "root": "A strategy chosen by a research ranking was about to be built with a filter whose input (the next day's fill) is not known when the order is placed; the check of every filter input against 'known at the time of the order' was missing from the research protocol. Family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.3.3",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py",
+        "ARTITRADE_ANDROID/app/src/main/python/swap_v133.py",
+        "ARTITRADE_ANDROID/app/src/main/python/swap_ledger_v133.py",
+        "ARTITRADE_ANDROID/app/src/main/python/swap_hub_v133.py",
+        "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_v0730.py",
+        "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/IntegratedVisualViews.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyDashboardScope.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HistorySelection.java"
+      ],
+      "data_touch": [
+        "coin/swap/swap_paper.sqlite3 (new file: tables swap_state, swap_positions, swap_orders, swap_months; one writer, the swap scan thread)",
+        "coin/swap/swap_status.json (new file)",
+        "strategy_pause_v0730.json (a stop entry for coin/reference and stock/at is written once)"
+      ],
+      "creates_files": true,
+      "nodes": [
+        "SWAP_ENGINE_V133",
+        "SWAP_LEDGER_V133",
+        "SWAP_V133",
+        "SWAP_HUB_V133",
+        "STRATEGY_PAUSE_V0730",
+        "ACTIVITY_UI",
+        "PYTHON_RUNTIME"
+      ],
+      "tests": [
+        "test_v1330_swap_engine.py",
+        "test_v1330_swap_runtime.py",
+        "test_v1150_short_hub.py",
+        "test_v1240_strategy_board.py"
+      ],
+      "notes": "GitHub tracking issue #232. R14 plan A (chosen): a separate daemon with its own ledger (like the virtual shorts, own file, one writer, read-only hub) and the research engine ported line by line, judged on closed daily candles. Downside: a paper fill is the research fill rule on the finished candle, not a live quote; the all-markets universe of the owner's market-limit decision is NOT used (60 markets = what was tested; coins ranked below 60 were never researched), the setting is one constant (swap_v133.UNIVERSE_N). Plan B: put the strategy into the vendor engine / its wallet; rejected: the vendor engine is intraday and shared, the freezes of 0.8.x came from shared locks. Plan C: build the first-ranked plan with the lone-signal filter on fills; rejected: not knowable at order time. Stock: no 스와핑 (never researched: needs the BTC line and shorts); stock reference bar (AT) is discarded only. Coin reference bar: no new entry, held positions keep their exits. Real broker orders stay disabled. Java compile only by CI.",
+      "impact_reviewed": {
+        "AI_RESEARCH": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): the AI / research modules consume only the strategy keys they know (general, ma, trend ...); the swap hub record carries an empty research stub like the virtual shorts, so nothing is read or changed.",
+        "ANTI_ROLLBACK": "OK: ledger_rollback_guard_v002 tracks only tables named executions / fills / paper_fills ... (EXECUTION_TABLES); the swap file (tables swap_state, swap_positions, swap_orders, swap_months) sits under coin/ and is walked but not measured, rows are never deleted.",
+        "BACKUP": "OK: android_ledger_backup._candidate copies every sqlite / json under coin/ (not private, not skipped): coin/swap/swap_paper.sqlite3 and swap_status.json travel with the exports like the short ledgers.",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): read-only broker sell receipt of the stock engine; the swap strategy has no broker.",
+        "CANDIDATE_RESET_V0150": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): the candidate reset works on the coin / stock candidate tables of the vendor ledgers; the swap file has none.",
+        "FRESH_EPOCH": "OK: fresh_epoch_reset_v106 clears the listed vendor ledgers; the swap file is not on its list, so a fresh epoch leaves the swap account alone (an owner decision when a reset of the swap account is wanted: not done here).",
+        "GMO_D1_RECOVERY_V008": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): stock supply-demand recovery.",
+        "GMO_RECONNECT_RECORD_HOOK_V010": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): stock supply-demand reconnect hook.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: the export part limit splits by size; the swap ledger is a few kilobytes per month (one scan a day) and cannot change the split.",
+        "HISTORY_RESET_V0140": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): history_reset_v0140 resets the named vendor wallets; the swap file is not named, so it is untouched.",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): the holding frame badge of stock cards; swap positions have tf 'day' and are listed like the short rows.",
+        "HUB_DECORATORS": "OK: the hub record is added once in hub_records after short_hub (add_to_hub, own try / except, own read-only connection); the decorators wrap Runtime.hub_records(for_ui=...) and keep its keyword argument; no broker write.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: size based split of the copied ledgers; the swap file is small.",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): unblocks the vendor ledgers; the swap file has its own writer and no gate.",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): MA entry clock of the coin MA; reads pause.active_frames('coin','ma',...) only.",
+        "POSITION_UID_V015": "OK: the swap position uid is 'SWAP:<id>' (id unique in its own file), the same shape as 'SREF:' / 'SMA:'; the global uid table of the vendor wallets is not touched.",
+        "POST_EXIT": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): post-exit high tracking follows vendor sells; swap exits are not vendor sells.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; read of the group's code (grep of every python / java file for the strategy id 'swap' and the folder coin/swap: no hit outside the files of this entry): stock symbol preload.",
+        "SQLITE_HEADER_GUARD_V095": "OK: sqlite_header_guard sweeps every sqlite under the root and repairs a damaged header; the swap file gets that protection, and its writer uses WAL like the short ledgers.",
+        "STRATEGY_BRIDGE": "OK: the Java StrategyRuntimeBridge walks the data folder for exports and calls python by name; no change of any call, and the pause snapshot only gains the row coin/swap (stoppable) while coin/reference and stock/at are shown stopped.",
+        "ACTIVITY_UI": "FIXED: strategy lists, labels (기준봉(폐기)), palette, history tag and the frame-chip gate know the strategy 'swap'; it is NOT a short strategy, so its result counts in the profit views",
+        "PYTHON_RUNTIME": "FIXED: starts the swap scan thread and writes the retirement stop once at the runtime start, adds the swap hub record; each in its own try / except",
+        "STRATEGY_PAUSE_V0730": "FIXED: RETIRED scopes always paused and not resumable; 'swap' added as a stoppable scope"
+      }
     }
   ],
   "known_normal": [

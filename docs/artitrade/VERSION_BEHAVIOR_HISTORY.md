@@ -411,3 +411,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.3.2 (#260, source only) compact per-strategy dashboard
 - **Normal after 1.3.2:** the strategy dashboard starts with the total in won, a thin win-rate bar with `승률 N% · 청산 N건`, and two bar lines `확정` / `보유` with won amounts; the four count chips read `3건` / `보유`; the frame chips show `+12,300원`.
+
+## 1.3.3 (#261, source) 스와핑 strategy
+- **Normal after 1.3.3:** the coin strategy list starts with 스와핑; it shows `대기` (orders for the next day), `보유` (open legs), and a strategy result in won; no signal for days is normal (the regime line decides which side may trade, and RSI(2) < 20 / > 95 with >= 6 coins moving 5 % the same day is rare: 19-23 signal days in 23 months of research); first orders can appear the first day after the install at 09:03 KST or later.
+- **Normal:** coin 기준봉 and stock 기준봉 are labelled `기준봉(폐기)`, show no new entry, and held positions are sold by their old rules; the pause dialog shows them stopped and cannot resume them.
+- **Not an error:** a short leg of 스와핑 is a paper position on the Bybit perpetual of the coin (no real order); a position can stay up to 10 days; the withdrawn 30 % of a positive month leaves the strategy account (the month closes on the 1st at 09:03 KST).
+- **Watch for:** `coin/swap/swap_status.json` `ok: false` for more than a day (fetch failures), a position that stays past 10 days, a month that did not close.

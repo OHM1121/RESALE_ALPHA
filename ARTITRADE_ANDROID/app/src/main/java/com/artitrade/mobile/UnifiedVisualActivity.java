@@ -1705,7 +1705,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void switchStrategy(int delta){
-        String[] a="stock".equals(market)?new String[]{"at","ma","close","gmo","trend"}:new String[]{"general","sref","ma","sma","trend"};
+        String[] a="stock".equals(market)?new String[]{"at","ma","close","gmo","trend"}:new String[]{"swap","general","sref","ma","sma","trend"};
         int idx=0;for(int i=0;i<a.length;i++)if(a[i].equals(strategy))idx=i;
         int n=idx+delta;if(n<0||n>=a.length)return;strategy=a[n];resetHistoryFilter();persistNavigation();showShell();
     }
@@ -1862,7 +1862,7 @@ public final class UnifiedVisualActivity extends Activity {
                 for(String m:new String[]{"stock","coin"}){
                     String[] strategies="stock".equals(m)
                         ?new String[]{"at","ma","close","gmo","trend"}
-                        :new String[]{"general","sref","ma","sma","trend"};
+                        :new String[]{"swap","general","sref","ma","sma","trend"};
                     for(String stg:strategies){
                         try{
                             Stats st=calculateStats(packet,m,stg);
@@ -2781,8 +2781,8 @@ public final class UnifiedVisualActivity extends Activity {
 
     private String[][] strategyList(String m){
         return "stock".equals(m)
-            ?new String[][]{{"at","기준봉"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
-            :new String[][]{{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
+            ?new String[][]{{"at","기준봉(폐기)"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
+            :new String[][]{{"swap","스와핑"},{"general","기준봉(폐기)"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
     }
 
     /** 1.1.5 (#239): the virtual-short strategies 기준봉(S) / MA(S) (Bybit public data, own ledgers). */
@@ -8820,7 +8820,7 @@ public final class UnifiedVisualActivity extends Activity {
         JSONObject settings=operationSettings();
 
         if("stock".equals(market)){
-            addFrameOperationSection("기준봉", "stock","at",settings);
+            addFrameOperationSection("기준봉(폐기)", "stock","at",settings);
             addFrameOperationSection("MA", "stock","ma",settings);
             addFrameOperationSection("마켓트렌드", "stock","trend",settings);
 
@@ -8830,7 +8830,7 @@ public final class UnifiedVisualActivity extends Activity {
             LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(138),1);gp.setMargins(dp(8),0,0,0);row.addView(operationSingleCard("stock","gmo","수급매매",settings),gp);
             content.addView(row,new LinearLayout.LayoutParams(-1,dp(138)));
         }else{
-            addFrameOperationSection("기준봉", "coin","general",settings);
+            addFrameOperationSection("기준봉(폐기)", "coin","general",settings);
             addFrameOperationSection("MA", "coin","ma",settings);
             addFrameOperationSection("마켓트렌드", "coin","trend",settings);
             addShortOperationSection("기준봉(S) · Bybit 가상 숏","sref");
@@ -8979,10 +8979,11 @@ public final class UnifiedVisualActivity extends Activity {
 
     private String strategyName(String m,String s){
         if("trend".equals(s))return "마켓트렌드";
+        if("swap".equals(s))return "스와핑";
         if("sref".equals(s))return "기준봉(S)";
         if("sma".equals(s))return "MA(S)";
-        if("coin".equals(m))return "ma".equals(s)?"MA":"기준봉";
-        if("ma".equals(s))return "MA";if("close".equals(s))return "종가베팅";if("gmo".equals(s))return "수급매매";return "기준봉";
+        if("coin".equals(m))return "ma".equals(s)?"MA":"기준봉(폐기)";
+        if("ma".equals(s))return "MA";if("close".equals(s))return "종가베팅";if("gmo".equals(s))return "수급매매";return "기준봉(폐기)";
     }
 
     private String refLabel(String forStrategy){

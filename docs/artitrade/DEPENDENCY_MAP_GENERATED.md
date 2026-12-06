@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 108 nodes) + a static source scan of 244 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 248 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -289,6 +289,10 @@ flowchart LR
   STRATEGY_PAUSE_V0730 --> STOCK_GMO
   STRATEGY_PAUSE_V0730 --> STOCK_MA
   STRATEGY_PAUSE_V0730 --> STOCK_TREND
+  SWAP_HUB_V133 --> SWAP_LEDGER_V133
+  SWAP_LEDGER_V133 --> SWAP_ENGINE_V133
+  SWAP_V133 --> SWAP_ENGINE_V133
+  SWAP_V133 --> SWAP_LEDGER_V133
   TREND_COST_PROVENANCE_V016 --> COIN_TREND
   TREND_COST_PROVENANCE_V016 --> EXECUTION
   TREND_COST_PROVENANCE_V016 --> POSITION_UID_V015
@@ -409,6 +413,10 @@ flowchart LR
 | STRATEGY_BOARD_V124 | 2 | INTEGRATED_BOARD_V118, SHORT_BOARD_V117 | - | #249 |
 | STRATEGY_BRIDGE | 1 | PYTHON_RUNTIME | BROKER_SELL_READONLY_V008, SERVICE, SERVICE_MONITOR_LOOP_V0182 | #53, #60 |
 | STRATEGY_PAUSE_V0730 | 12 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, EXECUTION, STOCK_AT, STOCK_CLOSE, STOCK_GMO, STOCK_MA, STOCK_TREND | MA_CLOCK_ENTRY_V0790 | #192, #196, #197 |
+| SWAP_ENGINE_V133 | 1 | - | SWAP_LEDGER_V133, SWAP_V133 | #261 |
+| SWAP_HUB_V133 | 1 | SWAP_LEDGER_V133 | - | #261 |
+| SWAP_LEDGER_V133 | 1 | SWAP_ENGINE_V133 | SWAP_HUB_V133, SWAP_V133 | #261 |
+| SWAP_V133 | 1 | SWAP_ENGINE_V133, SWAP_LEDGER_V133 | - | #261 |
 | TREND_COST_PROVENANCE_V016 | 2 | COIN_TREND, EXECUTION, POSITION_UID_V015, STOCK_TREND, UI_RECORDS | - | #103 |
 | TREND_ENTRY_RULE_1120 | 3 | COIN_TREND, STOCK_TREND | - | #114 |
 | TREND_PIXEL_ANGLE_V008 | 2 | COIN_TREND, STOCK_TREND | - | #78, #84 |
@@ -460,6 +468,10 @@ flowchart LR
 | score_events | market_research_v033.py | MarketResearchScoreLookup.java, ai_strategy_analysis_v037.py, ai_trade_lifecycle_v042.py, android_ai_evidence_export_v046.py, entry_ctx_backfill_v0600.py, trade_score_v104.py |
 | signals | legacy_purge_v012.py, stock_limit_exclusion_v020.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, entry_failure_audit_v075.py, entry_plan_hooks_v107.py, history_reset_v0140.py, phone_buy_evidence_v035.py, reference_1118_runtime.py, rr_size_v0340.py, ui_ledger_ro_v0460.py |
 | stop_reentry_blocks | market_trend_v043.py | android_ai_evidence_export_v046.py |
+| swap_months | swap_ledger_v133.py | swap_hub_v133.py |
+| swap_orders | swap_ledger_v133.py | swap_hub_v133.py |
+| swap_positions | swap_ledger_v133.py | swap_hub_v133.py |
+| swap_state | swap_ledger_v133.py | swap_hub_v133.py |
 | trade_cases | ai_comprehensive_v052.py | trade_history_evidence_v057.py |
 | v19_accounts | android_operation_bridge.py, market_trend_wallet_v043.py | android_runtime_v078.py |
 | v19_orders | stock_limit_exclusion_v020.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, blocked_day_repair_v0610.py, reference_1118_runtime.py, stock_pending_recovery_v017.py, stock_priority_runtime_v093.py |

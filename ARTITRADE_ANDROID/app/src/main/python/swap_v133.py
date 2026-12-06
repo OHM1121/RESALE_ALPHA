@@ -1,0 +1,342 @@
+"""1.3.3 (owner 2026-12-06): the 스와핑 (swapping) strategy as a formal PAPER strategy of the coin market. Rules: swap_engine_v133; ledger: swap_ledger_v133; screen record: swap_hub_v133.
+
+One low-priority daemon thread, started once with the runtime (`start(root)`), no key, no order endpoint, no lock of any other strategy:
+* once per closed UTC day (09:00 KST + 3 minutes) it reads the daily candles of the 60 KRW markets with the highest 24 h trading value (Upbit public API, the BTC market always inside) and of the Bybit USDT perpetual of
+  the same coin (the short leg), runs `swap_engine_v133.scan` for every closed day it has not processed yet and writes the events and the new engine state in ONE transaction (swap_ledger_v133);
+* new resting orders are created only for the LATEST closed day: a day the app was not running is never filled in afterwards as a new signal (existing orders and positions are still settled, marked `late`);
+* a stopped strategy (strategy_pause_v0730 'coin/swap') creates no new order; held positions keep their exits;
+* every 60 s the latest price of the open positions is stored for the screen (display only, never part of a decision).
+Costs are the research's (model costs, see swap_engine_v133): a paper fill is the research fill rule on the finished daily candle, not a live quote. The strategy opens NO real order: real broker orders stay disabled.
+Failures are counted and swallowed: a fetch problem delays the scan (retry every 60 s, longer after repeated failures) and never reaches another strategy.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import swap_engine_v133 as E
+import swap_ledger_v133 as LG
+
+VERSION = "SWAP_V133"
+UTC = dt.timezone.utc
+UNIVERSE_N = 60                         # the research list had 60 coins; the program's top-50 limit stays for every OTHER strategy (owner 2026-12-06)
+SCAN_DELAY_S = 180                      # the daily candle is final a little after 00:00 UTC
+POLL_S = 30.0
+MARK_EVERY_S = 60.0
+REQUEST_GAP = 0.165                     # Upbit public quotation limit: well below 10 requests a second
+UPBIT = "https://api.upbit.com"
+NOT_TRADED_BASES = ("USDT", "USDC", "USDE", "DAI", "TUSD", "FDUSD")
+STATUS_FILE = "swap_status.json"
+_STATE = {"thread": None, "stop": False, "root": None}
+
+
+class FetchError(RuntimeError):
+    pass
+
+
+def _get(url, timeout=12.0):
+    req = urllib.request.Request(url, headers={"User-Agent": "ARTITRADE-paper-swap/1.3.3", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise FetchError(type(exc).__name__ + ": " + str(exc)[:100]) from exc
+
+
+def _f(x, default=None):
+    try:
+        v = float(x)
+        return v if v == v and abs(v) != float("inf") else default
+    except (TypeError, ValueError):
+        return default
+
+
+# ------------------------------------------------------------------ data (pure parsers are tested, the network calls are thin)
+def parse_universe(markets, tickers, n=UNIVERSE_N):
+    """The n KRW markets with the highest 24 h trade value; stable coins never."""
+    krw = {m["market"] for m in markets if str(m.get("market", "")).startswith("KRW-") and str(m.get("market"))[4:] not in NOT_TRADED_BASES}
+    rows = [(float(t.get("acc_trade_price_24h") or 0.0), t["market"]) for t in tickers if t.get("market") in krw]
+    rows.sort(reverse=True)
+    return [m for _v, m in rows[:n]]
+
+
+def parse_upbit_days(rows, today):
+    """Upbit daily candles (newest first) -> [(utc_day, o, h, l, c)] ascending, only CLOSED days (< today)."""
+    out = []
+    for r in rows or []:
+        try:
+            d = dt.datetime.strptime(str(r["candle_date_time_utc"])[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC)
+            day = int(d.timestamp() // 86400)
+            o, h, l, c = (_f(r[k]) for k in ("opening_price", "high_price", "low_price", "trade_price"))
+        except (KeyError, ValueError, TypeError):
+            continue
+        if day >= today or None in (o, h, l, c) or min(o, h, l, c) <= 0 or h < l:
+            continue
+        out.append((day, o, h, l, c))
+    out.sort()
+    return out
+
+
+def parse_bybit_days(bars, today):
+    out = []
+    for b in bars or []:
+        day = int(b["start"].timestamp() // 86400)
+        if day >= today:
+            continue
+        out.append((day, float(b["open"]), float(b["high"]), float(b["low"]), float(b["close"])))
+    out.sort()
+    return out
+
+
+def funding_pct(history, t_in, t_out):
+    """Percent a SHORT receives over (t_in, t_out]: the sum of the funding rates paid in that period (research: capshort2.funding_sum)."""
+    total = 0.0
+    for r in history or []:
+        ts = int(r["ts"])
+        if t_in < ts <= t_out:
+            total += float(r["rate"])
+    return 100.0 * total
+
+
+def spread_pct(book):
+    try:
+        u = book["orderbook_units"][0]
+        bid, ask = float(u["bid_price"]), float(u["ask_price"])
+        return 100.0 * (ask - bid) / ((ask + bid) / 2.0) if bid > 0 and ask >= bid else None
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+
+
+class Source:
+    """The network side, replaceable in tests."""
+
+    def __init__(self):
+        import bybit_public_v108 as B
+        self.B = B
+
+    def live_opens(self, held):
+        """The open of the current UTC day (= 09:00 KST) of every held market: Upbit ticker `opening_price`, Bybit daily kline of today."""
+        out = {}
+        longs = [m for m in held if m.startswith("KRW-")]
+        for i in range(0, len(longs), 100):
+            time.sleep(REQUEST_GAP)
+            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(longs[i:i + 100])):
+                v = _f(t.get("opening_price"))
+                if v:
+                    out[("LONG", t["market"])] = v
+        for m in longs:
+            try:
+                time.sleep(0.12)
+                obj = self.B.get_json("/v5/market/kline", {"category": "linear", "symbol": perp_symbol(m), "interval": "D", "limit": 1})
+                row = ((obj.get("result") or {}).get("list") or [None])[0]
+                if row:
+                    out[("SHORT", m)] = float(row[1])                         # [startMs, open, ...] newest first: the forming day
+            except Exception:
+                pass
+        return out
+
+    def universe(self, n=UNIVERSE_N):
+        markets = _get(UPBIT + "/v1/market/all?isDetails=false")
+        names = [m["market"] for m in markets if str(m.get("market", "")).startswith("KRW-")]
+        tickers = []
+        for i in range(0, len(names), 100):
+            time.sleep(REQUEST_GAP)
+            tickers += _get(UPBIT + "/v1/ticker?markets=" + ",".join(names[i:i + 100]))
+        return parse_universe(markets, tickers, n)
+
+    def upbit_days(self, market, today, count=200):
+        time.sleep(REQUEST_GAP)
+        return parse_upbit_days(_get(UPBIT + "/v1/candles/days?" + urllib.parse.urlencode({"market": market, "count": count})), today)
+
+    def perp_symbols(self):
+        return {r["symbol"] for r in self.B.fetch_tickers()}
+
+    def bybit_days(self, symbol, today, count=200):
+        time.sleep(0.12)
+        return parse_bybit_days(self.B.fetch_klines(symbol, "day", count), today)
+
+    def spreads(self, markets):
+        out = {}
+        for i in range(0, len(markets), 30):
+            time.sleep(REQUEST_GAP)
+            try:
+                for book in _get(UPBIT + "/v1/orderbook?markets=" + ",".join(markets[i:i + 30])):
+                    s = spread_pct(book)
+                    if s is not None:
+                        out[book["market"]] = max(0.0, s)
+            except FetchError:
+                pass
+        return out
+
+    def funding_history(self, symbol, t_in, t_out):
+        time.sleep(0.12)
+        obj = self.B.get_json("/v5/market/funding/history", {"category": "linear", "symbol": symbol, "startTime": int(t_in * 1000), "endTime": int(t_out * 1000), "limit": 200})
+        return [{"ts": int(r["fundingRateTimestamp"]) // 1000, "rate": float(r["fundingRate"])} for r in ((obj.get("result") or {}).get("list") or [])]
+
+    def marks(self, longs, shorts):
+        out = {}
+        if longs:
+            time.sleep(REQUEST_GAP)
+            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(longs)):
+                out[t["market"]] = _f(t.get("trade_price"))
+        for sym in shorts:
+            try:
+                row = self.B.fetch_ticker(sym)
+                if row:
+                    out["BYBIT:" + sym] = float(row["last"])
+            except Exception:
+                pass
+        return out
+
+
+def perp_symbol(market):
+    return market[4:] + "USDT"
+
+
+# ------------------------------------------------------------------ the daily run
+def gather(src, today, held, pending_markets):
+    """Daily candles of the universe (+ every market that holds a position / waits with an order) and of their perpetuals. Returns (krw, perp, order, spreads)."""
+    uni = src.universe()
+    markets = list(dict.fromkeys(["KRW-BTC"] + uni + [m for m in held | pending_markets if m.startswith("KRW-")]))
+    krw, perp = {}, {}
+    for m in markets:
+        rows = src.upbit_days(m, today)
+        if rows:
+            krw[m] = rows
+    if "KRW-BTC" not in krw or len(krw["KRW-BTC"]) < E.REGIME_DAYS + 1:
+        raise FetchError("BTC daily history too short")
+    if len(krw) < 0.8 * len(markets):
+        raise FetchError("only %d of %d markets answered" % (len(krw), len(markets)))
+    syms = src.perp_symbols()
+    for m in markets:
+        s = perp_symbol(m)
+        if s in syms and m in krw:
+            try:
+                rows = src.bybit_days(s, today)
+            except Exception:
+                rows = []
+            if rows:
+                perp[m] = rows
+    order = {m: i for i, m in enumerate(uni)}
+    return krw, perp, order, src.spreads(uni)
+
+
+def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None, spreads=None, live_opens=None):
+    """Process every closed day not processed yet. Returns the number of days processed."""
+    now = now or dt.datetime.now(UTC)
+    today = int(now.timestamp() // 86400)
+    last_closed = today - 1
+    first = last_closed if state.get("last_day") is None else state["last_day"] + 1
+    if first > last_closed:
+        return 0
+    book = E.Book(state=state["book"])
+    held = {p["market"] for p in book.open}
+    pend = {o["market"] for o in state["pending"]}
+    if krw is None:
+        krw, perp, order, spreads = gather(src, today, held, pend)
+        try:
+            live_opens = src.live_opens(held)
+        except Exception:
+            live_opens = {}
+    try:
+        import strategy_pause_v0730 as SP
+        paused = SP.is_paused("coin", "swap")
+    except Exception:
+        paused = False
+    hist_cache = {}
+
+    def funding(market, t_in, t_out):
+        key = (market, t_in, t_out)
+        if key not in hist_cache:
+            try:
+                hist_cache[key] = funding_pct(src.funding_history(perp_symbol(market), t_in, t_out), t_in, t_out)
+            except Exception:
+                hist_cache[key] = 0.0
+        return hist_cache[key]
+
+    n = 0
+    for day in range(first, last_closed + 1):
+        k = {m: [r for r in rows if r[0] <= day] for m, rows in krw.items()}
+        p = {m: [r for r in rows if r[0] <= day] for m, rows in (perp or {}).items()}
+        opens = {}
+        for m, rows in krw.items():
+            nxt = [r for r in rows if r[0] == day + 1]
+            if nxt:
+                opens[("LONG", m)] = nxt[0][1]                                 # a day the scan catches up: the open is in the candles
+        for m, rows in (perp or {}).items():
+            nxt = [r for r in rows if r[0] == day + 1]
+            if nxt:
+                opens[("SHORT", m)] = nxt[0][1]
+        if day == last_closed:
+            opens.update(live_opens or {})                                     # the open of TODAY, from the exchange tickers (the forming candle)
+        ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused), order=order, opens=opens)
+        if not ledger.apply(state, ev):
+            raise FetchError("ledger write failed: " + ledger.last_error)
+        n += 1
+    return n
+
+
+def _status(root, **kw):
+    try:
+        p = Path(root) / "coin" / "swap" / STATUS_FILE
+        p.parent.mkdir(parents=True, exist_ok=True)
+        kw["at"] = int(time.time())
+        tmp = str(p) + ".tmp"
+        Path(tmp).write_text(json.dumps(kw, ensure_ascii=False), encoding="utf-8")
+        Path(tmp).replace(p)
+    except OSError:
+        pass
+
+
+def _loop(root):
+    ledger = LG.Ledger(root)
+    src = Source()
+    fails = 0
+    last_mark = 0.0
+    while not _STATE["stop"]:
+        try:
+            now = dt.datetime.now(UTC)
+            state = ledger.load_state() or E.new_state()
+            today = int(now.timestamp() // 86400)
+            due = (now.timestamp() - today * 86400) >= SCAN_DELAY_S and (state.get("last_day") is None or state["last_day"] < today - 1)
+            if due:
+                n = run_days(root, ledger, state, src, now)
+                fails = 0
+                _status(root, ok=True, last_day=state.get("last_day"), days=n, errors=ledger.errors)
+            if time.time() - last_mark >= MARK_EVERY_S:
+                last_mark = time.time()
+                state = ledger.load_state()
+                if state:
+                    book = E.Book(state=state["book"])
+                    longs = [p["market"] for p in book.open if p["side"] == "LONG"]
+                    shorts = [perp_symbol(p["market"]) for p in book.open if p["side"] == "SHORT"]
+                    if longs or shorts:
+                        px = src.marks(longs, shorts)
+                        marks = {}
+                        for p in book.open:
+                            v = px.get(p["market"]) if p["side"] == "LONG" else px.get("BYBIT:" + perp_symbol(p["market"]))
+                            if v:
+                                marks[p["id"]] = (v, time.time())
+                        ledger.update_marks(marks)
+            time.sleep(POLL_S)
+        except Exception as exc:                                           # nothing may leave this thread
+            fails += 1
+            _status(root, ok=False, error=type(exc).__name__ + ": " + str(exc)[:120], fails=fails)
+            time.sleep(min(60.0 * (2 ** min(fails, 4)), 900.0))
+
+
+def start(root):
+    """Idempotent: one daemon thread per process."""
+    if root is None or _STATE["thread"] is not None:
+        return False
+    _STATE["root"] = str(root)
+    t = threading.Thread(target=_loop, args=(root,), name="swap_v133", daemon=True)
+    _STATE["thread"] = t
+    t.start()
+    return True

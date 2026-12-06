@@ -258,13 +258,14 @@ def _next_month(day):
     return dt.datetime.fromtimestamp(_ts(day + 1), UTC).day == 1
 
 
-def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None):
+def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None):
     """Process the closed UTC day `day`.
     krw   {'KRW-BTC': [(day, o, h, l, c), ...]} ascending daily bars of the universe (BTC must be inside), the last bar being `day` or older
     perp  {'KRW-BTC': [(day, o, h, l, c), ...]} the Bybit perpetual of the SAME coin (the short leg); a coin without a perpetual is simply missing
     spreads {market: percent} the coin's measured spread for the long cost (default 0.30)
     funding callable(market, t_in, t_out) -> percent sum of the funding paid to a short in that period (default 0)
     order {market: rank} who is offered the free slots first on the same day (the live program passes the turnover rank: the more liquid coin first); default alphabetical
+    opens {(side, market): price} the OPEN of the day after `day` (the exits decided on this close are executed at once at that price; missing -> they are executed by the next scan from its bar)
     caps  False lifts the slot / per-day / cash limits (used by the replay test of the engine itself)
     Returns the list of events: ENTRY, EXIT, EXPIRED, SKIPPED, ORDER, MONTH. `state` is changed in place."""
     ev = []
@@ -348,7 +349,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
             continue
         ev.append({"type": "ENTRY", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "price": px, "size": round(size), "limit": o["limit"], "rsi": o["rsi"]})
 
-    # 4. close-based exit decision for every open position (executed at the next open, step 1 of the next scan)
+    # 4. close-based exit decision for every open position
+    decided_now = []
     for pos in list(book.open):
         rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
         b = _bar(rows, day)
@@ -360,13 +362,21 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
         r = exit_rule(pos["side"], rows, b[0], j0)
         if r and r[0] == "NEXT_OPEN":
             state["decided"][str(pos["id"])] = "NEXT_OPEN"
+            decided_now.append(pos)
 
-    # 5. month end: the 30 % withdrawal happens after every exit of the month is booked, before the first entry of the next month
+    # 5. month end: the 30 % withdrawal happens after every exit of the month is booked, before the first entry / exit of the next month
     if _next_month(day):
         key = month_key(_ts(day))
         out = book.close_month(key)
         ev.append({"type": "MONTH", "key": list(key), "pnl": book.months[-1]["pnl"], "withdrawn": round(out), "base": round(book.base), "pool": round(book.pool)})
         book.month = month_key(_ts(day + 1))
+
+    # 5b. the exits decided on this close are executed at the open of the next day as soon as that open is known (the research books them at that open)
+    for pos in decided_now:
+        px = (opens or {}).get((pos["side"], pos["market"]))
+        if px:
+            booked(day + 1, pos, px, "MA5", _ts(day + 1))
+            state["decided"].pop(str(pos["id"]), None)
 
     # 6. new signals of this close become the resting orders of the next day
     if create_orders:

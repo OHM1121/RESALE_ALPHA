@@ -29,18 +29,24 @@ FRAMES3 = ("30m", "60m", "day")
 # market -> strategy id -> (label, frames); frames () = the strategy has no time frame
 CATALOG = {
     "coin": {
-        "reference": ("기준봉", FRAMES4),
+        "swap": ("스와핑", ()),
+        "reference": ("기준봉(폐기)", FRAMES4),
         "ma": ("MA", FRAMES4),
         "trend": ("마켓트렌드", FRAMES3),
     },
     "stock": {
-        "at": ("기준봉", FRAMES4),
+        "at": ("기준봉(폐기)", FRAMES4),
         "ma": ("MA", FRAMES4),
         "trend": ("마켓트렌드", FRAMES3),
         "gmo": ("수급매매", ()),
         "close": ("종가베팅", ()),
     },
 }
+
+# 1.3.3 (owner 2026-12-06): the reference-bar strategy of the coins and of the stocks is DISCARDED (every frame had a net loss in the executed history, ENTRY_EDGE section 47). A retired scope never takes a new entry,
+# whatever the saved pause file says and whatever the screen asks; positions already held keep their exits (a stop is not a sale). The pause file also gets the entry on the first start, so the waiting orders are cancelled
+# through the listeners exactly as for a stop by hand.
+RETIRED = (("coin", "reference"), ("stock", "at"))
 
 _LOCK = threading.RLock()
 _STATE = {"root": None, "paused": {}, "loaded_from": None, "read_errors": 0, "write_errors": 0, "blocked": {}, "listeners": []}
@@ -124,6 +130,8 @@ def _auto_configure():
 
 def is_paused(market, strategy, frame=None):
     """True when the whole strategy or this time frame is stopped. Never raises."""
+    if (market, strategy) in RETIRED:
+        return True
     try:
         if _STATE["loaded_from"] is None:
             _auto_configure()
@@ -154,6 +162,8 @@ def set_paused(market, strategy, frame, paused, now=None):
     frame = frame or ALL
     if not valid_scope(market, strategy, frame):
         raise ValueError("unknown strategy scope")
+    if not paused and (market, strategy) in RETIRED:
+        return snapshot()                                   # a discarded strategy cannot be resumed
     with _LOCK:
         if _STATE["loaded_from"] is None:
             _auto_configure()
@@ -175,6 +185,19 @@ def set_paused(market, strategy, frame, paused, now=None):
             except Exception:
                 pass
     return snapshot()
+
+
+def retire_discarded(now=None):
+    """1.3.3: writes the stop of every RETIRED scope once (idempotent) so the listeners cancel their waiting orders; returns the scopes newly written."""
+    done = []
+    for market, strategy in RETIRED:
+        try:
+            if _key(market, strategy, ALL) not in _STATE["paused"]:
+                set_paused(market, strategy, ALL, True, now)
+                done.append("%s/%s" % (market, strategy))
+        except Exception:
+            pass
+    return done
 
 
 def add_pause_listener(callback):
