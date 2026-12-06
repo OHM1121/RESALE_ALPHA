@@ -619,6 +619,7 @@
       "root_fix": "Market-wide owner rules live in ONE shared function on the common buy path of that market (buy_record_v0430.coin_listing_block via market_regime_v0290.ma_trend_decision and at_market_score_gate_v107.buy_allowed); a test asks every coin strategy (MA, MarketTrend, reference bar) the same question (test_v1270_listing_age).",
       "coverage": [
         "coin MA: 0.4.3 + shared decision",
+        "1.4.1 delisting-warning rule (#269): shared gate buy_record_v0430.coin_listing_block + swap engine (coin_warning_v141)",
         "coin MarketTrend: 1.2.7",
         "coin reference bar: 1.2.7",
         "Bybit virtual shorts: 1.2.7 (universe)",
