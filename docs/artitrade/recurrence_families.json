@@ -411,13 +411,16 @@
       ],
       "history": [
         "0.3.7-0.6.0: entry_ctx (trend, MA, score) had to be rebuilt after the fact from AI research tables (backfill v0600 / v0620).",
-        "0.9.2 #213: entry-quality study could not see the spread at the fill."
+        "0.9.2 #213: entry-quality study could not see the spread at the fill.",
+        "1.3.0 #256: no depth (sizes) at the fill -> 15-level depth snapshot at every coin BUY (22 rows by 12-06).",
+        "1.3.6 #264 (owner 12-06: 'which book QUANTITY precedes a surge'): only prices were recorded continuously; the black box now keeps best-level sizes in every trail sample."
       ],
       "why_recurred": "Evidence is added when a question is asked, after the fills happened; old fills stay without it.",
       "root_fix": "Record the quote and the score age WITH the BUY, record only, in the wallet database; analyses read `fill_quote_v092` and say when it is missing (NULL) instead of guessing.",
       "coverage": [
         "stock AT (D19 0D book), coin reference / MA (Upbit book), MarketTrend stock + coin (ask only): 0.9.2",
-        "NOT covered: stock MA (vendor engine), legacy 5m stock buy, SELL quotes"
+        "NOT covered: stock MA (vendor engine), legacy 5m stock buy, SELL quotes",
+        "1.3.6: best-level bid / ask sizes in the spread black box (coin feed); 15 levels only at BUY fills (fill_depth_v130)"
       ],
       "check_first": "SELECT * FROM fill_quote_v092 WHERE position_id=...; a NULL bid with note BID_NOT_PASSED_TO_THE_BUY_PATH is a trend entry."
     },

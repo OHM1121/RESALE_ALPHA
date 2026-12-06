@@ -77,6 +77,37 @@ class Ring(unittest.TestCase):
         S.push_quote("stock", "005930", 11.0, 10.0, 5001.0)          # crossed book: ignored
         self.assertEqual(len(S._RINGS[("stock", "005930")]), 2)
 
+    def test_sizes_are_sampled_with_a_gap_v136(self):
+        """1.3.6: best-level sizes ride along; a size-only change is stored at most every SIZE_MIN_GAP seconds, a price change always."""
+        S.push_quote("coin", "KRW-AAA", 100.0, 101.0, 1000.0, 5.0, 7.0)
+        S.push_quote("coin", "KRW-AAA", 100.0, 101.0, 1001.0, 6.0, 7.0)                       # size changed inside the gap: not stored
+        S.push_quote("coin", "KRW-AAA", 100.0, 101.0, 1000.0 + S.SIZE_MIN_GAP, 6.0, 7.0)      # size changed after the gap: stored
+        S.push_quote("coin", "KRW-AAA", 100.0, 101.0, 1000.0 + S.SIZE_MIN_GAP + 1, 6.0, 7.0)  # nothing changed: not stored
+        S.push_quote("coin", "KRW-AAA", 100.0, 102.0, 1000.0 + S.SIZE_MIN_GAP + 2, 6.0, 7.0)  # price changed: stored at once
+        got = S.trail("coin", "KRW-AAA", 1000.0 + S.SIZE_MIN_GAP + 3)
+        self.assertEqual([(x[3], x[4]) for x in got], [(5.0, 7.0), (6.0, 7.0), (6.0, 7.0)])
+        S.push_quote("coin", "KRW-BBB", 100.0, 101.0, 1000.0)                                  # no sizes (stock feed): the old behaviour
+        S.push_quote("coin", "KRW-BBB", 100.0, 101.0, 1100.0)
+        self.assertEqual(len(S._RINGS[("coin", "KRW-BBB")]), 1)
+        S.push_quote("coin", "KRW-CCC", 100.0, 101.0, 1000.0, "x", float("nan"))
+        self.assertEqual(S._RINGS[("coin", "KRW-CCC")][0][3:], (None, None))
+
+    def test_sizes_are_stored_and_old_files_migrate_v136(self):
+        with tempfile.TemporaryDirectory() as d:
+            old = sqlite3.connect(str(Path(d) / S.DB_NAME))                                   # a file made by 0.10.4 .. 1.3.5
+            old.executescript("CREATE TABLE bb_events(id INTEGER PRIMARY KEY AUTOINCREMENT, market TEXT NOT NULL, code TEXT NOT NULL, frame TEXT NOT NULL, kind TEXT NOT NULL,"
+                              " detected_at REAL NOT NULL, range_pct REAL, threshold REAL, bar_high REAL, bar_low REAL, t_high REAL, t_low REAL, n_samples INTEGER);"
+                              "CREATE TABLE bb_samples(event_id INTEGER NOT NULL, t REAL NOT NULL, bid REAL NOT NULL, ask REAL NOT NULL, spread_pct REAL NOT NULL);"
+                              "INSERT INTO bb_samples VALUES(1, 1.0, 100.0, 101.0, 1.0);")
+            old.commit(); old.close()
+            row = {"market": "coin", "code": "KRW-AAA", "frame": "5m", "kind": "SURGE", "detected_at": time.time(), "range_pct": 3.5, "threshold": 3.0, "bar_high": 1.0, "bar_low": 1.0,
+                   "t_high": 0, "t_low": 0, "samples": [(1.0, 100.0, 101.0, 5.0, 7.0), (2.0, 100.0, 102.0)]}
+            eid = S.write_event(Path(d), row)
+            with sqlite3.connect(str(Path(d) / S.DB_NAME)) as c:
+                rows = c.execute("SELECT t,bid_size,ask_size FROM bb_samples ORDER BY rowid").fetchall()
+            self.assertEqual(rows, [(1.0, None, None), (1.0, 5.0, 7.0), (2.0, None, None)])
+            self.assertEqual(eid, 1)
+
     def test_memory_cap(self):
         for i in range(S.RING_MAX + 50):
             S.push_quote("coin", "KRW-AAA", 100.0 + i, 101.0 + i, 1000.0 + i * 0.1)

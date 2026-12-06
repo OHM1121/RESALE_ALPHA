@@ -13,6 +13,10 @@ Owner idea (2026-12-04): record the order-book spread that builds up before a su
 * Storage: its OWN small SQLite file (spread_blackbox_v0104.sqlite3 at the ledger root, never a wallet database), written by one low-priority thread
   from a bounded queue (a full queue DROPS the record: the feed is never blocked), 30 days of history kept.
 Never raises into the feed, never creates an order, quote or fill.
+
+1.3.6 (owner 2026-12-06: "what order-book QUANTITY pattern comes before a surge"): every trail sample also carries the best-level SIZES (`bid_size`, `ask_size` of the book the app already
+receives). A size-only change is sampled at most every SIZE_MIN_GAP seconds (a price change is always sampled), so the ring still spans the same minutes; `bb_samples` gets two nullable columns
+(old rows keep NULL). Record only: nothing here reads a size to decide anything.
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 DB_NAME = "spread_blackbox_v0104.sqlite3"
 RING_SECONDS = 1800.0          # 30 min of spread trail kept in memory per symbol
 RING_MAX = 240                 # change-only samples per symbol (memory bound)
+SIZE_MIN_GAP = 5.0             # seconds between two samples that differ only in the best-level sizes (1.3.6)
 KEEP_DAYS = 30
 MAX_EVENTS_PER_DAY = 400
 QUEUE_MAX = 300
@@ -83,16 +88,27 @@ def surge_frames(market, code, price, t):
     return out
 
 
-def push_quote(market, code, bid, ask, t):
-    """Keep a change-only trail of the spread."""
+def _size(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if v == v and 0.0 <= v < float("inf") else None
+
+
+def push_quote(market, code, bid, ask, t, bid_size=None, ask_size=None):
+    """Keep a change-only trail of the spread (1.3.6: with the best-level sizes; a size-only change at most every SIZE_MIN_GAP seconds)."""
     if not (bid and ask) or bid <= 0 or ask <= 0 or ask < bid:
         return
     ring = _RINGS.get((market, code))
     if ring is None:
         ring = _RINGS[(market, code)] = collections.deque(maxlen=RING_MAX)
+    bq, aq = _size(bid_size), _size(ask_size)
     if ring and ring[-1][1] == bid and ring[-1][2] == ask:
-        return
-    ring.append((t, bid, ask))
+        last = ring[-1]
+        if (bq is None and aq is None) or (len(last) >= 5 and last[3] == bq and last[4] == aq) or t - last[0] < SIZE_MIN_GAP:
+            return
+    ring.append((t, bid, ask, bq, aq))
     while ring and t - ring[0][0] > RING_SECONDS:
         ring.popleft()
 
@@ -118,10 +134,10 @@ def on_trade(market, code, price, t=None):
         _STATE["errors"] += 1
 
 
-def on_quote(market, code, bid, ask, t=None):
+def on_quote(market, code, bid, ask, t=None, bid_size=None, ask_size=None):
     try:
         with _LOCK:
-            push_quote(market, code, float(bid), float(ask), time.time() if t is None else t)
+            push_quote(market, code, float(bid), float(ask), time.time() if t is None else t, bid_size, ask_size)
     except Exception:
         _STATE["errors"] += 1
 
@@ -171,10 +187,14 @@ def _db(root):
             id INTEGER PRIMARY KEY AUTOINCREMENT, market TEXT NOT NULL, code TEXT NOT NULL, frame TEXT NOT NULL, kind TEXT NOT NULL,
             detected_at REAL NOT NULL, range_pct REAL, threshold REAL, bar_high REAL, bar_low REAL, t_high REAL, t_low REAL, n_samples INTEGER);
         CREATE TABLE IF NOT EXISTS bb_samples(
-            event_id INTEGER NOT NULL, t REAL NOT NULL, bid REAL NOT NULL, ask REAL NOT NULL, spread_pct REAL NOT NULL);
+            event_id INTEGER NOT NULL, t REAL NOT NULL, bid REAL NOT NULL, ask REAL NOT NULL, spread_pct REAL NOT NULL, bid_size REAL, ask_size REAL);
         CREATE INDEX IF NOT EXISTS ix_bb_samples ON bb_samples(event_id,t);
         CREATE INDEX IF NOT EXISTS ix_bb_events ON bb_events(detected_at);
     """)
+    have = {r[1] for r in c.execute("PRAGMA table_info(bb_samples)")}
+    for col in ("bid_size", "ask_size"):                       # 1.3.6: files made by 0.10.4 .. 1.3.5 get the two columns, old rows stay NULL
+        if col not in have:
+            c.execute("ALTER TABLE bb_samples ADD COLUMN %s REAL" % col)
     return c
 
 
@@ -185,8 +205,8 @@ def write_event(root, row):
                         (row["market"], row["code"], row["frame"], row["kind"], row["detected_at"], row["range_pct"], row["threshold"],
                          row["bar_high"], row["bar_low"], row["t_high"], row["t_low"], len(row["samples"])))
         eid = cur.lastrowid
-        c.executemany("INSERT INTO bb_samples VALUES(?,?,?,?,?)",
-                      [(eid, t, bid, ask, (ask - bid) / ((ask + bid) / 2.0) * 100.0) for t, bid, ask in row["samples"]])
+        c.executemany("INSERT INTO bb_samples(event_id,t,bid,ask,spread_pct,bid_size,ask_size) VALUES(?,?,?,?,?,?,?)",
+                      [(eid, x[0], x[1], x[2], (x[2] - x[1]) / ((x[2] + x[1]) / 2.0) * 100.0, x[3] if len(x) > 3 else None, x[4] if len(x) > 4 else None) for x in row["samples"]])
         cutoff = time.time() - KEEP_DAYS * 86400
         c.execute("DELETE FROM bb_samples WHERE event_id IN (SELECT id FROM bb_events WHERE detected_at<?)", (cutoff,))
         c.execute("DELETE FROM bb_events WHERE detected_at<?", (cutoff,))
@@ -284,7 +304,7 @@ def install():
             result = native_book(self, book, at)
             try:
                 if book and str(book.get("market", "")).startswith("KRW-"):
-                    on_quote("coin", str(book["market"]), float(book["bid"]), float(book["ask"]))
+                    on_quote("coin", str(book["market"]), float(book["bid"]), float(book["ask"]), None, book.get("bid_size"), book.get("ask_size"))
             except Exception:
                 _STATE["errors"] += 1
             return result

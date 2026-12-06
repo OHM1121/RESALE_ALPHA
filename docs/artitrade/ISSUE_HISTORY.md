@@ -350,3 +350,6 @@ Owner: keep the monthly 30 % withdrawal, size every entry at 1/5 of the account 
 
 ## #263 - 1.3.5 the discarded reference-bar strategy is removed from the screens (2026-12-06)
 Owner (angry): "discard" means remove, not a label. 1.3.3 / 1.3.4 kept a tab, a tile and a settings block labelled 기준봉(폐기). Now the strategy is not on any screen unless an open position / waiting order of it exists. Family: a removal asked in words was implemented as a state flag. SOURCE_FIXED; GitHub tracking issue #234.
+
+## #264 - 1.3.6 the spread black box keeps best-level sizes (2026-12-06)
+Owner: "stock masters say a specific order-book movement appears before a surge in scalping; find it" (the book quantities are being recorded now). From the 12-06 21:32 error-history export (17 parts, verified): `fill_depth_v130` has 22 rows (only at coin BUY fills), `best_book_observations_v058` / `coin_shadow_book_path` hold prices only, the black box trail held prices only - no continuous quantity record exists. Fix: `bid_size` / `ask_size` ride along in every black-box trail sample (a size-only change at most every 5 s), two nullable columns in `bb_samples`. Family FILL_EVIDENCE_MISSING. SOURCE_FIXED, CI pending.
