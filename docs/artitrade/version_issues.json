@@ -7265,9 +7265,9 @@
       "title": "스와핑: the daily entry limit is lifted (the 5 slots are the only cap); live-trading preconditions saved in the repository",
       "evidence": "ENTRY_EDGE section 67 (perday.py): 2,000,000 won 2024-01 .. 2026-12-05, candidates 1 + 4 + 6 with 20 % + refill: 12,695,392 won without the limit against 7,690,033 won with 2 a day (month-end fall 10.4 % against 7.3 %, 2026-12 -368,777 against -68,471 won); golden fixture regenerated with per_day 5; test_v1370_swap_flush.test_the_daily_entry_limit_is_lifted_and_only_the_slots_cap_the_entries_v139 (a replay day with 3 .. 5 entries); test_v1330_swap_engine (4), test_v1330_swap_runtime (17), test_v1380_swap_refill (3)",
       "root": "owner rule change (not a defect); the real-trading cautions (resting orders for every signal, 5 same-day entries = the whole account, tick sizes, fill realism, API rate limits, market-order-disruption rules) are recorded in docs/artitrade/LIVE_TRADING_PRECONDITIONS.md, USER_STANDING_RULES R28 and CLAUDE.md so that a later session reads them before any live order",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.3.9",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47662519457, source 168f6f2c)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py"
