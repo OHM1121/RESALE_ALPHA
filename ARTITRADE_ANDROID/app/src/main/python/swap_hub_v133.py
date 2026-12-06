@@ -8,6 +8,7 @@ Every failure returns an empty record with `load_diagnostic`, never an exception
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import swap_engine_v133 as E
 import swap_ledger_v133 as LG
@@ -43,15 +44,27 @@ def _name(market, side):
     return "%s · %s" % (market[4:], TITLE.get(side, side))
 
 
+def _runtime_status(root):
+    """1.3.10: swap_status.json of the scan thread (alive, last scan, last error) - read only, {} when missing or damaged."""
+    try:
+        return json.loads((Path(root) / "coin" / "swap" / "swap_status.json").read_text("utf-8"))
+    except Exception:
+        return {}
+
+
 def ledger_record(root):
     try:
         cx = LG.read_only(root)
         if cx is None:
-            return _empty("ledger file not created yet")
+            rec = _empty("ledger file not created yet")
+            rec["swap"]["status"] = _runtime_status(root)
+            return rec
         try:
-            return _build(cx)
+            rec = _build(cx)
         finally:
             cx.close()
+        rec["swap"]["status"] = _runtime_status(root)
+        return rec
     except Exception as exc:                                              # a ledger problem must never reach the hub
         return _empty(type(exc).__name__ + ": " + str(exc)[:120])
 
@@ -83,7 +96,8 @@ def _build(cx):
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
                           "side_real": "BUY" if E.is_long(o["side"]) else "SELL", "leg_side": o["side"], "price": _f(o["limit_price"]), "limit_price": _f(o["limit_price"]), "status": "WAITING",
                           "valid_until": LG.day_iso(o["valid_day"] + 1), "signal_at": LG.day_iso(o["signal_day"]), "rsi": _f(o["rsi"]), "rule_title": TITLE.get(o["side"], o["side"]),
-                          "reason": "신호 마감 %s · RSI(2) %.1f · 다음 날 %s" % (LG.day_iso(o["signal_day"])[:10], _f(o["rsi"]), {"LONG": "지정가 4% 아래 매수 대기", "FLUSH": "지정가 8% 아래 매수 대기(급락장)"}.get(o["side"], "지정가 1% 위 매도(숏) 대기"))})
+                          "reason": "신호 마감 %s · RSI(2) %.1f · 다음 날 %s%s" % (LG.day_iso(o["signal_day"])[:10], _f(o["rsi"]), {"LONG": "지정가 4% 아래 매수 대기", "FLUSH": "지정가 8% 아래 매수 대기(급락장)"}.get(o["side"], "지정가 1% 위 매도(숏) 대기"),
+                                                                                                           " · 늦게 접수: 접수 이후 시간봉으로 판정" if o.get("reason") == "LATE" else "")})
     ex_rows = []
     for p in pos:
         base = {"position_id": p["id"], "tf": TF, "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "market": p["market"], "code": p["market"], "strategy": TF,
@@ -93,7 +107,7 @@ def _build(cx):
         if p["status"] == "CLOSED":
             ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL" if E.is_long(p["side"]) else "BUY",
                                 qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)), price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"])}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
+                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"]), "NO_DATA": "시세 중단(상장폐지·거래정지): 마지막 종가로 정리"}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
                                 funding_pct=p["funding_pct"], late=bool(p["late"])))
     ex_rows.sort(key=lambda e: e["id"], reverse=True)
     closed = [p for p in pos if p["status"] == "CLOSED"]

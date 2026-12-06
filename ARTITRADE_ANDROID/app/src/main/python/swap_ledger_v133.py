@@ -92,8 +92,8 @@ class Ledger:
             for e in events:
                 t = e.get("type")
                 if t == "ORDER":
-                    cx.execute("INSERT OR IGNORE INTO swap_orders(id, side, market, signal_day, valid_day, limit_price, rsi, spread) VALUES(?,?,?,?,?,?,?,?)",
-                               (e["id"], e["side"], e["market"], e["signal_day"], e["valid_day"], e["limit"], e["rsi"], e.get("spread")))
+                    cx.execute("INSERT OR IGNORE INTO swap_orders(id, side, market, signal_day, valid_day, limit_price, rsi, spread, reason) VALUES(?,?,?,?,?,?,?,?,?)",
+                               (e["id"], e["side"], e["market"], e["signal_day"], e["valid_day"], e["limit"], e["rsi"], e.get("spread"), "LATE" if e.get("late_at") else ""))
                 elif t in ("EXPIRED", "SKIPPED"):
                     cx.execute("UPDATE swap_orders SET status=?, reason=? WHERE id=?", (t, str(e.get("reason", ""))[:80], e["id"]))
                 elif t == "ENTRY":

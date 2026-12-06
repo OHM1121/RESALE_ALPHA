@@ -24,6 +24,7 @@ import swap_engine_v133 as E
 import swap_ledger_v133 as LG
 
 VERSION = "SWAP_V133"
+HOUR_CANDLES = 72                       # 1.3.10: hourly candles read for a late order (the valid day is at most 3 days back)
 UTC = dt.timezone.utc
 UNIVERSE_N = 60                         # the research list had 60 coins; the program's top-50 limit stays for every OTHER strategy (owner 2026-12-06)
 SCAN_DELAY_S = 180                      # the daily candle is final a little after 00:00 UTC
@@ -35,6 +36,7 @@ UPBIT = "https://api.upbit.com"
 NOT_TRADED_BASES = ("USDT", "USDC", "USDE", "DAI", "TUSD", "FDUSD")
 STATUS_FILE = "swap_status.json"
 _STATE = {"thread": None, "stop": False, "root": None}
+_LIVE = {}                              # 1.3.10: what swap_status.json says (the thread is alive, the last scan, the last error)
 
 
 class FetchError(RuntimeError):
@@ -82,6 +84,31 @@ def parse_upbit_days(rows, today):
         out.append((day, o, h, l, c))
     out.sort()
     return out
+
+
+def parse_upbit_hours(rows):
+    """Upbit 60-minute candles (newest first) -> [(start_epoch, o, h, l, c)] ascending."""
+    out = []
+    for r in rows or []:
+        try:
+            t = int(dt.datetime.strptime(str(r["candle_date_time_utc"])[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC).timestamp())
+            o, h, l, c = (_f(r[k]) for k in ("opening_price", "high_price", "low_price", "trade_price"))
+        except (KeyError, ValueError, TypeError):
+            continue
+        if None in (o, h, l, c) or min(o, h, l, c) <= 0 or h < l:
+            continue
+        out.append((t, o, h, l, c))
+    out.sort()
+    return out
+
+
+def partial_bar(hours, day, late_at):
+    """(o, h, l, c) of the valid day `day` made only of the hours that START after the placement of a late order (the hour of the placement itself is left out: conservative), or None."""
+    first = max(day * 86400, (int(late_at) // 3600 + 1) * 3600)
+    seq = [x for x in hours if first <= x[0] < (day + 1) * 86400]
+    if not seq:
+        return None
+    return seq[0][1], max(x[2] for x in seq), min(x[3] for x in seq), seq[-1][4]
 
 
 def parse_bybit_days(bars, today):
@@ -162,6 +189,10 @@ class Source:
         time.sleep(0.12)
         return parse_bybit_days(self.B.fetch_klines(symbol, "day", count), today)
 
+    def hour_candles(self, market, count=HOUR_CANDLES):
+        time.sleep(REQUEST_GAP)
+        return parse_upbit_hours(_get(UPBIT + "/v1/candles/minutes/60?" + urllib.parse.urlencode({"market": market, "count": count})))
+
     def spreads(self, markets):
         out = {}
         for i in range(0, len(markets), 30):
@@ -207,7 +238,13 @@ def gather(src, today, held, pending_markets):
     markets = list(dict.fromkeys(["KRW-BTC"] + uni + [m for m in held | pending_markets if m.startswith("KRW-")]))
     krw, perp = {}, {}
     for m in markets:
-        rows = src.upbit_days(m, today)
+        rows = None
+        for attempt in (0, 1):                                              # 1.3.10: one market that answers with an error (a delisted held coin) no longer stops the whole scan
+            try:
+                rows = src.upbit_days(m, today)
+                break
+            except FetchError:
+                rows = None
         if rows:
             krw[m] = rows
     if "KRW-BTC" not in krw or len(krw["KRW-BTC"]) < E.REGIME_DAYS + 1:
@@ -242,7 +279,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
     if krw is None:
         krw, perp, order, spreads = gather(src, today, held, pend)
         try:
-            live_opens = src.live_opens(held)
+            live_opens = src.live_opens(held | pend)                         # 1.3.10: also the coins of the resting orders (one can be filled and decided at the same close)
         except Exception:
             live_opens = {}
     try:
@@ -251,6 +288,8 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
     except Exception:
         paused = False
     in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
+    late_at = None if in_window else now.timestamp()                       # 1.3.10: a scan after the order window still places the orders; they are judged on the hours after the placement
+    hours_cache = {}
     hist_cache = {}
 
     def funding(market, t_in, t_out):
@@ -277,7 +316,19 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
                 opens[("SHORT", m)] = nxt[0][1]
         if day == last_closed:
             opens.update(live_opens or {})                                     # the open of TODAY, from the exchange tickers (the forming candle)
-        ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused and in_window), order=order, opens=opens)
+        partial = {}
+        for o in state["pending"]:
+            if o.get("late_at") and o["valid_day"] == day:                  # a late order of an earlier scan is judged now: the hourly candles after its placement
+                try:
+                    if o["market"] not in hours_cache:
+                        hours_cache[o["market"]] = src.hour_candles(o["market"])
+                    pb = partial_bar(hours_cache[o["market"]], day, o["late_at"])
+                except Exception:
+                    pb = None
+                if pb:
+                    partial[o["id"]] = pb
+        ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused), order=order, opens=opens,
+                    late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused))
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1
@@ -285,6 +336,9 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
 
 
 def _status(root, **kw):
+    _LIVE.update(kw)
+    kw = dict(_LIVE)
+    kw.setdefault("version", VERSION)
     try:
         p = Path(root) / "coin" / "swap" / STATUS_FILE
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -297,20 +351,28 @@ def _status(root, **kw):
 
 
 def _loop(root):
-    ledger = LG.Ledger(root)
-    src = Source()
+    """1.3.10: the ledger and the source are created INSIDE the guarded loop (a damaged SQLite header or a missing module used to kill the thread silently before its first pass); every pass says
+    in swap_status.json that the thread is alive."""
+    ledger = None
+    src = None
     fails = 0
     last_mark = 0.0
+    last_alive = 0.0
     while not _STATE["stop"]:
         try:
+            if ledger is None:
+                ledger = LG.Ledger(root)
+            if src is None:
+                src = Source()
             now = dt.datetime.now(UTC)
             state = ledger.load_state() or E.new_state()
             today = int(now.timestamp() // 86400)
             due = (now.timestamp() - today * 86400) >= SCAN_DELAY_S and (state.get("last_day") is None or state["last_day"] < today - 1)
             if due:
+                _status(root, last_attempt_at=int(time.time()))
                 n = run_days(root, ledger, state, src, now)
                 fails = 0
-                _status(root, ok=True, last_day=state.get("last_day"), days=n, errors=ledger.errors)
+                _status(root, ok=True, error="", fails=0, last_day=state.get("last_day"), days=n, errors=ledger.errors, last_scan_at=int(time.time()))
             if time.time() - last_mark >= MARK_EVERY_S:
                 last_mark = time.time()
                 state = ledger.load_state()
@@ -326,17 +388,21 @@ def _loop(root):
                             if v:
                                 marks[p["id"]] = (v, time.time())
                         ledger.update_marks(marks)
+            if time.time() - last_alive >= MARK_EVERY_S:
+                last_alive = time.time()
+                _status(root, alive=True, thread="swap_v133", version=VERSION, pending=len(state.get("pending") or []) if state else 0, last_day=(state or {}).get("last_day"))
             time.sleep(POLL_S)
         except Exception as exc:                                           # nothing may leave this thread
             fails += 1
-            _status(root, ok=False, error=type(exc).__name__ + ": " + str(exc)[:120], fails=fails)
+            _status(root, ok=False, error=type(exc).__name__ + ": " + str(exc)[:120], fails=fails, alive=True)
             time.sleep(min(60.0 * (2 ** min(fails, 4)), 900.0))
 
 
 def start(root):
-    """Idempotent: one daemon thread per process."""
-    if root is None or _STATE["thread"] is not None:
+    """Idempotent: one daemon thread per process; a thread that has died (1.3.10) is started again by the next call."""
+    if root is None or (_STATE["thread"] is not None and _STATE["thread"].is_alive()):
         return False
+    _STATE["stop"] = False
     _STATE["root"] = str(root)
     t = threading.Thread(target=_loop, args=(root,), name="swap_v133", daemon=True)
     _STATE["thread"] = t

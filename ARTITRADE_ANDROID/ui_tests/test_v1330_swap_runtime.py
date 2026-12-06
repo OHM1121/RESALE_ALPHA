@@ -132,15 +132,29 @@ class DailyRun(unittest.TestCase):
             self.assertEqual(S.run_days(root, led, led.load_state(), FakeSource(), now), 0)        # nothing to do twice
             led.close()
 
-    def test_a_scan_started_late_in_the_day_creates_no_order(self):
+    def test_a_scan_started_late_in_the_day_still_places_the_orders_marked_late_v1310(self):
+        """1.3.10: a scan after the order window (an Upbit outage, an app restart) used to drop the signals of that day silently; the orders are placed now, marked, judged only on the hours after the placement."""
         with tempfile.TemporaryDirectory() as root:
             led = LG.Ledger(root)
             state = E.new_state()
             state["last_day"] = LAST - 2
             now = dt.datetime.fromtimestamp((LAST + 1) * 86400 + 5 * 3600, dt.timezone.utc)      # 5 hours after the close
             S.run_days(root, led, state, FakeSource(), now)
-            self.assertEqual(led.load_state()["last_day"], LAST)
-            self.assertEqual(led.load_state()["pending"], [])
+            st = led.load_state()
+            self.assertEqual(st["last_day"], LAST)
+            for o in st["pending"]:
+                self.assertEqual(o["late_at"], int(now.timestamp()))
+            self.assertTrue(all(o["signal_day"] == LAST for o in st["pending"]))
+            led.close()
+
+    def test_an_on_time_scan_marks_no_order_late(self):
+        with tempfile.TemporaryDirectory() as root:
+            led = LG.Ledger(root)
+            state = E.new_state()
+            state["last_day"] = LAST - 2
+            now = dt.datetime.fromtimestamp((LAST + 1) * 86400 + 600, dt.timezone.utc)
+            S.run_days(root, led, state, FakeSource(), now)
+            self.assertTrue(all(not o.get("late_at") for o in led.load_state()["pending"]))
             led.close()
 
     def test_a_stopped_swap_strategy_creates_no_order(self):

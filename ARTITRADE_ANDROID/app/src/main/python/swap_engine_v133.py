@@ -39,6 +39,8 @@ ENABLE_FLUSH = True               # candidate 6 (1.3.7); the replay tests of the
 FLUSH_RSI = 10.0
 FLUSH_LIMIT_PCT = 8.0
 FLUSH_MIN_BARS = 30
+MIN_ORDER_KRW = 5000              # 1.3.10: an entry below the exchange's minimum order amount is not an order (paper follows the real process, R15)
+NO_DATA_EXTRA_DAYS = 2            # 1.3.10: a position whose coin has no daily bar for hold + 2 days (delisted / halted) is closed at its last close, it must never keep a slot forever
 THROUGH = 0.4
 BREADTH = 6
 BREADTH_MOVE = 0.05
@@ -229,7 +231,7 @@ class Book:
     def enter(self, day_key, pos):
         """pos: dict with id, market, side ...; returns the size in won (0 when there is no cash) and adds the position."""
         size = min(FRACTION * (self.cash + self.invested), self.cash)        # 1.3.4: the account of this moment, not the account of the month start
-        if size <= 0:
+        if size < MIN_ORDER_KRW:                                              # 1.3.10: below the minimum order amount no real order exists
             return 0.0
         self.cash -= size
         self.invested += size
@@ -293,7 +295,7 @@ def _next_month(day):
     return dt.datetime.fromtimestamp(_ts(day + 1), UTC).day == 1
 
 
-def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None):
+def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None, late_at=None, partial=None, entries=True):
     """Process the closed UTC day `day`.
     krw   {'KRW-BTC': [(day, o, h, l, c), ...]} ascending daily bars of the universe (BTC must be inside), the last bar being `day` or older
     perp  {'KRW-BTC': [(day, o, h, l, c), ...]} the Bybit perpetual of the SAME coin (the short leg); a coin without a perpetual is simply missing
@@ -302,6 +304,9 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     order {market: rank} who is offered the free slots first on the same day (the live program passes the turnover rank: the more liquid coin first); default alphabetical
     opens {(side, market): price} the OPEN of the day after `day` (the exits decided on this close are executed at once at that price; missing -> they are executed by the next scan from its bar)
     caps  False lifts the slot / per-day / cash limits (used by the replay test of the engine itself)
+    entries  False (the strategy is stopped, 1.3.10): the resting orders of an earlier scan are not filled any more, they expire - a stopped strategy takes no new entry
+    late_at  epoch seconds: the orders created by THIS scan were placed late (after the order window): they are marked, and judged only on the hourly candles after that moment (1.3.10)
+    partial  {order id: (o, h, l, c)} the candle of the order's valid day made only of the hours AFTER the placement of a late order; a late order without one expires (never judged on the whole day)
     Returns the list of events: ENTRY, EXIT, EXPIRED, SKIPPED, ORDER, MONTH. `state` is changed in place."""
     ev = []
     spreads = spreads or {}
@@ -351,6 +356,15 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
             booked(day, pos, b[1][4], "TIME", _ts(day, 86400))
             state["decided"].pop(str(pos["id"]), None)
 
+    # 2b. 1.3.10: a position whose coin has had no daily bar for hold + 2 days (delisted / halted / a perpetual taken off) is closed at its last close: it must not keep one of the 5 slots for ever
+    for pos in list(book.open):
+        seen = pos.get("last_seen_day", pos["entry_day"])
+        rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
+        b = _bar(rows, day) if rows else None
+        if b is None and day - seen > hold_of(pos["side"]) + NO_DATA_EXTRA_DAYS:
+            booked(day, pos, pos.get("last_close") or pos["entry"], "NO_DATA", _ts(day, 86400))
+            state["decided"].pop(str(pos["id"]), None)
+
     # 3. the resting orders of the previous scan: filled or expired on this day's bar; entries in the research order (longs first, then shorts, coins alphabetical)
     day_key = str(day)
     todo = [o for o in pend if o["valid_day"] == day]
@@ -360,12 +374,22 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
         ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": o["valid_day"], "reason": "missed scan"})
     order = order or {}
     for o in sorted(todo, key=lambda o: ({"LONG": 0, "SHORT": 1}.get(o["side"], 2), order.get(o["market"], 10 ** 6), o["market"])):       # the research order: candidate 4, candidate 1, then candidate 6
+        if not entries:
+            ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "strategy stopped"})
+            continue
         rows = (perp if o["side"] == "SHORT" else krw).get(o["market"]) or []
         b = _bar(rows, day)
         if b is None:
             ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "no bar"})
             continue
-        px = fill_price(o["side"], o["limit"], b[1])
+        bar = b[1]
+        if o.get("late_at"):                                               # 1.3.10: placed after the order window: only the hours after the placement count
+            pb = (partial or {}).get(o["id"])
+            if not pb:
+                ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "late order: no hourly candles after the placement"})
+                continue
+            bar = (day, pb[0], pb[1], pb[2], pb[3])
+        px = fill_price(o["side"], o["limit"], bar)
         if px is None:
             ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "not traded through the limit"})
             continue
@@ -377,10 +401,11 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
         if not fits:
             ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "slots / entries of the day / cash"})
             continue
-        pos = {"id": o["id"], "market": o["market"], "side": o["side"], "entry": px, "entry_day": day, "signal_day": o["signal_day"], "limit": o["limit"], "rsi": o["rsi"], "spread": o.get("spread", DEFAULT_SPREAD)}
+        pos = {"id": o["id"], "market": o["market"], "side": o["side"], "entry": px, "entry_day": day, "signal_day": o["signal_day"], "limit": o["limit"], "rsi": o["rsi"], "spread": o.get("spread", DEFAULT_SPREAD),
+               "last_seen_day": day, "last_close": b[1][4]}
         size = book.enter(day_key, pos)
         if size <= 0:
-            ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "no cash"})
+            ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "no cash or below the minimum order amount"})
             continue
         ev.append({"type": "ENTRY", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "price": px, "size": round(size), "limit": o["limit"], "rsi": o["rsi"]})
 
@@ -391,6 +416,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
         b = _bar(rows, day)
         if b is None:
             continue
+        pos["last_seen_day"] = day                                         # 1.3.10: the coin still trades
+        pos["last_close"] = b[1][4]
         j0 = _index_of(rows, pos["entry_day"])
         if j0 is None:
             continue
@@ -432,7 +459,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                     continue
                 s = long_signal(rows, b[0], True, down)
                 if s:
-                    _queue(state, ev, "LONG", m, day, s, spreads.get(m, DEFAULT_SPREAD))
+                    _queue(state, ev, "LONG", m, day, s, spreads.get(m, DEFAULT_SPREAD), late_at)
         elif up is False:
             for m in sorted(perp):
                 rows = perp[m]
@@ -443,7 +470,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                     continue
                 s = short_signal(rows, b[0], False, upb)
                 if s:
-                    _queue(state, ev, "SHORT", m, day, s, DEFAULT_SPREAD)
+                    _queue(state, ev, "SHORT", m, day, s, DEFAULT_SPREAD, late_at)
             if ENABLE_FLUSH:
                 for m in sorted(krw):
                     rows = krw[m]
@@ -454,16 +481,18 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                         continue
                     s = flush_signal(rows, b[0], False, down)
                     if s:
-                        _queue(state, ev, "FLUSH", m, day, s, spreads.get(m, DEFAULT_SPREAD))
+                        _queue(state, ev, "FLUSH", m, day, s, spreads.get(m, DEFAULT_SPREAD), late_at)
     state["book"] = book.to_dict()
     state["last_day"] = day
     return ev
 
 
-def _queue(state, ev, side, market, day, sig, spread):
+def _queue(state, ev, side, market, day, sig, spread, late_at=None):
     limit, rsi = sig
     oid = state["next_id"]
     state["next_id"] = oid + 1
     order = {"id": oid, "side": side, "market": market, "signal_day": day, "valid_day": day + 1, "limit": limit, "rsi": round(rsi, 3), "spread": spread}
+    if late_at:
+        order["late_at"] = int(late_at)
     state["pending"].append(order)
     ev.append(dict(order, type="ORDER"))

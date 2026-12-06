@@ -1988,6 +1988,23 @@ def hub_records_ui_v104():
         return '{}'
     root=getattr(runtime,'root',None)
     try:
+        # 1.3.10 (#268): the 스와핑 scan thread starts in ITS OWN guarded block (before the other recorders): an exception of any of them used to skip it silently (one try for all of them)
+        import os as _os_sw
+        if root is not None and _os_sw.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+            import strategy_pause_v0730 as _sp133
+            try:
+                _sp133.configure(root);_sp133.retire_discarded()   # 1.3.3: the reference-bar strategy of coins and stocks takes no new entry any more (held positions keep their exits)
+            except Exception:
+                pass
+            import swap_v133 as _swap
+            _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
+    except Exception as _swap_exc:
+        try:
+            import swap_v133 as _swap_err
+            _swap_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_swap_exc).__name__+': '+str(_swap_exc)[:120])
+        except Exception:
+            pass
+    try:
         # 0.9.5 (#218): header check of every SQLite file at most every 2 minutes (100 bytes per file), repaired in place
         import sqlite_header_guard_v095 as _hg
         if root is not None:_hg.maybe_sweep(root,every=120.0)
@@ -2006,11 +2023,6 @@ def hub_records_ui_v104():
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_tsc.flush(root)   # 1.0.4: stored once per 30 s, old holding cohort discarded once
         import short_shadow_v108 as _sshadow
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_sshadow.start(root)   # 1.0.8: virtual short of the coin reference / MA entries on the Bybit top-50 (paper, public data, own thread and files)
-        import swap_v133 as _swap
-        import strategy_pause_v0730 as _sp133
-        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
-            _sp133.configure(root);_sp133.retire_discarded()   # 1.3.3: the reference-bar strategy of coins and stocks takes no new entry any more (held positions keep their exits)
-            _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
     except Exception:
         pass
     try:
