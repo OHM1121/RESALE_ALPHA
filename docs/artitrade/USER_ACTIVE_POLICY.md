@@ -924,3 +924,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** lift the 2-new-entries-a-day limit; save the cautions for real trading in memory or GitHub.
 - **Now active:** the 5 slots are the only cap on entries (PER_DAY = 5); PAPER only; before any real order read `docs/artitrade/LIVE_TRADING_PRECONDITIONS.md` (USER_STANDING_RULES R28, CLAUDE.md).
 - **새 지시와 충돌하는 부분:** the 'at most 2 new entries a day' of 1.3.3 (issue #261) is replaced.
+
+## 2026-12-06: no buy of a coin under a delisting warning (owner: 'a coin with a delisting warning must not be bought', issue #269, version 1.4.1)
+- **Owner instruction:** a coin that carries a delisting warning must not be bought.
+- **Now active:** every coin strategy (MA, MarketTrend, reference bar via the shared gate `buy_record_v0430.coin_listing_block`, and the swap strategy) makes no NEW buy of a KRW market that Upbit lists as 유의 종목 (`market_event.warning`); if the list cannot be read at all, no new buy; held positions keep their exits; the Bybit short leg is not blocked.
+- **새 지시와 충돌하는 부분:** none.
