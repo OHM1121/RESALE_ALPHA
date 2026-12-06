@@ -7003,9 +7003,9 @@
       "title": "스와핑 entry size = 1/5 of the account at the moment of the entry (rule D) instead of the month start",
       "evidence": "test_v1330_swap_engine.py: the program engine replays capwdtrade.sim mode D on the golden candles (same trades, same monthly profit, base and withdrawn pool) and a unit test of the entry size (400,000 won, 400,000 won, then 1/5 of 2,100,000 won after a +100,000 won exit); test_v1330_swap_runtime.py unchanged. ENTRY_EDGE section 52 addendum: +2,035,334 won (D) against +2,005,337 won (A), losing months 7 both, max fall 7.3 % both.",
       "root": "Owner rule change (not a defect): the entry size follows the account of the moment; research measured +29,997 won over 35 months and a 13,000 won larger worst single loss.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.3.4",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py"
