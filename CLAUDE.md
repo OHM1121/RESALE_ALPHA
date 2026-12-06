@@ -2,6 +2,8 @@
 
 **Read `AGENTS.md` completely before touching ARTITRADE Android or build code.** It is the same mandatory cross-AI root-cause contract for Claude and all other coding agents.
 
+**R27 (every 'find / bring a strategy' request): it means find one that performs BETTER THAN 스와핑 (baseline: plain pair of candidates 1 + 4, +100.3 % / 7 losing months / max fall 7.3 % on 2024-01 .. 2026-11); always show the 스와핑 baseline on the same window, seed, sizing, withdrawal and costs; a weaker result is 'nothing better found', not a found strategy; check a better-than-baseline result for bugs / look-ahead first (USER_STANDING_RULES R27).**
+
 **R26 (every filter / risk-rule result): a filter is 'effective' ONLY if the loss it removes is larger than the profit it removes (net profit up); always show profit given up, loss avoided and the net change in won; a trade-off is not an effect (USER_STANDING_RULES R26).**
 
 **R24 (every answer to the owner, unasked): every number carries its unit (원, %, 건, 일 ...), prices are written in full (62,886,000원, never 62.9M or a bare 61.9), simulation seeds are converted to won in the same answer (USER_STANDING_RULES R24).**
