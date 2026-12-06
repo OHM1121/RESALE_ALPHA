@@ -297,3 +297,18 @@ Both sleeves hold positions at the same time in 351 of 16,848 hours (2.1 %); the
 2025 total -38,809 won = months with a gain (Jan +21,234, Apr +42,937, May +15,626, Jul +74,494, Aug +115,173 = +269,464 won) minus months with a loss (Feb -163,477, Jun -35,024, Sep -28,679, Oct -81,093 = -308,273 won); Mar, Nov, Dec: BTC below its 50-day average, 0 trades.
 Cause (per month: cycles started / take-profit sells (gain) / forced exits when BTC closed below its 50-day average (loss)): Feb 61 / 14 (+31,845 won) / 75 (-250,306 won), BTC -20.5 % in the month; Jun 254 / 29 (+35,713 won) / 250 (-205,415 won), BTC -1.5 % (it swung around the line, cycles start above it and are sold below it again and again); Sep 117 / 17 (+22,190 won) / 75 (-47,472 won); Oct 137 / 37 (+55,523 won) / 125 (-140,013 won). In the good months the take-profit gains were larger (Jul +148,971 won vs -3,668 won, Aug +94,962 won vs -50,598 won).
 Fix attempts on 2 years (same settings): a buffer around the line (start only 1 / 2 / 3 / 5 % above, sell only when 1 / 2 / 3 / 5 % below): 2-year result +386,541 / +349,805 / +159,578 / +26,621 won vs +712,053 won without a buffer, 2025 -287,875 / -291,831 / -401,879 / -497,413 won vs -40,661 won (worse: the later exit pays a bigger drop); waiting 1 / 3 / 7 / 14 / 30 days after a forced exit before a new start: 2-year +712,053 / +614,126 / +583,155 / +629,796 / +769,159 won, 2025 -40,661 / -89,199 / -167,767 / -163,426 / -25,206 won (not monotone, no robust fix). Both are recorded as tried; candidate 3 keeps the plain 50-day rule. (The -40,661 won of the 2025 line here differs from -38,809 won of §18 by the one-day boundary of the calendar year.)
+
+## 20. Candidate 3 with a "no new start while BTC chops around its 50-day average" rule (owner 2026-12-06; `capchop.py`, seed 2,000,000 won)
+Rule: a new anchor may start only if BTC (KRW, hourly closes) crossed its 50-day average fewer than K times (up or down) in the last L days; everything else as candidate 3.
+| rule | 2 years | 2025 | 2026 (to November) | start-enabled transitions | max portfolio loss |
+|---|---|---|---|---|---|
+| none (current) | +712,053 won | -40,661 won | +283,625 won | 130 | -14.1 % |
+| L 3 days, K 2 | +574,933 won | -156,148 won | +269,262 won | 25 | -16.4 % |
+| L 7 days, K 2 (the rule the owner agreed to test) | +600,473 won | -157,457 won | +296,111 won | 15 | -16.0 % |
+| L 7 days, K 3 | +510,624 won | -225,249 won | +274,054 won | 26 | -18.8 % |
+| L 14 days, K 2 | +701,660 won | -87,935 won | +327,776 won | 11 | -14.4 % |
+| L 14 days, K 3 | +645,278 won | -129,818 won | +313,277 won | 19 | -15.4 % |
+| L 14 days, K 4 | +641,123 won | -132,013 won | +311,317 won | 23 | -15.0 % |
+| L 30 days, K 3 | +713,966 won | +68,938 won | +183,210 won | 13 | -9.5 % |
+| L 30 days, K 5 | +703,478 won | +58,922 won | +182,737 won | 21 | -9.5 % |
+Verdict: the 7-day rule does NOT help (2025 worsens to -157,457 won). Only the 30-day variants turn 2025 positive with an unchanged 2-year total and a smaller maximum loss, but 2026 profit falls (+183,210 won vs +283,625 won). One of nine variants tried on one 2-year window, two crossing years only: SELECTION CAUTION, not adopted; candidate 3 stays unchanged and dormant.
