@@ -7161,9 +7161,9 @@
       "title": "스와핑 gets candidate 6 (long in a bear panic, 3-day hold) as a third entry kind in the same account",
       "evidence": "ENTRY_EDGE section 63 / 64 / 65: same-account test 2024-01 .. 2026-12-05 (스와핑 alone 3,827,870 won, with candidate 6 and the 10-day hold 4,980,693 won, with the 3-day hold 6,012,269 won); shuffled-world chance test 0 of 60 reach the real value (real 3.11 vs null maximum 2.46, capc6null.py); test_v1370_swap_flush.py (8: signal, fill, exit, costs, uncapped trades = research trades, account = research account, hub rows); test_v1330_* unchanged results with ENABLE_FLUSH switched off",
       "root": "owner request on a researched sleeve; every input of the signal is known at the signal close (BTC line, breadth, RSI(2)) - the research was repeated on the program's own rules (listing >= 90 days, one position per coin, program fill rule) in the golden fixture before the build (family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO)",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.3.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47657270108, source fd1e1ffe)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py",
