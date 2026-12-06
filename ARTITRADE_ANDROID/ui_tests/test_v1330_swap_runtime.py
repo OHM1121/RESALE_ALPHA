@@ -175,13 +175,28 @@ class Wiring(unittest.TestCase):
         self.assertIn("_sp133.retire_discarded()", s)
         self.assertIn("swap_hub_v133", s)
 
-    def test_screens_list_the_swap_strategy_first_and_call_the_reference_bar_discarded(self):
+    def test_screens_list_the_swap_strategy_first_and_the_discarded_reference_bar_is_not_a_strategy_of_the_screens(self):
         a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
-        self.assertIn('{"swap","스와핑"},{"general","기준봉(폐기)"}', a)
-        self.assertIn('{"at","기준봉(폐기)"}', a)
-        self.assertIn('new String[]{"swap","general","sref","ma","sma","trend"}', a)
+        self.assertIn('{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"}', a)
+        self.assertIn('if(!isDiscardedStrategy(m,d[0])||discardedStillHeld(m,d[0]))out.add(d);', a)
+        self.assertNotIn("기준봉(폐기)", a)                                    # owner 2026-12-06: no '(폐기)' label anywhere, the strategy is gone from the screens
+        self.assertNotIn('addFrameOperationSection("기준봉", "coin","general",settings);', a)
+        self.assertNotIn('addFrameOperationSection("기준봉", "stock","at",settings);', a)
+        self.assertIn('if(!validStrategy)strategy="stock".equals(market)?"ma":"swap";', a)
         self.assertIn('"coin/swap"', (JAVA / "IntegratedVisualViews.java").read_text("utf8"))
         self.assertIn('!"swap".equals(strategy)', (JAVA / "StrategyDashboardScope.java").read_text("utf8"))
+
+    def test_an_open_position_of_the_discarded_strategy_stays_visible_until_it_is_closed(self):
+        a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
+        self.assertIn("st.positions.length()>0", a)
+        self.assertIn("st.pending.length()>0", a)
+
+    def test_the_pause_dialog_has_no_row_of_a_discarded_strategy(self):
+        rows = {r["id"] for r in SP.snapshot()["markets"]["coin"]}
+        self.assertNotIn("reference", rows)
+        self.assertIn("swap", rows)
+        self.assertNotIn("at", {r["id"] for r in SP.snapshot()["markets"]["stock"]})
+        self.assertTrue(SP.is_paused("coin", "reference"))
 
     def test_the_swap_strategy_is_not_a_short_strategy_so_it_counts_in_the_profit(self):
         a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")

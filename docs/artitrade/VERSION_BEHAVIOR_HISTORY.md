@@ -420,3 +420,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.3.4 (#262, source) 스와핑 entry size
 - **Normal after 1.3.4:** each entry is 1/5 of the strategy account at that moment (400,000 won at the seed of 2,000,000 won, larger after a winning stretch, smaller after a loss, never more than the free cash); the 30 % of a positive month still leaves at the month end.
+
+## 1.3.5 (#263, source) no discarded strategy on the screens
+- **Normal after 1.3.5:** the coin strategy bar is 스와핑 / 기준봉(S) / MA / MA(S) / 마켓트렌드, the stock bar is MA / 종가베팅 / 수급매매 / 마켓트렌드; there is no 기준봉 tab, tile or settings block; the start screen of the coin market is 스와핑, of the stock market MA.
+- **Not an error:** if an old reference-bar position is still open, a plain 기준봉 tab shows it until it is sold, then it disappears by itself.

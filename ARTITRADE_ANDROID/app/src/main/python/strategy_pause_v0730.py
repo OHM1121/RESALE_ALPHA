@@ -30,12 +30,12 @@ FRAMES3 = ("30m", "60m", "day")
 CATALOG = {
     "coin": {
         "swap": ("스와핑", ()),
-        "reference": ("기준봉(폐기)", FRAMES4),
+        "reference": ("기준봉", FRAMES4),
         "ma": ("MA", FRAMES4),
         "trend": ("마켓트렌드", FRAMES3),
     },
     "stock": {
-        "at": ("기준봉(폐기)", FRAMES4),
+        "at": ("기준봉", FRAMES4),
         "ma": ("MA", FRAMES4),
         "trend": ("마켓트렌드", FRAMES3),
         "gmo": ("수급매매", ()),
@@ -221,6 +221,8 @@ def snapshot():
     for market, strategies in CATALOG.items():
         rows = []
         for sid, (label, frames) in strategies.items():
+            if (market, sid) in RETIRED:
+                continue                                      # 1.3.5: a discarded strategy is not shown (no row, no check box); the stop itself stays in force
             whole = _key(market, sid, ALL) in _STATE["paused"]
             rows.append({"id": sid, "label": label, "frames": list(frames), "paused": whole,
                          "paused_frames": [f for f in frames if _key(market, sid, f) in _STATE["paused"]]})

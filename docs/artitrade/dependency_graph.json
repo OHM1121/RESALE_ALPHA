@@ -37,7 +37,8 @@
       "issues": [
         192,
         196,
-        197
+        197,
+        263
       ],
       "contract": "0.7.8 (#197): a stopped scope also stops entry-side work: MA watchdog rows (stock + coin), coin MA tick lane, MarketTrend candle prefetch, near-signal subscription pins, stock MA fast refresh, stock AT NEW signals; held positions keep exits and histories. 0.7.7 (#196): ma_wait_v0770 lists symbols with MA120 down and >= 3 of MA5/10/20/60 up (display only, stopped MA frames skipped) in the MA waiting tab; every waiting list hides stopped strategies / frames. 0.7.3 (#192): owner stop / run switch per market, strategy and time frame (state file strategy_pause_v0730.json in the app root). A stopped scope creates no candidate, waiting order, watch or fill (gates in front of the native new-entry functions, fail open); its waiting orders are cancelled; it is filtered out BEFORE the cross-frame choice so it never blocks another frame of the same strategy. Held positions and their exit rules are never touched; no price, order or fill is created; wallets and cash are not changed. 1.3.3 (#261): RETIRED = (coin, reference), (stock, at): never paused-off, cannot be resumed, retire_discarded() writes the stop once; coin 'swap' is a stoppable scope."
     },
@@ -88,7 +89,8 @@
         209,
         221,
         222,
-        223
+        223,
+        263
       ],
       "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB. 0.9.8 (#221): win rate per POSITION (DashboardCountPolicyV0980, hub frame win_rate), realized line ends at the card figure (RealizedTrend.anchored), the duplicate \"손익 구성\" card is gone, dashboard-page entrance motion; display only. 0.9.9 (#222): integrated tabs 일별수익 (KST calendar of SELL net results, DailyProfitV0990) and 분석 (per-position trades by buy hour / weekday / frame, remarks only with n >= 12 and a gap >= 12 points, AnalysisV0990); the per-market AI분석 tab is removed (ledger and export data untouched); SELL rows carry entry_at (android_runtime _attach_policy_symbol). 0.10.0 (#223): coin names show the BTC relation label (btc_follow) next to the name in holdings, fills and wait cards (display only)."
     },

@@ -902,3 +902,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the entry size follows the account of the moment (cash + invested, the withdrawn money excluded) instead of the month start; the withdrawal stays monthly.
 - **Now active (1.3.4 source):** `swap_engine_v133.Book.enter`; research basis +2,035,334 won (+101.8 %) against +2,005,337 won, losing months 7 both, max fall 7.3 % both (ENTRY_EDGE section 52 addendum).
 - **예상 결함:** a larger single entry after a winning stretch (largest 615,826 won on the research basis against 575,124 won) and a 13,000 won larger worst single loss (-213,522 won against -200,596 won); not device verified; no real order.
+
+## 2026-12-06: the discarded reference-bar strategy is removed from every screen, no '(폐기)' label (owner, issue #263, version 1.3.5)
+- **Owner instruction:** "I said discard the reference-bar strategy and you wrote 기준봉(폐기) everywhere; scrap it, do you not know what discard means".
+- **기존 기준설정일 / 기존 기준:** 2026-12-06 (1.3.3, #261): the reference-bar strategy of coins and stocks takes no new entry and stays on the screens labelled 기준봉(폐기).
+- **새 지시와 충돌하는 부분:** the strategy must not be on any screen: no tab, no home tile, no operation-settings block, no pause row, no label.
+- **Now active (1.3.5 source):** `strategyList()` leaves coin `general` and stock `at` out; the one exception is an open position or a waiting order of it (it must never become invisible): it then shows as a plain 기준봉 tab until it is closed. New entries stay blocked (`strategy_pause_v0730.RETIRED`). Old trades keep their record text in the history.
+- **예상 결함:** the virtual shorts 기준봉(S) are NOT touched (separate request, viewable only); the history rows of old trades still say 기준봉; not device verified.

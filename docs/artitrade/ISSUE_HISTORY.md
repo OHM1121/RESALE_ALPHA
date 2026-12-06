@@ -347,3 +347,6 @@ Owner: build the first-ranked plan as one complete strategy (30 % withdrawal, se
 
 ## #262 - 1.3.4 스와핑 entry size at the moment of the entry (2026-12-06)
 Owner: keep the monthly 30 % withdrawal, size every entry at 1/5 of the account of that moment (rule D, ENTRY_EDGE section 52 addendum). One line in `Book.enter`, golden replay regenerated from `capwdtrade.sim` mode D. 1.3.3 was built (CI_VERIFIED) but never handed over; 1.3.4 is the apk. SOURCE_FIXED; CI and device pending; GitHub tracking issue #233.
+
+## #263 - 1.3.5 the discarded reference-bar strategy is removed from the screens (2026-12-06)
+Owner (angry): "discard" means remove, not a label. 1.3.3 / 1.3.4 kept a tab, a tile and a settings block labelled 기준봉(폐기). Now the strategy is not on any screen unless an open position / waiting order of it exists. Family: a removal asked in words was implemented as a state flag. SOURCE_FIXED; GitHub tracking issue #234.

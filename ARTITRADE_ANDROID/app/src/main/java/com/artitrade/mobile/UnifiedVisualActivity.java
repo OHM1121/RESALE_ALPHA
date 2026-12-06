@@ -170,7 +170,7 @@ public final class UnifiedVisualActivity extends Activity {
     private String policyTargetCode="";
     private String policyTargetStrategy="";
     private String policyTargetMarket="";
-    private String strategy="at";
+    private String strategy="ma";
     private String page="home";
     private boolean integratedMode=false;
     private volatile boolean aiAnalysisRunning=false;
@@ -758,7 +758,7 @@ public final class UnifiedVisualActivity extends Activity {
         if(!"stock".equals(market)&&!"coin".equals(market))market="stock";
         boolean validStrategy=false;
         for(String[] item:strategyList(market))if(item[0].equals(strategy))validStrategy=true;
-        if(!validStrategy)strategy="stock".equals(market)?"at":"general";
+        if(!validStrategy)strategy="stock".equals(market)?"ma":"swap";
         java.util.HashSet<String> validPages=new java.util.HashSet<>(
             java.util.Arrays.asList("home","positions","pending","executions",
                 "research","analysis","daily","operation","scores","errors","policyHistory","market","more"));
@@ -1171,7 +1171,7 @@ public final class UnifiedVisualActivity extends Activity {
         TextView coin=segmentItem("코인","coin".equals(market)&&!integratedMode&&
             !"market".equals(page),()->{
             integratedMode=false;
-            if(!"coin".equals(market)){market="coin";strategy="general";resetHistoryFilter();}
+            if(!"coin".equals(market)){market="coin";strategy="swap";resetHistoryFilter();}
             page="home";persistNavigation();showShell();
         });
         marketSwitch.addView(marketTab,new LinearLayout.LayoutParams(0,dp(22),1));
@@ -1705,7 +1705,9 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void switchStrategy(int delta){
-        String[] a="stock".equals(market)?new String[]{"at","ma","close","gmo","trend"}:new String[]{"swap","general","sref","ma","sma","trend"};
+        String[][] visible=strategyList(market);
+        String[] a=new String[visible.length];
+        for(int i=0;i<visible.length;i++)a[i]=visible[i][0];
         int idx=0;for(int i=0;i<a.length;i++)if(a[i].equals(strategy))idx=i;
         int n=idx+delta;if(n<0||n>=a.length)return;strategy=a[n];resetHistoryFilter();persistNavigation();showShell();
     }
@@ -2780,9 +2782,24 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private String[][] strategyList(String m){
-        return "stock".equals(m)
-            ?new String[][]{{"at","기준봉(폐기)"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
-            :new String[][]{{"swap","스와핑"},{"general","기준봉(폐기)"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
+        String[][] all="stock".equals(m)
+            ?new String[][]{{"at","기준봉"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
+            :new String[][]{{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
+        java.util.ArrayList<String[]> out=new java.util.ArrayList<>();
+        for(String[] d:all)if(!isDiscardedStrategy(m,d[0])||discardedStillHeld(m,d[0]))out.add(d);
+        return out.toArray(new String[0][]);
+    }
+
+    /** 1.3.5 (owner 2026-12-06, "scrap it, do not label it"): the discarded reference-bar strategy of coins and stocks is not a strategy of the screens any more - no tab, no tile, no label. */
+    private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("stock".equals(m)&&"at".equals(s));}
+
+    /** The ONLY exception: a position or a waiting order of the discarded strategy that is still open stays visible (an open position must never become invisible) until it is closed; then the strategy disappears by itself. */
+    private boolean discardedStillHeld(String m,String s){
+        try{
+            UiSnapshot snap=uiSnapshot;
+            Stats st=snap==null||snap.totals==null?null:snap.totals.get(m+"/"+s);
+            return st!=null&&((st.positions!=null&&st.positions.length()>0)||(st.pending!=null&&st.pending.length()>0));
+        }catch(Throwable ignored){return false;}
     }
 
     /** 1.1.5 (#239): the virtual-short strategies 기준봉(S) / MA(S) (Bybit public data, own ledgers). */
@@ -8820,7 +8837,6 @@ public final class UnifiedVisualActivity extends Activity {
         JSONObject settings=operationSettings();
 
         if("stock".equals(market)){
-            addFrameOperationSection("기준봉(폐기)", "stock","at",settings);
             addFrameOperationSection("MA", "stock","ma",settings);
             addFrameOperationSection("마켓트렌드", "stock","trend",settings);
 
@@ -8830,7 +8846,6 @@ public final class UnifiedVisualActivity extends Activity {
             LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(138),1);gp.setMargins(dp(8),0,0,0);row.addView(operationSingleCard("stock","gmo","수급매매",settings),gp);
             content.addView(row,new LinearLayout.LayoutParams(-1,dp(138)));
         }else{
-            addFrameOperationSection("기준봉(폐기)", "coin","general",settings);
             addFrameOperationSection("MA", "coin","ma",settings);
             addFrameOperationSection("마켓트렌드", "coin","trend",settings);
             addShortOperationSection("기준봉(S) · Bybit 가상 숏","sref");
@@ -8982,8 +8997,8 @@ public final class UnifiedVisualActivity extends Activity {
         if("swap".equals(s))return "스와핑";
         if("sref".equals(s))return "기준봉(S)";
         if("sma".equals(s))return "MA(S)";
-        if("coin".equals(m))return "ma".equals(s)?"MA":"기준봉(폐기)";
-        if("ma".equals(s))return "MA";if("close".equals(s))return "종가베팅";if("gmo".equals(s))return "수급매매";return "기준봉(폐기)";
+        if("coin".equals(m))return "ma".equals(s)?"MA":"기준봉";
+        if("ma".equals(s))return "MA";if("close".equals(s))return "종가베팅";if("gmo".equals(s))return "수급매매";return "기준봉";
     }
 
     private String refLabel(String forStrategy){
@@ -9215,7 +9230,7 @@ public final class UnifiedVisualActivity extends Activity {
 
     private void confirmManualTrend(String targetMarket,boolean enable){
         if(!("stock".equals(targetMarket)||"coin".equals(targetMarket)))return;
-        String subject="stock".equals(targetMarket)?"주식 기준봉·MA":"코인 기준봉·MA";
+        String subject="stock".equals(targetMarket)?"주식 MA":"코인 MA";
         String title=enable?"마켓트렌드 수동 ON":"시장점수 자동 모드로 복귀";
         String detail=enable?
             subject+"의 신규매수 방식을 시장점수와 관계없이 RSI(20) 마켓트렌드로 전환합니다. "+

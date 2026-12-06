@@ -60,7 +60,7 @@ class ShortNotInProfit(unittest.TestCase):
     def test_every_loop_over_the_strategy_list_that_sums_is_listed_and_guarded(self):
         # strategyList( call sites: the allowed list. A new site fails this test until it is reviewed (family SHORT_IN_PROFIT_TOTALS).
         sites = [m.start() for m in re.finditer(r"strategyList\(", self.act)]
-        self.assertEqual(len(sites), 12, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
+        self.assertEqual(len(sites), 13, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
 
 
 if __name__ == "__main__":

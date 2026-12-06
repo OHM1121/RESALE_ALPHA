@@ -7044,6 +7044,43 @@
         "SQLITE_HEADER_GUARD_V095": "OK: sqlite_header_guard sweeps every sqlite under the root and repairs a damaged header; the swap file gets that protection, and its writer uses WAL like the short ledgers.",
         "STRATEGY_BRIDGE": "OK: the Java StrategyRuntimeBridge walks the data folder for exports and calls python by name; no change of any call, and the pause snapshot only gains the row coin/swap (stoppable) while coin/reference and stock/at are shown stopped."
       }
+    },
+    {
+      "id": "DISCARD-STRATEGY-NO-LABEL-1350-01",
+      "issue": 263,
+      "family": "UI_EMPTY_SPACE_CARDS",
+      "found": "owner 2026-12-06 (angry): 'I told you to discard the reference-bar strategy; you wrote 기준봉(폐기) everywhere; scrap it, do you not know what discard means'",
+      "category": "OWNER_DEFECT",
+      "title": "The discarded reference-bar strategy of coins and stocks is removed from every screen instead of being labelled 폐기",
+      "evidence": "test_v1330_swap_runtime.py: the Java source has no '기준봉(폐기)' string; strategyList() leaves the discarded strategy out unless an open position / waiting order of it exists (discardedStillHeld); the operation settings have no block for it; the pause snapshot has no row for it; default strategies are swap / ma; test_v0730_strategy_pause.py runs the generic stop mechanism with RETIRED switched off.",
+      "root": "1.3.3 implemented 'discard' as 'stop new entries' and kept the strategy as a visible tab, tile and settings block with a label: the owner's word 'discard' (= remove) was read as a state of the strategy, not as its presence on the screens. Family: owner words describing a removal were implemented as a flag.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.3.5",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java",
+        "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_v0730.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI",
+        "STRATEGY_PAUSE_V0730"
+      ],
+      "tests": [
+        "test_v1330_swap_runtime.py",
+        "test_v0730_strategy_pause.py",
+        "test_v1320_short_not_in_profit.py",
+        "test_v1150_short_hub.py"
+      ],
+      "notes": "GitHub tracking issue #234. R14 plan A (chosen): hide the strategy from every list, settings block and dialog row; keep it visible ONLY while an open position or waiting order of it exists, because an open position must never become invisible; entries stay blocked by RETIRED. Downside: a held old position shows a plain 'reference-bar' tab until it is sold. Plan B: remove the strategy and its history completely; rejected: past trades are records, and an open position must stay visible. Plan C: keep the label; rejected by the owner. The virtual shorts (기준봉(S)) are not touched (their own request, viewable only). Java compile only by CI.",
+      "impact_reviewed": {
+      "BROKER_SELL_READONLY_V008": "OK: not edited; stock broker sell receipt, unrelated to the strategy list of the screens; the exits of a held position of the discarded strategy are untouched.",
+      "HOLDING_FRAME_BADGE_V012": "OK: the holding frame badge belongs to the holding card; a held position of the discarded strategy keeps its card because the strategy stays in the list while it holds a position (discardedStillHeld).",
+      "MA_CLOCK_ENTRY_V0790": "OK: not edited; reads pause.active_frames('coin','ma',...) only, MA is not retired.",
+      "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; stock symbol preload, no strategy list of the screens."
+    }
     }
   ],
   "known_normal": [
