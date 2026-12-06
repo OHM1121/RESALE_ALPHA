@@ -396,3 +396,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.0 (#256) bid and depth at the buy
 - **Normal after 1.3.0:** `fill_quote_v092` rows of MarketTrend buys have `bid`, `bid_qty`, `spread_pct` and source `TREND_QUOTE_AT_FILL`; `coin/fill_depth_v130.sqlite3` has one row per coin buy (`strategy`, `position_id`) with `bid_levels` / `ask_levels` (15 levels) and `snap_age_ms` of a few hundred ms to ~1.5 s; a row with `note REST_FAILED:...` means the exchange could not be read at that moment.
 - **Not a defect:** the depth is not the exact book of the fill (snapshot after it); older buys have no depth.
+
+## 1.3.1 (#257) BTC relation by correlation
+- **Normal after 1.3.1:** holding / fill rows of coins show `BTC추종 0.71 (60분)`, `BTC무관 0.12 (30분)` or `BTC반대 -0.31 (일)`; the number is the correlation of bar returns with BTC, the bracket the frame it was measured on; `coin/base/coin_btc_follow_v0100.sqlite3` has a new table `btc_corr` (one row per coin and frame, replaced every new bar). A mix of labels is expected (61 coins on 150 hourly bars: 41 follow, 17 unrelated, 3 opposite).
+- **Not a defect:** a coin can change label from one day to the next (short windows); coins without 30 shared bars (new listings) have no label; the old table `btc_follow` stops growing.

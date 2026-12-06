@@ -5,10 +5,11 @@
     (the same RSI(20) the app uses for MarketTrend). The bar +1 can only be judged once it has completed: at registration (reference bar just closed)
     it does not exist yet, so -1 and 0 are checked then, and the pending order is checked AGAIN at its fill when bar +1 has completed.
     Unknown BTC data never blocks (counted).
-(2) Owner record: for every completed BTC bar with |change| >= 2 % ("surge / plunge"), compare the coin's change in the SAME bar:
-    |coin| >= 3 x |BTC| and the same direction -> FOLLOW; the opposite direction -> OPPOSITE; smaller reaction -> UNRELATED.
-    Observations accumulate per coin (and frame) in coin_btc_follow_v0100.sqlite3; the MAJORITY (at least MIN_OBS observations) is the coin's label,
-    shown next to the name in holdings and fills.
+(2) BTC relation label shown next to the coin name in holdings and fills.
+    1.3.1 (#257): the label is the CORRELATION of the coin's bar-to-bar returns with BTC's over the bars both have (FOLLOW >= 0.40, OPPOSITE <= -0.20, else UNRELATED),
+    stored per coin and frame in coin_btc_follow_v0100.sqlite3 (table btc_corr), the label of a coin uses its longest frame with >= 30 shared returns (day, 60m, 30m, 5m).
+    The 0.10.0 rule (a coin had to move >= 3 x BTC inside a single BTC bar of >= 2 %) labelled all 58 coins of a 2-year study UNRELATED (1,606 UNRELATED, 14 FOLLOW, 1 OPPOSITE
+    observations) although 92 % of the coin-hours moved in BTC's direction when BTC moved >= 1 %; `classify` / `record` / `majority` / `labels` stay as the legacy record and no longer decide the label.
 No order is created or changed except the cancellation of a still-unfilled reference-bar PAPER order that fails rule (1).
 """
 from __future__ import annotations
@@ -26,6 +27,11 @@ RSI_OVERBOUGHT = 70.0
 SURGE_PCT = 2.0
 FOLLOW_MULTIPLE = 3.0
 MIN_OBS = 3
+CORR_FOLLOW = 0.40
+CORR_OPPOSITE = -0.20
+MIN_SHARED = 30
+FRAME_PREFERENCE = ("day", "60m", "30m", "5m")
+FRAME_TEXT = {"day": "일", "60m": "60분", "30m": "30분", "5m": "5분"}
 DB_NAME = "coin_btc_follow_v0100.sqlite3"
 REASON = "BTC_OVERBOUGHT_NEAR_REFERENCE_NO_BUY_V0100"
 LABELS = {"FOLLOW": "BTC추종", "OPPOSITE": "BTC반대", "UNRELATED": "BTC무관"}
@@ -89,6 +95,36 @@ def majority(counts):
     return ranked[0][1], total
 
 
+def corr_stats(btc_changes, coin_changes):
+    """(n, correlation, beta) of the coin's bar returns against BTC's over the bars both have; None when fewer than MIN_SHARED or a flat series."""
+    xs, ys = [], []
+    for start, b in btc_changes.items():
+        c = coin_changes.get(start)
+        if c is not None and b is not None:
+            xs.append(float(b)); ys.append(float(c))
+    n = len(xs)
+    if n < MIN_SHARED:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    syy = sum((y - my) ** 2 for y in ys)
+    if sxx <= 0 or syy <= 0:
+        return None
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    return n, sxy / (sxx * syy) ** 0.5, sxy / sxx
+
+
+def corr_label(corr):
+    """FOLLOW | OPPOSITE | UNRELATED for a correlation; None without one."""
+    if corr is None:
+        return None
+    if corr >= CORR_FOLLOW:
+        return "FOLLOW"
+    if corr <= CORR_OPPOSITE:
+        return "OPPOSITE"
+    return "UNRELATED"
+
+
 # ---------------------------------------------------------------- store
 def store_dir(any_coin_ledger_path):
     """The record lives next to the reference ledger (coin/base), whichever coin ledger asks (reference, MA, MarketTrend)."""
@@ -123,8 +159,49 @@ def record(root, market, frame, btc_changes, coin_changes):
         return c.total_changes - before
 
 
+def _db_corr(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS btc_corr(
+        market TEXT NOT NULL, frame TEXT NOT NULL, n INTEGER NOT NULL, corr REAL NOT NULL, beta REAL NOT NULL,
+        updated_at REAL NOT NULL, PRIMARY KEY(market,frame))""")
+
+
+def record_corr(root, market, frame, btc_changes, coin_changes):
+    """Store the newest correlation of this coin on this frame (replaces the previous row). Returns 1 when a row was written."""
+    stats = corr_stats(btc_changes, coin_changes)
+    if stats is None:
+        return 0
+    n, corr, beta = stats
+    with _LOCK, closing(_db(root)) as c:
+        _db_corr(c)
+        c.execute("INSERT OR REPLACE INTO btc_corr VALUES(?,?,?,?,?,?)", (market, frame, n, corr, beta, time.time()))
+        c.commit()
+    return 1
+
+
+def corr_labels(root):
+    """{market: (label, n, corr, beta, frame)} using, per coin, the longest frame (FRAME_PREFERENCE) that has a stored correlation."""
+    path = Path(root) / DB_NAME
+    if not path.is_file():
+        return {}
+    rows = {}
+    try:
+        with closing(sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=3)) as c:
+            for market, frame, n, corr, beta in c.execute("SELECT market,frame,n,corr,beta FROM btc_corr"):
+                rows.setdefault(market, {})[frame] = (int(n), float(corr), float(beta))
+    except sqlite3.Error:
+        return {}
+    out = {}
+    for market, frames in rows.items():
+        for frame in FRAME_PREFERENCE:
+            if frame in frames:
+                n, corr, beta = frames[frame]
+                out[market] = (corr_label(corr), n, corr, beta, frame)
+                break
+    return out
+
+
 def labels(root):
-    """{market: (label|None, n, counts)} from the whole accumulated record (all frames)."""
+    """LEGACY (0.10.0 surge-bar record): {market: (label|None, n, counts)}; since 1.3.1 the screen uses corr_labels."""
     path = Path(root) / DB_NAME
     if not path.is_file():
         return {}
@@ -139,18 +216,18 @@ def labels(root):
 
 
 def tag(label_info):
-    """'BTC추종 7/9' for the screen: label and the majority count over all observations. '' when there is no label."""
+    """'BTC추종 0.71 (60분)' for the screen: the label word first (the Java screens read it), then the correlation and its frame. '' when there is no label."""
     if not label_info:
         return ""
-    label, n, counts = label_info
+    label, n, corr, beta, frame = label_info
     if not label:
         return ""
-    return "%s %d/%d" % (LABELS[label], counts.get(label, 0), n)
+    return "%s %.2f (%s)" % (LABELS[label], corr, FRAME_TEXT.get(frame, frame))
 
 
 def attach(rows, root):
     """Add `btc_follow` (and its n) to coin rows that have a market code. Display only."""
-    info = labels(root)
+    info = corr_labels(root)
     if not info:
         return rows
     for row in rows or []:
@@ -265,7 +342,7 @@ def _ref_start(record_):
 
 
 def observe(closed_bars, frame, market, now):
-    """Record the BTC-follow verdicts of the window shared by BTC and this coin (once per coin / frame / newest bar)."""
+    """Store the BTC correlation of this coin on this frame from the window shared by BTC and the coin (once per coin / frame / newest bar)."""
     key = (market, frame, closed_bars[-1]["start"])
     if key in _STATE["seen"]:
         return 0
@@ -276,6 +353,6 @@ def observe(closed_bars, frame, market, now):
     root = _STATE["db_root"]
     if not bars or root is None:
         return 0
-    added = record(root, market, frame, changes(bars), changes(closed_bars))
+    added = record_corr(root, market, frame, changes(bars), changes(closed_bars))
     _STATE["observed"] += added
     return added

@@ -82,7 +82,8 @@ class Follow(unittest.TestCase):
             self.assertEqual(label, "UNRELATED")
             rows = [{"code": "KRW-AAA"}, {"code": "KRW-ZZZ"}]
             B.attach(rows, root)
-            self.assertTrue(rows[0]["btc_follow"].startswith("BTC무관 "))
+            # 1.3.1 (#257): the screen text comes from the correlation record, not from the 0.10.0 surge-bar record (see test_v1310_btc_corr.py)
+            self.assertNotIn("btc_follow", rows[0])
             self.assertNotIn("btc_follow", rows[1])
 
     def test_majority(self):

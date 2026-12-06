@@ -329,3 +329,6 @@ The virtual MA short called a function the app replaces (completed bear reversal
 
 ## #256 — 1.3.0 MarketTrend bid + order-book depth at every coin buy (2026-12-05)
 Owner: record 1 (MarketTrend bid at the buy) and 3 (depth). The trend callers hand their quote to the fill record (thread-local, no signature change); `fill_depth_v130` stores 15 levels of both sides in its own file by a background REST read after the fill. 14 tests.
+
+## #257 — 1.3.1 BTC follow / unrelated / opposite label = correlation with BTC (2026-12-06)
+Owner: "everything says unrelated, are you joking". Root cause measured on 2 years of Upbit hourly candles (58 coins): the 0.10.0 rule (coin >= 3 x BTC inside one BTC bar of >= 2 %) gave 1,606 UNRELATED / 14 FOLLOW / 1 OPPOSITE observations, all coins UNRELATED, while 92 % of the coin-hours moved in BTC's direction when BTC moved >= 1 %. Now: correlation of the coin's bar returns with BTC's over the shared window per coin and frame (FOLLOW >= 0.40, OPPOSITE <= -0.20), the longest frame first; text `BTC추종 0.71 (60분)`. On the last 150 hourly bars of 61 coins: 41 follow, 17 unrelated, 3 opposite. Display only. 22 tests. GitHub tracking issue #231.

@@ -622,6 +622,35 @@
         "stock: not covered (the rule was given for coins)"
       ],
       "check_first": "When the owner states a buy / sell rule, ask: which markets and which strategies does it cover? Put it in the shared path and test every strategy of that market."
+    },
+    {
+      "id": "CLASSIFIER_NEVER_CALIBRATED",
+      "title": "A label / classification rule was fixed from a guess and never run on real data, so it returns the same answer for everything",
+      "keywords": [
+        "BTC",
+        "추종",
+        "무관",
+        "반대",
+        "follow",
+        "unrelated",
+        "opposite",
+        "label",
+        "분류",
+        "상관",
+        "correlation",
+        "전부 무관"
+      ],
+      "history": [
+        "0.10.0 #223 (owner record): BTC follow / opposite / unrelated = the coin moves >= 3 x BTC inside one BTC bar of >= 2 %. Never run on the stored candles; the first screens showed 'BTC무관' on nearly every coin.",
+        "1.3.1 #257 (owner 12-05: 'everything says unrelated, are you joking'): on 2 years of Upbit hourly candles, 58 coins: 1,606 UNRELATED, 14 FOLLOW, 1 OPPOSITE observations, every coin labelled UNRELATED while 92 % of the coin-hours moved in BTC's direction when BTC moved >= 1 %. Fix: label = correlation of the coin's bar returns with BTC's (FOLLOW >= 0.40, OPPOSITE <= -0.20)."
+      ],
+      "why_recurred": "A rule written as an owner sentence was coded literally (the multiple 3 x) and tested only with the numbers of the sentence (classify(2.0, 6.0) -> FOLLOW), never against the distribution of real candles, so nobody saw that the threshold was unreachable.",
+      "root_fix": "Every classification / label rule must be run on the stored real candles at delivery and the share of each label printed in the Issue (a rule that returns one label for 95 %+ of cases is rejected before it ships); keep the tested thresholds next to the measured distribution.",
+      "coverage": [
+        "BTC follow label: coin_btc_context_v0100.corr_label (1.3.1)",
+        "NOT reviewed: other labels shown to the owner (market regime UP/DOWN/SIDEWAYS, stock investor-flow words)"
+      ],
+      "check_first": "python3 -c with the last 150 candles of every coin through coin_btc_context_v0100.corr_stats and print the label counts (expect a mix, not one label)."
     }
   ]
 }
