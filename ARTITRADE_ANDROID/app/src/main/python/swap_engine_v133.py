@@ -1,0 +1,413 @@
+"""1.3.3 (owner 2026-12-06): the 스와핑 (swapping) strategy = candidates 1 + 4 on ONE BTC 50-day line, with one account and a 30 % monthly withdrawal.
+
+Pure rules, no I/O (the ledger and the daily scan live in swap_v133.py). Everything here is a line-by-line port of the research that chose the strategy (tools/artitrade/analysis:
+capproof.engine / World.run, capproof1.eng, capcompound.raw, capwithdraw.simulate; ENTRY_EDGE §25, §44, §48, CANDIDATES.md), so a test can replay the same candles through both.
+
+REGIME  BTC (Upbit KRW-BTC) daily close above its 50-day average -> the LONG sleeve (candidate 4) may place orders; at or below it -> the SHORT sleeve (candidate 1) may.
+LONG    signal at the daily close (UTC day = 09:00 KST): RSI(2) < 20, close > 150-day average, >= 6 coins of the universe closed down >= 5 % that day, regime up.
+        Order for the NEXT day: resting BUY limit 4 % below the signal close; filled only if that day's low traded 0.4 % THROUGH it, at min(limit, open).
+        Exit: a daily close above the coin's 5-day average -> sold at the next day's open; otherwise the close of the 10th day (the entry day is day 1). No stop.
+SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day. Order: resting SELL limit 1 % above the signal close, filled only if the day's high traded 0.4 % through it,
+        at max(limit, open). Exit: a daily close BELOW the 5-day average -> bought back at the next open, else the close of the 10th day. No stop. Funding is paid / received.
+COSTS   long: fee 0.10 % round trip + the coin's spread (default 0.30 %) + 0.10 % exit slippage; short: 0.21 % (taker 0.055 % x 2 + slippage 0.05 % x 2) +/- the funding of the holding period.
+ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account at the START of the month (never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
+        at every month end 30 % of a POSITIVE month profit (month = month of the exit) leaves the account (a loss stays in it); the base for the next month is cash + invested after that.
+NOT in the rule (researched and rejected, ENTRY_EDGE §48 / capsig.py): the 'skip a lone signal' filter - counted on the signals the program can know it keeps only 94 % of the profit and 6 of 24 months
+are still losing months, which is a trade-off, not an effect (R26).
+"""
+from __future__ import annotations
+
+import datetime as dt
+
+VERSION = "SWAP_ENGINE_V133"
+UTC = dt.timezone.utc
+
+SEED = 2000000
+FRACTION = 0.20
+SLOTS = 5
+PER_DAY = 2
+KEEP = 0.70                       # 30 % of a positive month leaves the account
+HOLD = 10
+THROUGH = 0.4
+BREADTH = 6
+BREADTH_MOVE = 0.05
+REGIME_DAYS = 50
+LONG_RSI = 20.0
+LONG_TREND_DAYS = 150
+LONG_LIMIT_PCT = 4.0
+SHORT_RSI = 95.0
+SHORT_LIMIT_PCT = 1.0
+LONG_FEE = 0.10
+LONG_SLIPPAGE = 0.10
+DEFAULT_SPREAD = 0.30
+SHORT_COST = 0.21
+MIN_LISTING_DAYS = 90             # the owner's 'no coin listed less than 3 months' (1.2.7)
+NEED_DAYS = 160                   # daily candles needed per coin for the 150-day average and a settled RSI
+
+
+def rsi2(closes):
+    """RSI with period 2 exactly as pandas `ewm(alpha=1/2, adjust=False)` of the up / down moves (the research); None until the second close."""
+    out = [None] * len(closes)
+    au = ad = None
+    for i in range(1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        up, dn = (d if d > 0 else 0.0), (-d if d < 0 else 0.0)
+        au = up if au is None else 0.5 * au + 0.5 * up
+        ad = dn if ad is None else 0.5 * ad + 0.5 * dn
+        out[i] = None if ad == 0 else 100.0 - 100.0 / (1.0 + au / ad)      # the research replaces a zero average loss by NaN: no signal
+    return out
+
+
+def sma(values, n, i):
+    """Average of the n values ending at index i, None when there are fewer."""
+    if i + 1 < n or i < 0:
+        return None
+    return sum(values[i - n + 1:i + 1]) / n
+
+
+def regime_up(btc_closes, i=None):
+    """True: BTC close above its 50-day average at index i (default the last); False: at or below; None: fewer than 50 closes."""
+    i = len(btc_closes) - 1 if i is None else i
+    m = sma(btc_closes, REGIME_DAYS, i)
+    return None if m is None else btc_closes[i] > m
+
+
+def day_move(closes, i):
+    """Close-to-close return of the coin at index i (None for the first bar)."""
+    if i < 1 or closes[i - 1] <= 0:
+        return None
+    return closes[i] / closes[i - 1] - 1.0
+
+
+def breadth(histories, day):
+    """(down, up): how many coins closed down >= 5 % / up >= 5 % on `day` among `histories` {coin: [(day, o, h, l, c), ...]}."""
+    down = up = 0
+    for rows in histories.values():
+        idx = _index_of(rows, day)
+        if idx is None:
+            continue
+        r = day_move([r[4] for r in rows], idx)
+        if r is None:
+            continue
+        if r <= -BREADTH_MOVE:
+            down += 1
+        if r >= BREADTH_MOVE:
+            up += 1
+    return down, up
+
+
+def _index_of(rows, day):
+    if rows and rows[-1][0] == day:
+        return len(rows) - 1
+    for i in range(len(rows) - 1, -1, -1):
+        if rows[i][0] == day:
+            return i
+        if rows[i][0] < day:
+            return None
+    return None
+
+
+def long_signal(rows, i, up, down_breadth):
+    """Candidate 4 on the coin's bar i: returns (limit_price, rsi) or None."""
+    if not up or down_breadth < BREADTH or i < 1:
+        return None
+    closes = [r[4] for r in rows[:i + 1]]
+    r = rsi2(closes)[i]
+    m150 = sma(closes, LONG_TREND_DAYS, i)
+    if r is None or m150 is None or not (r < LONG_RSI) or not (closes[i] > m150):
+        return None
+    return closes[i] * (1.0 - LONG_LIMIT_PCT / 100.0), r
+
+
+def short_signal(rows, i, up, up_breadth):
+    """Candidate 1 on the perpetual's bar i: returns (limit_price, rsi) or None (the regime must be 'not up' and known)."""
+    if up is None or up or up_breadth < BREADTH or i < 1:
+        return None
+    closes = [r[4] for r in rows[:i + 1]]
+    r = rsi2(closes)[i]
+    if r is None or not (r > SHORT_RSI):
+        return None
+    return closes[i] * (1.0 + SHORT_LIMIT_PCT / 100.0), r
+
+
+def fill_price(side, limit, bar):
+    """The next day's bar (day, o, h, l, c): the resting limit is filled only when the bar traded THROUGH it by 0.4 %."""
+    _, o, h, l, _c = bar
+    if side == "LONG":
+        return min(limit, o) if l <= limit * (1.0 - THROUGH / 100.0) else None
+    return max(limit, o) if h >= limit * (1.0 + THROUGH / 100.0) else None
+
+
+def exit_rule(side, rows, i, entry_index):
+    """Evaluated on the CLOSED bar i of a position that was filled on bar `entry_index`.
+    Returns ('TIME', close) on the 10th day (sold / bought back at that close), ('NEXT_OPEN', None) when the close is on the exit side of the 5-day average (executed at the next open), else None."""
+    if i - entry_index >= HOLD - 1:
+        return "TIME", rows[i][4]
+    closes = [r[4] for r in rows[:i + 1]]
+    m5 = sma(closes, 5, i)
+    if m5 is None:
+        return None
+    if side == "LONG" and closes[i] > m5:
+        return "NEXT_OPEN", None
+    if side == "SHORT" and closes[i] < m5:
+        return "NEXT_OPEN", None
+    return None
+
+
+def net_percent(side, entry, exit_price, spread=DEFAULT_SPREAD, funding_pct=0.0):
+    """Net result of one trade in percent of its size, after costs (and funding for the short)."""
+    if side == "LONG":
+        return 100.0 * (exit_price / entry - 1.0) - (LONG_FEE + spread) - LONG_SLIPPAGE
+    return -100.0 * (exit_price / entry - 1.0) + funding_pct - SHORT_COST
+
+
+def month_key(ts):
+    d = dt.datetime.fromtimestamp(ts, UTC)
+    return d.year, d.month
+
+
+class Book:
+    """The account. `entries` are offered in the order of the day; `exits` are booked with the UTC time of the exit. Mirrors capwithdraw.simulate (30 % withdrawal, month = exit month)."""
+
+    def __init__(self, seed=SEED, state=None):
+        s = state or {}
+        self.seed = int(s.get("seed", seed))
+        self.cash = float(s.get("cash", seed))
+        self.base = float(s.get("base", seed))                 # the account at the start of the month: the size of every entry of that month
+        self.pool = float(s.get("pool", 0.0))                  # withdrawn money, kept apart
+        self.month = tuple(s["month"]) if s.get("month") else None
+        self.month_pnl = float(s.get("month_pnl", 0.0))
+        self.invested = float(s.get("invested", 0.0))
+        self.open = list(s.get("open", []))                     # {id, size, side, market, ...}
+        self.per_day = dict(s.get("per_day", {}))
+        self.months = list(s.get("months", []))                # closed months: {key, pnl, withdrawn, base, pool}
+
+    def to_dict(self):
+        return {"seed": self.seed, "cash": self.cash, "base": self.base, "pool": self.pool, "month": list(self.month) if self.month else None, "month_pnl": self.month_pnl,
+                "invested": self.invested, "open": self.open, "per_day": self.per_day, "months": self.months}
+
+    def equity(self):
+        return self.cash + self.invested
+
+    def can_enter(self, day_key, market):
+        if len(self.open) >= SLOTS or self.per_day.get(day_key, 0) >= PER_DAY:
+            return False
+        if any(p["market"] == market for p in self.open):
+            return False
+        return self.cash > 0
+
+    def enter(self, day_key, pos):
+        """pos: dict with id, market, side ...; returns the size in won (0 when there is no cash) and adds the position."""
+        size = min(FRACTION * self.base, self.cash)
+        if size <= 0:
+            return 0.0
+        self.cash -= size
+        self.invested += size
+        self.per_day[day_key] = self.per_day.get(day_key, 0) + 1
+        self.open.append(dict(pos, size=size))
+        return size
+
+    def close(self, pos_id, net_pct):
+        """Books the exit of position pos_id with its net percent; returns the profit in won."""
+        for k, p in enumerate(self.open):
+            if p["id"] == pos_id:
+                del self.open[k]
+                pnl = p["size"] * net_pct / 100.0
+                self.cash += p["size"] + pnl
+                self.invested -= p["size"]
+                self.month_pnl += pnl
+                return pnl
+        return 0.0
+
+    def close_month(self, key):
+        """Month end: 30 % of a positive month leaves the account; the base of the next month is the account after that."""
+        p = self.month_pnl
+        out = 0.0
+        if p > 0:
+            out = (1.0 - KEEP) * p
+            self.cash -= out
+            self.pool += out
+        self.base = self.cash + self.invested
+        self.months.append({"key": list(key), "pnl": round(p), "withdrawn": round(out), "base": round(self.base), "pool": round(self.pool)})
+        self.month_pnl = 0.0
+        return out
+
+    def total(self):
+        return self.cash + self.invested + self.pool
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# The daily scan: one call per CLOSED UTC day (09:00 KST), in the order the research accounted it (so a replay gives the same trades).
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def new_state(seed=SEED):
+    return {"version": VERSION, "book": Book(seed).to_dict(), "pending": [], "next_id": 1, "blocked": {}, "last_day": None, "decided": {}}
+
+
+def _bar(rows, day):
+    i = _index_of(rows, day)
+    return None if i is None else (i, rows[i])
+
+
+def _ts(day, offset=0):
+    return day * 86400 + offset
+
+
+def _next_month(day):
+    """True when UTC day+1 is the first day of a month."""
+    return dt.datetime.fromtimestamp(_ts(day + 1), UTC).day == 1
+
+
+def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None):
+    """Process the closed UTC day `day`.
+    krw   {'KRW-BTC': [(day, o, h, l, c), ...]} ascending daily bars of the universe (BTC must be inside), the last bar being `day` or older
+    perp  {'KRW-BTC': [(day, o, h, l, c), ...]} the Bybit perpetual of the SAME coin (the short leg); a coin without a perpetual is simply missing
+    spreads {market: percent} the coin's measured spread for the long cost (default 0.30)
+    funding callable(market, t_in, t_out) -> percent sum of the funding paid to a short in that period (default 0)
+    order {market: rank} who is offered the free slots first on the same day (the live program passes the turnover rank: the more liquid coin first); default alphabetical
+    caps  False lifts the slot / per-day / cash limits (used by the replay test of the engine itself)
+    Returns the list of events: ENTRY, EXIT, EXPIRED, SKIPPED, ORDER, MONTH. `state` is changed in place."""
+    ev = []
+    spreads = spreads or {}
+    book = Book(state=state["book"])
+    if book.month is None:
+        book.month = month_key(_ts(day))
+    pend = state["pending"]
+    blocked = state["blocked"]
+    big = (not caps)
+
+    def booked(day_exit, pos, price, kind, ts_out, late=False):
+        m = pos["market"]
+        fund = 0.0
+        if pos["side"] == "SHORT" and funding is not None:
+            try:
+                fund = float(funding(m, _ts(pos["entry_day"], 43200), ts_out) or 0.0)
+            except Exception:
+                fund = 0.0
+        pct = net_percent(pos["side"], pos["entry"], price, pos.get("spread", DEFAULT_SPREAD), fund)
+        if book.month != month_key(_ts(day_exit)):
+            pass
+        pnl = book.close(pos["id"], pct)
+        blocked["%s|%s" % (pos["side"], m)] = day_exit
+        ev.append({"type": "EXIT", "id": pos["id"], "side": pos["side"], "market": m, "day": day_exit, "price": price, "kind": kind, "net_pct": round(pct, 4), "pnl": round(pnl),
+                   "funding_pct": round(fund, 4), "late": late, "cash": round(book.cash)})
+
+    # 1. exits decided on the previous close are executed at the open of this day
+    for pos in list(book.open):
+        if state["decided"].get(str(pos["id"])) != "NEXT_OPEN":
+            continue
+        rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
+        b = _bar(rows, day)
+        if b is None:
+            continue                                                       # no bar for this day yet: stays decided, executed at the first scan that has it
+        booked(day, pos, b[1][1], "MA5", _ts(day), late=(rows[-1][0] > day))
+        state["decided"].pop(str(pos["id"]), None)
+
+    # 2. positions that reach the 10th day are closed at that close (the research books them at the start of the day, before the entries of the day)
+    for pos in list(book.open):
+        rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
+        b = _bar(rows, day)
+        if b is None:
+            continue
+        i = b[0]
+        j0 = _index_of(rows, pos["entry_day"])
+        if j0 is not None and i - j0 >= HOLD - 1:
+            booked(day, pos, b[1][4], "TIME", _ts(day, 86400))
+            state["decided"].pop(str(pos["id"]), None)
+
+    # 3. the resting orders of the previous scan: filled or expired on this day's bar; entries in the research order (longs first, then shorts, coins alphabetical)
+    day_key = str(day)
+    todo = [o for o in pend if o["valid_day"] == day]
+    stale = [o for o in pend if o["valid_day"] < day]
+    pend[:] = [o for o in pend if o["valid_day"] > day]
+    for o in stale:
+        ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": o["valid_day"], "reason": "missed scan"})
+    order = order or {}
+    for o in sorted(todo, key=lambda o: (0 if o["side"] == "LONG" else 1, order.get(o["market"], 10 ** 6), o["market"])):
+        rows = (perp if o["side"] == "SHORT" else krw).get(o["market"]) or []
+        b = _bar(rows, day)
+        if b is None:
+            ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "no bar"})
+            continue
+        px = fill_price(o["side"], o["limit"], b[1])
+        if px is None:
+            ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "not traded through the limit"})
+            continue
+        if big:
+            book.cash = max(book.cash, 1e18); book.base = max(book.base, 1e12)
+            fits = not any(p["market"] == o["market"] and p["side"] == o["side"] for p in book.open)
+        else:
+            fits = book.can_enter(day_key, o["market"])
+        if not fits:
+            ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "slots / entries of the day / cash"})
+            continue
+        pos = {"id": o["id"], "market": o["market"], "side": o["side"], "entry": px, "entry_day": day, "signal_day": o["signal_day"], "limit": o["limit"], "rsi": o["rsi"], "spread": o.get("spread", DEFAULT_SPREAD)}
+        size = book.enter(day_key, pos)
+        if size <= 0:
+            ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "no cash"})
+            continue
+        ev.append({"type": "ENTRY", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "price": px, "size": round(size), "limit": o["limit"], "rsi": o["rsi"]})
+
+    # 4. close-based exit decision for every open position (executed at the next open, step 1 of the next scan)
+    for pos in list(book.open):
+        rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
+        b = _bar(rows, day)
+        if b is None:
+            continue
+        j0 = _index_of(rows, pos["entry_day"])
+        if j0 is None:
+            continue
+        r = exit_rule(pos["side"], rows, b[0], j0)
+        if r and r[0] == "NEXT_OPEN":
+            state["decided"][str(pos["id"])] = "NEXT_OPEN"
+
+    # 5. month end: the 30 % withdrawal happens after every exit of the month is booked, before the first entry of the next month
+    if _next_month(day):
+        key = month_key(_ts(day))
+        out = book.close_month(key)
+        ev.append({"type": "MONTH", "key": list(key), "pnl": book.months[-1]["pnl"], "withdrawn": round(out), "base": round(book.base), "pool": round(book.pool)})
+        book.month = month_key(_ts(day + 1))
+
+    # 6. new signals of this close become the resting orders of the next day
+    if create_orders:
+        btc = (krw.get("KRW-BTC") or [])
+        bb = _bar(btc, day)
+        up = regime_up([r[4] for r in btc[:bb[0] + 1]]) if bb else None
+        held = {(p["side"], p["market"]) for p in book.open}
+        have = {(o["side"], o["market"]) for o in pend}
+        down, _u = breadth(krw, day)
+        _d, upb = breadth(perp, day)
+        if up is True:
+            for m in sorted(krw):
+                rows = krw[m]
+                b = _bar(rows, day)
+                if b is None or len(rows) < NEED_DAYS or (day - rows[0][0]) < MIN_LISTING_DAYS:
+                    continue
+                if ("LONG", m) in held or ("LONG", m) in have or blocked.get("LONG|%s" % m, -1) >= day:
+                    continue
+                s = long_signal(rows, b[0], True, down)
+                if s:
+                    _queue(state, ev, "LONG", m, day, s, spreads.get(m, DEFAULT_SPREAD))
+        elif up is False:
+            for m in sorted(perp):
+                rows = perp[m]
+                b = _bar(rows, day)
+                if b is None or len(rows) < 20:
+                    continue
+                if ("SHORT", m) in held or ("SHORT", m) in have or blocked.get("SHORT|%s" % m, -1) >= day:
+                    continue
+                s = short_signal(rows, b[0], False, upb)
+                if s:
+                    _queue(state, ev, "SHORT", m, day, s, DEFAULT_SPREAD)
+    state["book"] = book.to_dict()
+    state["last_day"] = day
+    return ev
+
+
+def _queue(state, ev, side, market, day, sig, spread):
+    limit, rsi = sig
+    oid = state["next_id"]
+    state["next_id"] = oid + 1
+    order = {"id": oid, "side": side, "market": market, "signal_day": day, "valid_day": day + 1, "limit": limit, "rsi": round(rsi, 3), "spread": spread}
+    state["pending"].append(order)
+    ev.append(dict(order, type="ORDER"))

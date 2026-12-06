@@ -1,0 +1,73 @@
+"""1.3.3 (owner 2026-12-06): the swapping strategy engine replays the research.
+The fixture swap_golden_v133.json holds synthetic daily candles of 8 coins and, computed by the RESEARCH code (tools/artitrade/analysis/capswapgolden.py: capproof.World.run(C4),
+capproof1.eng, capwithdraw.simulate), the trades of both sleeves and the account (2,000,000 won, 1/5 per entry, <= 5 positions, <= 2 entries a day, 30 % of a positive month withdrawn).
+The program engine must give the same trades (coin, entry day, exit day, net percent) and the same account."""
+import json
+import pathlib
+import unittest
+
+import swap_engine_v133 as E
+
+GOLD = json.loads((pathlib.Path(__file__).parent / "swap_golden_v133.json").read_text("utf8"))
+ROWS = {k: [tuple(r) for r in v] for k, v in GOLD["rows"].items()}
+DAY0 = GOLD["day0"]
+LAST = max(r[0] for r in ROWS["BTC"])
+
+
+def replay(caps, seed=E.SEED):
+    st = E.new_state(seed)
+    events = []
+    krw = {"KRW-" + k: v for k, v in ROWS.items()}
+    perp = {"KRW-" + k: v for k, v in ROWS.items()}
+    order = {"KRW-" + k: i for i, k in enumerate(ROWS)}                    # the research offers the slots in the order of its coin list
+    for day in range(DAY0, LAST + 1):
+        k = {m: [r for r in rows if r[0] <= day] for m, rows in krw.items()}
+        p = {m: [r for r in rows if r[0] <= day] for m, rows in perp.items()}
+        events += E.scan(st, day, k, p, create_orders=True, caps=caps, order=order)
+    return st, events
+
+
+def trades_of(events):
+    entries = {e["id"]: e for e in events if e["type"] == "ENTRY"}
+    out = []
+    for e in events:
+        if e["type"] == "EXIT":
+            en = entries[e["id"]]
+            out.append({"side": e["side"], "m": e["market"][4:], "t0": en["day"] * 86400, "t1": e["day"] * 86400, "r": e["net_pct"]})
+    return sorted(out, key=lambda x: (x["t0"], x["side"], x["m"]))
+
+
+class EngineParity(unittest.TestCase):
+    def test_the_uncapped_trades_equal_the_research_trades(self):
+        st, ev = replay(caps=False)
+        cut = (LAST - E.HOLD) * 86400                                        # a position still open when the data ends is cut at the last close by the research: compare the finished ones
+        mine = [t for t in trades_of(ev) if t["t0"] <= cut]
+        want = sorted([{"side": "LONG", "m": x["m"][4:] if x["m"].startswith("KRW-") else x["m"], "t0": x["t0"], "t1": x["t1"], "r": x["r"]} for x in GOLD["long"]]
+                      + [{"side": "SHORT", "m": x["m"], "t0": x["t0"], "t1": x["t1"], "r": x["r"]} for x in GOLD["short"]], key=lambda x: (x["t0"], x["side"], x["m"]))
+        want = [t for t in want if t["t0"] <= cut]
+        self.assertGreaterEqual(len(want), 20)
+        self.assertEqual(len(mine), len(want), (len(mine), len(want)))
+        for a, b in zip(mine, want):
+            self.assertEqual((a["side"], a["m"], a["t0"], a["t1"]), (b["side"], b["m"], b["t0"], b["t1"]))
+            self.assertAlmostEqual(a["r"], b["r"], places=3)
+
+    def test_the_account_equals_the_research_account(self):
+        st, ev = replay(caps=True)
+        book = E.Book(state=st["book"])
+        acc = GOLD["account"]
+        # positions still open when the data ends are closed by the research at the last close; compare the closed months only
+        mine = {tuple(m["key"]): m for m in book.months}
+        want = {(m[0], m[1]): m for m in acc["months"]}
+        self.assertEqual(sum(1 for e in ev if e["type"] == "ENTRY"), acc["taken"])
+        compared = 0
+        for key, m in want.items():
+            if key not in mine or key >= (2025, 3):
+                continue
+            self.assertAlmostEqual(mine[key]["pnl"], m[2], delta=1.0, msg=str(key))
+            self.assertAlmostEqual(mine[key]["base"], m[4], delta=1.0, msg=str(key))
+            compared += 1
+        self.assertGreaterEqual(compared, 12)
+
+
+if __name__ == "__main__":
+    unittest.main()
