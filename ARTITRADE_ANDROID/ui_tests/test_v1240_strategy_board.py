@@ -53,13 +53,13 @@ class HoldingsOverview(unittest.TestCase):
         self.body = self.act[s:self.act.index("private void renderHome()")]
 
     def test_the_top_of_the_holdings_page_is_a_donut_and_shape_counters(self):
-        self.assertIn("new HoldingsOverviewUi(this,slices,count,sumPnl,knownN>0,profitN,lossN,unknownN,holdingsBoardMemory)", self.body)
+        self.assertIn("new HoldingsOverviewUi(this,slices,count-shortHeld,sumPnl,knownN>0,profitN,lossN,unknownN,holdingsBoardMemory)", self.body)
         self.assertNotIn("SegmentBarView share=", self.body)
         self.assertNotIn("전략 모두 접기", self.body)
         self.assertIn("class Donut", self.ui)
 
     def test_every_strategy_with_holdings_is_a_slice_and_the_sections_below_are_unchanged(self):
-        self.assertIn("if(groups.get(key).isEmpty())continue;", self.body)
+        self.assertIn("if(groups.get(key).isEmpty()||isShortStrategy(d[1]))continue;", self.body)
         self.assertIn("buildHoldingCard(p,holding.scopeMarket,holding.scopeStrategy", self.body)
         self.assertIn('final String foldKey="pos/"+key;', self.body)                 # per-section fold stays (header tap)
 
