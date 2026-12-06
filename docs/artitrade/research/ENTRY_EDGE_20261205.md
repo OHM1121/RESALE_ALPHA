@@ -427,3 +427,14 @@ Common cause (not a coin feature): the BTC regime flipped back during the hold: 
 Coin / signal features compared (signal-day gain, 3-/7-/30-day gain, RSI(2), turnover multiple, liquidity rank, range position, 14-day volatility, breadth, cluster size, data age, weekday, funding): the big losers are not distinguishable on any of them except long: smaller 30-day gain before (10.5 % vs 44.8 %).
 Filter search (single condition at the 10 .. 90 % quantiles, <= 30 % of the trades removed): pooled best filter vol14 <= 5.06 % +12.9 %p, permutation p 21.5 %; long best (weekday >= Saturday, +2.9 %p) p 21.8 %; short best breadth <= 8 coins up >= 5 % that day: removes 48 trades (12 big losers, 25 winners = +121.3 %p), avoids 211.7 %p, net +90.4 %p, p 5.5 %, but selected on 2024-2025 and applied to 2026 it removes 48 trades (7 big losers, 30 winners +150.6 %p) = -40.6 %p; the training best for the pool (funding <= -0.17 %) -51.8 %p in 2026, for long (weekday) -14.1 %p. BTC-gap filters: long gap <= 1 % removes 4 trades (2 big losers, 2 winners), +21.9 %p; <= 2 % removes 14 (10 winners) -59.1 %p; short gap <= 3 % -84.5 %p.
 Conclusion: no entry filter is reliable; the losses are market regime events during the hold (BTC returning across its line), not predictable from the coin.
+
+## 41. No entry when BTC is close to its 50-day line (owner 2026-12-06; `capgap.py`; account 5,000,000 won, 1/5 per entry, <= 5 positions, compounding with 30 % of a positive month withdrawn, 2024-01..2026-11, every signal of §40 = 412)
+A signal is skipped when BTC's distance from the line on the signal day (long above, short below) is below X %.
+| X | signals | entries | final total | return | 2024 | 2025 | 2026 | losing months | max fall |
+| none | 412 | 148 | 9,379,522 won | +87.6 % | +628,466 | +1,605,726 | +2,145,330 | 9 | 7.4 % |
+| 1 % | 362 | 131 | 9,164,551 won | +83.3 % | +514,417 | +1,668,530 | +1,981,604 | 8 | 8.6 % |
+| 2 % | 338 | 118 | 9,436,777 won | +88.7 % | +615,853 | +1,706,468 | +2,114,456 | 8 | 6.9 % |
+| 3 % | 292 | 101 | 8,791,295 won | +75.8 % | +543,458 | +1,627,444 | +1,620,393 | 7 | 7.2 % |
+| 4 % | 236 | 91 | 7,856,871 won | +57.1 % | +513,509 | +1,064,581 | +1,278,781 | 7 | 7.4 % |
+| 5 % | 229 | 86 | 7,878,853 won | +57.6 % | +513,509 | +1,064,863 | +1,300,481 | 6 | 7.4 % |
+Short only: none +54.6 % (7,728,500 won), 1 % +44.0 %, 2 % +52.5 %, 3 % +46.8 %, 4 % +36.6 %, 5 % +36.8 % (always lower). Long only: none +24.7 % (6,235,357 won), 1 % +31.3 %, 2 % +27.9 %, 3 % +23.4 %, 4 % and 5 % +17.6 % (only the 1 - 2 % cuts help, on 3 - 8 trades). Reading: staying out while BTC is near its line does not raise the result of the pair (2 % +1.1 %p, within noise; 3 % and more lose 12 - 30 %p) and the short sleeve loses at every cut; the loss avoided on the big-loser days is smaller than the profit that is also near the line. NOT adopted.
