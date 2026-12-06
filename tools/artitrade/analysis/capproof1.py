@@ -16,7 +16,7 @@ GRID = list(itertools.product((85, 90, 95), ("none", 50, 150), ("BTC<50d", "BTC<
 KEY_S1 = (95, "none", "BTC<50d", "u6", 1, None)
 
 
-def eng(P, ent, ok, lim, stop, through=0.4, hold=10, cost=0.21):
+def eng(P, ent, ok, lim, stop, through=0.4, hold=10, cost=0.21, kill=None):
     dd = P["dd"]; o = P["o"]; h = P["h"]; l = P["l"]; c = P["c"]; ma5 = P["ma5"]; ft = P["ft"]; fr = P["fr"]
     n = len(dd); tr = []; free = 0
     for i in np.flatnonzero(ent & ok):
@@ -32,7 +32,7 @@ def eng(P, ent, ok, lim, stop, through=0.4, hold=10, cost=0.21):
         for j in range(j0, min(n, j0 + hold)):
             if st is not None and h[j] >= st:
                 res = (max(st, o[j]) if j > j0 else st, j, 43200); break
-            if j > j0 and c[j - 1] < ma5[j - 1]:
+            if j > j0 and (c[j - 1] < ma5[j - 1] or (kill is not None and kill.get(int(dd[j - 1]), False))):
                 res = (o[j], j, 0); break
         if res is None:
             j = min(n, j0 + hold) - 1; res = (c[j], j, 86400)

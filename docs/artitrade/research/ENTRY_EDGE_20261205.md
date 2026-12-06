@@ -438,3 +438,11 @@ A signal is skipped when BTC's distance from the line on the signal day (long ab
 | 4 % | 236 | 91 | 7,856,871 won | +57.1 % | +513,509 | +1,064,581 | +1,278,781 | 7 | 7.4 % |
 | 5 % | 229 | 86 | 7,878,853 won | +57.6 % | +513,509 | +1,064,863 | +1,300,481 | 6 | 7.4 % |
 Short only: none +54.6 % (7,728,500 won), 1 % +44.0 %, 2 % +52.5 %, 3 % +46.8 %, 4 % +36.6 %, 5 % +36.8 % (always lower). Long only: none +24.7 % (6,235,357 won), 1 % +31.3 %, 2 % +27.9 %, 3 % +23.4 %, 4 % and 5 % +17.6 % (only the 1 - 2 % cuts help, on 3 - 8 trades). Reading: staying out while BTC is near its line does not raise the result of the pair (2 % +1.1 %p, within noise; 3 % and more lose 12 - 30 %p) and the short sleeve loses at every cut; the loss avoided on the big-loser days is smaller than the profit that is also near the line. NOT adopted.
+
+## 42. Close a short when BTC returns across its 50-day line (owner 2026-12-06 'yes'; `capflip.py`, `capproof1.eng(kill=)`; Upbit KRW BTC line, 2024-01 .. 2026-11)
+A: close at the next open after BTC closes above its 50-day average during the hold; B: after BTC closes at least 2 % above it. Candidate 1 alone (5,000,000 won, 1/4 per position, <= 4 positions, compounding, no withdrawal) and candidates 1 + 4 (1/5, <= 5 positions, 30 % of a positive month withdrawn).
+| short exit rule | short mean | worst short | cand. 1 alone final | return | losing months | max fall | pair final | return | losing months | max fall |
+| as is | +2.10 % | -37.9 % | 9,493,065 won | +89.9 % | 5 | 11.5 % | 10,013,344 won | +100.3 % | 7 | 7.3 % |
+| A | +1.54 % | -37.9 % | 8,685,424 won | +73.7 % | 7 | 13.9 % | 9,428,721 won | +88.6 % | 9 | 10.3 % |
+| B | +1.58 % | -37.9 % | 8,691,870 won | +73.8 % | 5 | 13.9 % | 9,394,725 won | +87.9 % | 8 | 10.2 % |
+Short big losers (<= -6 %): 31 as is, 35 with A (-440.1 %p), 35 with B (-472.7 %p); winners 140 / 124 / 128 trades (+931.3 / +878.1 / +892.8 %p). The worst trade (MMT 2026-06-14 -37.9 %) is not touched (BTC never crossed back during it). Reading: closing on the BTC re-cross realises many losses that would have recovered and cuts winners that were running; the pair loses 12 %p, the maximum fall grows. NOT adopted.

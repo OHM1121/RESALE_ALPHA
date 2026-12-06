@@ -78,6 +78,7 @@ Source: all-ledger export 2026-11-30 13:18 (coin 213 closed positions 11-10..11-
 | C62 | funding >= 0.05 % and prior-30-day rise >= 20 % filters on candidate 1 (owner 2026-12-06) | return +89.9 % -> +86.8 % (F) / +66.1 % (P) / +63.4 % (F + P); the removed trades averaged +5.95 % (12 trades): the surge-study continuation does not hold inside candidate 1's selected subset; not adopted | ENTRY_EDGE §39 |
 | C63 | all 55 big losers (<= -6 %) of candidates 1 + 4, 2024-2026 (owner 2026-12-06) | common cause = BTC returning across its 50-day line during the hold (long 71 % vs 20 %, short 52 % vs 27 %), 62 % on event days; no coin / signal feature separates them; best single filters fail out-of-sample (short breadth <= 8: +90.4 %p in sample, -40.6 %p in 2026; permutation p 5.5 - 21.8 %) | ENTRY_EDGE §40 |
 | C64 | no entry when BTC is near its 50-day line (owner 2026-12-06) | pair: none +87.6 %, X = 1 / 2 / 3 / 4 / 5 % -> +83.3 / +88.7 / +75.8 / +57.1 / +57.6 %; short always lower (+54.6 % -> +36.8 % at 5 %); long only 1-2 % helps on 3-8 trades; not adopted | ENTRY_EDGE §41 |
+| C65 | close a short when BTC returns across its 50-day line (owner 2026-12-06) | short mean +2.10 % -> +1.54 % (A) / +1.58 % (B); candidate 1 alone +89.9 % -> +73.7 % / +73.8 %; pair +100.3 % -> +88.6 % / +87.9 %; max fall 7.3 % -> 10.3 %; big losers 31 -> 35; worst trade -37.9 % unchanged; not adopted | ENTRY_EDGE §42 |
 
 ## Not tested / open (as of 2026-11-30)
 * Rising markets (long-term trend UP): none in the data. Weekends / holidays for stock: none.
