@@ -4064,6 +4064,10 @@ public final class UnifiedVisualActivity extends Activity {
                     integratedMode=false;market=m;strategy=s;
                     page="home";resetHistoryFilter();persistNavigation();showShell();
                 }
+                @Override public boolean folded(String groupKey){return isGroupCollapsed("home/"+groupKey);}
+                @Override public void fold(String groupKey,boolean folded){
+                    setGroupsCollapsed(java.util.Collections.singletonList("home/"+groupKey),folded);
+                }
             });
         content.addView(board.view(),new LinearLayout.LayoutParams(-1,-2));
         TextView allTrend=text("전 전략 실현손익 추세",15);

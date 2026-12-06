@@ -867,3 +867,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** none; it removes the known leftover.
 - **Now active (1.3.2 source):** under 통합 and under 코인 + 전체 the daily profit calendar, the analysis tab and the market research panel leave the shorts out; they appear only when the short chip itself is picked (own values). The integrated holdings page still lists the short holdings but they are not in the count, the summed result, the profit / loss counters or the donut; their group says "합계 제외".
 - **예상 결함:** a future screen that loops over the strategy list can sum the shorts again (test counts the loops); the shadow-short block of the analysis tab is a separate block with its own figures; the history lists show short fills in the all-strategy filter (counts only, no sum); not device-verified; the apk is not built.
+
+## 2026-12-06: compact integrated home from the owner's sketch (owner, issue #259, version 1.3.2, source only - no apk handed over yet)
+- **Owner instruction:** sketch of the home (group header with total and 펼치기, one row per strategy with a win-rate bar under the name, 확정 / 보유 bars with amounts), then "the whole program UI compact, no core content cut" (R25). Confirmed readings: the bar under the name = 승률, the right-hand word = the amount in won.
+- **기존 기준설정일 / 기존 기준:** 1.1.8 (#243): three groups of two-column tiles (big card per strategy with total, bar, win ring).
+- **새 지시와 충돌하는 부분:** the per-strategy total and the ring are replaced by the two lines and the win-rate bar.
+- **Now active (1.3.2 source):** each group has a header (name, total in won, 접기 / 펼치기); a strategy is one row (name + holdings badge, win-rate bar and `승률 N% · 청산 N건`, 확정 and 보유 bars with won amounts); a strategy with no trade and no holding is a single line `거래 없음`; the Bybit short group keeps its six-rule tile (units added).
+- **예상 결함:** the per-strategy total is not a separate figure any more (확정 + 보유); the other screens of request 34 are not compacted yet; not seen on a device; apk not built.

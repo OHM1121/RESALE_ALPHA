@@ -404,3 +404,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.2 (#258, source only, ships with the next apk) shorts are viewable only
 - **Normal after 1.3.2:** 통합 > 일별수익 and 통합 > 분석 never contain 기준봉(S) / MA(S); under 코인 the chips 기준봉(S) / MA(S) show their own values and the 전체 chip does not; the integrated holdings heading reads `통합 보유종목 · N건 (숏 M건 합계 제외)`, the donut and the summed result exclude them, the short group header says `보유 손익 (합계 제외)`.
 - **Not an error:** the same coin held by a long strategy and a short strategy appears twice in the integrated holdings list; the short row is not counted.
+
+## 1.3.2 (#259, source only) compact integrated home
+- **Normal after 1.3.2:** the home shows per group a header with the total in won and a 접기 / 펼치기 button (the state survives restarts), then one row per strategy; a strategy without trades or holdings is one line `거래 없음`; all amounts end with `원`.
+- **Not an error:** the bars of small amounts (under 10,000원) are not visible; the amount text is always written.

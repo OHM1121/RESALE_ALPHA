@@ -31,6 +31,11 @@ import java.util.Map;
 final class IntegratedBoardUi {
     interface Host {
         void open(String market, String strategy);
+
+        /** 1.3.2 (R25): a group of the home can be folded with its 접기 / 펼치기 button; the state is kept by the host. */
+        default boolean folded(String groupKey) { return false; }
+
+        default void fold(String groupKey, boolean folded) { }
     }
 
     static final class Tile {
@@ -177,7 +182,7 @@ final class IntegratedBoardUi {
         TextView n = tv("—", 14, color, true);
         n.setSingleLine(true);
         n.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        if (known) glide(n, key, v, "");
+        if (known) glide(n, key, v, "원");
         p.addView(n, new LinearLayout.LayoutParams(-2, -1));
         return p;
     }
@@ -192,7 +197,7 @@ final class IntegratedBoardUi {
         }
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(4), dp(14), dp(4), dp(6));
+        head.setPadding(dp(4), dp(10), dp(4), dp(5));
         View bar = new View(c);
         bar.setBackground(PremiumUi.rounded(c, g.accent, Color.TRANSPARENT, 2));
         head.addView(bar, new LinearLayout.LayoutParams(dp(4), dp(18)));
@@ -204,47 +209,49 @@ final class IntegratedBoardUi {
         total.setSingleLine(true);
         if (any) glide(total, "group|" + g.title, sum, "원");
         head.addView(total, new LinearLayout.LayoutParams(-2, dp(22)));
+        final String foldKey = g.title;
+        final boolean folded = host.folded(foldKey);
+        TextView pill = tv(folded ? "펼치기 ▾" : "접기 ▴", 11, folded ? Color.rgb(176, 190, 208) : Color.rgb(8, 12, 18), true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setSingleLine(true);
+        pill.setPadding(dp(9), 0, dp(9), 0);
+        pill.setBackground(PremiumUi.rounded(c, folded ? Color.rgb(12, 16, 22) : g.accent, g.accent, 13));
+        pill.setContentDescription(g.title + (folded ? " 펼치기" : " 접기"));
+        pill.setOnClickListener(v -> host.fold(foldKey, !folded));
+        PremiumUi.tapMotion(pill);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(-2, dp(26));
+        pillLp.setMargins(dp(8), 0, 0, 0);
+        head.addView(pill, pillLp);
         root.addView(head, new LinearLayout.LayoutParams(-1, -2));
         rise(head);
+        View rule = new View(c);
+        rule.setBackgroundColor(PremiumUi.LINE);
+        LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        ruleLp.setMargins(0, 0, 0, dp(6));
+        root.addView(rule, ruleLp);
+        if (folded) return;
 
-        int i = 0;
-        while (i < g.tiles.size()) {
-            Tile a = g.tiles.get(i);
-            if (a.ruleSummary != null) {                                   // short strategy: full width, six rule columns
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.setMargins(0, 0, 0, dp(6));
-                View t = shortTile(a, g.accent, scaleMax);
-                root.addView(t, lp);
-                rise(t);
-                i++;
-                continue;
-            }
-            Tile b = i + 1 < g.tiles.size() && g.tiles.get(i + 1).ruleSummary == null ? g.tiles.get(i + 1) : null;
-            LinearLayout row = new LinearLayout(c);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            View ta = tile(a, g.accent, scaleMax);
-            row.addView(ta, new LinearLayout.LayoutParams(0, -2, 1f));
-            rise(ta);
-            if (b != null) {
-                View tb = tile(b, g.accent, scaleMax);
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1f);
-                bp.setMargins(dp(6), 0, 0, 0);
-                row.addView(tb, bp);
-                rise(tb);
-                i += 2;
-            } else {
-                i += 1;
-            }
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-            rp.setMargins(0, 0, 0, dp(6));
-            root.addView(row, rp);
+        double groupMax = 10000d;                                          // won; a tiny result draws no bar, the amount is written anyway
+        for (Tile t : g.tiles) {
+            if (t.ruleSummary != null) continue;
+            if (!Double.isNaN(t.realized)) groupMax = Math.max(groupMax, Math.abs(t.realized));
+            if (!Double.isNaN(t.unrealized)) groupMax = Math.max(groupMax, Math.abs(t.unrealized));
+        }
+        for (Tile a : g.tiles) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, 0, 0, dp(a.ruleSummary != null ? 6 : 4));
+            View v = a.ruleSummary != null ? shortTile(a, g.accent, scaleMax) : strategyRow(a, g.accent, groupMax);
+            root.addView(v, lp);
+            rise(v);
         }
     }
 
-    private LinearLayout shell(final Tile t) {
+    private LinearLayout shell(final Tile t) { return shell(t, 10); }
+
+    private LinearLayout shell(final Tile t, int verticalDp) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        box.setPadding(dp(12), dp(verticalDp), dp(12), dp(verticalDp));
         box.setBackground(PremiumUi.rounded(c, PremiumUi.SURFACE, PremiumUi.LINE, 14));
         box.setClickable(true);
         box.setOnClickListener(v -> host.open(t.market, t.strategy));
@@ -252,54 +259,113 @@ final class IntegratedBoardUi {
         return box;
     }
 
-    private View tile(Tile t, int accent, double scaleMax) {
-        LinearLayout box = shell(t);
-        LinearLayout top = new LinearLayout(c);
-        top.setGravity(Gravity.CENTER_VERTICAL);
+    /** 1.3.2 (R25, owner sketch 2026-12-06): one compact row per strategy. Left: name (+ number of holdings), a thin win-rate bar and its text.
+     *  Right: 확정 and 보유 bars (profit to the right, loss to the left) with their amounts in won. A strategy with nothing to show is a single line. */
+    private View strategyRow(Tile t, int accent, double groupMax) {
+        boolean known = !Double.isNaN(t.total);
+        boolean idle = !t.error && t.closed == 0 && t.held == 0 && (!known || Math.abs(t.total) < 0.5d);
+        LinearLayout box = shell(t, idle ? 6 : 8);
+        if (idle) {
+            LinearLayout one = new LinearLayout(c);
+            one.setGravity(Gravity.CENTER_VERTICAL);
+            TextView n = tv(t.title, 13, PremiumUi.TEXT, true);
+            n.setSingleLine(true);
+            one.addView(n, new LinearLayout.LayoutParams(0, dp(20), 1f));
+            one.addView(tv("거래 없음", 11, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(-2, dp(20)));
+            box.addView(one, new LinearLayout.LayoutParams(-1, dp(20)));
+            return box;
+        }
+        LinearLayout line = new LinearLayout(c);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout left = new LinearLayout(c);
+        left.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout nameLine = new LinearLayout(c);
+        nameLine.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = tv(t.title, 13, PremiumUi.TEXT, true);
         name.setSingleLine(true);
-        top.addView(name, new LinearLayout.LayoutParams(0, dp(20), 1f));
+        nameLine.addView(name, new LinearLayout.LayoutParams(-2, dp(18)));
         if (t.held > 0) {
-            TextView held = tv(String.valueOf(t.held), 11, Color.rgb(8, 12, 18), true);
+            TextView held = tv(String.valueOf(t.held), 10, Color.rgb(8, 12, 18), true);
             held.setGravity(Gravity.CENTER);
-            held.setBackground(PremiumUi.rounded(c, accent, Color.TRANSPARENT, 9));
-            top.addView(held, new LinearLayout.LayoutParams(dp(18), dp(18)));
+            held.setBackground(PremiumUi.rounded(c, accent, Color.TRANSPARENT, 8));
+            held.setContentDescription("보유 " + t.held + "건");
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(16), dp(16));
+            hp.setMargins(dp(5), 0, 0, 0);
+            nameLine.addView(held, hp);
         }
-        box.addView(top, new LinearLayout.LayoutParams(-1, dp(20)));
-        boolean known = !Double.isNaN(t.total);
-        TextView value = tv(known ? "0" : (t.error ? "조회 오류" : "—"), 20, tone(t.total, known), true);
-        value.setSingleLine(true);
-        if (known) glide(value, "tile|" + t.market + "|" + t.strategy, t.total, "");
-        box.addView(value, new LinearLayout.LayoutParams(-1, dp(30)));
-        IntegratedBoardUi.Bar bar = new IntegratedBoardUi.Bar(c);
-        double target = known ? Math.max(-1d, Math.min(1d, t.total / scaleMax)) : 0d;
-        Float last = memory.get("tbar|" + t.market + "|" + t.strategy);
-        bar.set(last == null ? 0f : last, (float) target, animate);
-        memory.put("tbar|" + t.market + "|" + t.strategy, (float) target);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(6));
-        bl.setMargins(0, dp(3), 0, dp(7));
-        box.addView(bar, bl);
-        LinearLayout foot = new LinearLayout(c);
-        foot.setGravity(Gravity.CENTER_VERTICAL);
-        Ring ring = new Ring(c);
-        Float lastWin = memory.get("ring|" + t.market + "|" + t.strategy);
-        float winNow = Double.isNaN(t.win) ? -1f : (float) t.win;
-        ring.set(lastWin == null ? 0f : lastWin, winNow, animate, accent);
-        memory.put("ring|" + t.market + "|" + t.strategy, Math.max(0f, winNow));
-        foot.addView(ring, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        LinearLayout nums = new LinearLayout(c);
-        nums.setOrientation(LinearLayout.VERTICAL);
-        TextView closed = tv(t.closed + "건", 13, PremiumUi.TEXT, true);
-        nums.addView(closed, new LinearLayout.LayoutParams(-1, dp(17)));
-        TextView sub = tv(known && !Double.isNaN(t.unrealized) && t.held > 0 ? "보유 " + signed(t.unrealized) : "청산", 10,
-            t.held > 0 ? tone(t.unrealized, !Double.isNaN(t.unrealized)) : PremiumUi.MUTED, false);
+        left.addView(nameLine, new LinearLayout.LayoutParams(-1, dp(18)));
+        WinBar winBar = new WinBar(c);
+        winBar.set(Double.isNaN(t.win) ? -1f : (float) t.win, accent);
+        LinearLayout.LayoutParams wb = new LinearLayout.LayoutParams(-1, dp(4));
+        wb.setMargins(0, dp(3), dp(8), dp(3));
+        left.addView(winBar, wb);
+        String winText = t.error ? "조회 오류" : (Double.isNaN(t.win) ? "승률 —" : "승률 " + Math.round(t.win) + "%") + " · 청산 " + t.closed + "건";
+        TextView sub = tv(winText, 10, t.error ? PremiumUi.LOSS : PremiumUi.MUTED, false);
         sub.setSingleLine(true);
-        nums.addView(sub, new LinearLayout.LayoutParams(-1, dp(14)));
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        nlp.setMargins(dp(9), 0, 0, 0);
-        foot.addView(nums, nlp);
-        box.addView(foot, new LinearLayout.LayoutParams(-1, dp(34)));
+        left.addView(sub, new LinearLayout.LayoutParams(-1, dp(14)));
+        line.addView(left, new LinearLayout.LayoutParams(0, -2, 0.9f));
+        LinearLayout right = new LinearLayout(c);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.addView(amountLine("확정", t.realized, "rbar|" + t.market + "|" + t.strategy, groupMax), new LinearLayout.LayoutParams(-1, dp(22)));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, dp(22));
+        hl.setMargins(0, dp(2), 0, 0);
+        right.addView(amountLine("보유", t.unrealized, "hbar|" + t.market + "|" + t.strategy, groupMax), hl);
+        line.addView(right, new LinearLayout.LayoutParams(0, -2, 1.1f));
+        box.addView(line, new LinearLayout.LayoutParams(-1, -2));
         return box;
+    }
+
+    /** label + diverging bar + the amount in won (the amount is written even when the bar is too short to see). */
+    private View amountLine(String label, double v, String key, double scale) {
+        boolean known = !Double.isNaN(v);
+        LinearLayout l = new LinearLayout(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.addView(tv(label, 10, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(dp(26), -1));
+        IntegratedBoardUi.Bar bar = new IntegratedBoardUi.Bar(c);
+        float target = known ? (float) Math.max(-1d, Math.min(1d, v / scale)) : 0f;
+        Float last = memory.get(key);
+        bar.set(last == null ? 0f : last, target, animate);
+        memory.put(key, target);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(6), 1f);
+        bp.setMargins(dp(2), 0, dp(6), 0);
+        l.addView(bar, bp);
+        TextView amount = tv("—", 12, tone(v, known), true);
+        amount.setSingleLine(true);
+        amount.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        if (known) glide(amount, key + "|v", v, "원");
+        l.addView(amount, new LinearLayout.LayoutParams(dp(82), -1));
+        return l;
+    }
+
+    /** Thin one-sided bar: the win rate (0..100 %), empty when there is no closed trade (-1). */
+    static final class WinBar extends View {
+        private float pct = -1f;
+        private int accent = Color.WHITE;
+        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+
+        WinBar(Context context) {
+            super(context);
+            track.setColor(Color.rgb(28, 35, 46));
+        }
+
+        void set(float percent, int accentColor) {
+            pct = percent;
+            accent = accentColor;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight(), rad = h / 2f;
+            r.set(0, 0, w, h);
+            canvas.drawRoundRect(r, rad, rad, track);
+            if (pct > 0f) {
+                fill.setColor(pct >= 50f ? PremiumUi.PROFIT : pct >= 35f ? PremiumUi.WAIT : PremiumUi.LOSS);
+                r.set(0, 0, Math.max(h, w * Math.min(100f, pct) / 100f), h);
+                canvas.drawRoundRect(r, rad, rad, fill);
+            }
+        }
     }
 
     private View shortTile(Tile t, int accent, double scaleMax) {
@@ -314,7 +380,7 @@ final class IntegratedBoardUi {
         boolean known = !Double.isNaN(t.total);
         TextView value = tv(known ? "0" : "—", 22, tone(t.total, known), true);
         value.setSingleLine(true);
-        if (known) glide(value, "tile|" + t.market + "|" + t.strategy, t.total, "");
+        if (known) glide(value, "tile|" + t.market + "|" + t.strategy, t.total, "원");
         titles.addView(value, new LinearLayout.LayoutParams(-1, dp(30)));
         top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout nums = new LinearLayout(c);
@@ -567,7 +633,7 @@ final class IntegratedBoardUi {
                     canvas.drawRoundRect(r, 3 * d, 3 * d, bar);
                 }
                 // number at the end of the bar, shrunk to the column width
-                String text = empty ? "—" : signed(v);
+                String text = empty ? "—" : signed(v) + "원";
                 float size = 11f * d;
                 num.setTextSize(size);
                 while (num.measureText(text) > col - 4 * d && size > 7f * d) {

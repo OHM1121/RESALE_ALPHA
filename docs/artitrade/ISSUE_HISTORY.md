@@ -335,3 +335,6 @@ Owner: "everything says unrelated, are you joking". Root cause measured on 2 yea
 
 ## #258 - 1.3.2 기준봉(S) / MA(S) viewable only, in no profit figure (2026-12-06, source only)
 Owner (third time): the shorts must not be in the profit, not in the integrated daily profit either. Root cause: the exclusion was patched screen by screen (1.2.2 short board, 1.2.3 integrated home) while the daily profit, analysis, market research and integrated holdings total each looped over the strategy list on their own. Fix: `inScope` is the gate of the daily profit and analysis, explicit skips in the market research panel and the integrated holdings total / counters / donut; `test_v1320_short_not_in_profit.py` counts the strategyList( loops. Family SHORT_IN_PROFIT_TOTALS. Status SOURCE_FIXED, no apk built, no device check.
+
+## #259 - 1.3.2 compact integrated home (2026-12-06, source only)
+Owner screenshot (five tiles, four empty, `+16` without unit) and sketch. Root cause: one big tile per strategy whatever the content, amounts without the won unit (family UI_EMPTY_SPACE_CARDS, rule R25). Fix: group header (total + fold button), one row per strategy, idle strategy as one line, won unit everywhere on the home. Tests test_v1320_compact_home.py. SOURCE_FIXED; other screens of OPEN_REQUESTS 34 not done; no apk, no device check.
