@@ -3065,7 +3065,10 @@ public final class UnifiedVisualActivity extends Activity {
 
     private java.util.List<AnalysisV0990.Trade> marketTrades(String m){
         java.util.ArrayList<AnalysisV0990.Trade> all=new java.util.ArrayList<>();
-        try{for(String[] def:strategyList(m))all.addAll(AnalysisV0990.trades(stats(m,def[0]).executions));}catch(Exception ignored){}
+        try{for(String[] def:strategyList(m)){
+            if(isShortStrategy(def[0]))continue;                                 // 1.3.2: the virtual shorts are not part of the market result
+            all.addAll(AnalysisV0990.trades(stats(m,def[0]).executions));
+        }}catch(Exception ignored){}
         return all;
     }
 
@@ -3422,6 +3425,8 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private boolean inScope(String scope,String strategyKey,String m,String s){
+        // 1.3.2 (owner 12-06): 기준봉(S) / MA(S) are only viewable. Every combined view (통합, 코인 + 전체) leaves them out; only an explicit pick of the short chip shows its own values.
+        if(isShortStrategy(s))return "coin".equals(m)&&scope.equals(m)&&s.equals(strategyKey);
         if(!"all".equals(scope)&&!scope.equals(m))return false;
         return "all".equals(scope)||"all".equals(strategyKey)||strategyKey.equals(s);
     }
@@ -4514,7 +4519,10 @@ public final class UnifiedVisualActivity extends Activity {
     private void renderIntegratedPositions(){
         // 1.0.4 (owner 12-04): the link state lives only in the header; the extra row at the top of this page is removed
         java.util.List<IntegratedHolding> all=integratedHoldings();
-        TextView heading=text("통합 보유종목 · "+all.size()+"건",19);
+        int shortHeld=0;
+        for(IntegratedHolding h:all)if(isShortStrategy(h.scopeStrategy))shortHeld++;
+        // 1.3.2 (owner 12-06): the virtual short holdings stay listed but are not in the count, the summed result or the donut
+        TextView heading=text("통합 보유종목 · "+(all.size()-shortHeld)+"건"+(shortHeld>0?" (숏 "+shortHeld+"건 합계 제외)":""),19);
         heading.setTypeface(null,Typeface.BOLD);
         heading.setPadding(0,0,0,dp(8));
         content.addView(heading);
@@ -4529,6 +4537,7 @@ public final class UnifiedVisualActivity extends Activity {
             JSONObject row=all.get(i).row;
             pnls[i]=tradePnL(row,"positions");
             rates[i]=tradeReturnPct(row,"positions",pnls[i]);
+            if(isShortStrategy(all.get(i).scopeStrategy))continue;                // 1.3.2: shown, never summed or counted
             if(!finite(pnls[i])){unknownN++;continue;}
             knownN++;sumPnl+=pnls[i];
             if(pnls[i]>0)profitN++;else if(pnls[i]<0)lossN++;
@@ -4557,12 +4566,12 @@ public final class UnifiedVisualActivity extends Activity {
         java.util.ArrayList<HoldingsOverviewUi.Slice> slices=new java.util.ArrayList<>();
         for(String key:groups.keySet()){
             String[] d=groupDef.get(key);
-            if(groups.get(key).isEmpty())continue;
+            if(groups.get(key).isEmpty()||isShortStrategy(d[1]))continue;
             slices.add(new HoldingsOverviewUi.Slice(scopeTitle(d[0],d[1]),groups.get(key).size(),IntegratedPalette.strategy(d[0],d[1])));
         }
         String holdVisit="holdings/"+page;
         if(!holdVisit.equals(holdingsBoardKey)){holdingsBoardMemory.clear();holdingsBoardKey=holdVisit;}
-        HoldingsOverviewUi overview=new HoldingsOverviewUi(this,slices,count,sumPnl,knownN>0,profitN,lossN,unknownN,holdingsBoardMemory);
+        HoldingsOverviewUi overview=new HoldingsOverviewUi(this,slices,count-shortHeld,sumPnl,knownN>0,profitN,lossN,unknownN,holdingsBoardMemory);
         LinearLayout.LayoutParams overviewLp=new LinearLayout.LayoutParams(-1,-2);
         overviewLp.setMargins(0,0,0,dp(8));
         content.addView(overview.view(),overviewLp);
@@ -4593,7 +4602,7 @@ public final class UnifiedVisualActivity extends Activity {
             LinearLayout sumCol=new LinearLayout(this);
             sumCol.setOrientation(LinearLayout.VERTICAL);
             sumCol.setGravity(Gravity.RIGHT);
-            TextView sumKey=text("보유 손익 합계",10);
+            TextView sumKey=text(isShortStrategy(d[1])?"보유 손익 (합계 제외)":"보유 손익 합계",10);
             sumKey.setTextColor(PremiumUi.MUTED);
             sumKey.setGravity(Gravity.RIGHT);
             sumCol.addView(sumKey);

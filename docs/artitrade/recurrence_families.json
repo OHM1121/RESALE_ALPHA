@@ -651,6 +651,39 @@
         "NOT reviewed: other labels shown to the owner (market regime UP/DOWN/SIDEWAYS, stock investor-flow words)"
       ],
       "check_first": "python3 -c with the last 150 candles of every coin through coin_btc_context_v0100.corr_stats and print the label counts (expect a mix, not one label)."
+    },
+    {
+      "id": "SHORT_IN_PROFIT_TOTALS",
+      "title": "The virtual short strategies 기준봉(S) / MA(S) leak into a combined profit figure of some screen after the owner said they are viewable only",
+      "keywords": [
+        "숏",
+        "short",
+        "기준봉(S)",
+        "MA(S)",
+        "합계",
+        "수익",
+        "일별수익",
+        "통합",
+        "분석",
+        "보유종목",
+        "합계 제외",
+        "profit",
+        "total"
+      ],
+      "history": [
+        "1.2.2 #247 (owner 12-05): the long rules of the short ledger were summed into the short strategy result; fixed inside the short board.",
+        "1.2.3 #248 (owner 12-05: 'do not reflect 기준봉(S) / MA(S) in the integrated dashboard profit'): fixed in the hero and the realised curve of the integrated home only; the note said the daily profit, analysis and holdings pages still include the shorts.",
+        "1.3.2 #258 (owner 12-06: 'do not put them in the profit, also not in the daily profit of 통합; only viewable'): the daily profit calendar, the analysis tab, the market research panel and the integrated holdings total still summed them."
+      ],
+      "why_recurred": "Each screen loops over the strategy list and sums on its own; the exclusion was patched screen by screen after each complaint and the known leftovers were not fixed in the same delivery.",
+      "root_fix": "One gate for every combined view (inScope) plus explicit skips where a screen sums by itself; a test counts the strategyList( loops so a new summing loop cannot be added unreviewed; a leftover named in an Issue ('still includes') is fixed in the same delivery, not reported.",
+      "coverage": [
+        "daily profit (통합, 코인 + 전체), analysis tab, market research panel, integrated holdings total and donut (1.3.2)",
+        "integrated home hero and realised curve (1.2.3)",
+        "short board totals (1.2.2)",
+        "NOT changed on purpose: the short screens themselves, the history lists (counts only), the shadow-short block of the analysis tab (own block, own figures)"
+      ],
+      "check_first": "grep -n 'strategyList(' ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java and read each loop; test_v1320_short_not_in_profit.py"
     }
   ]
 }

@@ -400,3 +400,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.1 (#257) BTC relation by correlation
 - **Normal after 1.3.1:** holding / fill rows of coins show `BTC추종 0.71 (60분)`, `BTC무관 0.12 (30분)` or `BTC반대 -0.31 (일)`; the number is the correlation of bar returns with BTC, the bracket the frame it was measured on; `coin/base/coin_btc_follow_v0100.sqlite3` has a new table `btc_corr` (one row per coin and frame, replaced every new bar). A mix of labels is expected (61 coins on 150 hourly bars: 41 follow, 17 unrelated, 3 opposite).
 - **Not a defect:** a coin can change label from one day to the next (short windows); coins without 30 shared bars (new listings) have no label; the old table `btc_follow` stops growing.
+
+## 1.3.2 (#258, source only, ships with the next apk) shorts are viewable only
+- **Normal after 1.3.2:** 통합 > 일별수익 and 통합 > 분석 never contain 기준봉(S) / MA(S); under 코인 the chips 기준봉(S) / MA(S) show their own values and the 전체 chip does not; the integrated holdings heading reads `통합 보유종목 · N건 (숏 M건 합계 제외)`, the donut and the summed result exclude them, the short group header says `보유 손익 (합계 제외)`.
+- **Not an error:** the same coin held by a long strategy and a short strategy appears twice in the integrated holdings list; the short row is not counted.

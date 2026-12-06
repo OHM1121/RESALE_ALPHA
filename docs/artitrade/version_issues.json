@@ -6782,6 +6782,56 @@
         "STRATEGY_PAUSE_V0730": "OK: not edited; only the text and the table behind the BTC relation label change (attach keeps its signature and the btc_follow key; the three label words are unchanged). This group's rules, ledgers and files are unchanged.",
         "TREND_SHARED_OWNERSHIP": "OK: not edited; only the text and the table behind the BTC relation label change (attach keeps its signature and the btc_follow key; the three label words are unchanged). This group's rules, ledgers and files are unchanged."
       }
+    },
+    {
+      "id": "SHORT-PROFIT-EXCLUDE-1320-01",
+      "issue": 258,
+      "family": "SHORT_IN_PROFIT_TOTALS",
+      "found": "owner 2026-12-06: 'do not put 기준봉(S) / MA(S) in the profit; also not in the integrated daily profit; they are only viewable on the screen, not in the profit value' (third time: 1.2.2, 1.2.3, now)",
+      "category": "OWNER_DEFECT",
+      "title": "기준봉(S) / MA(S) are viewable only: not in the daily profit, analysis, market research or integrated holdings totals",
+      "evidence": "test_v1320_short_not_in_profit.py (4): inScope is the single gate of the daily profit and the analysis tab (a short is reachable only by picking its own chip under scope coin; never under 통합 or 코인 + 전체), marketTrades skips the shorts, the integrated holdings page lists the short rows but leaves them out of the count, the summed result, the profit / loss / unknown counters and the donut (group header says 합계 제외), a counter of the strategyList( loops fails the build when a new loop is added without review. Hero / realised curve of the integrated home were already guarded in 1.2.3 (test_v1180_integrated_board.py).",
+      "root": "1.2.2 excluded the shorts inside the short board, 1.2.3 inside the integrated home only; the integrated daily profit, the analysis tab, the market research panel and the integrated holdings total each loop over the strategy list on their own and were left out ('the order was for the dashboard'). The exclusion was a per-screen patch, not a contract of the strategy list. Family SHORT_IN_PROFIT_TOTALS.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.3.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1320_short_not_in_profit.py",
+        "test_v1180_integrated_board.py"
+      ],
+      "notes": "R14 plan A (chosen): one gate (inScope) for every combined view + explicit skips where a screen sums on its own + a loop counter test. Downside: a new summing loop must be added to the test by hand. Plan B: drop the shorts from strategyList for combined views through a second list; rejected: the strategy bar, the chips and the history filters still need the shorts. Work done in advance by owner order: NO apk built or handed over; it ships with the next apk (1.3.2) together with the parent / child list design request (OPEN_REQUESTS 32). Java compile only by CI (no Android SDK here).",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "FIXED: inScope gate, marketTrades and the integrated holdings total leave the virtual shorts out; the short strategy screens themselves are unchanged",
+        "AI_RESEARCH": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "ANTI_ROLLBACK": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "BACKUP": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "BROKER_SELL_READONLY_V008": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "CANDIDATE_RESET_V0150": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "FRESH_EPOCH": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "HISTORY_RESET_V0140": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "HOLDING_FRAME_BADGE_V012": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "LEDGER_UNBLOCK_V0850": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "MA_CLOCK_ENTRY_V0790": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "POST_EXIT": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "SQLITE_HEADER_GUARD_V095": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "TREND_COST_PROVENANCE_V016": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity).",
+        "UI_DASHBOARD_CARDS_V0240": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the filter of the combined profit views in the activity)."
+      }
     }
   ],
   "known_normal": [
