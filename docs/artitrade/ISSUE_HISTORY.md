@@ -357,3 +357,6 @@ Owner: "stock masters say a specific order-book movement appears before a surge 
 ## #265 - 1.3.7 스와핑 gets candidate 6 as a third entry kind (2026-12-06)
 Owner: 'run the randomization check; if valid build the apk'. Check: 0 of 60 shuffled worlds reach the real value (ENTRY_EDGE section 65). Built: `FLUSH` in swap_engine_v133 (signal, 8 % limit, 3-day hold, long costs), `E.is_long` / `E.hold_of`, hub titles 롱(후보6), mark update by `is_long`. Golden fixture regenerated with the research trades and account of the rule set; engine parity tests. Family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO. SOURCE_FIXED, CI pending.
 
+## #266 - 1.3.8 스와핑 account: 20 % withdrawal and the month-end refill (2026-12-06)
+Owner: 'withdraw 20 %, refill at the month end' after comparing 10 % per trade, 20 % per month and the refill (ENTRY_EDGE section 66). `Book.close_month` (WITHDRAW 0.20, REFILL), ledger column `refilled` with migration of a 1.3.3 .. 1.3.7 file, hub totals, golden fixture regenerated with the rule. Family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO. GitHub #236. SOURCE_FIXED, CI pending.
+

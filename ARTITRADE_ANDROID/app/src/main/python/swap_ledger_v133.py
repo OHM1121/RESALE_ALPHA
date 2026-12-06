@@ -1,7 +1,7 @@
 """1.3.3 (owner 2026-12-06): the ledger of the 스와핑 strategy - one SQLite file `coin/swap/swap_paper.sqlite3`, ONE writer (the daily scan thread of swap_v133), readers use their own read-only connection.
 
 Tables: `swap_state` (the engine state as one JSON row: the account, the resting orders, the exits decided at the last close), `swap_positions` (every filled order; OPEN until its exit), `swap_orders` (every resting order
-with its fate), `swap_months` (the monthly settlement: profit of the month, 30 % withdrawn, the base of the next month, the money set apart). The events of one scan are written in ONE transaction together with the
+with its fate), `swap_months` (the monthly settlement: profit of the month, 20 % withdrawn or the loss made good from the savings, the base of the next month, the savings). The events of one scan are written in ONE transaction together with the
 new state, so a crash can never leave an exit booked without its cash (or the reverse). Nothing here touches the vendor store, its lock, or any other strategy's ledger.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS swap_positions(
 CREATE TABLE IF NOT EXISTS swap_orders(
   id INTEGER PRIMARY KEY, side TEXT NOT NULL, market TEXT NOT NULL, signal_day INTEGER NOT NULL, valid_day INTEGER NOT NULL, limit_price REAL NOT NULL, rsi REAL, spread REAL,
   status TEXT NOT NULL DEFAULT 'PENDING', reason TEXT NOT NULL DEFAULT '');
-CREATE TABLE IF NOT EXISTS swap_months(key TEXT PRIMARY KEY, pnl INTEGER NOT NULL, withdrawn INTEGER NOT NULL, base INTEGER NOT NULL, pool INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS swap_months(key TEXT PRIMARY KEY, pnl INTEGER NOT NULL, withdrawn INTEGER NOT NULL, base INTEGER NOT NULL, pool INTEGER NOT NULL, refilled INTEGER NOT NULL DEFAULT 0);
 """
 
 
@@ -53,7 +53,10 @@ class Ledger:
         self.errors = 0
         self.last_error = ""
         self._cx = None
-        self._connect().executescript(SCHEMA)
+        cx = self._connect()
+        cx.executescript(SCHEMA)
+        if "refilled" not in {r[1] for r in cx.execute("PRAGMA table_info(swap_months)")}:      # a ledger made by 1.3.3 .. 1.3.7: the month rows get the new column (old rows 0)
+            cx.execute("ALTER TABLE swap_months ADD COLUMN refilled INTEGER NOT NULL DEFAULT 0")
 
     def _connect(self):
         if self._cx is None:
@@ -102,8 +105,8 @@ class Ledger:
                     cx.execute("UPDATE swap_positions SET status='CLOSED', exit_day=?, exit_price=?, exit_kind=?, net_pct=?, net_krw=?, funding_pct=?, late=? WHERE id=?",
                                (e["day"], e["price"], e["kind"], e["net_pct"], e["pnl"], e.get("funding_pct", 0.0), 1 if e.get("late") else 0, e["id"]))
                 elif t == "MONTH":
-                    cx.execute("INSERT OR REPLACE INTO swap_months(key, pnl, withdrawn, base, pool) VALUES(?,?,?,?,?)",
-                               ("%04d-%02d" % tuple(e["key"]), e["pnl"], e["withdrawn"], e["base"], e["pool"]))
+                    cx.execute("INSERT OR REPLACE INTO swap_months(key, pnl, withdrawn, base, pool, refilled) VALUES(?,?,?,?,?,?)",
+                               ("%04d-%02d" % tuple(e["key"]), e["pnl"], e["withdrawn"], e["base"], e["pool"], e.get("refilled", 0)))
             for pid, (mark, at) in (marks or {}).items():
                 cx.execute("UPDATE swap_positions SET mark=?, mark_at=? WHERE id=? AND status='OPEN'", (mark, int(at), pid))
             cx.execute("INSERT OR REPLACE INTO swap_state(key, value) VALUES('engine', ?)", (json.dumps(state, separators=(",", ":")),))

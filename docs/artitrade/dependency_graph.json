@@ -2510,7 +2510,7 @@
       "depends_on": [],
       "issues": [
         261,
-        262, 265],
+        262, 265, 266],
       "contract": "1.3.3 (#261, owner 2026-12-06): the rules of the 스와핑 strategy (candidates 1 + 4 on ONE Upbit KRW-BTC 50-day line: long RSI(2)<20 / close>MA150 / >=6 coins down >=5 % / resting buy 4 % below, short RSI(2)>95 / >=6 coins up >=5 % / resting sell 1 % above, exit close beyond MA5 at the next open or the 10th close, no stop) and the account (seed 2,000,000 won, 1/5 of the account at the moment of each entry (1.3.4, #262), <= 5 positions, <= 2 entries a day, 30 % of a positive month withdrawn). Pure functions, no I/O; a line-by-line port of the research (capproof / capproof1 / capwithdraw); the lone-signal filter is NOT in the rule (ENTRY_EDGE section 51).",
       "tests": [
         "test_v1330_swap_engine.py",
@@ -2527,8 +2527,7 @@
         "SWAP_ENGINE_V133"
       ],
       "issues": [
-        261
-      ],
+        261, 266],
       "contract": "1.3.3 (#261): own SQLite file coin/swap/swap_paper.sqlite3 (swap_state, swap_positions, swap_orders, swap_months); the events of one scan and the new engine state are ONE transaction; single writer (the scan thread), readers use their own read-only connection; never touches the vendor store or another strategy's ledger.",
       "tests": [
         "test_v1330_swap_runtime.py"
@@ -2561,7 +2560,7 @@
         "SWAP_LEDGER_V133"
       ],
       "issues": [
-        261, 265],
+        261, 265, 266],
       "contract": "1.3.3 (#261): the swap ledger as the hub record out['coin']['swap']['ledger'] in the coin ledger shape (accounts, positions, pending, executions with BUY = every entry / SELL = every exit, performance_by_frame 'day', realized / unrealized / total, win rate) plus 'swap' (seed, equity, withdrawn, months). Read only through its own connection; every failure returns an empty record.",
       "tests": [
         "test_v1330_swap_runtime.py"

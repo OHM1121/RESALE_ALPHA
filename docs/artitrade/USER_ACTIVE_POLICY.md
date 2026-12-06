@@ -915,3 +915,8 @@ a new instruction appears different. Cross-check original
 - **Now active:** BTC below its 50-day line, RSI(2) < 10, >= 6 coins down >= 5 % -> resting buy limit 8 % below the close; exit close > MA5 (next open) or the 3rd day close; shares the 5 slots / 2 entries a day / 1/5 of the account / 30 % monthly withdrawal with candidates 1 and 4; PAPER only.
 - **새 지시와 충돌하는 부분:** the 10-day hold of the researched candidate 6 is replaced by 3 days (ENTRY_EDGE section 64); 'one position per coin' of the program is stricter than the research.
 
+## 2026-12-06: 스와핑 account: 20 % withdrawal and the month-end refill (owner: 'withdraw 20 % with the month-end refill', issue #266, version 1.3.8)
+- **Owner instruction:** instead of 30 % of a positive month, withdraw 20 %; at the month end of a month that is a net loss, make the loss good from the withdrawn savings, all of them if the savings are smaller than the loss.
+- **Now active:** entry size = 1/5 of the account at the moment of the entry (unchanged); at each month end (UTC, month = month of the exit): profit > 0 -> 20 % to the savings; profit < 0 -> min(savings, loss) back into the account; the savings never go negative; PAPER only.
+- **새 지시와 충돌하는 부분:** the 30 % withdrawal of 1.3.3 (issue #261) is replaced.
+

@@ -101,6 +101,7 @@ def _build(cx):
     realized = sum(int(p["net_krw"] or 0) for p in closed)
     bought = len(pos)
     withdrawn = sum(m["withdrawn"] for m in months)
+    refilled = sum(m.get("refilled", 0) for m in months)
     equity = book.cash + book.invested
     acct = {"tf": TF, "cash": round(book.cash), "seed": E.SEED, "realized_pnl": realized, "unrealized_pnl": round(unreal), "max_positions": E.SLOTS}
     perf = {TF: {"realized_won": realized, "holding_won": round(unreal), "total_trades": bought, "bought_count": bought, "open_count": len(open_rows), "closed_count": len(closed),
@@ -108,7 +109,7 @@ def _build(cx):
     return {"schema": "phone-v133", "origin": "phone", "accounts": [acct], "positions": open_rows, "pending": pend_rows, "executions": ex_rows, "performance_by_frame": perf,
             "realized_pnl": realized, "unrealized_pnl": round(unreal), "total_pnl": realized + round(unreal), "win_rate": (100.0 * wins / len(closed)) if closed else None,
             "positions_count": len(open_rows), "pending_count": len(pend_rows),
-            "swap": {"seed": E.SEED, "equity": round(equity), "cash": round(book.cash), "invested": round(book.invested), "withdrawn": withdrawn, "pool": round(book.pool),
+            "swap": {"seed": E.SEED, "equity": round(equity), "cash": round(book.cash), "invested": round(book.invested), "withdrawn": round(book.pool), "withdrawn_total": withdrawn, "refilled_total": refilled, "pool": round(book.pool),
                      "base": round(book.base), "months": months[-24:], "last_day": state.get("last_day") if state else None}}
 
 

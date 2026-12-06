@@ -11,7 +11,8 @@ SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day
         at max(limit, open). Exit: a daily close BELOW the 5-day average -> bought back at the next open, else the close of the 10th day. No stop. Funding is paid / received.
 COSTS   long: fee 0.10 % round trip + the coin's spread (default 0.30 %) + 0.10 % exit slippage; short: 0.21 % (taker 0.055 % x 2 + slippage 0.05 % x 2) +/- the funding of the holding period.
 ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account (cash + invested, the withdrawn money excluded) AT THE MOMENT OF THE ENTRY (1.3.4, owner 2026-12-06, rule D of ENTRY_EDGE section 52: +2,035,334 won against +2,005,337 won with the month-start size; never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
-        at every month end 30 % of a POSITIVE month profit (month = month of the exit) leaves the account (a loss stays in it); the base for the next month is cash + invested after that.
+        at every month end 20 % of a POSITIVE month profit (month = month of the exit) leaves the account into the SAVINGS (the pool); a month that ends in a NET LOSS is made good from the savings: min(savings, the loss) goes back
+        into the account (1.3.8, owner 2026-12-06 'withdraw 20 %, refill at the month end'; ENTRY_EDGE section 66); the base for the next month is cash + invested after that.
 FLUSH   1.3.7 (owner 2026-12-06, candidate 6, ENTRY_EDGE section 63 / 64): a THIRD kind of entry inside the SAME account, the long in a bear panic. Signal: RSI(2) < 10, regime NOT up (BTC at or below its 50-day average),
         >= 6 coins of the universe closed down >= 5 % that day. Order for the NEXT day: resting BUY limit 8 % below the signal close, filled only if the day's low traded 0.4 % through it, at min(limit, open).
         Exit: a daily close above the coin's 5-day average -> sold at the next open; otherwise the close of the 3rd day (the entry day is day 1; the 10-day hold lost 385,897 won in the falling market of 2026-12, 3 days
@@ -30,7 +31,8 @@ SEED = 2000000
 FRACTION = 0.20
 SLOTS = 5
 PER_DAY = 2
-KEEP = 0.70                       # 30 % of a positive month leaves the account
+WITHDRAW = 0.20                   # 1.3.8: 20 % of a positive month leaves the account (1.3.3 - 1.3.7: 30 %)
+REFILL = True                     # 1.3.8: a net-loss month is made good from the savings (as far as they reach)
 HOLD = 10
 FLUSH_HOLD = 3                    # candidate 6: the 3rd day close
 ENABLE_FLUSH = True               # candidate 6 (1.3.7); the replay tests of the 1.3.3 research switch it off
@@ -248,17 +250,22 @@ class Book:
         return 0.0
 
     def close_month(self, key):
-        """Month end: 30 % of a positive month leaves the account; the base of the next month is the account after that."""
+        """Month end: 20 % of a positive month goes to the savings; a net-loss month is made good from the savings (min(savings, loss) back into the account, REFILL);
+        the base of the next month is the account after that. Returns (withdrawn, refilled)."""
         p = self.month_pnl
-        out = 0.0
+        out = back = 0.0
         if p > 0:
-            out = (1.0 - KEEP) * p
+            out = WITHDRAW * p
             self.cash -= out
             self.pool += out
+        elif p < 0 and REFILL:
+            back = min(self.pool, -p)
+            self.cash += back
+            self.pool -= back
         self.base = self.cash + self.invested
-        self.months.append({"key": list(key), "pnl": round(p), "withdrawn": round(out), "base": round(self.base), "pool": round(self.pool)})
+        self.months.append({"key": list(key), "pnl": round(p), "withdrawn": round(out), "refilled": round(back), "base": round(self.base), "pool": round(self.pool)})
         self.month_pnl = 0.0
-        return out
+        return out, back
 
     def total(self):
         return self.cash + self.invested + self.pool
@@ -392,11 +399,11 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
             state["decided"][str(pos["id"])] = "NEXT_OPEN"
             decided_now.append(pos)
 
-    # 5. month end: the 30 % withdrawal happens after every exit of the month is booked, before the first entry / exit of the next month
+    # 5. month end: the 20 % withdrawal / the refill of a loss month happens after every exit of the month is booked, before the first entry / exit of the next month
     if _next_month(day):
         key = month_key(_ts(day))
-        out = book.close_month(key)
-        ev.append({"type": "MONTH", "key": list(key), "pnl": book.months[-1]["pnl"], "withdrawn": round(out), "base": round(book.base), "pool": round(book.pool)})
+        out, back = book.close_month(key)
+        ev.append({"type": "MONTH", "key": list(key), "pnl": book.months[-1]["pnl"], "withdrawn": round(out), "refilled": round(back), "base": round(book.base), "pool": round(book.pool)})
         book.month = month_key(_ts(day + 1))
 
     # 5b. the exits decided on this close are executed at the open of the next day as soon as that open is known (the research books them at that open)

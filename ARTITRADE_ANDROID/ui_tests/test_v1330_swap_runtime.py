@@ -67,7 +67,8 @@ class LedgerAndHub(unittest.TestCase):
             book = E.Book(state=st["book"])
             self.assertEqual(rec["positions_count"], len(book.open))
             self.assertEqual(rec["swap"]["equity"], round(book.cash + book.invested))
-            self.assertEqual(rec["swap"]["withdrawn"], sum(m["withdrawn"] for m in book.months))
+            self.assertEqual(rec["swap"]["withdrawn"], round(book.pool))                    # 1.3.8: the savings = withdrawn - refilled
+            self.assertEqual(rec["swap"]["withdrawn_total"] - rec["swap"]["refilled_total"], round(book.pool), (rec["swap"],))
             self.assertEqual(rec["performance_by_frame"]["day"]["closed_count"], len(exits))
             entries = [e for e in ev if e["type"] == "ENTRY"]
             buys = [r for r in rec["executions"] if r["side"] == "BUY"]

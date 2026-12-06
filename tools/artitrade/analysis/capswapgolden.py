@@ -78,8 +78,8 @@ def research(rows):
     return lg, sh, fl
 
 
-def sim_one_coin_at_a_time(trades, first, last):
-    """capwdtrade.sim mode D with the program's rule 'one position per coin' (the research sim has none): the same code with one extra check."""
+def sim_one_coin_at_a_time(trades, first, last, wd=0.20, refill=True):
+    """capwdtrade.sim mode D with the program's rules (1.3.8): 20 % of a positive month into the savings, a net-loss month made good from the savings, and 'one position per coin' (the research sim has none)."""
     import collections
     from capwdtrade import SEED, ym, month_end
     cash = float(SEED); invested = 0.0; openp = []; perday = collections.Counter(); taken = []; pool = 0.0
@@ -100,7 +100,9 @@ def sim_one_coin_at_a_time(trades, first, last):
         settle(month_end(*key) - 1)
         P_ = mpnl[key]
         if P_ > 0:
-            out = 0.30 * P_; cash -= out; pool += out
+            out = wd * P_; cash -= out; pool += out
+        elif P_ < 0 and refill:
+            back = min(pool, -P_); cash += back; pool -= back
         base = cash + invested
         log[key] = (P_, base, pool)
 
@@ -131,7 +133,8 @@ def main():
     trades = sorted(lg + sh, key=lambda x: x["t0"])
     print("seed", seed, "long", len(lg), "short", len(sh), "flush", len(fl))
     sa, la, ta, pa, ca = sim_one_coin_at_a_time(sorted(lg + sh + fl, key=lambda x: x["t0"]), (2024, 2), (2025, 3))
-    taken, log, total, pool, cash, ent, cl = W2.sim(trades, "D", first=(2024, 2), last=(2025, 3))
+    taken, log, total, pool, cash = sim_one_coin_at_a_time(trades, (2024, 2), (2025, 3))
+    ent = cl = None
     gold = {"seed": seed, "day0": DAY0, "rows": rows,
             "long": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in lg], "short": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in sh],
             "flush": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in fl],

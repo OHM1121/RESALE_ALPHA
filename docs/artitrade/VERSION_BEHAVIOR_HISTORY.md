@@ -434,3 +434,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.7 (스와핑 + candidate 6)
 * Normal after 1.3.7: the 스와핑 screen may show orders / positions titled `롱(후보6)` (side text FLUSH in the swap ledger) while BTC is below its 50-day line and at least 6 coins closed down >= 5 % on a day (market-wide panic days: a few per quarter); their reason text says `지정가 8% 아래 매수 대기(급락장)` and the exit `3일째 종가` or `종가가 5일선 반대편 (다음 시가)`. A 롱(후보6) position older than 3 days after its entry day is an error. No order for weeks is normal.
 
+## 1.3.8 (스와핑 20 % withdrawal and refill)
+* Normal after 1.3.8: `swap_months` has the column `refilled`; at a month end with a profit `withdrawn` is 20 % of it, with a net loss `refilled` = min(savings, loss) and `pool` falls by that amount; the hub shows `swap.withdrawn` = the savings (pool), `withdrawn_total`, `refilled_total`. The months closed by 1.3.3 .. 1.3.7 stay as they are (30 %). The first month end under the new rule is 2026-12-31.
+

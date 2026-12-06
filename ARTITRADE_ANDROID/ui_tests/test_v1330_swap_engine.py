@@ -90,8 +90,44 @@ class EngineParity(unittest.TestCase):
         self.assertEqual(b.pool, 0.0)
         self.assertAlmostEqual(b.enter("2", {"id": 3, "market": "KRW-C", "side": "LONG"}), 0.2 * 2100000.0)  # the profit counts at once
         b.close_month((2025, 1))
-        self.assertAlmostEqual(b.pool, 30000.0)                                                           # 30 % of the positive month leave at the month end
-        self.assertEqual(b.months[-1]["withdrawn"], 30000)
+        self.assertAlmostEqual(b.pool, 20000.0)                                                           # 20 % of the positive month go to the savings at the month end (1.3.8)
+        self.assertEqual(b.months[-1]["withdrawn"], 20000)
+        self.assertEqual(b.months[-1]["refilled"], 0)
+
+    def test_a_loss_month_is_made_good_from_the_savings_as_far_as_they_reach(self):
+        b = E.Book()
+        b.enter("1", {"id": 1, "market": "KRW-A", "side": "LONG"})
+        b.close(1, 25.0)                                                                                  # +100,000 won
+        b.close_month((2025, 1))                                                                          # 20,000 to the savings
+        self.assertAlmostEqual(b.cash, 2080000.0)
+        b.enter("2", {"id": 2, "market": "KRW-B", "side": "LONG"})
+        size = b.invested
+        b.close(2, -5.0)                                                                                  # a loss of 5 % of 416,000 = -20,800 won
+        self.assertAlmostEqual(b.month_pnl, -20800.0)
+        b.close_month((2025, 2))
+        self.assertAlmostEqual(b.months[-1]["refilled"], 20000.0)                                         # the whole savings (20,000 < the loss 20,800)
+        self.assertAlmostEqual(b.pool, 0.0)
+        self.assertAlmostEqual(b.cash, 2080000.0 - 20800.0 + 20000.0)                                     # the account is made good by the savings only
+        # a small loss with enough savings: only the loss comes back
+        b.enter("3", {"id": 3, "market": "KRW-C", "side": "LONG"})
+        b.close(3, 50.0)
+        b.close_month((2025, 3))
+        saved = b.pool
+        self.assertGreater(saved, 0)
+        b.enter("4", {"id": 4, "market": "KRW-D", "side": "LONG"})
+        b.close(4, -1.0)
+        loss = -b.month_pnl
+        self.assertLess(loss, saved)
+        b.close_month((2025, 4))
+        self.assertAlmostEqual(b.months[-1]["refilled"], round(loss))
+        self.assertAlmostEqual(b.pool, saved - loss, delta=1.0)
+        # a profit month never refills, a loss month with empty savings refills nothing
+        c = E.Book()
+        c.enter("1", {"id": 1, "market": "KRW-A", "side": "LONG"})
+        c.close(1, -10.0)
+        c.close_month((2025, 1))
+        self.assertEqual(c.months[-1]["refilled"], 0)
+        self.assertAlmostEqual(c.cash, 2000000.0 - 40000.0)
 
 
 if __name__ == "__main__":

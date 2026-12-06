@@ -47,3 +47,5 @@ Open questions: Bybit's own funding history (API 403 from the sandbox), the real
 
 * 2026-12-06 (owner order, ENTRY_EDGE sections 64 / 65): 후보6 is BUILT as the third entry kind of 스와핑 (1.3.7, PAPER) with the 3-day hold (the 10-day hold lost 385,897 won in 2026-12). 스와핑 now = 후보1 (short) + 후보4 (long, BTC above its 50-day line) + 후보6 (long in a bear panic, BTC below it) in ONE account. Research record of the built rule set: 6,012,269 won on 2,000,000 won (2024-01 .. 2026-12-05, 30 % of every winning trade withdrawn) against 3,827,870 won for 후보1 + 후보4 alone; month-end fall 5.9 %; limits as listed under 후보6.
 
+* 2026-12-06 (owner order, ENTRY_EDGE section 66): the 스와핑 account rule is now 20 % of a positive month to the savings at the month end and a net-loss month made good from the savings (min(savings, loss)); 1.3.3 - 1.3.7 withdrew 30 % and gave nothing back. Research record of the whole rule set (1 + 4 + 6, 3-day hold, 2024-01 .. 2026-12-05, 2,000,000 won): 7,690,033 won (account 7,006,812 + savings 683,221).
+
