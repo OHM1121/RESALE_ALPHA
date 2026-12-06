@@ -7211,9 +7211,9 @@
       "title": "스와핑 account: 20 % of a positive month goes to the savings, a net-loss month is refilled from the savings",
       "evidence": "ENTRY_EDGE section 66 (refill.py): 2,000,000 won, 2024-01 .. 2026-12-05, candidates 1 + 4 + 6: 7,690,033 won with 20 % + refill against 7,130,165 won with 20 % and no refill (account-only month-end fall 8.0 % -> 3.1 %); golden fixture regenerated with the same rule (a loss month with savings smaller than the loss is in it, 2024-10); test_v1330_swap_engine (4, incl. loss smaller / larger than the savings, empty savings), test_v1330_swap_runtime (17), test_v1370_swap_flush (8), test_v1380_swap_refill (3: constants, ledger migration, hub totals)",
       "root": "owner rule change (not a defect): the month-end rule of 1.3.3 .. 1.3.7 withdrew 30 % of a positive month and never gave anything back",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.3.8",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47660080683, source 920bee8e)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py",
