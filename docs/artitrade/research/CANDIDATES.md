@@ -22,3 +22,6 @@ Open questions: Bybit's own funding history (API 403 from the sandbox), the real
 ## 후보1 + 후보3 alternated by BTC above / below its 50-day average (owner request 2026-12-06)
 * Seed 2,000,000 won for each sleeve (the same money is used by whichever sleeve is active; both sleeves hold positions at the same time in 2.1 % of the hours, the largest amount invested at once was 100 % of the seed = 2,000,000 won). 2025-01 .. 2026-11 (23 months): candidate 3 +244,816 won, candidate 1 +1,283,301 won, together **+1,528,118 won** (2025 +651,101 won, 2026 (to November) +877,017 won). Month table in `ENTRY_EDGE_20261205.md` §18.
 
+
+## 스와핑 (swapping) = 후보1 while BTC < 50-day average, 후보3 while BTC > 50-day average (owner name 2026-12-06)
+* Decision 2026-12-06 (conservative): NOT adopted as an official strategy. Evidence: ENTRY_EDGE §24 (candidate 1 chance test p 0.5-4.5 %, forward hold-out of its own config positive; candidate 3 untested for chance and 16 % of the profit). Next step: candidate 1 as a forward shadow record; adoption criteria >= 20 entry fills, positive mean after funding and costs, no single trade worse than -25 %. Candidate 3 stays dormant.
