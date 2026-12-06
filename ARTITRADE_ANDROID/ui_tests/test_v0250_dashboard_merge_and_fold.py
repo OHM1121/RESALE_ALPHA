@@ -21,15 +21,16 @@ class Removed(unittest.TestCase):
         self.assertNotIn('flowBar', HOME)
 
     def test_win_rate_donut_stays_alone(self):
-        # 1.2.4: the win rate is one ring of the strategy board (IntegratedBoardUi.Ring), shown once
+        # 1.3.2 (R25): the win rate is one thin bar of the strategy board hero (IntegratedBoardUi.WinBar) with its text, shown once
         board = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java").read_text("utf8")
-        self.assertEqual(board.count("new IntegratedBoardUi.Ring(c)"), 1)
+        self.assertEqual(board.count("new IntegratedBoardUi.WinBar(c)"), 1)
+        self.assertNotIn("new IntegratedBoardUi.Ring(c)", board)
     def test_hero_figures_have_no_clipped_caption_and_normal_height(self):
         self.assertNotIn('매도 완료 · 금액 확정', UI)
         self.assertNotIn('보유 중 · 시세 따라 변동', UI)
-        # 1.2.4: the hero of the strategy board is one result line with two pill figures (no caption under them)
+        # 1.3.2: the hero of the strategy board is one result line with two bar figures in won (no caption under them)
         board = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java").read_text("utf8")
-        self.assertIn('pill("확정", all.realized', board)
+        self.assertIn('amountLine("확정", all.realized', board)
 
 class MergedFrames(unittest.TestCase):
     def test_performance_and_trend_are_one_section(self):

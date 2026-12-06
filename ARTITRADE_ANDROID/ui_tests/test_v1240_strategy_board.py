@@ -32,7 +32,7 @@ class StrategyBoard(unittest.TestCase):
         self.assertIn('countChip("매도", all.sold, "executions"', self.ui)
 
     def test_shapes_over_text_ring_bars_curve_glyphs(self):
-        for token in ("IntegratedBoardUi.Ring", "IntegratedBoardUi.Bar", "ShortBoardUi.SparkView", "class Glyph"):
+        for token in ("IntegratedBoardUi.WinBar", "IntegratedBoardUi.Bar", "ShortBoardUi.SparkView", "class Glyph"):
             self.assertIn(token, self.ui)
 
     def test_motion_once_per_visit_and_off_at_animation_scale_zero(self):

@@ -408,3 +408,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.2 (#259, source only) compact integrated home
 - **Normal after 1.3.2:** the home shows per group a header with the total in won and a 접기 / 펼치기 button (the state survives restarts), then one row per strategy; a strategy without trades or holdings is one line `거래 없음`; all amounts end with `원`.
 - **Not an error:** the bars of small amounts (under 10,000원) are not visible; the amount text is always written.
+
+## 1.3.2 (#260, source only) compact per-strategy dashboard
+- **Normal after 1.3.2:** the strategy dashboard starts with the total in won, a thin win-rate bar with `승률 N% · 청산 N건`, and two bar lines `확정` / `보유` with won amounts; the four count chips read `3건` / `보유`; the frame chips show `+12,300원`.

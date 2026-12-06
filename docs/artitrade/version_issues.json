@@ -6886,6 +6886,40 @@
         "TREND_COST_PROVENANCE_V016": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the layout of the integrated home).",
         "UI_DASHBOARD_CARDS_V0240": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the layout of the integrated home)."
       }
+    },
+    {
+      "id": "COMPACT-STRATEGY-BOARD-1320-01",
+      "issue": 260,
+      "family": "UI_EMPTY_SPACE_CARDS",
+      "found": "owner 2026-12-06: apply the compact sketch to the integrated AND the per-strategy dashboards only; the holdings page is not to be touched",
+      "category": "OWNER_UI",
+      "title": "Per-strategy dashboard: sketch hero (total + win-rate bar, 확정 / 보유 bars with won amounts), shorter chips and curve, units",
+      "evidence": "test_v1320_compact_strategy_board.py (4): hero = total + IntegratedBoardUi.WinBar + `승률 N% · 청산 N건` + two amountLine (확정 / 보유) in won; the ring and the two pills are gone; count chips 42 dp (were 52) and carry 건; time-frame chips and the detail title carry 원; curve 80 dp (was 96), empty-curve text 36 dp (was 70); every figure of the board (four count chips, frame chips, curve, scope counts, tap targets) is still present; the holdings page builder is untouched. Old tests encoding the ring / pills updated (test_v0250_dashboard_merge_and_fold.py, test_v1240_strategy_board.py). Not seen on a device; Java compile by CI only.",
+      "root": "The 1.2.4 board spent a 58 dp ring, two pills and 52 dp chips on figures that the sketch shows with one thin bar and two bar lines, and wrote amounts and counts without units. Family UI_EMPTY_SPACE_CARDS (R25).",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.3.2",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1320_compact_strategy_board.py",
+        "test_v0250_dashboard_merge_and_fold.py",
+        "test_v1240_strategy_board.py"
+      ],
+      "notes": "R14 plan A (chosen): same sketch as the integrated home, keep every tap target. Downside: the win ring is replaced by a thin bar plus text (less eye-catching); the time-frame chips stay chips (rows would be taller). Plan B: convert the frame chips to rows; rejected: five rows are taller than one chip row. Holdings page not touched by owner order. Ships with the next apk (no apk now).",
+      "impact_reviewed": {
+        "BROKER_SELL_READONLY_V008": "N/A: added with 1.3.2 (#260): this node did not exist when this change was made; the strategy board hero, chips and detail changed layout and units; nothing this older entry touched reads the layout",
+        "HOLDING_FRAME_BADGE_V012": "N/A: added with 1.3.2 (#260): this node did not exist when this change was made; the strategy board hero, chips and detail changed layout and units; nothing this older entry touched reads the layout",
+        "PRELOAD_STOCK_SYMBOLS_V017": "N/A: added with 1.3.2 (#260): this node did not exist when this change was made; the strategy board hero, chips and detail changed layout and units; nothing this older entry touched reads the layout",
+        "": "OK: not edited; this group's rules, ledgers and files are unchanged (the change is the layout of the strategy board)."
+      }
     }
   ],
   "known_normal": [

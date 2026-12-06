@@ -874,3 +874,10 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** the per-strategy total and the ring are replaced by the two lines and the win-rate bar.
 - **Now active (1.3.2 source):** each group has a header (name, total in won, 접기 / 펼치기); a strategy is one row (name + holdings badge, win-rate bar and `승률 N% · 청산 N건`, 확정 and 보유 bars with won amounts); a strategy with no trade and no holding is a single line `거래 없음`; the Bybit short group keeps its six-rule tile (units added).
 - **예상 결함:** the per-strategy total is not a separate figure any more (확정 + 보유); the other screens of request 34 are not compacted yet; not seen on a device; apk not built.
+
+## 2026-12-06: the compact sketch applies to the integrated AND the per-strategy dashboard only; holdings untouched (owner, issue #260, version 1.3.2, source only)
+- **Owner instruction:** "apply it to the whole program - holdings need no change - only the integrated + per-strategy dashboards"; stop asking whether to continue.
+- **기존 기준설정일 / 기존 기준:** 1.2.4 (#249): strategy board with a 58 dp win ring, two pills, 52 dp count chips, 96 dp curve.
+- **새 지시와 충돌하는 부분:** none; it narrows the scope of R25 (holdings, lists and other pages are NOT changed).
+- **Now active (1.3.2 source):** the per-strategy dashboard hero = total in won, a thin win-rate bar with `승률 N% · 청산 N건`, and the 확정 / 보유 bars with won amounts; count chips (보유 / 대기 / 매수 / 매도) are 42 dp and carry 건; frame chips and the curve title carry 원.
+- **예상 결함:** the win ring is gone (a thin bar plus text replaces it); not seen on a device; apk not built.
