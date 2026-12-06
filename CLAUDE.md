@@ -2,6 +2,8 @@
 
 **Read `AGENTS.md` completely before touching ARTITRADE Android or build code.** It is the same mandatory cross-AI root-cause contract for Claude and all other coding agents.
 
+**R24 (every answer to the owner, unasked): every number carries its unit (원, %, 건, 일 ...), prices are written in full (62,886,000원, never 62.9M or a bare 61.9), simulation seeds are converted to won in the same answer (USER_STANDING_RULES R24).**
+
 **R23 (every new strategy research / design, unasked): first read `docs/artitrade/research/CANDIDATES.md` and tell the owner at the start of that research which kept candidates (후보1 = short S1, 후보2 = short S2, dormant long config A) exist, their record and limits (USER_STANDING_RULES R23).**
 
 **R21 (every effectiveness / ledger analysis, unasked, in every session): when the owner uploads a ledger / export and asks to analyse effectiveness, FIRST read `docs/artitrade/research/ANALYSIS_PLAYBOOK.md` and `docs/artitrade/research/FINDINGS_INDEX.md` (and skim `docs/artitrade/research/STRATEGY_TUNING_20261130.md`), reuse `tools/artitrade/analysis/`, say which earlier finding the new data confirms / contradicts / cannot test, and append the new result as a dated research section + update the index in the same commit (USER_STANDING_RULES R21).**
