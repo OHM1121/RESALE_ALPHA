@@ -354,3 +354,16 @@ Account of 2,000,000 won from 2025-01-01 to 2026-11; every entry takes 1/2 of th
 **Upbit KRW BTC 50-day line for both:** 245 signals, 79 entered (25 long, 54 short), 166 skipped; final 5,032,043 won (+151.6 %); month-end maximum fall 20.2 %; 7 of 23 months negative; worst month 2026-01 -534,651 won; 2025-04 -530,022 won; 2026-11 alone +1,673,749 won (without it the final would be 3,358,294 won, +67.9 %); 500 random same-day orders: median 4,495,456 won, 5 % 3,450,327 won, 95 % 6,218,191 won.
 **Binance BTCUSDT 50-day line for both:** 218 signals, 74 entered (24 long, 50 short); final 4,007,336 won (+100.4 %); maximum fall 32.1 %; 9 of 23 months negative; worst month 2026-01 -617,562 won; random orders median 3,946,127 won, 5 % 3,251,112 won, 95 % 5,222,995 won.
 Caveat: one-third of the final of the Upbit run comes from one month (2026-11, four shorts at half of a 3.3 million won equity); the worst single short trade of candidate 1 was -37.9 %, i.e. about -19 % of the equity at half-size; compounding magnifies the dependence on the last month; same selection caution as before.
+
+## 29. Size and short-stop comparison of the compounded 2-slot account (owner 2026-12-06 'yes'; `capcompound.py scen`; Upbit KRW BTC line, seed 2,000,000 won, 2 positions at once)
+| short stop / size per entry | final | return | month-end max fall | losing months | worst month | entries | median of 300 random same-day orders |
+| none / 1/2 | 5,032,043 won | +151.6 % | 20.2 % | 7 | -534,651 won | 79 | 4,536,807 won |
+| none / 1/3 | 3,853,462 won | +92.7 % | 13.5 % | 7 | -316,723 won | 79 | 3,595,983 won |
+| none / 1/4 | 3,317,609 won | +65.9 % | 10.2 % | 7 | -224,406 won | 79 | 3,150,060 won |
+| 15 % / 1/2 | 3,658,432 won | +82.9 % | 19.2 % | 7 | -475,042 won | 83 | 3,205,803 won |
+| 15 % / 1/3 | 3,089,637 won | +54.5 % | 13.0 % | 7 | -292,271 won | 83 | 2,815,765 won |
+| 15 % / 1/4 | 2,799,715 won | +40.0 % | 9.8 % | 6 | -210,049 won | 83 | 2,610,050 won |
+| 10 % / 1/2 | 2,877,647 won | +43.9 % | 23.0 % | 9 | -499,127 won | 87 | 2,752,242 won |
+| 10 % / 1/3 | 2,620,197 won | +31.0 % | 15.2 % | 9 | -314,028 won | 87 | 2,546,978 won |
+| 10 % / 1/4 | 2,471,499 won | +23.6 % | 11.4 % | 9 | -228,279 won | 87 | 2,419,299 won |
+Reading: the size per entry scales profit and fall almost in proportion (return / fall 7.5 / 6.9 / 6.5 for 1/2 / 1/3 / 1/4 without stop); a 15 % or 10 % stop costs a lot of profit and does not shrink the month-end fall (the bad months are several ordinary losses, not one tail trade); stops are judged on daily highs (gaps not modelled); the sample contains no month with a squeeze beyond the -37.9 % worst trade, so a stop is insurance against an event not in the data.
