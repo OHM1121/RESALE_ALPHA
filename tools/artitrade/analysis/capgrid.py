@@ -15,6 +15,7 @@ import edgetest as E
 W = E.WORK
 THROUGH = 0.001
 COOL = 24 * 7
+XCOOL = 24
 
 
 def load():
@@ -66,7 +67,7 @@ def sim_coin(rows, cost_side, K, s, t, mode, gate, stop, xflat=None):
             for j in range(K):
                 if held[j]:
                     cash += qty[j] * o * (1 - cost_side); held[j] = False; qty[j] = 0.0
-            anchor = None; cool_until = i + 24
+            anchor = None; cool_until = i + XCOOL
         if anchor is not None:
             anyheld = any(held)
             # stop
