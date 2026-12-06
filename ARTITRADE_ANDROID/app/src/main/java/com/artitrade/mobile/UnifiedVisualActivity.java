@@ -757,7 +757,7 @@ public final class UnifiedVisualActivity extends Activity {
         historyFilterCoin=prefs.getString("coin_filter_v2","current");
         if(!"stock".equals(market)&&!"coin".equals(market))market="stock";
         boolean validStrategy=false;
-        for(String[] item:strategyList(market))if(item[0].equals(strategy))validStrategy=true;
+        for(String[] item:dashboardList(market))if(item[0].equals(strategy))validStrategy=true;
         if(!validStrategy)strategy="stock".equals(market)?"ma":"swap";
         java.util.HashSet<String> validPages=new java.util.HashSet<>(
             java.util.Arrays.asList("home","positions","pending","executions",
@@ -1694,7 +1694,7 @@ public final class UnifiedVisualActivity extends Activity {
     private void buildStrategyBar(){
         if(strategyBar==null)return;
         strategyBar.removeAllViews();
-        String[][] list=strategyList(market);
+        String[][] list=dashboardList(market);
         for(String[] item:list){
             boolean active=item[0].equals(strategy);
             TextView tab=strategyTab(item[1],active,()->{if(!item[0].equals(strategy)){strategy=item[0];resetHistoryFilter();}persistNavigation();showShell();});
@@ -1705,7 +1705,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void switchStrategy(int delta){
-        String[][] visible=strategyList(market);
+        String[][] visible=dashboardList(market);
         String[] a=new String[visible.length];
         for(int i=0;i<visible.length;i++)a[i]=visible[i][0];
         int idx=0;for(int i=0;i<a.length;i++)if(a[i].equals(strategy))idx=i;
@@ -2781,19 +2781,37 @@ public final class UnifiedVisualActivity extends Activity {
         return "—";
     }
 
-    private String[][] strategyList(String m){
-        String[][] all="stock".equals(m)
+    private static String[][] strategyTable(String m){
+        return "stock".equals(m)
             ?new String[][]{{"at","기준봉"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
             :new String[][]{{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
+    }
+
+    /** 1.4.2 (owner 2026-12-06, "폐기하라고"): the discarded reference-bar strategies are gone from every list - no exception for open positions here. */
+    private String[][] strategyList(String m){
         java.util.ArrayList<String[]> out=new java.util.ArrayList<>();
-        for(String[] d:all)if(!isDiscardedStrategy(m,d[0])||discardedStillHeld(m,d[0]))out.add(d);
+        for(String[] d:strategyTable(m))if(!isDiscardedStrategy(m,d[0]))out.add(d);
+        return out.toArray(new String[0][]);
+    }
+
+    /** 1.4.2: the strategies of the DASHBOARD (tabs, integrated home): no discarded strategy and no virtual coin short (owner: 코인숏은 대시보드에서 띄우지마). */
+    private String[][] dashboardList(String m){
+        java.util.ArrayList<String[]> out=new java.util.ArrayList<>();
+        for(String[] d:strategyList(m))if(!isShortStrategy(d[0]))out.add(d);
+        return out.toArray(new String[0][]);
+    }
+
+    /** Holdings / waiting lists only: a position or waiting order of a discarded strategy that is still open stays listed (an open position must never become invisible) - never on the dashboard. */
+    private String[][] strategyListHeld(String m){
+        java.util.ArrayList<String[]> out=new java.util.ArrayList<>();
+        for(String[] d:strategyTable(m))if(!isDiscardedStrategy(m,d[0])||discardedStillHeld(m,d[0]))out.add(d);
         return out.toArray(new String[0][]);
     }
 
     /** 1.3.5 (owner 2026-12-06, "scrap it, do not label it"): the discarded reference-bar strategy of coins and stocks is not a strategy of the screens any more - no tab, no tile, no label. */
     private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("stock".equals(m)&&"at".equals(s));}
 
-    /** The ONLY exception: a position or a waiting order of the discarded strategy that is still open stays visible (an open position must never become invisible) until it is closed; then the strategy disappears by itself. */
+    /** Used by strategyListHeld only: a position or a waiting order of the discarded strategy that is still open stays visible in the holdings list until it is closed. */
     private boolean discardedStillHeld(String m,String s){
         try{
             UiSnapshot snap=uiSnapshot;
@@ -3260,7 +3278,7 @@ public final class UnifiedVisualActivity extends Activity {
         java.util.ArrayList<IntegratedHolding> all=new java.util.ArrayList<>();
         java.util.HashSet<String> seen=new java.util.HashSet<>();
         for(String m:new String[]{"stock","coin"}){
-            for(String[] def:strategyList(m)){
+            for(String[] def:strategyListHeld(m)){
                 String s=def[0];
                 JSONArray pos=stats(m,s).positions;
                 for(int i=0;i<pos.length();i++){
@@ -3298,7 +3316,7 @@ public final class UnifiedVisualActivity extends Activity {
         parent.addView(line);
     }
     private String scopeTitle(String m,String s){
-        for(String[] opt:strategyList(m))
+        for(String[] opt:strategyListHeld(m))
             if(opt[0].equals(s))return ("stock".equals(m)?"주식 ":"코인 ")+opt[1];
         return ("stock".equals(m)?"주식 ":"코인 ")+s;
     }
@@ -4039,8 +4057,7 @@ public final class UnifiedVisualActivity extends Activity {
         int knownR=0,knownU=0,totalScopes=0;
         boolean anyError=false;
         for(String m:new String[]{"stock","coin"}){
-            for(String[] def:strategyList(m)){
-                if(isShortStrategy(def[0]))continue;                       // 1.2.3 (owner): 기준봉(S) / MA(S) are shown but not added to the integrated profit
+            for(String[] def:dashboardList(m)){                            // 1.4.2 (owner): the coin shorts are not on the dashboard at all
                 Stats v=stats(m,def[0]);
                 totalScopes++;
                 if(finite(v.realized)){realized+=v.realized;knownR++;}
@@ -4050,31 +4067,27 @@ public final class UnifiedVisualActivity extends Activity {
         }
         boolean complete=knownR==totalScopes&&knownU==totalScopes;
         java.util.ArrayList<IntegratedBoardUi.Group> groups=new java.util.ArrayList<>();
-        String[] titles={"주식","코인 · 업비트","코인 숏 · Bybit 가상 (합계 제외)"};
-        int[] accents={Color.rgb(112,166,255),Color.rgb(74,222,160),Color.rgb(176,150,255)};
-        for(int g=0;g<3;g++){
+        String[] titles={"주식","코인 · 업비트"};
+        int[] accents={Color.rgb(112,166,255),Color.rgb(74,222,160)};
+        for(int g=0;g<2;g++){
             IntegratedBoardUi.Group group=new IntegratedBoardUi.Group();
             group.title=titles[g];
             group.accent=accents[g];
             String m=g==0?"stock":"coin";
-            for(String[] def:strategyList(m)){
-                boolean isShort=isShortStrategy(def[0]);
-                if((g==2)!=isShort)continue;
+            for(String[] def:dashboardList(m)){
                 Stats v=stats(m,def[0]);
                 IntegratedBoardUi.Tile tile=new IntegratedBoardUi.Tile();
                 tile.market=m;tile.strategy=def[0];tile.title=def[1];
                 tile.total=v.total;tile.realized=v.realized;tile.unrealized=v.unrealized;tile.win=v.win;
                 tile.closed=v.flowSold;tile.held=v.positions.length();tile.error=v.sourceError;
-                if(isShort){
-                    JSONObject summary=ledger(m,def[0]).optJSONObject("rule_summary");
-                    tile.ruleSummary=summary==null?new JSONObject():summary;
-                }
                 group.tiles.add(tile);
             }
             groups.add(group);
         }
         String visit="integrated/"+page;
         if(!visit.equals(integratedBoardKey)){integratedBoardMemory.remove("entered");integratedBoardKey=visit;}
+        LinearLayout allGraph=integratedTrend(uiSnapshot.trends.get("integrated/all"),
+            "전 전략 실현손익 추세 · 주식 + 코인 합산",104);
         IntegratedBoardUi board=new IntegratedBoardUi(this,realized+unrealized,knownR>0?realized:Double.NaN,knownU>0?unrealized:Double.NaN,
             complete,anyError?"원장 조회 오류":"원장 확인 중",groups,integratedBoardMemory,new IntegratedBoardUi.Host(){
                 @Override public void open(String m,String s){
@@ -4085,15 +4098,8 @@ public final class UnifiedVisualActivity extends Activity {
                 @Override public void fold(String groupKey,boolean folded){
                     setGroupsCollapsed(java.util.Collections.singletonList("home/"+groupKey),folded);
                 }
-            });
+            },allGraph);                                                     // 1.4.2 (owner): the line chart is directly under the result card
         content.addView(board.view(),new LinearLayout.LayoutParams(-1,-2));
-        TextView allTrend=text("전 전략 실현손익 추세",15);
-        allTrend.setTypeface(null,Typeface.BOLD);
-        allTrend.setPadding(dp(2),dp(14),0,dp(5));
-        content.addView(allTrend);
-        LinearLayout graph=integratedTrend(uiSnapshot.trends.get("integrated/all"),
-            "주식 + 코인 · 실현손익 합산",128);
-        content.addView(graph,new LinearLayout.LayoutParams(-1,dp(128)));
     }
     // ---- collapsible sections (dashboard markets, holdings strategies) -----------------------------------------
     private java.util.HashSet<String> collapsedGroups;
@@ -4460,14 +4466,14 @@ public final class UnifiedVisualActivity extends Activity {
         TextView k=text(key,11);
         k.setTextColor(PremiumUi.MUTED);
         k.setSingleLine(true);
-        row.addView(k,new LinearLayout.LayoutParams(0,dp(22),.9f));
+        row.addView(k,new LinearLayout.LayoutParams(0,dp(22),.7f));
         TextView v=text(value,13);
         v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         v.setTextColor(color);
         v.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         v.setSingleLine(true);
-        autoSingle(v,10,13);
-        row.addView(v,new LinearLayout.LayoutParams(0,dp(22),1.3f));
+        autoSingle(v,8,13);                                              // 1.4.2 (owner): the holding period must not be cut off
+        row.addView(v,new LinearLayout.LayoutParams(0,dp(22),1.6f));
         panel.addView(row);
     }
     /** One exit level: caption, price, and the distance from the buy price. */
@@ -4567,7 +4573,7 @@ public final class UnifiedVisualActivity extends Activity {
         java.util.LinkedHashMap<String,java.util.ArrayList<Integer>> groups=new java.util.LinkedHashMap<>();
         java.util.LinkedHashMap<String,String[]> groupDef=new java.util.LinkedHashMap<>();
         for(String m:new String[]{"stock","coin"})
-            for(String[] def:strategyList(m)){groups.put(m+"/"+def[0],new java.util.ArrayList<Integer>());groupDef.put(m+"/"+def[0],new String[]{m,def[0]});}
+            for(String[] def:strategyListHeld(m)){groups.put(m+"/"+def[0],new java.util.ArrayList<Integer>());groupDef.put(m+"/"+def[0],new String[]{m,def[0]});}
         for(int i=0;i<count;i++){
             java.util.ArrayList<Integer> list=groups.get(all.get(i).scopeMarket+"/"+all.get(i).scopeStrategy);
             if(list!=null)list.add(i);
@@ -4752,7 +4758,10 @@ public final class UnifiedVisualActivity extends Activity {
         boardScopes.add(boardScope("all","전체",selected,null));
         if(StrategyDashboardScope.showFrameCharts(strategy)){
             String[] boardFrames="trend".equals(strategy)?new String[]{"30m","60m","day"}:new String[]{"5m","30m","60m","day"};
-            for(String tf:boardFrames)boardScopes.add(boardScope(tf,tfLabel(tf),statsTf(market,strategy,tf),tf));
+            for(String tf:boardFrames){
+                if(strategyStopped(strategy,tf))continue;      // 1.4.2 (owner): a time frame stopped in 전략 운영 is hidden from the dashboard, shown again when it runs again
+                boardScopes.add(boardScope(tf,tfLabel(tf),statsTf(market,strategy,tf),tf));
+            }
         }
         StrategyBoardUi homeBoard=new StrategyBoardUi(this,boardId,IntegratedPalette.strategy(market,strategy),boardScopes,
             strategyBoardSel.get(boardId),boardMemory,new StrategyBoardUi.Host(){
@@ -9321,7 +9330,7 @@ public final class UnifiedVisualActivity extends Activity {
             new RuntimeCrashStore(this).add("strategy_pause_ui_set",e);
         }
         // 1.2.5: the dialog stays open and keeps its scroll position; only the check marks are brought in line with the engine's answer
-        main.postDelayed(this::syncStrategyPauseDialog,1100);
+        main.postDelayed(()->{syncStrategyPauseDialog();render();},1100);      // 1.4.2: the dashboard follows the switch (stopped time frame hidden / running time frame shown)
     }
 
     private JSONObject strategyPauseState(){

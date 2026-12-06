@@ -12,9 +12,10 @@ class Board(unittest.TestCase):
         self.act = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
 
     def test_three_groups_separate_stock_upbit_coin_and_the_virtual_short(self):
-        self.assertIn('{"주식","코인 · 업비트","코인 숏 · Bybit 가상 (합계 제외)"}', self.act)
-        self.assertIn("(g==2)!=isShort", self.act)
-        self.assertIn("tile.ruleSummary=summary==null?new JSONObject():summary;", self.act)
+        self.assertIn('{"주식","코인 · 업비트"}', self.act)                          # 1.4.2 (owner): the coin shorts are not on the dashboard any more
+        body = self.act[self.act.index("private void renderIntegratedHome()"):self.act.index("// ---- collapsible sections")]
+        self.assertNotIn("Bybit", body)
+        self.assertNotIn("(g==2)!=isShort", body)
 
     def test_the_old_strategy_list_is_gone_and_every_tile_opens_its_strategy(self):
         body = self.act[self.act.index("private void renderIntegratedHome()"):self.act.index("// ---- collapsible sections")]
@@ -42,7 +43,7 @@ class Board(unittest.TestCase):
     def test_the_short_strategies_are_not_part_of_the_integrated_profit(self):
         body = self.act[self.act.index("private void renderIntegratedHome()"):self.act.index("// ---- collapsible sections")]
         loop = body[:body.index("boolean complete=")]
-        self.assertIn("if(isShortStrategy(def[0]))continue;", loop)                  # hero total / 확정 / 보유 skip them
+        self.assertIn("for(String[] def:dashboardList(m))", loop)                     # hero total / 확정 / 보유 only walk the dashboard list (no shorts)
         trends = self.act[self.act.index("private Map<String,RealizedTrend.Series> prepareTrends"):]
         trends = trends[:trends.index("integrated/all")]
         self.assertIn("if(!isShortStrategy(strategyName))integratedEvents.add(event);", trends)   # the combined result curve too

@@ -703,21 +703,32 @@
         "empty",
         "tile",
         "대시보드",
-        "홈"
+        "홈",
+        "모양",
+        "형식",
+        "중요",
+        "크기",
+        "접기",
+        "시간봉",
+        "숨김",
+        "shape",
+        "importance"
       ],
       "history": [
         "0.9.8 #221 / 0.9.9: UI compression and de-duplication of the dashboards.",
         "1.1.8 #243: integrated home in three groups of two-column tiles (big card per strategy even when empty).",
         "1.2.4 #249: strategy board rebuilt; holdings donut.",
-        "1.3.2 #259 (owner 12-06, screenshot of five tiles with `+16`, `0`, empty rings, and a hand sketch): home tiles were 5 big cards of which 4 empty; amounts had no won unit. Fix: group header (total + 접기 / 펼치기) and one row per strategy; an idle strategy is one line."
+        "1.3.2 #259 (owner 12-06, screenshot of five tiles with `+16`, `0`, empty rings, and a hand sketch): home tiles were 5 big cards of which 4 empty; amounts had no won unit. Fix: group header (total + 접기 / 펼치기) and one row per strategy; an idle strategy is one line.",
+        "1.4.2 #270 (owner 12-06, five screenshots): the count cards (보유 / 대기 / 매수 / 매도) and the result tiles right under them were the SAME card although the content differs and the result matters more; the line chart sat at the very bottom; win-rate bar as long as the result bars; a folded group showed nothing; stock 기준봉 tab and the coin shorts still on the dashboard; a time frame stopped in 운영설정 stayed on the dashboard; the holding-period number was cut. Fix: slim count strip vs large result tiles (result = biggest number), chart directly under the result card, bar weights, folded group bars, dashboardList (no shorts, no discarded strategy), stopped time frames hidden, motion."
       ],
-      "why_recurred": "Each redesign replaced the look of the cards but kept 'one card per strategy' regardless of content; no rule demanded that empty data take little space and that numbers carry units.",
-      "root_fix": "R25 (USER_STANDING_RULES): compact layout everywhere, no core content removed, units on every number; every new or touched screen is checked against it and the empty-state size is part of the test.",
+      "why_recurred": "Each redesign replaced the look of the cards but kept 'one card per strategy' regardless of content; no rule demanded that empty data take little space and that numbers carry units. 1.4.2: neighbouring blocks of different content kept one card shape and size, and the dashboard built its own lists from the strategy table without the owner's other switches (stopped time frame, discarded strategy, shorts).",
+      "root_fix": "R25 (USER_STANDING_RULES): compact layout everywhere, no core content removed, units on every number; every new or touched screen is checked against it and the empty-state size is part of the test. R29: neighbouring blocks with different content must differ in shape or form, the more important content is the larger; the dashboard lists come from ONE function (dashboardList) that honours discard / short / stop switches.",
       "coverage": [
         "integrated home (1.3.2)",
-        "NOT yet: per-strategy boards, holdings / fills lists, analysis tab, daily profit, settings, short board, history screens (OPEN_REQUESTS 34)"
+        "per-strategy boards + integrated home (1.4.2: shape / size by importance, chart under result card)",
+        "NOT yet: holdings / fills lists, analysis tab, daily profit, settings, short board, history screens (OPEN_REQUESTS 34)"
       ],
-      "check_first": "ui_tests/test_v1320_compact_home.py; look at the screen with a strategy that has no trades"
+      "check_first": "ui_tests/test_v1320_compact_home.py; look at the screen with a strategy that has no trades; ui_tests/test_v1420_dashboard_layout.py (also look at two neighbouring blocks: do they look alike although they mean different things?)"
     },
     {
       "id": "STRATEGY_ADOPTION_WITHOUT_LIVE_INFO",
@@ -780,14 +791,26 @@
     {
       "id": "VERSION_NUMBER_TWO_DIGITS",
       "title": "A version number got a two-digit part (x.y.10) although the owner's rule is: every number of a version is ONE digit",
-      "keywords": ["version", "버전", "버전명", "한 자리", "한자리", "digit", "next_version", "1.3.10", "0.10.0"],
+      "keywords": [
+        "version",
+        "버전",
+        "버전명",
+        "한 자리",
+        "한자리",
+        "digit",
+        "next_version",
+        "1.3.10",
+        "0.10.0"
+      ],
       "history": [
         "0.9.9 -> 0.10.0 .. 0.10.4 (2026-12-04): owner 'every number of a version is one digit'; folded into 1.0.x by tools/artitrade/next_version.py.",
         "2026-12-06: after 1.3.9 the next build was named 1.3.10 by hand; the owner repeated the rule ('how many times do I have to say one digit'); renamed to 1.4.0 (next_version.py 1.3.9 -> 1.4.0)."
       ],
       "why_it_came_back": "The new version was written by hand (the last number + 1) instead of being taken from tools/artitrade/next_version.py; the rule lives in USER_STANDING_RULES R1 but the build / issue steps never ran the tool.",
       "root_fix": "EVERY new version number comes from `python3 tools/artitrade/next_version.py <last version>` BEFORE the version issue, build.gradle, workflow and file names are written; x.y.9 is followed by x.(y+1).0, x.9.9 by (x+1).0.0. Never type a version by hand.",
-      "coverage": {"build.gradle / version issue / workflow / test file names of 1.4.0": "fixed"}
+      "coverage": {
+        "build.gradle / version issue / workflow / test file names of 1.4.0": "fixed"
+      }
     }
   ]
 }

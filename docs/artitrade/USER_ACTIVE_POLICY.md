@@ -929,3 +929,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** a coin that carries a delisting warning must not be bought.
 - **Now active:** every coin strategy (MA, MarketTrend, reference bar via the shared gate `buy_record_v0430.coin_listing_block`, and the swap strategy) makes no NEW buy of a KRW market that Upbit lists as 유의 종목 (`market_event.warning`); if the list cannot be read at all, no new buy; held positions keep their exits; the Bybit short leg is not blocked.
 - **새 지시와 충돌하는 부분:** none.
+
+## 2026-12-06: dashboard layout and switches (owner, five screenshots, issue #270, version 1.4.2)
+- **Owner instruction:** win-rate bar half, 확정 / 보유 bars double; line chart directly under the result card (integrated + each strategy dashboard); no coin short on the dashboard; folded group still shows its bars; scrapped 기준봉 tabs really gone; compact per-time-frame 확정 / 보유 + curve in each strategy dashboard; different shape for different content, the result bigger than the counts; premium motion; holding-period text not cut; a time frame stopped in 운영설정 is hidden from the dashboard, shown again when running.
+- **Now active:** `dashboardList()` is the only list of the dashboard (no discarded strategy, no coin short); `strategyStopped()` hides a stopped time frame (or all frames of a stopped strategy); the holdings lists keep an open position of a discarded strategy (`strategyListHeld`); the coin shorts keep their ledgers, switches and holdings rows.
+- **새 지시와 충돌하는 부분:** the 1.3.2 'shorts shown but not summed' group on the integrated home and the 1.3.5 'open position keeps the discarded strategy visible' exception are replaced on the dashboard (holdings keep it).

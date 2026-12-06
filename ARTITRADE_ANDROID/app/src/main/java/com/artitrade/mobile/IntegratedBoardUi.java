@@ -11,6 +11,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -52,6 +53,8 @@ final class IntegratedBoardUi {
         final ArrayList<Tile> tiles = new ArrayList<>();
     }
 
+    private static final int WIN_BAR_DP = 64;                     // 1.4.2 (owner): the win-rate bar is half of its old length
+
     private static final String[] RULES = {"LONG", "SHORT_SAME", "SHORT_MIRROR", "LONG_FULL", "SHORT_FULL", "SHORT_FULL_MIRROR"};
     private static final String[] RULE_TOP = {"전매", "전매", "전매", "분할", "분할", "분할"};
     private static final String[] RULE_BOTTOM = {"롱·참고", "기존", "거울", "롱·참고", "기존", "거울"};
@@ -67,7 +70,7 @@ final class IntegratedBoardUi {
     private int riseIndex = 0;
 
     IntegratedBoardUi(Context context, double total, double realized, double unrealized, boolean complete, String incompleteText, ArrayList<Group> groups,
-                      Map<String, Float> memory, Host host) {
+                      Map<String, Float> memory, Host host, View underHero) {
         this.c = context;
         this.memory = memory;
         this.host = host;
@@ -90,6 +93,12 @@ final class IntegratedBoardUi {
             }
         }
         hero(total, realized, unrealized, complete, incompleteText);
+        if (underHero != null) {                                           // 1.4.2 (owner): the line chart sits directly under the result card
+            LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(-1, -2);
+            ul.setMargins(0, 0, 0, dp(6));
+            root.addView(underHero, ul);
+            rise(underHero);
+        }
         for (Group g : groups) group(g, scaleMax);
     }
 
@@ -131,13 +140,16 @@ final class IntegratedBoardUi {
         a.start();
     }
 
+    /** Entrance once per visit: fade, short lift and a very small scale-up on a soft ease-out curve, one block after the other. */
     private void rise(View v) {
         int index = riseIndex++;
         if (!animate || !entrance) return;
         v.setAlpha(0f);
-        v.setTranslationY(dp(12));
-        v.animate().alpha(1f).translationY(0f).setStartDelay(Math.min(index, 14) * 40L).setDuration(380)
-            .setInterpolator(new DecelerateInterpolator(1.8f)).start();
+        v.setTranslationY(dp(14));
+        v.setScaleX(0.975f);
+        v.setScaleY(0.975f);
+        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(Math.min(index, 14) * 50L).setDuration(460)
+            .setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f)).start();
     }
 
     // ------------------------------------------------------------------ hero
@@ -229,13 +241,34 @@ final class IntegratedBoardUi {
         LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
         ruleLp.setMargins(0, 0, 0, dp(6));
         root.addView(rule, ruleLp);
-        if (folded) return;
-
         double groupMax = 10000d;                                          // won; a tiny result draws no bar, the amount is written anyway
         for (Tile t : g.tiles) {
             if (t.ruleSummary != null) continue;
             if (!Double.isNaN(t.realized)) groupMax = Math.max(groupMax, Math.abs(t.realized));
             if (!Double.isNaN(t.unrealized)) groupMax = Math.max(groupMax, Math.abs(t.unrealized));
+        }
+        if (folded) {                                                      // 1.4.2 (owner): a folded group still shows its 확정 / 보유 bars
+            double sr = 0, su = 0;
+            boolean kr = false, ku = false;
+            for (Tile t : g.tiles) {
+                if (t.ruleSummary != null) continue;
+                if (!Double.isNaN(t.realized)) { sr += t.realized; kr = true; }
+                if (!Double.isNaN(t.unrealized)) { su += t.unrealized; ku = true; }
+            }
+            double foldMax = Math.max(10000d, Math.max(Math.abs(sr), Math.abs(su)));
+            LinearLayout box = new LinearLayout(c);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(12), dp(7), dp(12), dp(7));
+            box.setBackground(PremiumUi.rounded(c, PremiumUi.SURFACE, PremiumUi.LINE, 14));
+            box.addView(amountLine("확정", kr ? sr : Double.NaN, "frbar|" + g.title, foldMax, 100), new LinearLayout.LayoutParams(-1, dp(22)));
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, dp(22));
+            hl.setMargins(0, dp(2), 0, 0);
+            box.addView(amountLine("보유", ku ? su : Double.NaN, "fhbar|" + g.title, foldMax, 100), hl);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+            bl.setMargins(0, 0, 0, dp(4));
+            root.addView(box, bl);
+            rise(box);
+            return;
         }
         for (Tile a : g.tiles) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -296,31 +329,33 @@ final class IntegratedBoardUi {
         left.addView(nameLine, new LinearLayout.LayoutParams(-1, dp(18)));
         WinBar winBar = new WinBar(c);
         winBar.set(Double.isNaN(t.win) ? -1f : (float) t.win, accent);
-        LinearLayout.LayoutParams wb = new LinearLayout.LayoutParams(-1, dp(4));
+        LinearLayout.LayoutParams wb = new LinearLayout.LayoutParams(dp(WIN_BAR_DP), dp(4));      // 1.4.2 (owner): half as long as before
         wb.setMargins(0, dp(3), dp(8), dp(3));
         left.addView(winBar, wb);
-        String winText = t.error ? "조회 오류" : (Double.isNaN(t.win) ? "승률 —" : "승률 " + Math.round(t.win) + "%") + " · 청산 " + t.closed + "건";
+        String winText = t.error ? "조회 오류" : (Double.isNaN(t.win) ? "승률 —" : "승률 " + Math.round(t.win) + "%") + " · " + t.closed + "건";
         TextView sub = tv(winText, 10, t.error ? PremiumUi.LOSS : PremiumUi.MUTED, false);
         sub.setSingleLine(true);
         left.addView(sub, new LinearLayout.LayoutParams(-1, dp(14)));
-        line.addView(left, new LinearLayout.LayoutParams(0, -2, 0.9f));
+        line.addView(left, new LinearLayout.LayoutParams(0, -2, 0.31f));
         LinearLayout right = new LinearLayout(c);
         right.setOrientation(LinearLayout.VERTICAL);
         right.addView(amountLine("확정", t.realized, "rbar|" + t.market + "|" + t.strategy, groupMax), new LinearLayout.LayoutParams(-1, dp(22)));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, dp(22));
         hl.setMargins(0, dp(2), 0, 0);
         right.addView(amountLine("보유", t.unrealized, "hbar|" + t.market + "|" + t.strategy, groupMax), hl);
-        line.addView(right, new LinearLayout.LayoutParams(0, -2, 1.1f));
+        line.addView(right, new LinearLayout.LayoutParams(0, -2, 0.69f));
         box.addView(line, new LinearLayout.LayoutParams(-1, -2));
         return box;
     }
 
     /** label + diverging bar + the amount in won (the amount is written even when the bar is too short to see). */
-    private View amountLine(String label, double v, String key, double scale) {
+    private View amountLine(String label, double v, String key, double scale) { return amountLine(label, v, key, scale, 78); }
+
+    private View amountLine(String label, double v, String key, double scale, int amountDp) {
         boolean known = !Double.isNaN(v);
         LinearLayout l = new LinearLayout(c);
         l.setGravity(Gravity.CENTER_VERTICAL);
-        l.addView(tv(label, 10, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(dp(26), -1));
+        l.addView(tv(label, 10, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(dp(24), -1));
         IntegratedBoardUi.Bar bar = new IntegratedBoardUi.Bar(c);
         float target = known ? (float) Math.max(-1d, Math.min(1d, v / scale)) : 0f;
         Float last = memory.get(key);
@@ -333,7 +368,7 @@ final class IntegratedBoardUi {
         amount.setSingleLine(true);
         amount.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         if (known) glide(amount, key + "|v", v, "원");
-        l.addView(amount, new LinearLayout.LayoutParams(dp(82), -1));
+        l.addView(amount, new LinearLayout.LayoutParams(dp(amountDp), -1));
         return l;
     }
 

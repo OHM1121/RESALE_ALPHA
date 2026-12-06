@@ -16,7 +16,9 @@ class CompactHome(unittest.TestCase):
     def test_group_header_has_total_fold_button_and_a_rule(self):
         self.assertIn('"펼치기 ▾" : "접기 ▴"', self.ui)
         self.assertIn("host.fold(foldKey, !folded)", self.ui)
-        self.assertIn("if (folded) return;", self.ui)
+        self.assertIn("if (folded) {", self.ui)                                              # 1.4.2: a folded group still shows its 확정 / 보유 bars
+        self.assertIn('amountLine("확정", kr ? sr : Double.NaN, "frbar|" + g.title, foldMax, 100)', self.ui)
+        self.assertIn('amountLine("보유", ku ? su : Double.NaN, "fhbar|" + g.title, foldMax, 100)', self.ui)
         self.assertIn('glide(total, "group|" + g.title, sum, "원")', self.ui)
         self.assertIn("default boolean folded(String groupKey)", self.ui)
         self.assertIn('isGroupCollapsed("home/"+groupKey)', self.act)                       # state kept with the other folded groups
@@ -34,7 +36,7 @@ class CompactHome(unittest.TestCase):
         self.assertIn("boolean idle = !t.error && t.closed == 0 && t.held == 0", self.ui)
         self.assertIn('"거래 없음"', self.ui)
         self.assertIn('"승률 " + Math.round(t.win) + "%"', self.ui)                        # win rate
-        self.assertIn('" · 청산 " + t.closed + "건"', self.ui)                             # closed count
+        self.assertIn('" · " + t.closed + "건"', self.ui)                                  # closed count
         self.assertIn("String.valueOf(t.held)", self.ui)                                   # holdings count badge
         self.assertIn('"조회 오류"', self.ui)                                              # error state
         self.assertIn("host.open(t.market, t.strategy)", self.ui)                          # still opens the strategy

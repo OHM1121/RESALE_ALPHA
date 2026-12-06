@@ -35,7 +35,7 @@ class UiRedesignV0160(unittest.TestCase):
                       "bindFastVisiblePrice(p,scopeMarket,nowValue,dot"):
             self.assertIn(token, card)
         # every strategy of both markets gets its own section
-        self.assertIn("for(String[] def:strategyList(m))", body)
+        self.assertIn("for(String[] def:strategyListHeld(m))", body)
 
     def test_integrated_dashboard_has_comparison_charts(self):
         # 1.1.8 (owner 12-04): the comparison is drawn per strategy by IntegratedBoardUi (result bar on one scale, win ring, six rule columns)

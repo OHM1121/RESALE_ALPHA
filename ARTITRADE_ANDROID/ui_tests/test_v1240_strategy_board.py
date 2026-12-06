@@ -26,10 +26,10 @@ class StrategyBoard(unittest.TestCase):
     def test_the_four_counts_still_open_their_lists(self):
         for page in ('"positions"', '"pending"', '"executions"'):
             self.assertIn("host.go(page)", self.ui)
-        self.assertIn('countChip("보유", all.holding, "positions"', self.ui)
-        self.assertIn('countChip("대기", all.pending, "pending"', self.ui)
-        self.assertIn('countChip("매수", all.bought, "executions"', self.ui)
-        self.assertIn('countChip("매도", all.sold, "executions"', self.ui)
+        self.assertIn('countCell("보유", cur.holding, "positions"', self.ui)
+        self.assertIn('countCell("대기", cur.pending, "pending"', self.ui)
+        self.assertIn('countCell("매수", cur.bought, "executions"', self.ui)
+        self.assertIn('countCell("매도", cur.sold, "executions"', self.ui)
 
     def test_shapes_over_text_ring_bars_curve_glyphs(self):
         for token in ("IntegratedBoardUi.WinBar", "IntegratedBoardUi.Bar", "ShortBoardUi.SparkView", "class Glyph"):

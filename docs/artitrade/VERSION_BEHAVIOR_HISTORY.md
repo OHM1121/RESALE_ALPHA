@@ -445,3 +445,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.4.1 (delisting-warning rule)
 * Normal after 1.4.1: a coin strategy decision with the block reason `COIN_DELISTING_WARNING_V141:<market>` (the coin is on Upbit's 유의 종목 list) or `COIN_WARNING_LIST_UNVERIFIED_V141:<market>` (the list could not be read, only right after a start or an Upbit outage); a swap order that ends `EXPIRED` with the reason `delisting warning (or warning list unknown)`; no swap long order for such coins.
+
+## 1.4.2 (dashboard layout)
+* Normal after 1.4.2: the integrated home has two groups (주식, 코인 · 업비트), no Bybit group, the line chart right under the result card, a folded group shows one 확정 / 보유 bar pair; a strategy dashboard shows result card, curve, a slim count strip (follows the chosen time frame) and large time-frame tiles with 확정 / 보유 in short; a time frame stopped in 전략 운영 has no tile (back about 1 second after the switch is turned on again); the coin shorts and the scrapped 기준봉 have no dashboard tab (their open positions still appear in the holdings tab).
+* Not an error: the count strip numbers change when another time frame is tapped; with every time frame stopped only the 전체 tile is left.

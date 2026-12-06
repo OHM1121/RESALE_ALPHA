@@ -59,8 +59,12 @@ class ShortNotInProfit(unittest.TestCase):
 
     def test_every_loop_over_the_strategy_list_that_sums_is_listed_and_guarded(self):
         # strategyList( call sites: the allowed list. A new site fails this test until it is reviewed (family SHORT_IN_PROFIT_TOTALS).
+        # 1.4.2: strategyList( = declaration + dashboardList body + marketTrades + history filter + daily + analysis (6); the dashboard sites use dashboardList( (no shorts at all),
+        # the holdings sites use strategyListHeld( (shorts stay listed, never summed)
         sites = [m.start() for m in re.finditer(r"strategyList\(", self.act)]
-        self.assertEqual(len(sites), 13, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
+        self.assertEqual(len(sites), 6, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
+        self.assertEqual(len(re.findall(r"dashboardList\(", self.act)), 6)
+        self.assertEqual(len(re.findall(r"strategyListHeld\(", self.act)), 4)
 
 
 if __name__ == "__main__":
