@@ -7299,9 +7299,9 @@
       "title": "스와핑 trading-process audit: late scans lost signals, silent thread start / death, stuck positions, fills while stopped, dust entries",
       "evidence": "code audit of swap_v133 / swap_engine_v133 + a daily-run simulation (the program through run_days, one scan a day, live open, SQLite ledger) that equals the batch replay of the engine (1,406,934 won, 33 closed, no order left waiting); tests test_v1400_swap_process.py (15: late order judged on the hours after the placement only, no hourly data -> expired, on-time order whole day, a stopped coin closed at its last close, a stopped strategy fills nothing, minimum order amount, one erroring market, live opens for resting orders, loop retry + alive status, dead thread restarted, start order in the runtime, hub status, live daily = batch)",
       "root": "the process around the engine was written for the normal day: (1) ORDER_WINDOW dropped the signals of a late scan without a trace; (2) one shared try block and creation of the ledger outside the guarded loop let a failure of any recorder or of the ledger skip or kill the thread silently, and nothing recorded that it was alive; (3) a position needed a daily bar of its coin to ever exit, so a delisted / halted coin kept its slot for ever, and one market answering with an HTTP error aborted the scan of all; (4) the pause stopped new orders but not the fill of the resting ones; (5) the research had no minimum order amount",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.0",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47664132956, source bf15fff4)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py",
