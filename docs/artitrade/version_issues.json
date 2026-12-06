@@ -7415,9 +7415,9 @@
       "title": "No new buy of a coin under an Upbit delisting warning (유의 종목) in ANY coin strategy (shared gate) and in the swap strategy",
       "evidence": "ui_tests/test_v1400_swap_process.py DelistingWarning (4: the list reads market_event.warning / market_warning CAUTION and not the ordinary caution flags; the shared gate blocks before the listing-age check, cache 10 min, stale 6 h, fail closed; the engine makes no order and no fill for a warned coin and keeps the short and the exits; run_days passes the list or BLOCK_ALL); full local replica in the CI environment",
       "root": "the owner's rule is market-wide (every coin strategy): it is put in the ONE shared coin buy gate (family OWNER_RULE_PARTIAL_SCOPE root fix) and the swap strategy, which has its own buy path, calls the same parser",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.1",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47667819947, source 2edab3bc; two earlier runs failed only in a clock-dependent old test around 00:15 KST, test_v008 close_followup, also failing on the 1.4.0 source at that time)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/coin_warning_v141.py",
