@@ -7,6 +7,7 @@ import os, sys, json, glob, statistics
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.environ.setdefault("ARTITRADE_ANALYSIS_WORK", "/tmp/claude-0/ana3y"); os.environ.setdefault("ARTITRADE_ANALYSIS_WORK2", os.environ["ARTITRADE_ANALYSIS_WORK"])
 import numpy as np
+import pandas as pd
 import capbt30 as B
 import edgetest as E
 
@@ -15,8 +16,13 @@ COSTX = float(os.environ.get('COSTX', '1')); DELAY = int(os.environ.get('DELAY',
 
 
 def load():
-    btc = json.load(open(os.path.join(W, "c30", "KRW-BTC.json"))); T0 = btc[0][0]; n = len(btc)
+    btc = json.load(open(os.path.join(W, "c30", "KRW-BTC.json"))); T0 = btc[0][0]; n = (btc[-1][0] - T0) // 1800 + 1       # 2026-12-06 FIX: the grid is the TIME grid (the file has ~100 missing bars); before, n = len(rows) and the BTC series was in file order, i.e. shifted against the coins by up to 2 days
     O = {}; Cc = {}; cost = {}
+    cb = np.full(n, np.nan)
+    for r in btc:
+        k = (r[0] - T0) // 1800
+        if 0 <= k < n: cb[k] = r[4]
+    cb = pd.Series(cb).ffill().values                                                                                  # a missing BTC bar keeps the last close
     for f in sorted(glob.glob(os.path.join(W, "c30", "KRW-*.json"))):
         m = os.path.basename(f)[:-5]
         if m == "KRW-BTC": continue
@@ -27,7 +33,7 @@ def load():
             k = (r[0] - T0) // 1800
             if 0 <= k < n: o[k] = r[1]; c[k] = r[4]
         O[m] = o; Cc[m] = c; cost[m] = E.coin_cost(m, -1.0)
-    return T0, n, np.array([r[4] for r in btc]), O, Cc, cost
+    return T0, n, cb, O, Cc, cost
 
 
 def main():

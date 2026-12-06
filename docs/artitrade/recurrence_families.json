@@ -743,6 +743,31 @@
         "swap strategy": "covered (plain pair, no lone filter)",
         "candidates 1 / 4 earlier filters (C66 - C69)": "NOT re-checked for look-ahead: the big-loser and month-loss filters of section 43 / 44 / 46 use signal-close features and are believed known-at-order; the §48 lone rule is the known case"
       }
+    },
+    {
+      "id": "RESEARCH_SERIES_MISALIGNED",
+      "title": "A research series was placed in file order while the others were placed on the time grid: the event time shifted by up to 2 days and the result contained look-ahead",
+      "keywords": [
+        "정렬",
+        "aligned",
+        "grid",
+        "lookahead",
+        "look-ahead",
+        "BTC",
+        "30분봉",
+        "c30",
+        "시계열",
+        "어긋"
+      ],
+      "history": [
+        "2026-12-06 (ENTRY_EDGE section 61): capbtcjump.load() read the BTC 30m closes in file order (about 100 bars missing) against coin series on the time grid; candidate 5 looked like +4.28 % per trade / 18,920,959 won and was +0.50 % / 5,480,667 won after the fix. Found only because the owner asked why one data set was better than the other."
+      ],
+      "why_it_came_back": "The loader of a new script was written from scratch; the existing capcond.load_all (time grid) was not reused; no test compared the new series with a second source before a result was reported.",
+      "root_fix": "New research loaders build every series on the time grid; before a result is reported its event times are checked against a second source (the 1h data of the same period) and a surprisingly large effect is treated as a possible bug first.",
+      "coverage": {
+        "capbtcjump*.py": "fixed",
+        "capcond / capnet / capbt30 / capstop / capregime2": "checked: per-coin or time-grid series, not affected"
+      }
     }
   ]
 }
