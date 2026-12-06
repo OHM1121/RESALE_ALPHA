@@ -193,6 +193,15 @@ class Source:
         time.sleep(REQUEST_GAP)
         return parse_upbit_hours(_get(UPBIT + "/v1/candles/minutes/60?" + urllib.parse.urlencode({"market": market, "count": count})))
 
+    def warned_markets(self):
+        """The KRW markets under a delisting warning (Upbit `market/all?isDetails=true`); raises FetchError when the list cannot be read."""
+        import coin_warning_v141 as W
+        time.sleep(REQUEST_GAP)
+        rows = _get(UPBIT + "/v1/market/all?isDetails=true")
+        if not isinstance(rows, list):
+            raise FetchError("market list is not a list")
+        return W.parse_warned(rows)
+
     def spreads(self, markets):
         out = {}
         for i in range(0, len(markets), 30):
@@ -287,6 +296,10 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
         paused = SP.is_paused("coin", "swap")
     except Exception:
         paused = False
+    try:                                                                    # 1.4.1: a coin under a delisting warning is not bought; an unreadable list blocks the new long orders (fail closed, exits untouched)
+        warned = set(src.warned_markets())
+    except Exception:
+        warned = E.BLOCK_ALL
     in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
     late_at = None if in_window else now.timestamp()                       # 1.4.0: a scan after the order window still places the orders; they are judged on the hours after the placement
     hours_cache = {}
@@ -328,7 +341,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
                 if pb:
                     partial[o["id"]] = pb
         ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused), order=order, opens=opens,
-                    late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused))
+                    late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused), long_blocked=warned)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1

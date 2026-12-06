@@ -78,6 +78,9 @@ class LateOrderRuntime(unittest.TestCase):
             def hour_candles(self, market, count=72):
                 return self.hours
 
+            def warned_markets(self):
+                return set()
+
         for hours_low, expect in ((93.0, "EXPIRED"), (91.0, "ENTRY")):
             with tempfile.TemporaryDirectory() as root:
                 led = LG.Ledger(root)
@@ -284,6 +287,11 @@ class LiveDailyEqualsBatch(unittest.TestCase):
             def funding_history(self, symbol, t_in, t_out):
                 return []
 
+
+            def warned_markets(self):
+
+                return set()
+
             def live_opens(self, held):
                 out = {}
                 for m in held:
@@ -317,3 +325,80 @@ class LiveDailyEqualsBatch(unittest.TestCase):
         self.assertAlmostEqual(live_total, E.Book(state=batch["book"]).total(), delta=1.0)
         self.assertEqual(closed, sum(1 for e in ev if e["type"] == "EXIT"))
         self.assertEqual(statuses.get("FILLED", 0), sum(1 for e in ev if e["type"] == "ENTRY"))
+
+
+class DelistingWarning(unittest.TestCase):
+    """1.4.1 (owner 2026-12-06: 'a coin with a delisting warning must not be bought')."""
+
+    def test_the_warning_list_reads_the_investment_warning_not_the_ordinary_caution_flags(self):
+        import coin_warning_v141 as W
+        rows = [{"market": "KRW-AAA", "market_event": {"warning": True, "caution": {}}}, {"market": "KRW-BBB", "market_event": {"warning": False, "caution": {"PRICE_FLUCTUATIONS": True}}},
+                {"market": "KRW-CCC", "market_warning": "CAUTION"}, {"market": "KRW-DDD", "market_warning": "NONE"}, {"market": "BTC-EEE", "market_event": {"warning": True}}, {"market": "KRW-FFF"}]
+        self.assertEqual(W.parse_warned(rows), {"KRW-AAA", "KRW-CCC"})
+
+    def test_the_shared_gate_blocks_a_warned_coin_for_every_coin_strategy_and_fails_closed(self):
+        import coin_warning_v141 as W
+        import buy_record_v0430 as record
+        W.reset()
+        rows = [{"market": "KRW-AAA", "market_event": {"warning": True}}, {"market": "KRW-BBB", "market_event": {"warning": False}}]
+        self.assertTrue(W.coin_warning_block("KRW-AAA", now=1000.0, fetch=lambda url: rows).startswith("COIN_DELISTING_WARNING_V141"))
+        self.assertIsNone(W.coin_warning_block("KRW-BBB", now=1001.0, fetch=lambda url: rows))
+        # the cache is used for 10 minutes, a failed read afterwards uses the last list for up to 6 hours, then the buy is refused
+        def boom(url):
+            raise OSError("down")
+        self.assertTrue(W.coin_warning_block("KRW-AAA", now=1000.0 + 700, fetch=boom).startswith("COIN_DELISTING_WARNING_V141"))
+        self.assertTrue(W.coin_warning_block("KRW-BBB", now=1000.0 + 7 * 3600, fetch=boom).startswith("COIN_WARNING_LIST_UNVERIFIED_V141"))
+        W.reset()
+        self.assertTrue(W.coin_warning_block("KRW-BBB", now=5.0, fetch=boom).startswith("COIN_WARNING_LIST_UNVERIFIED_V141"))
+        # the one gate every coin strategy calls (MA, MarketTrend, reference bar): a warned coin is blocked BEFORE the listing-age check
+        W.reset()
+        with mock.patch.object(W, "warned_set", lambda now=None, fetch=None: {"KRW-AAA"}), mock.patch.object(record, "listing_age_days", lambda s, n=None: (500, None)):
+            self.assertTrue(record.coin_listing_block("KRW-AAA").startswith("COIN_DELISTING_WARNING_V141"))
+            self.assertIsNone(record.coin_listing_block("KRW-BBB"))
+        W.reset()
+
+    def test_the_swap_engine_makes_no_order_and_no_fill_for_a_warned_coin_but_keeps_the_short_and_the_exits(self):
+        st = state_with_late_order()
+        del st["pending"][0]["late_at"]
+        ev = E.scan(st, DAY, {"KRW-A": [BAR], "KRW-BTC": [BAR]}, {}, create_orders=False, long_blocked={"KRW-A"})
+        self.assertFalse([e for e in ev if e["type"] == "ENTRY"])
+        self.assertIn("delisting warning", [e for e in ev if e["type"] == "EXPIRED"][0]["reason"])
+        st = state_with_late_order()
+        del st["pending"][0]["late_at"]
+        ev = E.scan(st, DAY, {"KRW-A": [BAR], "KRW-BTC": [BAR]}, {}, create_orders=False, long_blocked=E.BLOCK_ALL)        # the list is unknown: nothing is bought
+        self.assertFalse([e for e in ev if e["type"] == "ENTRY"])
+        st = state_with_late_order()
+        del st["pending"][0]["late_at"]
+        st["pending"][0]["side"] = "SHORT"                                                                              # a short order is not a purchase of the coin
+        ev = E.scan(st, DAY, {"KRW-A": [BAR], "KRW-BTC": [BAR]}, {"KRW-A": [(DAY, 100.0, 101.0, 90.0, 95.0)]}, create_orders=False, long_blocked=E.BLOCK_ALL)
+        self.assertNotIn("delisting", " ".join(str(e.get("reason", "")) for e in ev))
+
+    def test_run_days_passes_the_warned_markets_and_blocks_everything_when_the_list_cannot_be_read(self):
+        import datetime as dt
+        seen = []
+        real_scan = E.scan
+
+        def spy(*a, **k):
+            seen.append(k.get("long_blocked"))
+            return real_scan(*a, **k)
+
+        class Src:
+            def __init__(self, warned):
+                self.warned = warned
+
+            def warned_markets(self):
+                if self.warned is None:
+                    raise S.FetchError("down")
+                return self.warned
+
+        btc = [(d, 100.0, 101.0, 99.0, 100.0) for d in range(1, 80)]
+        for warned, want in (({"KRW-A"}, {"KRW-A"}), (None, E.BLOCK_ALL)):
+            with tempfile.TemporaryDirectory() as root, mock.patch.object(E, "scan", spy):
+                led = LG.Ledger(root)
+                st = E.new_state()
+                st["last_day"] = 77
+                now = dt.datetime.fromtimestamp(79 * 86400 + 600, dt.timezone.utc)
+                S.run_days(root, led, st, Src(warned), now, krw={"KRW-BTC": btc}, perp={}, order={}, spreads={})
+                led.close()
+            self.assertTrue(seen)
+            self.assertEqual(seen[-1], want)

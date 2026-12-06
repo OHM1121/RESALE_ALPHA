@@ -116,6 +116,11 @@ class FakeSource:
         return []
 
 
+    def warned_markets(self):
+
+        return set()
+
+
 class DailyRun(unittest.TestCase):
     def test_late_days_are_settled_but_new_orders_exist_only_for_the_latest_closed_day(self):
         with tempfile.TemporaryDirectory() as root:

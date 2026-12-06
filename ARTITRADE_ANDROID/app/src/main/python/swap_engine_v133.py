@@ -193,6 +193,16 @@ def net_percent(side, entry, exit_price, spread=DEFAULT_SPREAD, funding_pct=0.0)
     return -100.0 * (exit_price / entry - 1.0) + funding_pct - SHORT_COST
 
 
+class _AllMarkets:
+    """`m in BLOCK_ALL` is always true: the warning list could not be read, no long order is made."""
+
+    def __contains__(self, item):
+        return True
+
+
+BLOCK_ALL = _AllMarkets()
+
+
 def month_key(ts):
     d = dt.datetime.fromtimestamp(ts, UTC)
     return d.year, d.month
@@ -295,7 +305,7 @@ def _next_month(day):
     return dt.datetime.fromtimestamp(_ts(day + 1), UTC).day == 1
 
 
-def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None, late_at=None, partial=None, entries=True):
+def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None, late_at=None, partial=None, entries=True, long_blocked=None):
     """Process the closed UTC day `day`.
     krw   {'KRW-BTC': [(day, o, h, l, c), ...]} ascending daily bars of the universe (BTC must be inside), the last bar being `day` or older
     perp  {'KRW-BTC': [(day, o, h, l, c), ...]} the Bybit perpetual of the SAME coin (the short leg); a coin without a perpetual is simply missing
@@ -304,11 +314,13 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     order {market: rank} who is offered the free slots first on the same day (the live program passes the turnover rank: the more liquid coin first); default alphabetical
     opens {(side, market): price} the OPEN of the day after `day` (the exits decided on this close are executed at once at that price; missing -> they are executed by the next scan from its bar)
     caps  False lifts the slot / per-day / cash limits (used by the replay test of the engine itself)
+    long_blocked  markets under an Upbit delisting warning (1.4.1): no NEW order and no fill for the long legs (candidate 4 / 6) in them; BLOCK_ALL when the warning list is unknown; the short leg and every exit are not touched
     entries  False (the strategy is stopped, 1.4.0): the resting orders of an earlier scan are not filled any more, they expire - a stopped strategy takes no new entry
     late_at  epoch seconds: the orders created by THIS scan were placed late (after the order window): they are marked, and judged only on the hourly candles after that moment (1.4.0)
     partial  {order id: (o, h, l, c)} the candle of the order's valid day made only of the hours AFTER the placement of a late order; a late order without one expires (never judged on the whole day)
     Returns the list of events: ENTRY, EXIT, EXPIRED, SKIPPED, ORDER, MONTH. `state` is changed in place."""
     ev = []
+    blocked_long = long_blocked if long_blocked is not None else ()
     spreads = spreads or {}
     book = Book(state=state["book"])
     if book.month is None:
@@ -376,6 +388,9 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     for o in sorted(todo, key=lambda o: ({"LONG": 0, "SHORT": 1}.get(o["side"], 2), order.get(o["market"], 10 ** 6), o["market"])):       # the research order: candidate 4, candidate 1, then candidate 6
         if not entries:
             ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "strategy stopped"})
+            continue
+        if is_long(o["side"]) and o["market"] in blocked_long:
+            ev.append({"type": "EXPIRED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "delisting warning (or warning list unknown)"})
             continue
         rows = (perp if o["side"] == "SHORT" else krw).get(o["market"]) or []
         b = _bar(rows, day)
@@ -455,7 +470,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                 b = _bar(rows, day)
                 if b is None or len(rows) < NEED_DAYS or (day - rows[0][0]) < MIN_LISTING_DAYS:
                     continue
-                if ("LONG", m) in held or ("LONG", m) in have or blocked.get("LONG|%s" % m, -1) >= day:
+                if m in blocked_long or ("LONG", m) in held or ("LONG", m) in have or blocked.get("LONG|%s" % m, -1) >= day:
                     continue
                 s = long_signal(rows, b[0], True, down)
                 if s:
@@ -477,7 +492,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
                     b = _bar(rows, day)
                     if b is None or len(rows) < FLUSH_MIN_BARS or (day - rows[0][0]) < MIN_LISTING_DAYS:
                         continue
-                    if ("FLUSH", m) in held or ("FLUSH", m) in have or blocked.get("FLUSH|%s" % m, -1) >= day:
+                    if m in blocked_long or ("FLUSH", m) in held or ("FLUSH", m) in have or blocked.get("FLUSH|%s" % m, -1) >= day:
                         continue
                     s = flush_signal(rows, b[0], False, down)
                     if s:
