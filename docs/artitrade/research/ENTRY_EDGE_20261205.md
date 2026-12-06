@@ -260,3 +260,35 @@ Spot long-only ladder, 25 liquid coins with the full 2 years of hourly Upbit can
 * Stress: costs x2: K 5 s 8 t 8 +26.9 % (maxDD -15.2 %), K 8 s 5 t 8 +27.4 %, K 3 s 5 t 8 +24.7 % (maxDD -28.9 %), K 5 s 5 t 5 +9.1 %; fills only when the low is 0.5 % through the level: +28.2 % / +24.9 % / +26.3 % / +8.0 %.
 * Single coins (K 5, s 8 %, take 8 %, same regime rule): BTC +21.1 % (max drawdown -3.0 %, buy and hold -33.0 %), ETH +14.1 % (-11.4 %, -44.8 %), XRP +46.7 % (-17.2 %, +42.2 %), SOL +18.1 % (-14.0 %, -66.4 %).
 * Limits: the regime exit is the strategy; 324 combinations were tried and the best are in-sample (the neighbours are positive: 33 of 36 in the family); today's liquid coins with the full history (survivorship); the regime exit sells at the open after the BTC close below the 50-day average (a gap below that price is paid); the unrealised loss of a coin can reach -50..-68 % before the exit fires (worst coin drawdown), the portfolio drawdown -9 to -26 %; first eighth +22.7 % (bull run) means the result depends on at least one bull stretch; no income while BTC < 50-day (about half of the days).
+
+## 18. Candidate 3 + candidate 1 alternated by BTC above / below its 50-day average, month by month in won (owner 2026-12-06; `capcombo.py`)
+Seed 2,000,000 won per sleeve; candidate 3 (Upbit hourly prices) is marked to market at every month end, candidate 1 (Binance perpetual prices + realised funding) is booked in the month of the entry. 2025-01 .. 2026-11.
+| month | candidate 3 | candidate 1 trades | candidate 1 | together |
+|---|---|---|---|---|
+| 2025-01 | +21,234 won | 2 | +86,463 won | +107,697 won |
+| 2025-02 | -163,477 won | 7 | +213,923 won | +50,447 won |
+| 2025-03 | 0 won | 6 | +413,731 won | +413,731 won |
+| 2025-04 | +42,937 won | 1 | -159,215 won | -116,278 won |
+| 2025-05 | +15,626 won | 0 | 0 won | +15,626 won |
+| 2025-06 | -35,024 won | 0 | 0 won | -35,024 won |
+| 2025-07 | +74,494 won | 0 | 0 won | +74,494 won |
+| 2025-08 | +115,173 won | 0 | 0 won | +115,173 won |
+| 2025-09 | -28,679 won | 3 | -34,794 won | -63,473 won |
+| 2025-10 | -81,093 won | 0 | 0 won | -81,093 won |
+| 2025-11 | 0 won | 8 | +263,191 won | +263,191 won |
+| 2025-12 | 0 won | 7 | -93,390 won | -93,390 won |
+| **2025** | -38,809 won | | +689,909 won | **+651,101 won** |
+| 2026-01 | -22,886 won | 1 | +339 won | -22,547 won |
+| 2026-02 | 0 won | 5 | +86,919 won | +86,919 won |
+| 2026-03 | -13,137 won | 5 | +110,657 won | +97,520 won |
+| 2026-04 | +11,143 won | 1 | -117,607 won | -106,464 won |
+| 2026-05 | +7,669 won | 1 | -42,088 won | -34,419 won |
+| 2026-06 | 0 won | 9 | +125,521 won | +125,521 won |
+| 2026-07 | -16,883 won | 6 | -14,752 won | -31,635 won |
+| 2026-08 | +52,064 won | 0 | 0 won | +52,064 won |
+| 2026-09 | +317,047 won | 0 | 0 won | +317,047 won |
+| 2026-10 | -51,391 won | 0 | 0 won | -51,391 won |
+| 2026-11 | 0 won | 4 | +444,402 won | +444,402 won |
+| **2026** | +283,625 won | | +593,392 won | **+877,017 won** |
+| **total** | +244,816 won | | +1,283,301 won | **+1,528,118 won** |
+Both sleeves hold positions at the same time in 351 of 16,848 hours (2.1 %); the largest amount invested at once was 2,000,000 won (100 % of the seed). The result of candidate 3 in this window (+244,816 won) is lower than its +35.6 % over the full period because the strongest stretch (2024-11 .. 2025-01) lies before candidate 1's data start.

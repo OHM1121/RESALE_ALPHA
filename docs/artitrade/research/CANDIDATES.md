@@ -14,3 +14,10 @@ Active only while BTC is below its 50-day average (true on 2026-12-04: BTC 62.9 
 * Record: 146 signals on 48 days, win 75 %, mean +2.48 %; capital-limited 74 trades, +62.3 on 200 (+31.1 %), max drop -15.5 %, worst trade -22.4 %.
 ## Also kept (long side, dormant while BTC < 200-day average): RSI(2) < 15 + BTC > 200-day + >= 6 coins down >= 5 % + resting buy limit 2 % below + exit close > MA5 (§15, config A: 529 signals / 44 days, win 72 %, +2.77 %, capital-limited +34.4 % with a 0.4 % through-fill).
 Open questions: Bybit's own funding history (API 403 from the sandbox), the real fill rate of a limit 1 % / 0 % above in a squeeze, liquidation-free 1x only, 44-48 signal days.
+
+## 후보3 (Candidate 3) - long ladder with the BTC 50-day regime (ENTRY_EDGE §17 / §18, `capgrid.py`, `capcombo.py`)
+* 25 liquid coins (equal weight, each coin 1/25 of the seed), 5 tranches per coin (one tranche = seed / 125; seed 2,000,000 won -> 16,000 won), first tranche at the anchor open, the other four as resting buy limits 8 % apart below the anchor, everything sold at the average cost + 8 %; new anchors only while BTC (KRW) is above its 50-day average; when BTC closes below it everything held is sold at the next open and no new anchor starts until it is above again.
+* Record (2024-10-24 .. 2026-12-05, same coins buy-and-hold -60.4 %): +35.6 % of the capital, largest portfolio drawdown -14.1 %, 92 % of the coins positive; cost x2 +26.9 %; fills needing 0.5 % through the level +28.2 %. Last 30 days (BTC below its 50-day average since 2026-10-22 10:00): 0 trades, 0 won. Dormant now.
+## 후보1 + 후보3 alternated by BTC above / below its 50-day average (owner request 2026-12-06)
+* Seed 2,000,000 won for each sleeve (the same money is used by whichever sleeve is active; both sleeves hold positions at the same time in 2.1 % of the hours, the largest amount invested at once was 100 % of the seed = 2,000,000 won). 2025-01 .. 2026-11 (23 months): candidate 3 +244,816 won, candidate 1 +1,283,301 won, together **+1,528,118 won** (2025 +651,101 won, 2026 (to November) +877,017 won). Month table in `ENTRY_EDGE_20261205.md` §18.
+
