@@ -72,6 +72,7 @@ Source: all-ledger export 2026-11-30 13:18 (coin 213 closed positions 11-10..11-
 | C56 | why every November is large (owner 2026-12-06) | the three Novembers = 53 % of the total net profit (2,678,911 of 5,013,343 won); they are the largest BTC months (+37.5 % / -21.2 % / -23.4 %); correlation |BTC move| vs profit 0.18; biggest wins on small / new perps (MMT +37.1 %, BREV +26.5 %); without Novembers +2,334,432 won | ENTRY_EDGE §33 |
 | C57 | liquidity filter on the 2024-2026 run (owner 2026-12-06) | top 30 / 20 / 10 most liquid coins: total +65.5 % / +66.6 % / +26.9 % (no filter +100.3 %); 2026 profit +2,194,383 -> +415,282 won (top 20); November 2026 +1,277,931 -> +113,349 won (small coins drop out); November share 53 % -> 30 % (top 20) | ENTRY_EDGE §34 |
 | C58 | candidate 1 alone in 2024 (owner 2026-12-06) | 5,000,000 won, 1/5 per entry, 30 % withdrawn: Upbit line +130,178 won (+2.6 %, 20 entries), Binance line -14,968 won (-0.3 %, 16 entries); active only Apr-Sep 2024 | ENTRY_EDGE §35 |
+| C59 | candidate 4 (long) alone in 2024 (owner 2026-12-06) | 5,000,000 won, 1/5 per entry, 30 % withdrawn: total 5,885,840 won (+17.7 %), 18 entries; 2024-11 alone +755,036 won; 2024-06 -223,940 won (one NEAR trade -22.4 %); no entries Jan-May, Jul-Sep | ENTRY_EDGE §36 |
 
 ## Not tested / open (as of 2026-11-30)
 * Rising markets (long-term trend UP): none in the data. Weekends / holidays for stock: none.
