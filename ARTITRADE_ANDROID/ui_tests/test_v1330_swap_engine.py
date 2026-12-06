@@ -1,6 +1,6 @@
 """1.3.3 (owner 2026-12-06): the swapping strategy engine replays the research.
 The fixture swap_golden_v133.json holds synthetic daily candles of 8 coins and, computed by the RESEARCH code (tools/artitrade/analysis/capswapgolden.py: capproof.World.run(C4),
-capproof1.eng, capwithdraw.simulate), the trades of both sleeves and the account (2,000,000 won, 1/5 per entry, <= 5 positions, <= 2 entries a day, 30 % of a positive month withdrawn).
+capproof1.eng, capwdtrade.sim mode D), the trades of both sleeves and the account (2,000,000 won, 1/5 per entry, <= 5 positions, <= 2 entries a day, 30 % of a positive month withdrawn).
 The program engine must give the same trades (coin, entry day, exit day, net percent) and the same account."""
 import json
 import pathlib
@@ -69,9 +69,22 @@ class EngineParity(unittest.TestCase):
             if key not in mine or key >= (2025, 3):
                 continue
             self.assertAlmostEqual(mine[key]["pnl"], m[2], delta=1.0, msg=str(key))
-            self.assertAlmostEqual(mine[key]["base"], m[4], delta=1.0, msg=str(key))
+            self.assertAlmostEqual(mine[key]["base"], m[3], delta=1.0, msg=str(key))
+            self.assertAlmostEqual(mine[key]["pool"], m[4], delta=1.0, msg=str(key))
             compared += 1
         self.assertGreaterEqual(compared, 12)
+
+    def test_the_size_of_an_entry_is_one_fifth_of_the_account_of_that_moment(self):
+        b = E.Book()
+        self.assertAlmostEqual(b.enter("1", {"id": 1, "market": "KRW-A", "side": "LONG"}), 400000.0)       # 1/5 of 2,000,000 won
+        self.assertAlmostEqual(b.enter("1", {"id": 2, "market": "KRW-B", "side": "LONG"}), 400000.0)       # the account is still 2,000,000 won (cash 1,600,000 + invested 400,000)
+        pnl = b.close(1, 25.0)                                                                            # +100,000 won, nothing leaves the account before the month end
+        self.assertAlmostEqual(pnl, 100000.0)
+        self.assertEqual(b.pool, 0.0)
+        self.assertAlmostEqual(b.enter("2", {"id": 3, "market": "KRW-C", "side": "LONG"}), 0.2 * 2100000.0)  # the profit counts at once
+        b.close_month((2025, 1))
+        self.assertAlmostEqual(b.pool, 30000.0)                                                           # 30 % of the positive month leave at the month end
+        self.assertEqual(b.months[-1]["withdrawn"], 30000)
 
 
 if __name__ == "__main__":

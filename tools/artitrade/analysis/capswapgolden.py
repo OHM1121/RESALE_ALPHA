@@ -1,12 +1,12 @@
 """2026-12-06 (building the swapping strategy into the program, 1.3.3): makes the golden fixture of ARTITRADE_ANDROID/ui_tests/swap_golden_v133.json.
 Synthetic daily candles (a market factor so that many coins fall / rise together, BTC in 50-day regimes) are run through the RESEARCH engine (capproof.World.run(C4) for the long sleeve, capproof1.eng for the short sleeve,
-capwithdraw.simulate for the account) and the results are stored with the candles; the program test replays the candles through swap_engine_v133 and must give the same trades and the same account.
+capwdtrade.sim mode D = 30 % of a positive month withdrawn at the month end, entry size = 1/5 of the account at the moment of the entry, for the account) and the results are stored with the candles; the program test replays the candles through swap_engine_v133 and must give the same trades and the same account.
 Usage: ARTITRADE_ANALYSIS_WORK=/tmp/claude-0/ana3y python3 -I capswapgolden.py"""
 import os, sys, json, random, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.environ.setdefault("ARTITRADE_ANALYSIS_WORK", "/tmp/claude-0/ana3y"); os.environ.setdefault("ARTITRADE_ANALYSIS_WORK2", os.environ["ARTITRADE_ANALYSIS_WORK"])
 import numpy as np, pandas as pd
-import capproof as P, capproof1 as P1, capwithdraw as WD, capcompound as C
+import capproof as P, capproof1 as P1, capwithdraw as WD, capcompound as C, capwdtrade as W2
 
 COINS = ["BTC", "ETH", "XRP", "ADA", "SOL", "DOT", "LINK", "LTC"]
 DAYS = 480
@@ -76,12 +76,11 @@ def main():
             break
     trades = sorted(lg + sh, key=lambda x: x["t0"])
     print("seed", seed, "long", len(lg), "short", len(sh))
-    WD.SEED = 2000000; C.SEED = 2000000
-    taken, log, total, pool, cash, ent, cl = WD.simulate(trades, keep=0.70, frac=0.2, slots=5, per_day=2, first=(2024, 2), last=(2025, 3))
+    taken, log, total, pool, cash, ent, cl = W2.sim(trades, "D", first=(2024, 2), last=(2025, 3))
     gold = {"seed": seed, "day0": DAY0, "rows": rows,
             "long": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in lg], "short": [dict(m=x["m"], t0=x["t0"], t1=x["t1"], r=round(x["r"], 8)) for x in sh],
             "account": {"total": round(total, 4), "pool": round(pool, 4), "cash": round(cash, 4), "taken": len(taken),
-                        "months": [[k[0], k[1], round(v[0], 4), round(v[2], 4), round(v[3] if len(v) > 3 else 0, 4)] for k, v in log.items()]}}
+                        "months": [[k[0], k[1], round(v[0], 4), round(v[1], 4), round(v[2], 4)] for k, v in log.items()]}}
     json.dump(gold, open(OUT, "w"), separators=(",", ":"))
     print(os.path.getsize(OUT), "bytes", "total", round(total), "taken", len(taken))
 

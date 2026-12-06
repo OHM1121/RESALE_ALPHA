@@ -417,3 +417,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - **Normal:** coin 기준봉 and stock 기준봉 are labelled `기준봉(폐기)`, show no new entry, and held positions are sold by their old rules; the pause dialog shows them stopped and cannot resume them.
 - **Not an error:** a short leg of 스와핑 is a paper position on the Bybit perpetual of the coin (no real order); a position can stay up to 10 days; the withdrawn 30 % of a positive month leaves the strategy account (the month closes on the 1st at 09:03 KST).
 - **Watch for:** `coin/swap/swap_status.json` `ok: false` for more than a day (fetch failures), a position that stays past 10 days, a month that did not close.
+
+## 1.3.4 (#262, source) 스와핑 entry size
+- **Normal after 1.3.4:** each entry is 1/5 of the strategy account at that moment (400,000 won at the seed of 2,000,000 won, larger after a winning stretch, smaller after a loss, never more than the free cash); the 30 % of a positive month still leaves at the month end.

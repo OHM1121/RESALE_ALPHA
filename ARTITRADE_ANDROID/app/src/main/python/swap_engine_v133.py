@@ -10,7 +10,7 @@ LONG    signal at the daily close (UTC day = 09:00 KST): RSI(2) < 20, close > 15
 SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day. Order: resting SELL limit 1 % above the signal close, filled only if the day's high traded 0.4 % through it,
         at max(limit, open). Exit: a daily close BELOW the 5-day average -> bought back at the next open, else the close of the 10th day. No stop. Funding is paid / received.
 COSTS   long: fee 0.10 % round trip + the coin's spread (default 0.30 %) + 0.10 % exit slippage; short: 0.21 % (taker 0.055 % x 2 + slippage 0.05 % x 2) +/- the funding of the holding period.
-ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account at the START of the month (never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
+ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account (cash + invested, the withdrawn money excluded) AT THE MOMENT OF THE ENTRY (1.3.4, owner 2026-12-06, rule D of ENTRY_EDGE section 52: +2,035,334 won against +2,005,337 won with the month-start size; never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
         at every month end 30 % of a POSITIVE month profit (month = month of the exit) leaves the account (a loss stays in it); the base for the next month is cash + invested after that.
 NOT in the rule (researched and rejected, ENTRY_EDGE §48 / capsig.py): the 'skip a lone signal' filter - counted on the signals the program can know it keeps only 94 % of the profit and 6 of 24 months
 are still losing months, which is a trade-off, not an effect (R26).
@@ -173,7 +173,7 @@ class Book:
         s = state or {}
         self.seed = int(s.get("seed", seed))
         self.cash = float(s.get("cash", seed))
-        self.base = float(s.get("base", seed))                 # the account at the start of the month: the size of every entry of that month
+        self.base = float(s.get("base", seed))                 # the account at the last month end (display / research comparison only since 1.3.4)
         self.pool = float(s.get("pool", 0.0))                  # withdrawn money, kept apart
         self.month = tuple(s["month"]) if s.get("month") else None
         self.month_pnl = float(s.get("month_pnl", 0.0))
@@ -198,7 +198,7 @@ class Book:
 
     def enter(self, day_key, pos):
         """pos: dict with id, market, side ...; returns the size in won (0 when there is no cash) and adds the position."""
-        size = min(FRACTION * self.base, self.cash)
+        size = min(FRACTION * (self.cash + self.invested), self.cash)        # 1.3.4: the account of this moment, not the account of the month start
         if size <= 0:
             return 0.0
         self.cash -= size

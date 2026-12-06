@@ -344,3 +344,6 @@ Owner: apply the sketch to the integrated and the per-strategy dashboards only, 
 
 ## #261 - 1.3.3 스와핑 strategy (paper) and the discarded reference-bar strategies (2026-12-06)
 Owner: build the first-ranked plan as one complete strategy (30 % withdrawal, seed 2,000,000 won), replace the reference-bar strategies of coins and stocks. Found while building: the plan's lone-signal filter used the next day's fill (ENTRY_EDGE section 51), so the plain pair is built. Engine ported line by line from the research and replayed against it (test_v1330_swap_engine.py); own ledger, daily scan thread, hub record, screens (strategy `swap` first in the coin list, 기준봉(폐기)); `strategy_pause_v0730.RETIRED`. Family STRATEGY_ADOPTION_WITHOUT_LIVE_INFO. SOURCE_FIXED; CI and device pending; GitHub tracking issue #232; real broker orders stay disabled.
+
+## #262 - 1.3.4 스와핑 entry size at the moment of the entry (2026-12-06)
+Owner: keep the monthly 30 % withdrawal, size every entry at 1/5 of the account of that moment (rule D, ENTRY_EDGE section 52 addendum). One line in `Book.enter`, golden replay regenerated from `capwdtrade.sim` mode D. 1.3.3 was built (CI_VERIFIED) but never handed over; 1.3.4 is the apk. SOURCE_FIXED; CI and device pending; GitHub tracking issue #233.
