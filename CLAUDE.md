@@ -2,6 +2,8 @@
 
 **Read `AGENTS.md` completely before touching ARTITRADE Android or build code.** It is the same mandatory cross-AI root-cause contract for Claude and all other coding agents.
 
+**R26 (every filter / risk-rule result): a filter is 'effective' ONLY if the loss it removes is larger than the profit it removes (net profit up); always show profit given up, loss avoided and the net change in won; a trade-off is not an effect (USER_STANDING_RULES R26).**
+
 **R24 (every answer to the owner, unasked): every number carries its unit (원, %, 건, 일 ...), prices are written in full (62,886,000원, never 62.9M or a bare 61.9), simulation seeds are converted to won in the same answer (USER_STANDING_RULES R24).**
 
 **R23 (every new strategy research / design, unasked): first read `docs/artitrade/research/CANDIDATES.md` and tell the owner at the start of that research which kept candidates (후보1 = short S1, 후보2 = short S2, dormant long config A) exist, their record and limits (USER_STANDING_RULES R23).**
