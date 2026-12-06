@@ -31,7 +31,7 @@ def raw(option, stop_pct=None):
     thr, trend, bn, brd, lim, stop = P1.KEY_S1; sh = []
     for coin, pc in Pp.items():
         ent = (pc["rsi"] > thr) & ~np.isnan(pc["rsi"])
-        sh += [dict(x, side="숏") for x in P1.eng(pc, ent, pc["ok"][bn] & pc["brd"], lim, stop_pct if stop_pct else stop)]
+        sh += [dict(x, side="숏", m=coin) for x in P1.eng(pc, ent, pc["ok"][bn] & pc["brd"], lim, stop_pct if stop_pct else stop)]
     return [x for x in lg + sh if x["t0"] >= START]
 
 
