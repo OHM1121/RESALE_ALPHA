@@ -920,3 +920,7 @@ a new instruction appears different. Cross-check original
 - **Now active:** entry size = 1/5 of the account at the moment of the entry (unchanged); at each month end (UTC, month = month of the exit): profit > 0 -> 20 % to the savings; profit < 0 -> min(savings, loss) back into the account; the savings never go negative; PAPER only.
 - **새 지시와 충돌하는 부분:** the 30 % withdrawal of 1.3.3 (issue #261) is replaced.
 
+## 2026-12-06: 스와핑 daily entry limit lifted; real-trading cautions saved (owner: 'lift it and give the apk', 'remember this for real trading', issue #267, version 1.3.9)
+- **Owner instruction:** lift the 2-new-entries-a-day limit; save the cautions for real trading in memory or GitHub.
+- **Now active:** the 5 slots are the only cap on entries (PER_DAY = 5); PAPER only; before any real order read `docs/artitrade/LIVE_TRADING_PRECONDITIONS.md` (USER_STANDING_RULES R28, CLAUDE.md).
+- **새 지시와 충돌하는 부분:** the 'at most 2 new entries a day' of 1.3.3 (issue #261) is replaced.

@@ -437,3 +437,5 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.3.8 (스와핑 20 % withdrawal and refill)
 * Normal after 1.3.8: `swap_months` has the column `refilled`; at a month end with a profit `withdrawn` is 20 % of it, with a net loss `refilled` = min(savings, loss) and `pool` falls by that amount; the hub shows `swap.withdrawn` = the savings (pool), `withdrawn_total`, `refilled_total`. The months closed by 1.3.3 .. 1.3.7 stay as they are (30 %). The first month end under the new rule is 2026-12-31.
 
+## 1.3.9 (스와핑 without the daily entry limit)
+* Normal after 1.3.9: up to 5 entries (candidates 1 / 4 / 6 together) can fill on the same day while slots are free (on a market-wide panic day the swap screen can show 3 - 5 new 롱(후보6) positions at once); the number of open positions never exceeds 5. Real orders stay disabled.

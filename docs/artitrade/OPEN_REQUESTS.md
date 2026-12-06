@@ -45,3 +45,5 @@ Do not put private ledgers, device logs or account data here (public repository)
 
 Update this table in the same commit as the work (the governance docs of the version).
 | 36 | 스와핑 (owner 2026-12-06): formal PAPER strategy = 후보1 + 후보4 on one BTC 50-day line, 30 % monthly withdrawal, seed 2,000,000 won; coin + stock reference-bar strategies discarded and replaced by it | DELIVERED as the 1.3.4 apk (CI_VERIFIED, source c99354cd, sha256 91b3bbe1...65659f; 1.3.3 was built but never handed over); not device verified | 1.3.3 / #261 | CI compile + device check; stock has no swap; row 35 (market limit) is unchanged: swap uses the top 60, not all markets |
+| 37 | Real-money trading of 스와핑 (owner 2026-12-06: 'remember this for real trading') | OPEN, NOT STARTED: read `docs/artitrade/LIVE_TRADING_PRECONDITIONS.md` first (R28): order count vs slots / cash, tick sizes, fill realism, API limits, market-order-disruption rules, Bybit short leg; real orders stay disabled | 1.3.9 |
+

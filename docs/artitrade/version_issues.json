@@ -7255,6 +7255,40 @@
         "SWAP_LEDGER_V133": "FIXED: swap_months gets the column refilled (INTEGER NOT NULL DEFAULT 0): CREATE TABLE has it for new files, Ledger.__init__ adds it with ALTER TABLE to a file made by 1.3.3 .. 1.3.7 (old rows 0); the MONTH event insert writes it; test_v1380_swap_refill.test_an_old_ledger_without_the_refilled_column_is_migrated_and_keeps_its_rows.",
         "SWAP_V133": "OK: not edited; the scan thread applies the engine's events through Ledger.apply; the MONTH event gained the key refilled, which the ledger reads with .get; test_v1330_swap_runtime (17) passes."
       }
+    },
+    {
+      "id": "SWAP-PERDAY-1390-01",
+      "issue": 267,
+      "family": "STRATEGY_ADOPTION_WITHOUT_LIVE_INFO",
+      "found": "owner 2026-12-06: 'what if the 2-entries-a-day limit is lifted?' then 'lift it and give the apk' (+ 'remember the real-trading cautions, memory or GitHub')",
+      "category": "OWNER_REQUEST",
+      "title": "스와핑: the daily entry limit is lifted (the 5 slots are the only cap); live-trading preconditions saved in the repository",
+      "evidence": "ENTRY_EDGE section 67 (perday.py): 2,000,000 won 2024-01 .. 2026-12-05, candidates 1 + 4 + 6 with 20 % + refill: 12,695,392 won without the limit against 7,690,033 won with 2 a day (month-end fall 10.4 % against 7.3 %, 2026-12 -368,777 against -68,471 won); golden fixture regenerated with per_day 5; test_v1370_swap_flush.test_the_daily_entry_limit_is_lifted_and_only_the_slots_cap_the_entries_v139 (a replay day with 3 .. 5 entries); test_v1330_swap_engine (4), test_v1330_swap_runtime (17), test_v1380_swap_refill (3)",
+      "root": "owner rule change (not a defect); the real-trading cautions (resting orders for every signal, 5 same-day entries = the whole account, tick sizes, fill realism, API rate limits, market-order-disruption rules) are recorded in docs/artitrade/LIVE_TRADING_PRECONDITIONS.md, USER_STANDING_RULES R28 and CLAUDE.md so that a later session reads them before any live order",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.3.9",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/swap_engine_v133.py"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "SWAP_ENGINE_V133"
+      ],
+      "tests": [
+        "test_v1370_swap_flush.py",
+        "test_v1330_swap_engine.py",
+        "test_v1330_swap_runtime.py",
+        "test_v1380_swap_refill.py"
+      ],
+      "notes": "GitHub tracking issue #237. R14 plan A (chosen, owner): PER_DAY = 5 (= the slots). Downside: up to 5 entries on one panic day put the whole account into one market event (research: larger losing months: 2026-01 -561,839 vs -333,006 won, 2026-12 -368,777 vs -68,471 won) and a real account could not hold the corresponding resting orders (LIVE_TRADING_PRECONDITIONS items 1 and 2). Plan B: 3 a day (9,088,900 won, fall 7.3 %); plan C: keep 2 a day. The paper engine still queues an order for every signal (up to 41 on a panic day) and lets the slots decide at the fill day: a real account cannot do that.",
+      "impact_reviewed": {
+        "SWAP_HUB_V133": "OK: not edited; the hub renders every position / execution row; at most 5 open positions as before.",
+        "SWAP_LEDGER_V133": "OK: not edited; the ledger stores the entries the engine emits whatever their number per day.",
+        "SWAP_V133": "OK: not edited; the scan thread calls swap_engine_v133.scan, the daily entry cap lives inside Book.can_enter (PER_DAY); the fetch volume (60 daily candles, 0.165 s apart, marks every 60 s for at most 5 positions) does not depend on it; test_v1330_swap_runtime (17) passes."
+      }
     }
   ],
   "known_normal": [

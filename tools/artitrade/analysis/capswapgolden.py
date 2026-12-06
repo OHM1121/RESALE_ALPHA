@@ -78,7 +78,7 @@ def research(rows):
     return lg, sh, fl
 
 
-def sim_one_coin_at_a_time(trades, first, last, wd=0.20, refill=True):
+def sim_one_coin_at_a_time(trades, first, last, wd=0.20, refill=True, per_day=5):
     """capwdtrade.sim mode D with the program's rules (1.3.8): 20 % of a positive month into the savings, a net-loss month made good from the savings, and 'one position per coin' (the research sim has none)."""
     import collections
     from capwdtrade import SEED, ym, month_end
@@ -113,7 +113,7 @@ def sim_one_coin_at_a_time(trades, first, last, wd=0.20, refill=True):
 
     for x in trades:
         advance(x["t0"]); settle(x["t0"])
-        if len(openp) >= 5 or perday[x["t0"] // 86400] >= 2 or any(coin(o) == coin(x) for o in openp):
+        if len(openp) >= 5 or perday[x["t0"] // 86400] >= per_day or any(coin(o) == coin(x) for o in openp):
             continue
         size = min(0.2 * (cash + invested), cash)
         if size <= 0:

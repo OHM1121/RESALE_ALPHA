@@ -10,7 +10,7 @@ LONG    signal at the daily close (UTC day = 09:00 KST): RSI(2) < 20, close > 15
 SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day. Order: resting SELL limit 1 % above the signal close, filled only if the day's high traded 0.4 % through it,
         at max(limit, open). Exit: a daily close BELOW the 5-day average -> bought back at the next open, else the close of the 10th day. No stop. Funding is paid / received.
 COSTS   long: fee 0.10 % round trip + the coin's spread (default 0.30 %) + 0.10 % exit slippage; short: 0.21 % (taker 0.055 % x 2 + slippage 0.05 % x 2) +/- the funding of the holding period.
-ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account (cash + invested, the withdrawn money excluded) AT THE MOMENT OF THE ENTRY (1.3.4, owner 2026-12-06, rule D of ENTRY_EDGE section 52: +2,035,334 won against +2,005,337 won with the month-start size; never more than the free cash); at most 5 positions, at most 2 new entries a day, one position per coin;
+ACCOUNT seed 2,000,000 won; one entry = 1/5 of the account (cash + invested, the withdrawn money excluded) AT THE MOMENT OF THE ENTRY (1.3.4, owner 2026-12-06, rule D of ENTRY_EDGE section 52: +2,035,334 won against +2,005,337 won with the month-start size; never more than the free cash); at most 5 positions, NO daily entry limit since 1.3.9 (PER_DAY = 5 = the slots; 1.3.3 - 1.3.8: 2 a day), one position per coin;
         at every month end 20 % of a POSITIVE month profit (month = month of the exit) leaves the account into the SAVINGS (the pool); a month that ends in a NET LOSS is made good from the savings: min(savings, the loss) goes back
         into the account (1.3.8, owner 2026-12-06 'withdraw 20 %, refill at the month end'; ENTRY_EDGE section 66); the base for the next month is cash + invested after that.
 FLUSH   1.3.7 (owner 2026-12-06, candidate 6, ENTRY_EDGE section 63 / 64): a THIRD kind of entry inside the SAME account, the long in a bear panic. Signal: RSI(2) < 10, regime NOT up (BTC at or below its 50-day average),
@@ -30,7 +30,7 @@ UTC = dt.timezone.utc
 SEED = 2000000
 FRACTION = 0.20
 SLOTS = 5
-PER_DAY = 2
+PER_DAY = 5                       # 1.3.9: the daily entry limit is lifted (owner 2026-12-06); the 5 slots are the only cap (1.3.3 - 1.3.8: 2 a day). Before ANY real order read docs/artitrade/LIVE_TRADING_PRECONDITIONS.md
 WITHDRAW = 0.20                   # 1.3.8: 20 % of a positive month leaves the account (1.3.3 - 1.3.7: 30 %)
 REFILL = True                     # 1.3.8: a net-loss month is made good from the savings (as far as they reach)
 HOLD = 10

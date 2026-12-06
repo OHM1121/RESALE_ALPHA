@@ -90,6 +90,17 @@ class FlushParity(unittest.TestCase):
             compared += 1
         self.assertGreaterEqual(compared, 12)
 
+    def test_the_daily_entry_limit_is_lifted_and_only_the_slots_cap_the_entries_v139(self):
+        self.assertEqual(E.PER_DAY, 5)
+        self.assertGreaterEqual(E.PER_DAY, E.SLOTS)
+        st, ev = replay(caps=True)
+        per_day = {}
+        for e in ev:
+            if e["type"] == "ENTRY":
+                per_day[e["day"]] = per_day.get(e["day"], 0) + 1
+        self.assertGreaterEqual(max(per_day.values()), 3, per_day)            # the 2-a-day limit of 1.3.3 .. 1.3.8 would have skipped the third
+        self.assertLessEqual(max(per_day.values()), E.SLOTS)
+
     def test_a_flush_position_blocks_nothing_of_the_other_sleeves_and_obeys_the_slots(self):
         st, ev = replay(caps=True)
         book = E.Book(state=st["book"])
