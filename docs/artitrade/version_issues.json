@@ -7583,9 +7583,9 @@
       "title": "Strategy dashboard 1.4.4: the three bottom lines are three fixed questions, one short line each",
       "evidence": "ui_tests/test_v1440_insights_three_questions.py (4): fixed titles in the owner's order, 3 items x 7 dashboard strategies, every answer <= 32 characters and one line (card draws a small title + a single shrinking line), the answers use the research numbers (C37 BTC move vs result 85 % / 15 % of 326 positions, C20 ATR10 < 9 % 15 of 15, C77 >= 4 signals, C90 3 positions for small seeds); test_v1430 / v1420 / v1320 updated. Not seen on a device; Java compile by CI only.",
       "root": "1.4.3 wrote my own idea of 'what matters' as sentences of two clauses; the owner's definition of the three items was never recorded, so the content and the length drifted (family OWNER_RULE_PARTIAL_SCOPE: the instruction is stored as rule R29 (i)).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.4",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47766838953, source b86d0f2d)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
