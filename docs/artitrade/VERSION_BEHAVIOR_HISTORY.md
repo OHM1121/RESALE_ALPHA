@@ -456,3 +456,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.4.4 (three bottom lines)
 * Normal after 1.4.4: the card '꼭 알아야 할 3가지' has three lines: BTC trend vs strategy, pattern of profitable days, recommended improvement; each is one short line under a small grey title; a stock strategy or a strategy with a handful of trades answers 'cannot be derived (n trades)' / 're-analyse at 30 trades'.
+
+## 1.4.5 (패턴 card, not built yet)
+* Normal after 1.4.5: the card is '패턴'; with fewer than 16 closed trades line 2 says '체결 n건 · 16건부터 표시', with fewer than 24 line 3 says '체결 n건 · 24건부터 추천'; later lines change when the fill history changes (e.g. '수익 몰린 날 공통: 08~12시 매수 (100% vs 0%)', '5분봉 제외 시 +980원 (14건)'); '뚜렷한 공통점 없음' / '추천할 조건 없음' are valid answers.

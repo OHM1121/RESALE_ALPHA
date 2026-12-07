@@ -944,3 +944,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** the summary under each strategy is exactly: (1) BTC trend (long term down, short term up) and its link to the strategy, (2) the pattern when the strategy's trades profit together (from the fill history), (3) a recommended condition to improve the strategy; each ONE line, no rambling.
 - **Now active:** `StrategyInsights.of()` answers these three questions per dashboard strategy; the BTC trend in the title is dated (as the owner read it on 2026-12-07) because the app cannot read a BTC trend at run time; edit the lines together with the research sections (R21).
 - **새 지시와 충돌하는 부분:** the 1.4.3 free-text items are replaced.
+
+## 2026-12-07: 패턴 card follows the fill history (owner, issue #273, version 1.4.5 - not built yet)
+- **Owner instruction:** the card is called 패턴; the pattern and the improvement condition are refreshed with every update of the fill history; the improvement is always the most effective one; do not hand over the APK now, reflect it when the next APK is asked for.
+- **Now active (source):** `StrategyPattern.pattern / improvement` from the strategy's SELL rows on every drawing; the BTC line is a dated text.
+- **새 지시와 충돌하는 부분:** the 1.4.3 / 1.4.4 fixed research lines for lines 2 and 3 are replaced.

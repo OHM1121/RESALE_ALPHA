@@ -4763,11 +4763,13 @@ public final class UnifiedVisualActivity extends Activity {
                 boardScopes.add(boardScope(tf,tfLabel(tf),statsTf(market,strategy,tf),tf));
             }
         }
+        java.util.List<AnalysisV0990.Trade> insightTrades;                    // 1.4.5 (owner): 패턴 / 개선 조건 are computed from this strategy's fills on every drawing
+        try{insightTrades=AnalysisV0990.trades(selected.executions);}catch(Throwable e){insightTrades=new java.util.ArrayList<>();}
         StrategyBoardUi homeBoard=new StrategyBoardUi(this,boardId,IntegratedPalette.strategy(market,strategy),boardScopes,
             strategyBoardSel.get(boardId),boardMemory,new StrategyBoardUi.Host(){
                 @Override public void go(String destination){page=destination;persistNavigation();showShell();}
                 @Override public void remember(String key){strategyBoardSel.put(boardId,key);}
-            },StrategyInsights.of(market,strategy));                     // 1.4.3 (owner): the 3 things to know, filling the bottom of the page
+            },StrategyInsights.of(market,strategy,insightTrades));        // 1.4.5 (owner): 패턴 card, follows the fill history
         content.addView(homeBoard.view(),new LinearLayout.LayoutParams(-1,-2));
     }
 

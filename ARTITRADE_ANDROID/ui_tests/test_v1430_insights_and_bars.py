@@ -17,23 +17,19 @@ class InsightsAndBars(unittest.TestCase):
         self.si = (JAVA / "StrategyInsights.java").read_text("utf8")
         self.act = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
 
-    def cases(self):
-        body = self.si[self.si.index("static List<Item> of("):self.si.index("/** One small shape per kind")]
-        out = {}
-        for m in re.finditer(r'case "([a-z]+/[a-z]+)":(.*?)break;', body, re.S):
-            out[m.group(1)] = m.group(2)
-        return out
+    def first_lines(self):
+        body = self.si[self.si.index("private static String btcLine("):self.si.index("static List<Item> of(")]
+        return {m.group(1): True for m in re.finditer(r'case "([a-z]+/[a-z]+)":', body)}
 
     def test_exactly_three_items_for_every_dashboard_strategy(self):
-        cases = self.cases()
+        keys = self.first_lines()
         for market, strategies in DASHBOARD.items():
             for s in strategies:
-                key = market + "/" + s
-                self.assertIn(key, cases, key)
-                n = len(re.findall(r"out\.add\(", cases[key]))
-                self.assertEqual(n, 3, key)
+                self.assertIn(market + "/" + s, keys)
         for dead in ("coin/general", "stock/at", "coin/sref", "coin/sma"):
-            self.assertNotIn(dead, cases)                                                  # scrapped strategies / shorts are not on the dashboard
+            self.assertNotIn(dead, keys)                                                  # scrapped strategies / shorts are not on the dashboard
+        of = self.si[self.si.index("static List<Item> of("):self.si.index("/** One small shape per kind")]
+        self.assertEqual(len(re.findall(r"out\.add\(", of)), 3)                            # BTC line, pattern, improvement
 
     def test_no_item_is_a_wall_of_text(self):
         # 1.4.4: the owner's three lines, one short line each (see test_v1440_insights_three_questions.py for the content rule)
@@ -47,8 +43,8 @@ class InsightsAndBars(unittest.TestCase):
         self.assertIn("new StrategyInsights.Glyph(c, it.kind)", self.sb)
         build = self.sb[self.sb.index("private void build()"):self.sb.index("private void addInsights()")]
         self.assertLess(build.index("root.addView(row, rl);"), build.index("if (!insights.isEmpty()) addInsights();"))
-        self.assertIn('"꼭 알아야 할 3가지"', self.sb)
-        self.assertIn("},StrategyInsights.of(market,strategy));", self.act)
+        self.assertIn('tv("패턴", 13,', self.sb)
+        self.assertIn("},StrategyInsights.of(market,strategy,insightTrades));", self.act)
 
     def test_time_frame_tiles_are_bars_and_the_figures_stay_reachable(self):
         tile = self.sb[self.sb.index("private View frameChip("):self.sb.index("private View splitBar(")]

@@ -21,7 +21,7 @@ import java.util.List;
  */
 final class StrategyInsights {
     static final int GOOD = 0, RISK = 1, WATCH = 2, INFO = 3;
-    static final String AS_OF = "이력 기준 2026-12-06";
+    static final String AS_OF = "체결 이력으로 자동 갱신";
 
     static final class Item {
         final int kind;
@@ -41,59 +41,33 @@ final class StrategyInsights {
     private static final String IMPROVE = "개선 조건 추천";
     private static final String BTC_STOCK = "BTC 와의 관계";
 
-    private static Item btc(String line) { return new Item(WATCH, BTC, line); }
-
-    private static Item pattern(String line) { return new Item(GOOD, PATTERN, line); }
-
-    private static Item improve(String line) { return new Item(INFO, IMPROVE, line); }
+    /** Line 1: the BTC trend as the owner reads it on 2026-12-07 (the app has no BTC trend value to read at run time) and what it means for the strategy; null = not a dashboard strategy. */
+    private static String btcLine(String key) {
+        switch (key) {
+            case "coin/swap": return "50일선 아래라 숏 + 급락 매수가 작동";
+            case "coin/ma":
+            case "coin/trend": return "보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%";
+            case "stock/ma":
+            case "stock/close":
+            case "stock/gmo":
+            case "stock/trend": return "연동 규칙 없음, 관계는 미검증";
+            default: return null;
+        }
+    }
 
     /**
-     * Exactly three items per dashboard strategy, each ONE short line (owner 2026-12-07): 1 the BTC trend (long term down, short term up, as the owner reads
-     * it on 2026-12-07) and what it means for the strategy, 2 the pattern of the days / trades that made money together, 3 the condition recommended to
-     * improve the strategy. A strategy with almost no history says so in one line instead of inventing a pattern. The test counts the items.
+     * Exactly three items per dashboard strategy, each ONE short line (owner 2026-12-07): 1 the BTC trend and what it means for the strategy (static,
+     * dated), 2 the pattern of the days on which the strategy's trades profit together and 3 the recommended condition to improve it: lines 2 and 3 are
+     * COMPUTED from the strategy's own fills on every drawing (StrategyPattern), so they follow the fill history as it grows.
      */
-    static List<Item> of(String market, String strategy) {
+    static List<Item> of(String market, String strategy, List<AnalysisV0990.Trade> trades) {
         ArrayList<Item> out = new ArrayList<>();
-        String key = market + "/" + strategy;
-        switch (key) {
-            case "coin/swap":
-                out.add(btc("50일선 아래라 숏 + 급락 매수가 작동"));
-                out.add(pattern("코인 6개 이상이 같은 날 5%↑ 급등락"));
-                out.add(improve("시드 5,000,000~50,000,000원: 3종목 분할"));
-                break;
-            case "coin/ma":
-                out.add(btc("보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%"));
-                out.add(pattern("약세장에서 MA 신호 4개 이상 동시 발생"));
-                out.add(improve("신호 4개 이상 동시일 때만 매수"));
-                break;
-            case "coin/trend":
-                out.add(btc("보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%"));
-                out.add(pattern("변동성 ATR10 9% 미만 코인 (15건 전승)"));
-                out.add(improve("ATR10 9% 이상 제외 + -4% 추가 손절"));
-                break;
-            case "stock/ma":
-                out.add(new Item(INFO, BTC_STOCK, "연동 규칙 없음, 관계는 미검증"));
-                out.add(new Item(INFO, PATTERN, "이력 1건뿐이라 도출 불가"));
-                out.add(new Item(INFO, IMPROVE, "30건 쌓이면 재분석"));
-                break;
-            case "stock/close":
-                out.add(new Item(INFO, BTC_STOCK, "연동 규칙 없음, 관계는 미검증"));
-                out.add(new Item(INFO, PATTERN, "이력 2건뿐이라 도출 불가"));
-                out.add(new Item(INFO, IMPROVE, "30건 쌓이면 재분석"));
-                break;
-            case "stock/gmo":
-                out.add(new Item(INFO, BTC_STOCK, "연동 규칙 없음, 관계는 미검증"));
-                out.add(new Item(INFO, PATTERN, "이력 1건(피제이전자)뿐이라 도출 불가"));
-                out.add(new Item(INFO, IMPROVE, "30건 쌓이면 재분석"));
-                break;
-            case "stock/trend":
-                out.add(new Item(INFO, BTC_STOCK, "연동 규칙 없음, 관계는 미검증"));
-                out.add(new Item(INFO, PATTERN, "이력 0건이라 도출 불가"));
-                out.add(new Item(INFO, IMPROVE, "30건 쌓이면 재분석"));
-                break;
-            default:
-                break;
-        }
+        String first = btcLine(market + "/" + strategy);
+        if (first == null) return out;
+        out.add(new Item("stock".equals(market) ? INFO : WATCH, "stock".equals(market) ? BTC_STOCK : BTC, first));
+        StrategyPattern.Line pattern = StrategyPattern.pattern(trades), improve = StrategyPattern.improvement(trades);
+        out.add(new Item(pattern.found ? GOOD : INFO, PATTERN, pattern.text));
+        out.add(new Item(INFO, IMPROVE, improve.text));
         return out;
     }
 

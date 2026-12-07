@@ -239,7 +239,7 @@ final class StrategyBoardUi {
         box.setBackground(PremiumUi.rounded(c, PremiumUi.SURFACE, PremiumUi.LINE, 14));
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = tv("꼭 알아야 할 3가지", 13, PremiumUi.TEXT, true);
+        TextView title = tv("패턴", 13, PremiumUi.TEXT, true);
         title.setSingleLine(true);
         head.addView(title, new LinearLayout.LayoutParams(0, dp(22), 1f));
         head.addView(tv(StrategyInsights.AS_OF, 10, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(-2, dp(22)));

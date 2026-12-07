@@ -178,11 +178,11 @@ final class AnalysisV0990 {
 
     static final double STOP_PCT = 3.0;
 
-    private static String hourBucket(long entryAt) {
+    static String hourBucket(long entryAt) {
         return HOURS[java.time.Instant.ofEpochMilli(entryAt).atZone(RealizedTrend.KST).getHour() / 4];
     }
 
-    private static String weekday(long entryAt) {
+    static String weekday(long entryAt) {
         return WEEKDAYS[java.time.Instant.ofEpochMilli(entryAt).atZone(RealizedTrend.KST).getDayOfWeek().getValue() - 1];
     }
 

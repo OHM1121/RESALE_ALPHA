@@ -7625,6 +7625,63 @@
         "TREND_COST_PROVENANCE_V016": "OK: 1.4.4 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
         "UI_DASHBOARD_CARDS_V0240": "OK: 1.4.4 is view code only: StrategyBoardUi (time-frame tiles drawn as bars, exact 확정 / 보유 on the curve card, an insights card at the bottom), the NEW StrategyInsights.java (static text + a shape view, no ledger read, nothing written) and one argument added to the StrategyBoardUi call in UnifiedVisualActivity. No table, ledger, lock, queue, subscription or SharedPreferences key is added or edited."
       }
+    },
+    {
+      "id": "PATTERN-CARD-1450-01",
+      "issue": 273,
+      "family": "UI_EMPTY_SPACE_CARDS",
+      "found": "owner 2026-12-07: rename the card '꼭 알아야 할 3가지' to '패턴'; the pattern line must be refreshed with every update of the fill history (or be set up so), and the improvement condition must follow the fill history too, always showing the most effective improvement; 'do not give the APK yet, reflect it when I ask for the next APK'",
+      "category": "OWNER_UI",
+      "title": "패턴 card: pattern of the profitable days and the best improvement condition are computed from the strategy's fills on every drawing",
+      "evidence": "ui_tests/StrategyPatternTest.java (JVM, run locally with org.json: too few trades -> 'n건 · 16건부터 표시' / '24건부터 추천'; two profit days -> '수익 몰린 날 공통: 08~12시 매수 (100% vs 0%)'; no profit day -> best win-rate bucket '60분봉 승률 100% (8/8건)'; nothing stands out -> no claim; improvement '5분봉 제외 시 +980원 (14건)'; a bucket that does not lose in both halves is not recommended); AnalysisV0990Test still passes; ui_tests/test_v1440_insights_three_questions.py (4) and test_v1430 / v1420 / v1320 updated. Not seen on a device; Java compile of the pure classes done locally, the activity / board by CI only.",
+      "root": "1.4.3 / 1.4.4 stored my own findings as fixed text (family 'static text where the owner expects a live figure'); the owner's wording 'pattern of the strategy's fills' and 'most effective improvement' needs a computation over the ledger, which the analysis tab already had (AnalysisV0990) but the dashboard did not use.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.4.5",
+      "ci": "PENDING (APK not built on the owner's instruction 2026-12-07: build 1.4.5 when the owner asks for the next APK; add StrategyPatternTest.java to the JVM step of the workflow then)",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyPattern.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyInsights.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AnalysisV0990.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": true,
+      "nodes": [
+        "ACTIVITY_UI",
+        "STRATEGY_BOARD_V124"
+      ],
+      "tests": [
+        "StrategyPatternTest.java",
+        "AnalysisV0990Test.java",
+        "test_v1440_insights_three_questions.py",
+        "test_v1430_insights_and_bars.py"
+      ],
+      "notes": "R14 plan A (chosen): reuse the analysis tab's trade list and suggestions, add a pure class for the two lines, recompute on every drawing (a few hundred rows, no storage, no schedule). Pattern = what the days with >= 3 closed trades and >= 70 % wins have in common (buy hour, weekday, time frame, market score at the buy, BTC relation) against all other days; with < 2 such days the best win-rate bucket; improvement = the best change by net won (loss avoided minus profit given up, R26) among buckets that lose in BOTH chronological halves, or the -3 % stop (an upper bound). Downsides: only the fields the SELL rows carry are usable (no ATR, no number of simultaneous signals, no BTC move: the earlier research lines about ATR10 and 4 signals cannot be recomputed on the phone); hindsight on the same data, so a recommendation, not a proof; with < 16 / < 24 trades the card only says how many trades there are; line 1 (BTC trend) is still a dated text because the app has no BTC trend value at run time. Plan B: a Python miner on the phone with the entry context (ATR, signals, BTC move): more features but a new module that reads the ledger tables (R20 impact on every ledger consumer): offered, not started. Plan C: keep the research text: rejected by the owner.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "OK: 1.4.5 adds the view-free class StrategyPattern (a pure function of the SELL rows already held for the dashboard: AnalysisV0990.trades of the strategy's executions) and hands its two lines to the 패턴 card; AnalysisV0990 only makes two helpers package-visible. Nothing is written, no table, ledger, lock, queue, subscription or SharedPreferences key is added or edited; the dashboard is redrawn on its normal refresh, so the lines follow the fill history.",
+        "AI_RESEARCH": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "ANTI_ROLLBACK": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "BACKUP": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "BROKER_SELL_READONLY_V008": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "CANDIDATE_RESET_V0150": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "FRESH_EPOCH": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "HISTORY_RESET_V0140": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "HOLDING_FRAME_BADGE_V012": "OK: 1.4.5 is view code only: StrategyBoardUi (time-frame tiles drawn as bars, exact 확정 / 보유 on the curve card, an insights card at the bottom), the NEW StrategyInsights.java (static text + a shape view, no ledger read, nothing written) and one argument added to the StrategyBoardUi call in UnifiedVisualActivity. No table, ledger, lock, queue, subscription or SharedPreferences key is added or edited.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "LEDGER_UNBLOCK_V0850": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "MA_CLOCK_ENTRY_V0790": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "POST_EXIT": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "SQLITE_HEADER_GUARD_V095": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "TREND_COST_PROVENANCE_V016": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: 1.4.5 is view code only: StrategyBoardUi (time-frame tiles drawn as bars, exact 확정 / 보유 on the curve card, an insights card at the bottom), the NEW StrategyInsights.java (static text + a shape view, no ledger read, nothing written) and one argument added to the StrategyBoardUi call in UnifiedVisualActivity. No table, ledger, lock, queue, subscription or SharedPreferences key is added or edited."
+      }
     }
   ],
   "known_normal": [
