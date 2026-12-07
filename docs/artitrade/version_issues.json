@@ -7529,9 +7529,9 @@
       "title": "Strategy dashboard 1.4.3: time-frame tiles with 확정 / 보유 bars and a bigger result, bottom card 'three things to know' per strategy",
       "evidence": "ui_tests/test_v1430_insights_and_bars.py (4): exactly three items for each of the 7 dashboard strategies (coin swap / ma / trend, stock ma / close / gmo / trend) and none for scrapped strategies or shorts, length limits, numbers with units and prices in full, one shape per kind, insights card is the last block, tiles use splitBar (no text lines) with an 18 sp result, exact figures of the chosen scope on the curve card; test_v1420 / v1320 updated. Not seen on a device; Java compile by CI only (javac parse check clean).",
       "root": "The 1.4.2 tiles still wrote 확정 / 보유 as small text lines (the owner asked for shapes several times, family UI_EMPTY_SPACE_CARDS) and the page ended in an empty half screen although the ledgers and research sections hold facts the owner must know before trusting a number (a 100 % win rate of 15 trades, a strategy that loses over 2 years, no history at all).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.3",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47738300719, source 0c4c61a8)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyBoardUi.java",
