@@ -613,7 +613,8 @@
       ],
       "history": [
         "0.4.3 #158 (11-27 workbook pink text): 'no buy of a symbol listed less than 3 months' was written next to coin MA and implemented for coin MA only.",
-        "1.2.7 #253 (owner 12-05): coin MarketTrend bought KRW-MEME2 at 12-05 02:00, three days after its listing (12-02 20:00); its lookback stop then read the listing candle (0.355) and only the -15 % cap acted. Fix: the listing block is in the shared coin decision of MA / MarketTrend and in the coin reference-bar gate; the Bybit virtual shorts skip perpetuals launched < 90 days ago."
+        "1.2.7 #253 (owner 12-05): coin MarketTrend bought KRW-MEME2 at 12-05 02:00, three days after its listing (12-02 20:00); its lookback stop then read the listing candle (0.355) and only the -15 % cap acted. Fix: the listing block is in the shared coin decision of MA / MarketTrend and in the coin reference-bar gate; the Bybit virtual shorts skip perpetuals launched < 90 days ago.",
+        "1.4.5 #274 (owner 12-07): Bybit (swap short leg, virtual shorts) had no mark in the header link row although it is a data source. Fix: fourth mark from a 30 s public probe; rule R29 (k)."
       ],
       "why_recurred": "Rules were attached to the strategy named in the sheet, not to the shared buy path; nothing checked whether the other strategies of the same market obey the same owner rule.",
       "root_fix": "Market-wide owner rules live in ONE shared function on the common buy path of that market (buy_record_v0430.coin_listing_block via market_regime_v0290.ma_trend_decision and at_market_score_gate_v107.buy_allowed); a test asks every coin strategy (MA, MarketTrend, reference bar) the same question (test_v1270_listing_age).",
@@ -623,7 +624,8 @@
         "coin MarketTrend: 1.2.7",
         "coin reference bar: 1.2.7",
         "Bybit virtual shorts: 1.2.7 (universe)",
-        "stock: not covered (the rule was given for coins)"
+        "stock: not covered (the rule was given for coins)",
+        "header link marks incl. Bybit (1.4.5)"
       ],
       "check_first": "When the owner states a buy / sell rule, ask: which markets and which strategies does it cover? Put it in the shared path and test every strategy of that market."
     },

@@ -3329,17 +3329,17 @@ public final class UnifiedVisualActivity extends Activity {
         c.addView(chart,new LinearLayout.LayoutParams(-1,dp(heightDp-12)));
         return c;
     }
-    private final android.widget.TextView[] linkLabels=new android.widget.TextView[3];
-    private final View[] linkDots=new View[3];
+    private final android.widget.TextView[] linkLabels=new android.widget.TextView[4];
+    private final View[] linkDots=new View[4];
 
-    /** 0.10.3 (#226): three small status marks (dot + short name) for internet / Upbit / Kiwoom, in the header between the version and the clock.
+    /** 0.10.3 (#226): small status marks (dot + short name) for internet / Upbit / Kiwoom, in the header between the version and the clock; 1.4.5 (owner 12-07): + Bybit (swapping short leg).
      * Colours as before: green ok, amber slow, red down, grey closed or unknown. Replaces the large emoji row of the integrated page. */
     private LinearLayout buildLinkChips(){
         LinearLayout row=new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        String[] names={"인터넷","업비트","키움"};
-        for(int i=0;i<3;i++){
+        String[] names={"인터넷","업비트","키움","바이비트"};
+        for(int i=0;i<4;i++){
             View dot=new View(this);
             LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(dp(6),dp(6));
             dl.setMargins(i==0?0:dp(7),0,dp(3),0);
@@ -3357,15 +3357,16 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void paintLinkChips(){
-        String[] states={"unk","unk","unk"};
+        String[] states={"unk","unk","unk","unk"};
         try{
             android.content.SharedPreferences p=getSharedPreferences(LinkStatusBridgeV0760.PREFS,MODE_PRIVATE);
             if(System.currentTimeMillis()-p.getLong("at",0L)<90000L){
                 JSONObject o=new JSONObject(p.getString("state","{}"));
                 states[0]=o.optString("internet","unk");states[1]=o.optString("upbit","unk");states[2]=o.optString("kiwoom","unk");
+                states[3]=o.optString("bybit","unk");
             }
         }catch(Throwable ignored){}
-        for(int i=0;i<3;i++){
+        for(int i=0;i<4;i++){
             if(linkDots[i]==null||linkLabels[i]==null)continue;
             String st=states[i];
             int color="ok".equals(st)?Color.rgb(62,224,181):"slow".equals(st)?Color.rgb(255,194,91)

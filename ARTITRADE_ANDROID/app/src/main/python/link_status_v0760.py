@@ -6,6 +6,8 @@ Rules (read-only, no price / order / ledger is touched):
   kiwoom : outside the stock session (weekday 08:00-20:00 KST) closed; inside it ok while the Kiwoom socket is confirmed, else down
   internet: ok while every open feed is ok; when a feed is not ok a neutral TLS handshake (google / cloudflare) decides: handshake fine -> ok, none -> bad
   cause  : internet bad -> "internet" (the API states are then unknown, they cannot be judged); otherwise the API that is down; nothing down -> "none"
+  bybit  : (1.4.5, owner 12-07: the swapping short leg and the virtual shorts read Bybit) a tiny public request (server time) every 30 s: answered within 2.5 s ok,
+           slower slow, failed down; shown as a fourth mark, never part of `cause` (the Upbit / Kiwoom rules above are unchanged); unknown while the internet is bad
 """
 from __future__ import annotations
 
@@ -18,7 +20,9 @@ UPBIT_OK_SECONDS = 30.0
 UPBIT_DOWN_SECONDS = 90.0
 NEUTRAL_HOSTS = ("www.google.com", "www.cloudflare.com")
 PROBE_EVERY_SECONDS = 30.0
-_STATE = {"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok"}
+BYBIT_EVERY_SECONDS = 30.0
+BYBIT_OK_SECONDS = 2.5
+_STATE = {"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok", "bybit_at": -1e9, "bybit": "unk", "bybit_last": None}
 
 
 def classify_upbit(age):
@@ -55,12 +59,33 @@ def neutral_internet_ok(tls=None):
     return any(str(tls(host, host, False, 5.0)).startswith("ok") for host in NEUTRAL_HOSTS)
 
 
-def build_state(upbit_age, kiwoom_connected, session_open, internet_probe, now_ms=None):
+def classify_bybit(elapsed):
+    """None = the request failed."""
+    if elapsed is None:
+        return "down"
+    return "ok" if elapsed < BYBIT_OK_SECONDS else "slow"
+
+
+def probe_bybit(get=None, clock=time.monotonic):
+    """ok / slow / down by one tiny public Bybit request (server time); never raises, never sends an order or a key."""
+    try:
+        if get is None:
+            import bybit_public_v108 as B
+            get = lambda: B.get_json("/v5/market/time", timeout=5.0)
+        started = clock()
+        get()
+        return classify_bybit(clock() - started)
+    except Exception:
+        return classify_bybit(None)
+
+
+def build_state(upbit_age, kiwoom_connected, session_open, internet_probe, now_ms=None, bybit="unk"):
     upbit = classify_upbit(upbit_age)
     kiwoom = classify_kiwoom(kiwoom_connected, session_open)
     needs_probe = upbit in ("slow", "down") or kiwoom == "down"
     internet = "bad" if needs_probe and not internet_probe() else "ok"
     shown, cause = combine(internet, upbit, kiwoom)
+    shown["bybit"] = "unk" if internet == "bad" and bybit in ("slow", "down") else bybit       # cannot be judged while the phone has no internet
     shown.update({"cause": cause, "upbit_age_s": None if upbit_age is None else int(upbit_age), "at": int((now_ms if now_ms is not None else time.time() * 1000))})
     return shown
 
@@ -108,7 +133,7 @@ def _publish_pause_java():
                                                                json.dumps({"ok": True, "state": pause.snapshot()}, ensure_ascii=False))
 
 
-def step(clock, sampler, probe, session_open, publish, report, publish_pause=lambda: None):
+def step(clock, sampler, probe, session_open, publish, report, publish_pause=lambda: None, bybit_probe=None):
     """One monitor cycle; returns the published state."""
     age, connected = sampler()
     opened = session_open()
@@ -122,7 +147,10 @@ def step(clock, sampler, probe, session_open, publish, report, publish_pause=lam
             _STATE["internet"] = "ok" if probe() else "bad"
         return _STATE["internet"] == "ok"
 
-    state = build_state(age, connected, opened, cached_probe)
+    if bybit_probe is not None and now - _STATE["bybit_at"] >= BYBIT_EVERY_SECONDS:
+        _STATE["bybit_at"] = now
+        _STATE["bybit"] = bybit_probe()
+    state = build_state(age, connected, opened, cached_probe, bybit=_STATE["bybit"])
     prev = _STATE["last"]
     if prev in (None, "none") and state["cause"] != "none":
         _STATE["since"] = now
@@ -131,6 +159,14 @@ def step(clock, sampler, probe, session_open, publish, report, publish_pause=lam
         event = ""                                      # first sample while healthy: nothing to record
     _STATE["last"] = state["cause"]
     publish(json.dumps(state, ensure_ascii=False), event)
+    if bybit_probe is not None and report:
+        previous = _STATE["bybit_last"]
+        _STATE["bybit_last"] = state["bybit"]
+        if previous is not None and previous != state["bybit"]:
+            try:
+                report("LINK_STATE_V0760", "BYBIT_LINK_CHANGED %s->%s internet=%s" % (previous, state["bybit"], state["internet"]))
+            except Exception:
+                pass
     try:
         publish_pause()                                   # 0.7.7: the waiting lists hide stopped strategies without the dialog being opened
     except Exception:
@@ -143,11 +179,11 @@ def step(clock, sampler, probe, session_open, publish, report, publish_pause=lam
     return state
 
 
-def _loop(runtime_stop, report, clock=time.monotonic, sleep=None, sampler=sample, probe=neutral_internet_ok, session_open=stock_session_open, publish=_publish_java, publish_pause=_publish_pause_java):
+def _loop(runtime_stop, report, clock=time.monotonic, sleep=None, sampler=sample, probe=neutral_internet_ok, session_open=stock_session_open, publish=_publish_java, publish_pause=_publish_pause_java, bybit_probe=probe_bybit):
     wait = sleep or runtime_stop.wait
     while not runtime_stop.is_set():
         try:
-            step(clock, sampler, probe, session_open, publish, report, publish_pause)
+            step(clock, sampler, probe, session_open, publish, report, publish_pause, bybit_probe)
         except Exception:
             pass
         if wait(10.0):
@@ -165,4 +201,4 @@ def start(stop_event, report):
 
 
 def reset_for_test():
-    _STATE.update({"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok"})
+    _STATE.update({"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok", "bybit_at": -1e9, "bybit": "unk", "bybit_last": None})

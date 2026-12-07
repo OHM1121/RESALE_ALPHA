@@ -7682,6 +7682,64 @@
         "TREND_COST_PROVENANCE_V016": "OK: 1.4.5 only adds a new view-only class (StrategyInsights: static summary text and a drawing view) and changes how the strategy dashboard draws its time-frame tiles. It adds or edits no table, ledger, lock, queue, subscription or file of this group and calls nothing of it.",
         "UI_DASHBOARD_CARDS_V0240": "OK: 1.4.5 is view code only: StrategyBoardUi (time-frame tiles drawn as bars, exact 확정 / 보유 on the curve card, an insights card at the bottom), the NEW StrategyInsights.java (static text + a shape view, no ledger read, nothing written) and one argument added to the StrategyBoardUi call in UnifiedVisualActivity. No table, ledger, lock, queue, subscription or SharedPreferences key is added or edited."
       }
+    },
+    {
+      "id": "BYBIT-LINK-1450-01",
+      "issue": 274,
+      "family": "OWNER_RULE_PARTIAL_SCOPE",
+      "found": "owner 2026-12-07: 'why is the Bybit connection of the swapping strategy not in the header next to internet / stock / coin?'",
+      "category": "OWNER_UI",
+      "title": "Header link marks: Bybit added as a fourth mark (swapping short leg, virtual shorts)",
+      "evidence": "ui_tests/test_v1450_bybit_link.py (8): classification (< 2.5 s ok, slower slow, failed down), the probe never raises, the state carries 'bybit' and it is NOT part of `cause` (no LINK_DOWN event from Bybit alone), a change is written once as BYBIT_LINK_CHANGED, unknown (not down) while the internet is bad, the old call without Bybit still works, the header draws four marks; test_v0760_link_status (9) and test_v0770 (9) unchanged and green. Not seen on a device; Java compile by CI only.",
+      "root": "The 0.7.6 / 0.10.3 link marks were built when only Upbit and Kiwoom fed the strategies; Bybit became a data source with the virtual shorts (1.0.8) and the swapping short leg (1.3.3) but the status row was never extended (family OWNER_RULE_PARTIAL_SCOPE: a new data source needs its status mark).",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.4.5",
+      "ci": "PENDING (APK not built on the owner's instruction 2026-12-07: build 1.4.5 when the owner asks for the next APK; add test_v1450_bybit_link.py and StrategyPatternTest.java to the workflow then)",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/link_status_v0760.py",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [
+        "SharedPreferences artitrade_link_status (LinkStatusBridgeV0760.PREFS): the published JSON gets one more key 'bybit' (same writer, same file)"
+      ],
+      "creates_files": false,
+      "nodes": [
+        "SERVICE",
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1450_bybit_link.py",
+        "test_v0760_link_status.py"
+      ],
+      "notes": "R14 plan A (chosen): an active tiny public request (Bybit server time) every 30 s inside the existing link thread: green < 2.5 s, amber slower, red failed, grey when the phone has no internet. It answers 'can the app reach Bybit NOW', which is what the swapping short leg needs at its daily scan (09:03 KST) even though it reads Bybit only once a day. Downsides: one more small request per 30 s to Bybit; a red mark means Bybit cannot be reached from this phone (e.g. a network block), not that a strategy failed; the mark does not say whether the swap scan itself succeeded (that is in the swap status). Plan B: derive the mark from the age of the last Bybit answer (`bybit_public_v108.last_ok_ms`): no extra request, but between the daily swap scans the age is large and the mark would show red falsely, unless the virtual-short loop is running: rejected. Plan C: show the swap scan status (alive / last scan / error) instead: a different question (did the strategy run), offered later.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "OK: the header mark row gets a fourth mark (Bybit) read from the same SharedPreferences state the other three use (key 'bybit' added to the published JSON); no other screen, table, ledger, lock, queue or subscription is touched.",
+        "AI_RESEARCH": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "ANTI_ROLLBACK": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "AT_HISTORY_RECOVERY": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "BACKUP": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "BROKER_SELL_READONLY_V008": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "CANDIDATE_RESET_V0150": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "DAILY_REMOTE_BACKUP_PROTOCOL_V009": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "FRESH_EPOCH": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "HISTORY_RESET_V0140": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "HOLDING_FRAME_BADGE_V012": "OK: the header mark row gets a fourth mark (Bybit) read from the same SharedPreferences state the other three use (key 'bybit' added to the published JSON); no other screen, table, ledger, lock, queue or subscription is touched.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "LEDGER_UNBLOCK_V0850": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "MA_CLOCK_ENTRY_V0790": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "POST_EXIT": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "PRELOAD_VERIFIED_V016": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "SQLITE_HEADER_GUARD_V095": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "TREND_COST_PROVENANCE_V016": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "TREND_SHARED_OWNERSHIP": "OK: 1.4.5 adds one tiny PUBLIC Bybit request (server time, no key, no order, no ledger write) every 30 s inside the existing link monitor thread and one more key in its published state; the Upbit / Kiwoom / internet rules and the `cause` are unchanged; the group's tables, files, locks and queues are not read or written.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: the header mark row gets a fourth mark (Bybit) read from the same SharedPreferences state the other three use (key 'bybit' added to the published JSON); no other screen, table, ledger, lock, queue or subscription is touched."
+      }
     }
   ],
   "known_normal": [

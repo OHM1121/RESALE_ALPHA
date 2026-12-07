@@ -949,3 +949,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** the card is called 패턴; the pattern and the improvement condition are refreshed with every update of the fill history; the improvement is always the most effective one; do not hand over the APK now, reflect it when the next APK is asked for.
 - **Now active (source):** `StrategyPattern.pattern / improvement` from the strategy's SELL rows on every drawing; the BTC line is a dated text.
 - **새 지시와 충돌하는 부분:** the 1.4.3 / 1.4.4 fixed research lines for lines 2 and 3 are replaced.
+
+## 2026-12-07: Bybit mark in the header (owner, issue #274, version 1.4.5 - not built yet)
+- **Owner instruction:** the Bybit connection state (swapping strategy) belongs in the header next to the internet / Upbit / Kiwoom marks.
+- **Now active (source):** fourth mark '바이비트' from a 30-second public Bybit time request; green / amber / red / grey as the other marks.
+- **새 지시와 충돌하는 부분:** none.
