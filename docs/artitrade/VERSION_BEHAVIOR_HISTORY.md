@@ -453,3 +453,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.3 (strategy dashboard)
 * Normal after 1.4.3: each time-frame tile shows the result in won (large) and two bars (확 / 보), the exact 확정 / 보유 of the chosen time frame are on the curve card above; the page ends with the card '꼭 알아야 할 3가지' (three lines, one shape each; '이력 기준 2026-12-06'); the text of a strategy with almost no history says that no judgement is possible.
 * Not an error: the three lines do not change with the live numbers (they are dated research findings); a strategy that is stopped or scrapped has no such card because it has no dashboard.
+
+## 1.4.4 (three bottom lines)
+* Normal after 1.4.4: the card '꼭 알아야 할 3가지' has three lines: BTC trend vs strategy, pattern of profitable days, recommended improvement; each is one short line under a small grey title; a stock strategy or a strategy with a handful of trades answers 'cannot be derived (n trades)' / 're-analyse at 30 trades'.

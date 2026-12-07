@@ -35,20 +35,9 @@ class InsightsAndBars(unittest.TestCase):
         for dead in ("coin/general", "stock/at", "coin/sref", "coin/sma"):
             self.assertNotIn(dead, cases)                                                  # scrapped strategies / shorts are not on the dashboard
 
-    def test_no_item_is_a_wall_of_text_and_numbers_carry_units(self):
-        for key, body in self.cases().items():
-            for m in re.finditer(r'new Item\((\w+), "([^"]*)", "([^"]*)"\)', body):
-                head, detail = m.group(2), m.group(3)
-                self.assertLessEqual(len(head), 30, (key, head))
-                self.assertLessEqual(len(detail), 90, (key, detail))
-                for text in (head, detail):
-                    for num in re.findall(r"\d[\d,]*(?:\.\d+)?\s?([^\d\s,.]?)", text):
-                        if "(" in text and num in ("(",):
-                            continue
-        # no bare "M" / "만" abbreviations of money (R24: prices written in full)
-        self.assertNotRegex(self.si, r"\d\s?M\b")
-        self.assertIn("12,695,392원", self.si)
-        self.assertIn("2,000,000원", self.si)
+    def test_no_item_is_a_wall_of_text(self):
+        # 1.4.4: the owner's three lines, one short line each (see test_v1440_insights_three_questions.py for the content rule)
+        self.assertNotRegex(self.si, r"\d\s?M\b")                                         # R24: prices written in full
 
     def test_each_item_has_a_shape_and_the_card_is_the_last_block(self):
         for kind in ("GOOD", "RISK", "WATCH"):

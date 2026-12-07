@@ -253,19 +253,18 @@ final class StrategyBoardUi {
             box.addView(rule, rp);
             LinearLayout line = new LinearLayout(c);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(0, dp(7), 0, dp(7));
+            line.setPadding(0, dp(6), 0, dp(6));
             StrategyInsights.Glyph glyph = new StrategyInsights.Glyph(c, it.kind);
             line.addView(glyph, new LinearLayout.LayoutParams(dp(26), dp(26)));
             LinearLayout text = new LinearLayout(c);
             text.setOrientation(LinearLayout.VERTICAL);
-            TextView h = tv(it.head, 14, PremiumUi.TEXT, true);
-            h.setGravity(Gravity.CENTER_VERTICAL);
-            text.addView(h, new LinearLayout.LayoutParams(-1, -2));
-            TextView d = tv(it.detail, 11, PremiumUi.MUTED, false);
-            d.setGravity(Gravity.TOP);
-            LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
-            dp2.setMargins(0, dp(2), 0, 0);
-            text.addView(d, dp2);
+            TextView h = tv(it.head, 10, PremiumUi.MUTED, false);                      // small title of the line
+            h.setSingleLine(true);
+            text.addView(h, new LinearLayout.LayoutParams(-1, dp(14)));
+            TextView d = tv(it.detail, 13, PremiumUi.TEXT, true);                      // ONE line, shrinks instead of wrapping
+            d.setSingleLine(true);
+            if (Build.VERSION.SDK_INT >= 26) d.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
+            text.addView(d, new LinearLayout.LayoutParams(-1, dp(20)));
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
             tp.setMargins(dp(10), 0, 0, 0);
             line.addView(text, tp);

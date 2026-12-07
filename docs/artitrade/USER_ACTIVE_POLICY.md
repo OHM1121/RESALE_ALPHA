@@ -939,3 +939,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** the 확정 / 보유 of the time-frame tiles as bars, the result bigger, shapes instead of text where possible; fill the empty bottom with a summary of the three things the user must know about the strategy from the accumulated history.
 - **Now active:** each strategy dashboard ends with the card "꼭 알아야 할 3가지" (`StrategyInsights.of(market, strategy)`: exactly three items, numbers with units, dated; edit it together with the research section when an export changes a finding, R21).
 - **새 지시와 충돌하는 부분:** the 1.4.2 text lines '확정 / 보유' inside the tiles are replaced by bars (the figures are on the curve card of the chosen time frame).
+
+## 2026-12-07: the three bottom lines are three fixed questions (owner, issue #272, version 1.4.4)
+- **Owner instruction:** the summary under each strategy is exactly: (1) BTC trend (long term down, short term up) and its link to the strategy, (2) the pattern when the strategy's trades profit together (from the fill history), (3) a recommended condition to improve the strategy; each ONE line, no rambling.
+- **Now active:** `StrategyInsights.of()` answers these three questions per dashboard strategy; the BTC trend in the title is dated (as the owner read it on 2026-12-07) because the app cannot read a BTC trend at run time; edit the lines together with the research sections (R21).
+- **새 지시와 충돌하는 부분:** the 1.4.3 free-text items are replaced.
