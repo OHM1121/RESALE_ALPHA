@@ -4767,7 +4767,7 @@ public final class UnifiedVisualActivity extends Activity {
             strategyBoardSel.get(boardId),boardMemory,new StrategyBoardUi.Host(){
                 @Override public void go(String destination){page=destination;persistNavigation();showShell();}
                 @Override public void remember(String key){strategyBoardSel.put(boardId,key);}
-            });
+            },StrategyInsights.of(market,strategy));                     // 1.4.3 (owner): the 3 things to know, filling the bottom of the page
         content.addView(homeBoard.view(),new LinearLayout.LayoutParams(-1,-2));
     }
 

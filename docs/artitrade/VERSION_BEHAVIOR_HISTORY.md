@@ -449,3 +449,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.2 (dashboard layout)
 * Normal after 1.4.2: the integrated home has two groups (주식, 코인 · 업비트), no Bybit group, the line chart right under the result card, a folded group shows one 확정 / 보유 bar pair; a strategy dashboard shows result card, curve, a slim count strip (follows the chosen time frame) and large time-frame tiles with 확정 / 보유 in short; a time frame stopped in 전략 운영 has no tile (back about 1 second after the switch is turned on again); the coin shorts and the scrapped 기준봉 have no dashboard tab (their open positions still appear in the holdings tab).
 * Not an error: the count strip numbers change when another time frame is tapped; with every time frame stopped only the 전체 tile is left.
+
+## 1.4.3 (strategy dashboard)
+* Normal after 1.4.3: each time-frame tile shows the result in won (large) and two bars (확 / 보), the exact 확정 / 보유 of the chosen time frame are on the curve card above; the page ends with the card '꼭 알아야 할 3가지' (three lines, one shape each; '이력 기준 2026-12-06'); the text of a strategy with almost no history says that no judgement is possible.
+* Not an error: the three lines do not change with the live numbers (they are dated research findings); a strategy that is stopped or scrapped has no such card because it has no dashboard.

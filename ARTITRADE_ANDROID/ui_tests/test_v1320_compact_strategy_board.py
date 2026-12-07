@@ -32,7 +32,7 @@ class CompactStrategyBoard(unittest.TestCase):
         self.assertIn("new LinearLayout.LayoutParams(-1, dp(64))", self.ui)                # curve (was 96)
         self.assertIn("new LinearLayout.LayoutParams(-1, dp(34))", self.ui)                # empty-curve text (was 70)
         for token in ('countCell("보유", cur.holding', 'countCell("대기", cur.pending', 'countCell("매수", cur.bought', 'countCell("매도", cur.sold',
-                      "frameChip(s, maxAbs)", "ShortBoardUi.SparkView", "host.go(page)", "host.remember(key)"):
+                      "frameChip(s, barMax)", "ShortBoardUi.SparkView", "host.go(page)", "host.remember(key)"):
             self.assertIn(token, self.ui)
 
     def test_holdings_and_other_pages_are_not_touched_by_this_change(self):

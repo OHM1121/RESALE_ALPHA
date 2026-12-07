@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -58,9 +59,12 @@ final class StrategyBoardUi {
     private String sel;
     private int riseIndex = 0;
     private final String id;
+    private final List<StrategyInsights.Item> insights;
 
-    StrategyBoardUi(Context context, String id, int accent, ArrayList<Scope> scopes, String selected, Map<String, Float> memory, Host host) {
+    StrategyBoardUi(Context context, String id, int accent, ArrayList<Scope> scopes, String selected, Map<String, Float> memory, Host host,
+                    List<StrategyInsights.Item> insights) {
         this.c = context;
+        this.insights = insights == null ? new ArrayList<StrategyInsights.Item>() : insights;
         this.id = id;
         this.accent = accent;
         this.scopes = scopes;
@@ -207,20 +211,75 @@ final class StrategyBoardUi {
 
         // time-frame result tiles: the result is the important number, so these are the large ones (result, 확정 / 보유 in short, bar on one scale)
         if (scopes.size() > 1) {
-            double maxAbs = 1d;
-            for (Scope s : scopes) if (!"all".equals(s.key) && !Double.isNaN(s.total)) maxAbs = Math.max(maxAbs, Math.abs(s.total));
+            double barMax = 10000d;                                              // won; one scale for every 확정 / 보유 bar of the row
+            for (Scope s : scopes) {
+                if (!Double.isNaN(s.realized)) barMax = Math.max(barMax, Math.abs(s.realized));
+                if (!Double.isNaN(s.unrealized)) barMax = Math.max(barMax, Math.abs(s.unrealized));
+            }
             LinearLayout row = new LinearLayout(c);
             for (int i = 0; i < scopes.size(); i++) {
                 Scope s = scopes.get(i);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
                 if (i > 0) lp.setMargins(dp(4), 0, 0, 0);
-                row.addView(frameChip(s, maxAbs), lp);
+                row.addView(frameChip(s, barMax), lp);
             }
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
-            rl.setMargins(0, 0, 0, dp(4));
+            rl.setMargins(0, 0, 0, dp(6));
             root.addView(row, rl);
             rise(row);
         }
+        if (!insights.isEmpty()) addInsights();
+    }
+
+    /** The three things to know about this strategy, one shape per line (filled bottom of the page, owner 2026-12-07). */
+    private void addInsights() {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(12), dp(8), dp(12), dp(6));
+        box.setBackground(PremiumUi.rounded(c, PremiumUi.SURFACE, PremiumUi.LINE, 14));
+        LinearLayout head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = tv("꼭 알아야 할 3가지", 13, PremiumUi.TEXT, true);
+        title.setSingleLine(true);
+        head.addView(title, new LinearLayout.LayoutParams(0, dp(22), 1f));
+        head.addView(tv(StrategyInsights.AS_OF, 10, PremiumUi.MUTED, false), new LinearLayout.LayoutParams(-2, dp(22)));
+        box.addView(head, new LinearLayout.LayoutParams(-1, dp(22)));
+        for (int i = 0; i < insights.size(); i++) {
+            StrategyInsights.Item it = insights.get(i);
+            View rule = new View(c);
+            rule.setBackgroundColor(PremiumUi.LINE);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+            rp.setMargins(0, dp(5), 0, 0);
+            box.addView(rule, rp);
+            LinearLayout line = new LinearLayout(c);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(0, dp(7), 0, dp(7));
+            StrategyInsights.Glyph glyph = new StrategyInsights.Glyph(c, it.kind);
+            line.addView(glyph, new LinearLayout.LayoutParams(dp(26), dp(26)));
+            LinearLayout text = new LinearLayout(c);
+            text.setOrientation(LinearLayout.VERTICAL);
+            TextView h = tv(it.head, 14, PremiumUi.TEXT, true);
+            h.setGravity(Gravity.CENTER_VERTICAL);
+            text.addView(h, new LinearLayout.LayoutParams(-1, -2));
+            TextView d = tv(it.detail, 11, PremiumUi.MUTED, false);
+            d.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
+            dp2.setMargins(0, dp(2), 0, 0);
+            text.addView(d, dp2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+            tp.setMargins(dp(10), 0, 0, 0);
+            line.addView(text, tp);
+            line.setContentDescription(it.head + ". " + it.detail);
+            box.addView(line, new LinearLayout.LayoutParams(-1, -2));
+            if (animate && entrance) {
+                line.setAlpha(0f);
+                line.animate().alpha(1f).setStartDelay(260L + i * 110L).setDuration(420).setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f)).start();
+            }
+        }
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.setMargins(0, 0, 0, dp(6));
+        root.addView(box, bp);
+        rise(box);
     }
 
     private View divider() {
@@ -273,12 +332,12 @@ final class StrategyBoardUi {
         return cell;
     }
 
-    private View frameChip(final Scope s, double maxAbs) {
+    private View frameChip(final Scope s, double barMax) {
         boolean on = s.key.equals(sel);
         LinearLayout chip = new LinearLayout(c);
         chip.setOrientation(LinearLayout.VERTICAL);
         chip.setGravity(Gravity.CENTER_HORIZONTAL);
-        chip.setPadding(dp(3), dp(7), dp(3), dp(7));
+        chip.setPadding(dp(6), dp(9), dp(6), dp(10));
         chip.setBackground(PremiumUi.rounded(c, on ? Color.rgb(25, 38, 54) : PremiumUi.SURFACE, on ? Color.rgb(112, 166, 255) : PremiumUi.LINE, 13));
         chip.setClickable(true);
         chip.setOnClickListener(v -> choose(s.key));
@@ -288,35 +347,39 @@ final class StrategyBoardUi {
         chip.addView(l1, new LinearLayout.LayoutParams(-1, dp(16)));
         boolean known = !Double.isNaN(s.total);
         String amountText = known ? signed(s.total) + "원" : "—";
-        TextView l2 = tv(amountText, 15, tone(s.total), true);
+        TextView l2 = tv(amountText, 18, tone(s.total), true);                              // the result in won: the biggest figure of the tile
         l2.setGravity(Gravity.CENTER);
         l2.setSingleLine(true);
-        if (Build.VERSION.SDK_INT >= 26) l2.setAutoSizeTextTypeUniformWithConfiguration(8, 15, 1, TypedValue.COMPLEX_UNIT_SP);
-        chip.addView(l2, new LinearLayout.LayoutParams(-1, dp(22)));
-        chip.addView(miniLine("확정", s.realized), new LinearLayout.LayoutParams(-1, dp(13)));
-        chip.addView(miniLine("보유", s.unrealized), new LinearLayout.LayoutParams(-1, dp(13)));
-        if (!"all".equals(s.key)) {
-            IntegratedBoardUi.Bar bar = new IntegratedBoardUi.Bar(c);
-            double target = known ? Math.max(-1d, Math.min(1d, s.total / maxAbs)) : 0d;
-            Float last = memory.get(id + "|fbar|" + s.key);
-            bar.set(last == null ? 0f : last, (float) target, animate);
-            memory.put(id + "|fbar|" + s.key, (float) target);
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(4));
-            bl.setMargins(dp(6), dp(5), dp(6), 0);
-            chip.addView(bar, bl);
-        }
+        if (Build.VERSION.SDK_INT >= 26) l2.setAutoSizeTextTypeUniformWithConfiguration(8, 18, 1, TypedValue.COMPLEX_UNIT_SP);
+        chip.addView(l2, new LinearLayout.LayoutParams(-1, dp(26)));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, dp(14));
+        rl.setMargins(0, dp(6), 0, 0);
+        chip.addView(splitBar("확", s.realized, id + "|fr|" + s.key, barMax), rl);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, dp(14));
+        hl.setMargins(0, dp(3), 0, 0);
+        chip.addView(splitBar("보", s.unrealized, id + "|fh|" + s.key, barMax), hl);
         chip.setContentDescription(s.label + " 누적 " + amountText + " · 확정 " + (Double.isNaN(s.realized) ? "—" : signed(s.realized) + "원")
             + " · 보유 " + (Double.isNaN(s.unrealized) ? "—" : signed(s.unrealized) + "원"));
         return chip;
     }
 
-    /** "확정 +1,234" in the colour of its sign, small, one line (shrinks instead of being cut). */
-    private TextView miniLine(String label, double v) {
-        TextView t = tv(Double.isNaN(v) ? label + " —" : label + " " + signed(v), 9, tone(v), false);
+    /** One letter and a thick diverging bar (profit to the right, loss to the left) on the row's common scale: a shape instead of a number. */
+    private View splitBar(String letter, double v, String key, double scale) {
+        boolean known = !Double.isNaN(v);
+        LinearLayout l = new LinearLayout(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = tv(letter, 9, PremiumUi.MUTED, false);
         t.setGravity(Gravity.CENTER);
-        t.setSingleLine(true);
-        if (Build.VERSION.SDK_INT >= 26) t.setAutoSizeTextTypeUniformWithConfiguration(6, 9, 1, TypedValue.COMPLEX_UNIT_SP);
-        return t;
+        l.addView(t, new LinearLayout.LayoutParams(dp(12), -1));
+        IntegratedBoardUi.Bar bar = new IntegratedBoardUi.Bar(c);
+        float target = known ? (float) Math.max(-1d, Math.min(1d, v / scale)) : 0f;
+        Float last = memory.get(key);
+        bar.set(last == null ? 0f : last, target, animate);
+        memory.put(key, target);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(9), 1f);
+        bp.setMargins(dp(2), 0, 0, 0);
+        l.addView(bar, bp);
+        return l;
     }
 
     private void choose(String key) {
@@ -354,6 +417,12 @@ final class StrategyBoardUi {
             top.addView(w, new LinearLayout.LayoutParams(-2, dp(20)));
         }
         box.addView(top, new LinearLayout.LayoutParams(-1, dp(20)));
+        LinearLayout pills = new LinearLayout(c);                                           // exact 확정 / 보유 of the chosen scope (the tiles show them as bars)
+        pills.addView(pnlPill("확정", s.realized), new LinearLayout.LayoutParams(0, dp(22), 1f));
+        pills.addView(pnlPill("보유", s.unrealized), new LinearLayout.LayoutParams(0, dp(22), 1f));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, dp(22));
+        pl.setMargins(0, dp(2), 0, 0);
+        box.addView(pills, pl);
         if (s.series.length >= 2) {
             ShortBoardUi.SparkView spark = new ShortBoardUi.SparkView(c);
             String memKey = id + "|spark|" + s.key + "|" + s.series.length;
@@ -376,6 +445,22 @@ final class StrategyBoardUi {
             box.setTranslationY(dp(6));
             box.animate().alpha(1f).translationY(0f).setDuration(320).setInterpolator(new PathInterpolator(0.2f, 0.8f, 0.2f, 1f)).start();
         }
+    }
+
+    private View pnlPill(String label, double v) {
+        boolean known = !Double.isNaN(v);
+        LinearLayout p = new LinearLayout(c);
+        p.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(c);
+        dot.setBackground(PremiumUi.rounded(c, tone(v), Color.TRANSPARENT, 4));
+        p.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -1);
+        ll.setMargins(dp(6), 0, dp(6), 0);
+        p.addView(tv(label, 11, PremiumUi.MUTED, false), ll);
+        TextView n = tv(known ? signed(v) + "원" : "—", 13, tone(v), true);
+        n.setSingleLine(true);
+        p.addView(n, new LinearLayout.LayoutParams(-2, -1));
+        return p;
     }
 
     // ------------------------------------------------------------------ glyphs

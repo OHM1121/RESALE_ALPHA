@@ -102,10 +102,10 @@ class DashboardLayout(unittest.TestCase):
         self.assertIn("private View countCell(", self.sb)
         self.assertIn("new LinearLayout.LayoutParams(-1, dp(30))", self.sb)               # strip height
         self.assertIn("PremiumUi.rounded(c, Color.rgb(11, 15, 21), PremiumUi.LINE, 15)", self.sb)   # one pill-shaped strip, not four cards
-        tile = self.sb[self.sb.index("private View frameChip("):self.sb.index("private TextView miniLine(")]
-        self.assertIn("tv(amountText, 15,", tile)                                          # the result is the largest number of the row
-        self.assertIn('miniLine("확정", s.realized)', tile)
-        self.assertIn('miniLine("보유", s.unrealized)', tile)
+        tile = self.sb[self.sb.index("private View frameChip("):self.sb.index("private View splitBar(")]
+        self.assertIn("tv(amountText, 18,", tile)                                          # the result is the largest number of the row (1.4.3: 18 sp)
+        self.assertIn('splitBar("확", s.realized', tile)                                   # 확정 / 보유 are bars, not text (1.4.3)
+        self.assertIn('splitBar("보", s.unrealized', tile)
         cell = self.sb[self.sb.index("private View countCell("):self.sb.index("private View frameChip(")]
         self.assertIn('tv("0", 13,', cell)                                                 # count number smaller than the result number
         self.assertNotIn("dp(42)", self.sb)
