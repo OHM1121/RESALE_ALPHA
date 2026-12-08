@@ -82,7 +82,8 @@
         "0.8.0 #199: stock pass uses the strict 3 s test again.",
         "0.8.7 #207 (stock MA, 11-30): the 0.5.8 clock pass iterated StockMAService.watched_codes() = stocks that ALREADY have a candidate/position, so it never screened a first-time signal; regular session 34 real evaluations in 8 days vs ~30,000 after the close.",
         "0.8.9 #210 (stock MarketTrend, 11-30): 144 of 153 stocks without closed history after every 30m boundary; derivation ran only at start-up, armed / held pairs had no REST priority (coin had since 0.6.9).",
-        "1.4.5 #275: a quiet supply-demand stock has no stream book; the REST book (0.5.8) reached MA / close / MarketTrend only. 즉시매수 uses it on demand; the AUTOMATIC use for waiting supply-demand plans is NOT built (offered)."
+        "1.4.5 #275: a quiet supply-demand stock has no stream book; the REST book (0.5.8) reached MA / close / MarketTrend only. 즉시매수 uses it on demand; the AUTOMATIC use for waiting supply-demand plans is NOT built (offered).",
+        "1.4.5 #276 (12-08 export, 267270): books every ~100 s and a 3 s freshness rule = no order for 5+ minutes after 09:00; NXT stock with no 0D book at all = nothing from 08:00. Fix: the waiting plan reads the official ka10004 book every 5 s (same rules as 즉시매수), print-volume proxy for NXT without a book, the book message builds the plan."
       ],
       "why_recurred": "Freshness was redefined globally (0.6.8) without re-checking every module that used the old definition to mean 'a message is arriving now'; coin never had the 0.5.8 clock pass. The pass itself looked at the wrong stock set since 0.5.8; every fix only changed the freshness test.",
       "root_fix": "Decisions are clock-driven (close-7..-3 s) with the exchange's current price/book fetched at that time; after ANY freshness change grep every user of exchange_stamp_is_fresh / print_ok / book_ok. Count what a pass actually visits (a screening pass iterates the whole verified universe with a known price, never the set of stocks that already have a trade).",
@@ -92,7 +93,7 @@
         "stock/coin MarketTrend: coordinator clock (uses alive window)",
         "coin reference: not reviewed",
         "stock MarketTrend closed history: 0.8.9 (derive from live 5m bars + boundary priority); stocks without live 5m bars still wait for the broker",
-        "stock supply-demand: REST book only on the 즉시매수 press (1.4.5); automatic fallback NOT yet"
+        "stock supply-demand: automatic official book read every 5 s + NXT print proxy (1.4.5)"
       ]
     },
     {
@@ -513,7 +514,8 @@
         "0.10.4 #227 (owner): the order-book spread that builds up BEFORE a surge was not recorded anywhere (only the spread at the fill since 0.9.2); a memory ring saved as an event at the owner thresholds now keeps it, from feeds the app already receives.",
         "0.8.9 #210 / 0.5.8 #176 (QUIET_SYMBOL_NOT_EVALUATED): the same shape for entries.",
         "1.0.9 #233 (owner 12-04): a paper experiment that only wrote files (1.0.8 virtual short) had no screen; the summary is now written by the thread itself (clock + trade close) and read by the analysis tab, with a link state chip, so the owner sees both the result and whether the data source is alive.",
-        "1.4.5 #275 (owner 12-08, supply-demand buy-wait not bought from 08:00 nor after 09:00): the tick path of a supply-demand plan left through plain returns; NXT plan only built in 07:50-08:00; first NXT print after 08:00:03 shut the stock out. Fix: wait_reason in the plan and row, late NXT plan, no 08:00:03 gate for the ladder, 즉시매수 button (R30)."
+        "1.4.5 #275 (owner 12-08, supply-demand buy-wait not bought from 08:00 nor after 09:00): the tick path of a supply-demand plan left through plain returns; NXT plan only built in 07:50-08:00; first NXT print after 08:00:03 shut the stock out. Fix: wait_reason in the plan and row, late NXT plan, no 08:00:03 gate for the ladder, 즉시매수 button (R30).",
+        "1.4.5 #276: a D+1 candidate without a plan left no row at all; now GMO_D1_NO_PLAN_V145 + planner status."
       ],
       "why_recurred": "Screens and ledgers are fed by arriving messages or by a decision loop that logs only what it decides; a symbol / state that gets no message, or a rule that leaves through a plain continue, leaves no value and no row, so the owner sees a stale number or nothing and the export cannot say why.",
       "root_fix": "For every value shown to the owner give it a clock-driven refresh and a recorded age; for every decision loop write one evidence row per (symbol, frame, bar, reason) for each early exit; never fix a rule before the row exists.",

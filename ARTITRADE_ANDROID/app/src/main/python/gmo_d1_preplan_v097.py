@@ -31,7 +31,10 @@ WAIT_REASON_LABEL={
     "NXT_BOOK_INVALID":"NXT 호가 이상",
     "KRX_QUOTE_UNUSABLE":"KRX 시세·호가 없음",
     "PLAN_AFTER_OPEN":"개장 뒤에 만든 계획",
+    "ASK_ABOVE_CONDITION":"매도1호가가 조건가보다 높음",
+    "NXT_PRINT_PROXY":"NXT 호가 없음 · 체결가로 판단",
 }
+REST_AUTO_SECONDS=5.0          # 1.4.5 (#276): a waiting plan reads the official book itself every 5 s (one ka10004 per plan) when the stream does not give a fresh one
 # 0.4.9 (#164, owner decision 2026-11-27): a PAPER BUY may be filled from two consecutive fresh 0D snapshots (no 0B print needed).
 # The gaps are assumptions (order latency lower bound / how long the first snapshot stays relevant) and are logged per fill.
 BOOK_CONFIRM_MIN_GAP=1.0
@@ -137,6 +140,17 @@ class Preplanner:
         self._v082_intents={}
         self._ladders={}
         self.runner=None
+        self.rest_fetch=None                        # 1.4.5 (#276): callable(code,venue)->{"ask","bid","ask_qty"} | None; set by install() (official ka10004); None = no automatic book inquiry
+        self.status={"loop_at":"","last_error":"","auto_rest_calls":0,"auto_rest_bought_orders":0}
+        self._skipped=set()
+
+    def _skip(self,code,venue,at,reason,detail=""):
+        """1.4.5: a D+1 candidate of today for which NO plan is made says why, once per (day, code, venue, reason) in the audit log."""
+        key=(at.date().isoformat(),str(code),venue,reason)
+        if key in self._skipped:return
+        self._skipped.add(key)
+        try:self.service.engine._log(code,"GMO_D1_NO_PLAN_V145","venue=%s reason=%s %s"%(venue,reason,detail),at.isoformat())
+        except Exception:pass
 
     def _wait(self,plan,at,reason):
         """Remember WHY a plan did nothing on this tick (shown in the buy-wait row); never changes the plan's status or any order."""
@@ -149,8 +163,18 @@ class Preplanner:
     def _key(self,code,venue,at):
         return at.date().isoformat(),str(code),venue
 
-    def _nxt_allowed(self,code,at):
+    def _runner(self):
+        """The stock runner: set by the subscription hook, else the one of the running app (the hook may not have run yet at 07:50)."""
         runner=self.runner
+        if runner is not None:return runner
+        try:
+            import android_live_bridge as bridge
+            return getattr(getattr(bridge,"_RUNTIME",None),"stock_runner",None)
+        except Exception:
+            return None
+
+    def _nxt_allowed(self,code,at):
+        runner=self._runner()
         if runner is None:return False
         try:return bool(runner.nxt_snapshot.allows(code,at.strftime("%Y%m%d")))
         except (AttributeError,ValueError):return False
@@ -184,15 +208,21 @@ class Preplanner:
         made=[]
         with self.lock,service._lock,service.engine._lock:
             for code,signal in list(service.engine.signals.items()):
-                if not _d1_verified(service,signal,at):continue
+                if not _d1_verified(service,signal,at):
+                    if signal.entry_date==at.date().isoformat():
+                        self._skip(code,venue,at,"D1_NOT_VERIFIED","D=%s D1=%s"%(signal.event_date,signal.entry_date))
+                    continue
                 existing=service.engine.positions.get(code)
                 if existing is not None and (venue=="NXT" or
                     existing.entry_date!=signal.entry_date or existing.stage!="NORMAL" or
                     existing.pending_sell_id or existing.first_profit_triggered or
                     existing.first_filled_qty or existing.second_filled_qty):
+                    self._skip(code,venue,at,"POSITION_EXISTS","entry=%s stage=%s"%(existing.entry_date,existing.stage))
                     continue
                 if any(f.get("code")==code and str(f.get("time",""))[:10]==signal.entry_date
-                       for f in service.engine.fills):continue
+                       for f in service.engine.fills):
+                    self._skip(code,venue,at,"SOLD_TODAY_NO_REBUY")
+                    continue
                 # NXT membership is an independently cached venue-eligibility
                 # fact, NOT a live trade or orderbook. Prepare the entire
                 # D-confirmed scenario even if the membership snapshot has
@@ -329,8 +359,11 @@ class Preplanner:
                 for venue in ("NXT","KRX"):
                     if _valid_phase(venue,at):self.prepare(venue,at,recovery=True)
                 self.retry_ladders(at)
+                self.auto_rest_step(at)
+                self.status["loop_at"]=at.isoformat(timespec="seconds")
             except Exception as e:
                 svc.last_error="GMO_PREPLAN_"+type(e).__name__+": "+str(e)[:120]
+                self.status["last_error"]=svc.last_error
             hhmm=at.strftime("%H%M")
             # Apply the same scheduling budget on ordinary and special days.
             current=at.hour*3600+at.minute*60+at.second
@@ -395,11 +428,21 @@ class Preplanner:
                 plan["opening_source"]="FIRST_RECEIVED_NXT_0B_PREARMED" if at.strftime("%H%M%S")<="080003" else "FIRST_RECEIVED_NXT_0B_AFTER_OPEN_LADDER_ONLY"
             with service._lock:
                 book=service.priority_books.get((code,"NXT"))
-            if not book or book[4].tzinfo is None or not __import__('fresh_rule_v0680').book_ok((at-book[4]).total_seconds()):
-                self._wait(plan,at,"NXT_BOOK_STALE_OR_MISSING");return
-            ask,bid,ask_qty,bid_qty=map(int,book[:4])
-            if ask<=0 or bid<=0 or ask<bid or ask_qty<=0:
-                self._wait(plan,at,"NXT_BOOK_INVALID");return
+            usable=bool(book) and book[4].tzinfo is not None and __import__('fresh_rule_v0680').book_ok((at-book[4]).total_seconds())
+            if usable:
+                ask,bid,ask_qty,bid_qty=map(int,book[:4])
+                usable=not (ask<=0 or bid<=0 or ask<bid or ask_qty<=0)
+                if not usable:self._wait(plan,at,"NXT_BOOK_INVALID")
+            else:
+                self._wait(plan,at,"NXT_BOOK_STALE_OR_MISSING")
+            if not usable:
+                # 1.4.5 (#276, 12-08 267270: 139 NXT prints from 08:00:15 but NOT ONE NXT 0D book, ask / size always 0, while every print was at or below the condition
+                # price): the plan is not silenced by the missing book any more. The orders of the recorded ladder are placed from the real print and a marketable rung is
+                # filled only up to the VOLUME of the real print at or below its limit (`_ladder_step`, labelled NXT_PRINT_VOLUME_PROXY_NO_BOOK; not a broker fill).
+                if plan.get("wait_reason") not in ("NXT_BOOK_STALE_OR_MISSING","NXT_BOOK_INVALID"):self._wait(plan,at,"NXT_PRINT_PROXY")
+                plan["book_mode"]="NXT_PRINT_PROXY_V145"
+                self._step(plan,at,int(tick[4]),0,0,venue,tick=tick,bid=0)
+                return
             last=int(tick[4]);qty_depth=max(1,ask_qty)      # 0.5.1 (R15): the whole displayed size (was ask_qty//2)
             self._step(plan,at,last,ask,qty_depth,venue,tick=tick,bid=bid)
         else:
@@ -858,6 +901,12 @@ class Preplanner:
                         engine.paper_match(q)               # a rung at or above the displayed ask: fresh 0D + fresh 0B (unchanged matcher)
                         if int(getattr(q,"ask_size",0))<=0 and paper_print:
                             engine.paper_match_krx_print_proxy(q,int(tick[5]),buy_missing_book=True,sell_missing_book=False)
+                elif venue=="NXT" and int(depth)<=0 and tick is not None and int(last)>0 and not immediate:
+                    left=int(tick[5]) if len(tick)>5 else 0     # 1.4.5: no 0D book: a marketable rung is bought only up to the volume of the real print at or below its limit
+                    for o in live():
+                        if left<1:break
+                        if not self.is_resting_rung(o) and int(last)<=int(o.limit):
+                            left-=self._fill_rung(o,min(left,int(o.requested)-int(o.filled)),int(o.limit),at,"NXT_PRINT_VOLUME_PROXY_NO_BOOK")
                 elif depth>0 and int(ask)>0:
                     left=int(depth)                          # NXT: same-venue fresh 0D size, whole displayed size
                     for o in live():
@@ -906,6 +955,10 @@ class Preplanner:
         if not self._entry_authorized() or not _valid_phase("KRX",at):return False
         key=self._key(code,"KRX",at)
         plan=self.plans.get(key)
+        if plan is None:
+            # 1.4.5: a quiet stock sends a book but no print for minutes: the book message builds the plan too (12-08: plan only at 09:03:57, the first print)
+            self.prepare("KRX",at,recovery=True)
+            plan=self.plans.get(key)
         if plan is None or plan.get("order_id") or plan["status"] not in BOOK_TRIGGER_STATUSES:return False
         phase=_venue_phase("KRX",at)
         if not phase:return False
@@ -927,7 +980,7 @@ class Preplanner:
             return True
         return False
 
-    def immediate_buy(self,code,book,at=None):
+    def immediate_buy(self,code,book,at=None,auto=False):
         """1.4.5 (#275, owner 2026-12-08): the 즉시매수 button of a supply-demand buy-wait row.
 
         The request is handled at once on its own thread (nothing waits behind the engine's cycle): with a book read for this very moment (`book` = {"ask","bid","ask_qty"};
@@ -980,18 +1033,43 @@ class Preplanner:
         spent_before=sum(float(f.get("paid") or 0) for f in engine.buy_fills if f.get("code")==code and str(f.get("time",""))[:10]==plan["entry_date"])
         # the book of this moment stands in for the 0D message that a quiet stock does not send; the order is the recorded ladder, never a new price rule
         self._ladder_step(plan,at,ask,ask,ask_qty,venue,None,None,bid,False,False,immediate=True)
+        if auto:self.status["auto_rest_bought_orders"]+=1 if sum(int(o.filled) for o in self._ladder_orders(engine,code,plan["entry_date"]))>before else 0
         after=sum(int(o.filled) for o in self._ladder_orders(engine,code,plan["entry_date"]))
         spent=sum(float(f.get("paid") or 0) for f in engine.buy_fills if f.get("code")==code and str(f.get("time",""))[:10]==plan["entry_date"])-spent_before
         got=after-before
         plan.pop("wait_reason",None)
         if got>0:
-            plan["order_trigger"]="IMMEDIATE_BUY_BUTTON_V145"
-            engine._log(code,"GMO_IMMEDIATE_BUY_V145","venue=%s bought=%d ask=%d condition=%d ask_qty=%d"%(venue,got,ask,condition,ask_qty),at.isoformat())
+            plan["order_trigger"]="AUTO_REST_BOOK_V145" if auto else "IMMEDIATE_BUY_BUTTON_V145"
+            engine._log(code,"GMO_AUTO_REST_BUY_V145" if auto else "GMO_IMMEDIATE_BUY_V145","venue=%s bought=%d ask=%d condition=%d ask_qty=%d"%(venue,got,ask,condition,ask_qty),at.isoformat())
             return answer(True,"BOUGHT","즉시매수 완료: {:,}주를 {:,}원에 샀습니다 (조건가 {:,}원, 매도1호가 {:,}원, 약 {:,}원)".format(got,ask,condition,ask,int(round(spent))),bought_qty=got,**numbers)
         status=plan.get("status","")
         if status=="ORDER_PENDING":
             return answer(False,"RESTING_ONLY","주문은 냈지만 지금 체결할 수 있는 수량이 없습니다 (낮은 호가에 걸어 둔 분할 주문만 남음)",**numbers)
         return answer(False,"NOT_FILLED","체결되지 않았습니다. 상태: %s"%(status or "확인 필요"),**numbers)
+
+    def auto_rest_step(self,at=None):
+        """1.4.5 (#276, 12-08 267270): a waiting plan reads the OFFICIAL book itself every REST_AUTO_SECONDS when the stream does not deliver one (a quiet stock sends a 0D book
+        about every 100 s while the paper fill wants one that is 3 s old, and in the NXT premarket this stock sent none at all). The book of that moment goes through the same
+        `immediate_buy` rules as the button (best ask <= condition price, recorded ladder, displayed size, paper only). Returns the number of inquiries made."""
+        fetch=self.rest_fetch
+        if fetch is None or os.environ.get("ARTITRADE_REAL_MODE")=="1":return 0
+        at=at or self.clock()
+        venue="NXT" if _valid_phase("NXT",at) else "KRX" if _valid_phase("KRX",at) else None
+        if venue is None:return 0
+        mono=time.monotonic();made=0
+        for (day,code,v),plan in list(self.plans.items()):
+            if day!=at.date().isoformat() or v!=venue:continue
+            if plan["status"] in ("COMPLETED","EXPIRED","BLOCKED","SOLD","WAIT_NXT_ELIGIBILITY"):continue
+            if mono-float(plan.get("rest_mono") or -1e9)<REST_AUTO_SECONDS:continue
+            plan["rest_mono"]=mono
+            try:book=fetch(code,venue)
+            except Exception:book=None
+            self.status["auto_rest_calls"]+=1;made+=1
+            if book is None:
+                self._wait(plan,at,"NXT_BOOK_STALE_OR_MISSING" if venue=="NXT" else "KRX_QUOTE_UNUSABLE")
+                continue
+            self.immediate_buy(code,book,at,auto=True)
+        return made
 
     def confirm_book(self,code,placed=False,at=None):
         """0.4.9 (#164, owner 2026-11-27): fill the PAPER D+1 BUY from the displayed ask when it is STILL THERE on a later snapshot.
@@ -1170,6 +1248,10 @@ def install(core):
         if getattr(self,"_v097_planner",None) is None:
             p=Preplanner(self)
             self._v097_planner=p
+            def rest_fetch(code,venue,planner=p):
+                import gmo_immediate_buy_v145 as ib
+                return ib.fetch_book(planner._runner(),code,venue)
+            p.rest_fetch=rest_fetch
             eng=self.engine
             old_open=eng.open_entry
             old_resume=eng.resume_legacy_partial_buy
@@ -1244,6 +1326,7 @@ def install(core):
         if p is None:return out
         plans=p.snapshot()
         out["d1_preplans_v097"]=plans
+        out["d1_planner_v145"]=dict(p.status)
         by_code={x["code"]:x for x in plans if x["status"]!="EXPIRED"}
         for row in out.get("pending") or []:
             q=by_code.get(row.get("code"))

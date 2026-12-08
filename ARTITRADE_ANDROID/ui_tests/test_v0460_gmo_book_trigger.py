@@ -78,12 +78,16 @@ class BookTrigger(unittest.TestCase):
     def test_not_for_a_plan_prepared_after_the_open_or_in_real_mode_or_outside_the_session(self):
         self.book()
         late = Preplanner(self.svc, clock=lambda: self.now)
-        late.prepare("KRX", self.now)                                           # prepared after 09:00, not a late recovery
-        self.assertFalse(late.on_book("005930", self.now))
+        late.prepare("KRX", self.now)                                           # prepared after 09:00, not a late recovery: prepare itself makes no plan
+        self.assertEqual(late.plans, {})
+        # 1.4.5 (#276, 12-08 267270: plan only at 09:03:57, the first PRINT of a quiet stock): the BOOK message of an authentic D+1 candidate builds the late-recovery plan itself
+        late.on_book("005930", self.now)
+        self.assertIn(self.key, late.plans)
+        self.assertTrue(late.plans[self.key]["late_recovery"])
         with mock.patch.dict(os.environ, {"ARTITRADE_REAL_MODE": "1"}):
             self.assertFalse(self.p.on_book("005930", self.now))
         self.assertFalse(self.p.on_book("005930", dt.datetime(2026, 11, 17, 7, 0, tzinfo=KST)))
-        self.assertEqual(self.svc.engine.orders, {})
+        self.assertEqual(len(self.svc.engine.orders), 1)                        # only the late-recovery plan's own order: real mode / outside the session placed nothing
 
     def test_wiring(self):
         text = (PY / "gmo_d1_preplan_v097.py").read_text("utf8")
