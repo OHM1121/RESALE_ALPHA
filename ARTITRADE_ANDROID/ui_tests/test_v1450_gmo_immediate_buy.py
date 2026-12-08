@@ -232,7 +232,7 @@ class Wiring(unittest.TestCase):
         bridge = (APP / "java/com/artitrade/mobile/StrategyRuntimeBridge.java").read_text("utf8")
         rt = (APP / "python/android_runtime_v078.py").read_text("utf8")
         self.assertIn('button("즉시매수",true,()->requestGmoImmediateBuy(buyCode,buyName))', act)
-        self.assertIn('if("stock".equals(market)&&!r.optString("preplan_status","").isEmpty()){', act)    # only the supply-demand rows carry a preplan status
+        self.assertIn('if("stock".equals(market)&&("gmo".equals(source)||r.optBoolean("gmo",false)||!r.optString("preplan_status","").isEmpty())){', act)   # 1.4.6: every supply-demand row, also before its plan exists
         self.assertIn("UnifiedTradingService.GMO_IMMEDIATE_BUY", act)
         self.assertIn('static final String GMO_IMMEDIATE_BUY="com.artitrade.mobile.GMO_IMMEDIATE_BUY_V145";', svc)
         self.assertIn('new Thread(()->applyGmoImmediateBuy(buyRequest),"artitrade-v145-gmo-immediate-buy").start();', svc)   # its own thread, at once

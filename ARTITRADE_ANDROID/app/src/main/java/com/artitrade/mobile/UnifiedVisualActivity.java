@@ -6001,7 +6001,7 @@ public final class UnifiedVisualActivity extends Activity {
                 panel.addView(watchRow);
                 bindFastVisiblePrice(r,market,watched,observed,
                     "관측 현재가 ","");
-                if("stock".equals(market)&&!r.optString("preplan_status","").isEmpty()){
+                if("stock".equals(market)&&("gmo".equals(source)||r.optBoolean("gmo",false)||!r.optString("preplan_status","").isEmpty())){   // 1.4.6: every supply-demand row, also before its plan exists (evening, pre-open)
                     // 1.4.5 (owner 2026-12-08): supply-demand buy-wait row: why it waits, and a button that buys NOW when the current price allows
                     TextView why1=text(r.optString("status",""),11);
                     why1.setTextColor(PremiumUi.MUTED);why1.setMaxLines(3);

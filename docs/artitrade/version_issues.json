@@ -7976,6 +7976,55 @@
         "UI_DASHBOARD_CARDS_V0240": "OK: the supply-demand buy-wait row (stock market, row carries preplan_status) gets a status line and a 즉시매수 button; the press shows a dialog polled from the answer preference; no other list, table or screen is edited.",
         "UI_RECORDS": "OK: the supply-demand buy-wait row (stock market, row carries preplan_status) gets a status line and a 즉시매수 button; the press shows a dialog polled from the answer preference; no other list, table or screen is edited."
       }
+    },
+    {
+      "id": "GMO-BUTTON-1460-01",
+      "issue": 277,
+      "family": "OWNER_RULE_PARTIAL_SCOPE",
+      "found": "owner 2026-12-08: 'there is no button on the buy-wait row' (after 1.4.5)",
+      "category": "OWNER_UI",
+      "title": "즉시매수 button on EVERY supply-demand buy-wait row, also before its plan exists",
+      "evidence": "ui_tests/test_v1450_gmo_immediate_buy.py wiring test (button condition: source gmo / gmo flag / plan status); 26 tests green. The row builder shows the button for stock rows with source gmo, the vendor flag gmo, or a plan status. Not seen on a device.",
+      "root": "1.4.5 tied the button to `preplan_status`, which the supply-demand snapshot writes only for rows whose code has a plan of today; the candidate row of D+1 is listed from the evening before and has no plan until 07:50 / 08:50 / the first book (family OWNER_RULE_PARTIAL_SCOPE: the rule 'the buy-wait row has the button' was implemented for part of its rows). My test pinned the wrong condition, not the owner's sentence.",
+      "status": "SOURCE_FIXED",
+      "fix_version": "1.4.6",
+      "ci": "PENDING",
+      "device": "UNVERIFIED",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedVisualActivity.java"
+      ],
+      "data_touch": [],
+      "creates_files": false,
+      "nodes": [
+        "ACTIVITY_UI"
+      ],
+      "tests": [
+        "test_v1450_gmo_immediate_buy.py"
+      ],
+      "notes": "GitHub tracking issue #244. R14 plan A (chosen): decide by the row's own strategy. Downside: before a plan exists the press answers 'not tradable now' / builds the plan itself at session time (immediate_buy prepares it). Plan B: create plans earlier for the label: not needed.",
+      "impact_reviewed": {
+        "ACTIVITY_UI": "OK: 1.4.6 changes ONE condition in the buy-wait row builder (which rows get the 즉시매수 button); no table, ledger, lock, queue, subscription or SharedPreferences key is added or edited.",
+        "AI_RESEARCH": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "ANTI_ROLLBACK": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "BACKUP": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "BROKER_SELL_READONLY_V008": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "CANDIDATE_RESET_V0150": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "ENGINE_HANG_SUPERVISOR_V0310": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "FRESH_EPOCH": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "HISTORY_RESET_V0140": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "HOLDING_FRAME_BADGE_V012": "OK: 1.4.6 changes ONE condition in the buy-wait row builder (which rows get the 즉시매수 button); no table, ledger, lock, queue, subscription or SharedPreferences key is added or edited.",
+        "LEDGER_BACKUP_SPLIT_V0110": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "LEDGER_UNBLOCK_V0850": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "MA_CLOCK_ENTRY_V0790": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "POST_EXIT": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "PRELOAD_STOCK_SYMBOLS_V017": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "SQLITE_HEADER_GUARD_V095": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "STOCK_AT_PER_SYMBOL_CAP_V0183": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "STOCK_PENDING_LIMIT_EXCLUSION_V0200": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "TREND_COST_PROVENANCE_V016": "OK: 1.4.6 changes one display condition of the buy-wait row in UnifiedVisualActivity; this group's tables, files, locks, queues and subscriptions are not read or written.",
+        "UI_DASHBOARD_CARDS_V0240": "OK: 1.4.6 changes ONE condition in the buy-wait row builder (which rows get the 즉시매수 button); no table, ledger, lock, queue, subscription or SharedPreferences key is added or edited."
+      }
     }
   ],
   "known_normal": [

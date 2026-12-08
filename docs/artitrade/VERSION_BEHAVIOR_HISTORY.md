@@ -468,3 +468,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.4.5 addendum 2 (supply-demand 12-08 export)
 * Normal after 1.4.5: audit rows `GMO_AUTO_REST_BUY_V145` (the plan bought from the official order book it read itself), fills labelled `NXT_PRINT_VOLUME_PROXY_NO_BOOK` (an NXT stock without any 0D book: bought only up to the real print volume at the rung's limit), plan field `book_mode=NXT_PRINT_PROXY_V145`, `order_trigger=AUTO_REST_BOOK_V145`, `GMO_D1_NO_PLAN_V145 venue=.. reason=D1_NOT_VERIFIED / POSITION_EXISTS / SOLD_TODAY_NO_REBUY` (a candidate of today got no plan, once per reason), `d1_planner_v145` {loop_at, last_error, auto_rest_calls, auto_rest_bought_orders} in the supply-demand snapshot; `GMO_BOOK_INVALID 0D_KRX_ASK_DEPTH_ZERO` rows between 08:00 and 08:50 are the KRX pre-open book with zero sizes (not tradable yet), not an error.
+
+## 1.4.6 (button on every supply-demand buy-wait row)
+* Normal after 1.4.6: every supply-demand row of the buy-wait list has the 즉시매수 button; outside NXT 08:00-08:50 / KRX 09:00-15:30 it answers `지금은 거래 시간이 아닙니다`.
