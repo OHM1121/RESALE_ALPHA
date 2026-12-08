@@ -7635,9 +7635,9 @@
       "title": "패턴 card: pattern of the profitable days and the best improvement condition are computed from the strategy's fills on every drawing",
       "evidence": "ui_tests/StrategyPatternTest.java (JVM, run locally with org.json: too few trades -> 'n건 · 16건부터 표시' / '24건부터 추천'; two profit days -> '수익 몰린 날 공통: 08~12시 매수 (100% vs 0%)'; no profit day -> best win-rate bucket '60분봉 승률 100% (8/8건)'; nothing stands out -> no claim; improvement '5분봉 제외 시 +980원 (14건)'; a bucket that does not lose in both halves is not recommended); AnalysisV0990Test still passes; ui_tests/test_v1440_insights_three_questions.py (4) and test_v1430 / v1420 / v1320 updated. Not seen on a device; Java compile of the pure classes done locally, the activity / board by CI only.",
       "root": "1.4.3 / 1.4.4 stored my own findings as fixed text (family 'static text where the owner expects a live figure'); the owner's wording 'pattern of the strategy's fills' and 'most effective improvement' needs a computation over the ledger, which the analysis tab already had (AnalysisV0990) but the dashboard did not use.",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.5",
-      "ci": "PENDING (APK not built on the owner's instruction 2026-12-07: build 1.4.5 when the owner asks for the next APK; add StrategyPatternTest.java to the JVM step of the workflow then)",
+      "ci": "CI_VERIFIED (run 47954986009, source 9b6fc709; the first run 47954651683 failed only in the JVM step: Maven Central answered 429 to the jar download)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyPattern.java",
@@ -7692,9 +7692,9 @@
       "title": "Header link marks: Bybit added as a fourth mark (swapping short leg, virtual shorts)",
       "evidence": "ui_tests/test_v1450_bybit_link.py (8): classification (< 2.5 s ok, slower slow, failed down), the probe never raises, the state carries 'bybit' and it is NOT part of `cause` (no LINK_DOWN event from Bybit alone), a change is written once as BYBIT_LINK_CHANGED, unknown (not down) while the internet is bad, the old call without Bybit still works, the header draws four marks; test_v0760_link_status (9) and test_v0770 (9) unchanged and green. Not seen on a device; Java compile by CI only.",
       "root": "The 0.7.6 / 0.10.3 link marks were built when only Upbit and Kiwoom fed the strategies; Bybit became a data source with the virtual shorts (1.0.8) and the swapping short leg (1.3.3) but the status row was never extended (family OWNER_RULE_PARTIAL_SCOPE: a new data source needs its status mark).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.5",
-      "ci": "PENDING (APK not built on the owner's instruction 2026-12-07: build 1.4.5 when the owner asks for the next APK; add test_v1450_bybit_link.py and StrategyPatternTest.java to the workflow then)",
+      "ci": "CI_VERIFIED (run 47954986009, source 9b6fc709; the first run 47954651683 failed only in the JVM step: Maven Central answered 429 to the jar download)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/link_status_v0760.py",
@@ -7750,9 +7750,9 @@
       "title": "Supply-demand buy-wait: the wait reason is recorded and shown, NXT is not shut out, 즉시매수 button (paper)",
       "evidence": "Export 2026-12-04 (state up to 12-03, stock/PROJECTGMO_V1.0_account_state.json, rebuilt from the 28-part ZIP): 13 GMO_D1_PREPLAN_READY rows, NXT plans only on 11-23 (1 of 2 eligible), 11-24 and 11-26 (eligible=False), NONE on 12-03; all 7 ORDER_INTENT BUY rows are KRX, never NXT; 12-03 006140: KRX plan created 09:01:46 (not 08:50), first rung order 09:05:35, fill 09:05:55 on two book snapshots 20.7 s apart. Code reading of gmo_d1_preplan_v097 / d_live / nxt_eligibility: the NXT plan is built only inside 07:50-08:00 (or 06:00-07:50 preset); nxt_snapshot.allows is True only for stocks in the watched rank/pinned map with nxtEnable true, 'unknown' = False; a first NXT 0B after 08:00:03 set OPEN_NOT_VERIFIED for the whole session (the ladder does not use the opening price); the tick path left through plain returns (not eligible / not subscribed / book stale / quote unusable) without any reason; a quiet stock gets no stream book, the REST book fallback of 0.5.8 covered MA / close / MarketTrend only. Tests: ui_tests/test_v1450_gmo_immediate_buy.py (17): buys now at the displayed ask when ask <= condition (rung 1 at the ask, rungs 2-3 resting, never above the displayed size, never above the condition), refuses with the numbers when ask > condition and places nothing, no second set of orders, closed sessions / not a candidate / broken book / real mode / NXT without eligibility refuse with a reason, NXT late plan, first NXT print after 08:00:03, silent returns leave NXT_NOT_SUBSCRIBED / NXT_ELIGIBILITY_UNVERIFIED, the Python entry (one inquiry, JSON answer, never raises, ka10004 parse incl. _NX) and the wiring; 19 existing supply-demand test files green. Not run on a device; Java compile of the activity / service / bridge by CI only.",
       "root": "The tick path of a supply-demand plan decided by plain `return` without writing why (family EVENT_ONLY_VISIBILITY), its NXT part had two hard time gates (plan only 07:50-08:00, opening reference only before 08:00:03) that a late start or a quiet stock misses for the whole session, and a stock without stream messages had no way to get a book (family QUIET_SYMBOL_NOT_EVALUATED: the REST book fallback never reached supply-demand).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.5",
-      "ci": "PENDING (APK not built on the owner's instruction 2026-12-07: build 1.4.5 when the owner asks for the next APK; add test_v1450_gmo_immediate_buy.py, test_v1450_bybit_link.py and StrategyPatternTest.java to the workflow then)",
+      "ci": "CI_VERIFIED (run 47954986009, source 9b6fc709; the first run 47954651683 failed only in the JVM step: Maven Central answered 429 to the jar download)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/gmo_d1_preplan_v097.py",
@@ -7873,9 +7873,9 @@
       "title": "Supply-demand 12-08 (267270): NXT without a book was silent, the plan only existed from the first print, no automatic book read",
       "evidence": "Export STOCK_ERROR_HISTORY_20261208_090440 (20 of 42 parts; rebuilt: stock/PROJECTGMO_V1.0_account_state.json, gmo research sqlite, night gate, runtime_errors, feed_health). Candidate 267270 HD건설기계: D close 82,000, EWY +0.1389 % -> condition 82,100, ladder L1 82,100 / L2 81,600 / L3 80,400 x 1 share each (limit 400,000). gmo_candidates saved 12-07 15:38:00 (accepted). 12-08: feed_health rows from 07:50:25, WS confirmed False until about 08:00, True from 08:02; runtime_errors: none on 12-08. gmo_priority_observations (413 rows for the stock): NXT_PREMARKET_MONITOR 139 rows 08:00:15-08:49:57, ALL with ask = bid = ask_qty = 0, last 81,000-82,900 (at or below 82,100 from 08:01:24); KRX_PREOPEN_ARM 270 rows 08:50-08:59; KRX_GMO_PRIORITY only 09:00:03 / 09:00:12 (ask 81,900 bid 81,800 askq 80, i.e. inside the condition) / 09:02:16 (80,200) / 09:03:55 (80,500 askq 136); gmo_open 81,900 (ka10001, 09:00:19); GMO_BOOK_INVALID 94 rows 08:00-08:49 (KRX pre-open books with zero size). Audit: GMO_D1_PREPLAN_READY venue=KRX only at 09:03:57 (no NXT plan, no plan at 08:50), no ORDER_INTENT up to the last audit row 09:09:17. Ledger: no position, no order, cash 2,000,000. Not determined from the data: why the background plan loop did not build the plan at 07:50 / 08:50 (no error row, no reason row existed): the new GMO_D1_NO_PLAN_V145 row and planner status answer it next time. Tests: ui_tests/test_v1450_gmo_auto_book.py (10): print-volume proxy (orders placed, rung bought up to the print volume at the rung limit, nothing above the limit, the book wins when there is one), automatic book read (buys inside the condition, one inquiry per plan per 5 s, refuses above the condition with the reason, no book -> reason, off without fetcher / in real mode / outside sessions / for finished plans, wired at start, status in the snapshot), skip reason once. Not run on a device.",
       "root": "Three gaps in the same chain: (1) the NXT part of the tick path needed a fresh same-venue 0D book and returned silently without one - a stock that gets no NXT book at all (12-08) could never be bought on NXT; (2) a plan was built only by the time windows (07:50 / 08:50) or the first PRINT of the stock, never by its BOOK message, and the 3-second freshness rule of the paper fill meant that books arriving every ~100 s (a quiet stock) never produced an order (family QUIET_SYMBOL_NOT_EVALUATED, the REST book of 0.5.8 never reached supply-demand); (3) no row said why a candidate had no plan (family EVENT_ONLY_VISIBILITY).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.5",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47954986009, source 9b6fc709; the first run 47954651683 failed only in the JVM step: Maven Central answered 429 to the jar download)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/gmo_d1_preplan_v097.py"
