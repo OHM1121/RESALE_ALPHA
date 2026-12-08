@@ -6001,6 +6001,21 @@ public final class UnifiedVisualActivity extends Activity {
                 panel.addView(watchRow);
                 bindFastVisiblePrice(r,market,watched,observed,
                     "관측 현재가 ","");
+                if("stock".equals(market)&&!r.optString("preplan_status","").isEmpty()){
+                    // 1.4.5 (owner 2026-12-08): supply-demand buy-wait row: why it waits, and a button that buys NOW when the current price allows
+                    TextView why1=text(r.optString("status",""),11);
+                    why1.setTextColor(PremiumUi.MUTED);why1.setMaxLines(3);
+                    LinearLayout.LayoutParams whyLp1=new LinearLayout.LayoutParams(-1,-2);
+                    whyLp1.setMargins(0,dp(4),0,0);
+                    panel.addView(why1,whyLp1);
+                    final String buyCode=r.optString("code","");
+                    final String buyName=nameOf(r);
+                    Button buyNow=button("즉시매수",true,()->requestGmoImmediateBuy(buyCode,buyName));
+                    buyNow.setTextSize(14);
+                    LinearLayout.LayoutParams buyLp=new LinearLayout.LayoutParams(-1,dp(44));
+                    buyLp.setMargins(0,dp(6),0,dp(2));
+                    panel.addView(buyNow,buyLp);
+                }
             }
             // A diverging geometric bar is an exact two-value comparison.
             // It does not pretend the app knows the intervening price path.
@@ -9311,6 +9326,44 @@ public final class UnifiedVisualActivity extends Activity {
         }catch(Throwable e){
             new RuntimeCrashStore(this).add("strategy_pause_ui",e);
         }
+    }
+
+    /** 1.4.5 (#275): 즉시매수 of a supply-demand buy-wait row. The service handles it on its own thread at once (paper buy only); the answer is shown in plain words. */
+    private void requestGmoImmediateBuy(final String code,final String name){
+        if(code==null||code.isEmpty())return;
+        final long sentAt=System.currentTimeMillis();
+        final AlertDialog box=new AlertDialog.Builder(this).setTitle(name+" 즉시매수")
+            .setMessage("현재가와 조건가를 확인하는 중입니다…").setPositiveButton("닫기",null).create();
+        box.show();
+        try{
+            Intent i=new Intent(this,UnifiedTradingService.class);
+            i.setAction(UnifiedTradingService.GMO_IMMEDIATE_BUY);
+            i.putExtra("request",new JSONObject().put("code",code).toString());
+            if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+        }catch(Throwable e){
+            new RuntimeCrashStore(this).add("gmo_immediate_buy_ui",e);
+            box.setMessage("요청을 보내지 못했습니다. 다시 눌러 주세요");
+            return;
+        }
+        pollGmoImmediateBuy(code,sentAt,box,0);
+    }
+
+    private void pollGmoImmediateBuy(final String code,final long sentAt,final AlertDialog box,final int tries){
+        main.postDelayed(()->{
+            try{
+                android.content.SharedPreferences p=getSharedPreferences("artitrade_gmo_immediate_buy_v145",MODE_PRIVATE);
+                if(p.getLong("at",0L)>=sentAt&&code.equals(p.getString("code",""))){
+                    JSONObject r=new JSONObject(p.getString("result","{}"));
+                    boolean ok=r.optBoolean("ok",false);
+                    box.setTitle(ok?"즉시매수 완료":"즉시매수 못 함");
+                    box.setMessage(r.optString("message","결과를 읽지 못했습니다"));
+                    if(ok)refresh(false);
+                    return;
+                }
+            }catch(Throwable ignored){}
+            if(tries>=40){box.setMessage("응답이 늦습니다. 잠시 뒤 매수대기·보유종목에서 확인해 주세요");return;}
+            pollGmoImmediateBuy(code,sentAt,box,tries+1);
+        },500L);
     }
 
     private void openStrategyPauseDialog(){

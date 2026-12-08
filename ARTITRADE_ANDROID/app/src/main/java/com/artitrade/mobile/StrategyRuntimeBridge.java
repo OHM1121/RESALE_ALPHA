@@ -313,6 +313,14 @@ final class StrategyRuntimeBridge {
             return error("STRATEGY_PAUSE_FAILED",e);}
     }
 
+    /** 1.4.5 (#275): the 즉시매수 button of a supply-demand buy-wait row; request {"code":"006140"}. PAPER only, never a broker order. Not synchronized: it must not wait behind a view build. */
+    JSONObject gmoImmediateBuyV145(String request){
+        if(module==null||!started)return error("GMO_IMMEDIATE_BUY_RUNTIME_NOT_READY",null);
+        try{return parse(module.callAttr("gmo_immediate_buy_v145",request==null?"{}":request));}
+        catch(Throwable e){crashes.add("python_gmo_immediate_buy_v145",e);
+            return error("GMO_IMMEDIATE_BUY_FAILED",e);}
+    }
+
     synchronized JSONObject setLive(String market,boolean enabled){
         if(!("stock".equals(market)||"coin".equals(market)))
             return error("INVALID_LIVE_MARKET",null);

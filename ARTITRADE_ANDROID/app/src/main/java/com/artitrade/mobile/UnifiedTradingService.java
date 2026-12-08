@@ -39,6 +39,7 @@ public final class UnifiedTradingService extends Service {
     static final String SET_LIVE="com.artitrade.mobile.SET_LIVE";
     static final String SET_TREND_MANUAL="com.artitrade.mobile.SET_TREND_MANUAL";
     static final String SET_STRATEGY_PAUSE="com.artitrade.mobile.SET_STRATEGY_PAUSE_V0730";
+    static final String GMO_IMMEDIATE_BUY="com.artitrade.mobile.GMO_IMMEDIATE_BUY_V145";
     static final String APPLY_OPERATION="com.artitrade.mobile.APPLY_OPERATION";
     static final String MANUAL_PAPER_SELL="com.artitrade.mobile.MANUAL_PAPER_SELL";
     static final String RETRY_SYNC="com.artitrade.mobile.RETRY_MSERVER_SYNC";
@@ -187,6 +188,11 @@ public final class UnifiedTradingService extends Service {
                 final boolean requestedEnabled=intent.getBooleanExtra("enabled",false);
                 new Thread(()->applyTrendManual(requestedMarket,requestedEnabled),
                     "artitrade-v045-manual-trend").start();
+            }
+            if(intent!=null&&GMO_IMMEDIATE_BUY.equals(intent.getAction())){
+                // 1.4.5 (owner): its own thread, started at once: the press is the top priority work of the program, nothing queues in front of it
+                final String buyRequest=intent.getStringExtra("request");
+                new Thread(()->applyGmoImmediateBuy(buyRequest),"artitrade-v145-gmo-immediate-buy").start();
             }
             if(intent!=null&&SET_STRATEGY_PAUSE.equals(intent.getAction())){
                 final String pauseRequest=intent.getStringExtra("request");
@@ -1003,6 +1009,29 @@ public final class UnifiedTradingService extends Service {
                     &&(strategy.liveEnabled("coin")||enabled.optBoolean("coin",false)))
                 strategy.setLive("coin",false);
         }catch(Throwable e){crashes.add("disarm_coin_"+reason,e);}
+    }
+
+    private void applyGmoImmediateBuy(String request){
+        JSONObject result;
+        try{
+            if(strategy==null||!strategy.isStarted()){
+                result=new JSONObject().put("ok",false).put("reason","ENGINE_NOT_READY")
+                    .put("message","프로그램 엔진이 아직 시작되지 않았습니다. 잠시 뒤 다시 눌러 주세요");
+            }else{
+                result=strategy.gmoImmediateBuyV145(request);
+                if(!result.has("message"))result.put("message",result.optString("error","결과를 읽지 못했습니다"));
+            }
+        }catch(Throwable e){
+            crashes.add("gmo_immediate_buy_service",e);
+            result=new JSONObject();
+            try{result.put("ok",false).put("reason","SERVICE_ERROR").put("message","즉시매수 처리 중 오류가 났습니다");}catch(Exception ignored){}
+        }
+        // The answer is shown to the owner; it is NOT a broker acknowledgement (paper buy only).
+        String code="";
+        try{code=new JSONObject(request==null?"{}":request).optString("code","");}catch(Exception ignored){}
+        getSharedPreferences("artitrade_gmo_immediate_buy_v145",MODE_PRIVATE)
+            .edit().putString("result",result.toString()).putString("code",code)
+            .putLong("at",System.currentTimeMillis()).commit();
     }
 
     private void applyStrategyPause(String request){

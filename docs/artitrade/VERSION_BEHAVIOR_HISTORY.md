@@ -462,3 +462,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.4.5 addendum (Bybit mark, not built yet)
 * Normal after 1.4.5: the header shows four marks (인터넷 / 업비트 / 키움 / 바이비트); the Bybit mark is green when Bybit answers a tiny public request within 2.5 s, amber when slower, red when it fails, grey while the phone has no internet; a red mark alone writes `BYBIT_LINK_CHANGED ok->down internet=ok` to the error history, not `LINK_DOWN`; the strategies are not stopped by it.
+
+## 1.4.5 addendum (supply-demand buy-wait, not built yet)
+* Normal after 1.4.5: a supply-demand buy-wait row can read `... · 사유: NXT 시세 구독 안 됨 / NXT 거래 가능 종목으로 확인 안 됨 / NXT 호가 없음·오래됨 / KRX 시세·호가 없음 / 개장 뒤에 만든 계획` (the plan did nothing on that tick for that reason); an NXT plan with `late_recovery` and `opening_source=FIRST_RECEIVED_NXT_0B_AFTER_OPEN_LADDER_ONLY` (engine started late / first print after 08:00:03); an audit row `GMO_IMMEDIATE_BUY_V145` and fills labelled `IMMEDIATE_BUY_DISPLAYED_ASK` after the 즉시매수 press; the button answers `지금은 살 수 없습니다: 매도1호가 X원이 조건가 Y원보다 높습니다` / `키움 NXT 거래 가능 목록에서 확인되지 않아...` / `지금은 거래 시간이 아닙니다` - these are answers, not errors.

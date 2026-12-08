@@ -2,6 +2,8 @@
 
 **Read `AGENTS.md` completely before touching ARTITRADE Android or build code.** It is the same mandatory cross-AI root-cause contract for Claude and all other coding agents.
 
+**R30 (every "why was it not bought" question / every waiting row): a plan that does nothing writes WHY into the plan and the row (no silent return); supply-demand buy-wait rows have 즉시매수 (one book inquiry, best ask vs condition, recorded ladder, paper only) - USER_STANDING_RULES R30.**
+
 **R29 (every dashboard / card UI change, unasked): neighbouring blocks with different content must differ in shape, the more important content (result in won) is the larger, counts are a slim strip; dashboard lists come from `dashboardList()` only (no scrapped strategy, no coin short, stopped time frames hidden) (USER_STANDING_RULES R29).**
 
 **R28 (every request to trade 스와핑 / 후보1·4·6 with REAL money, or to make its orders real): FIRST read `docs/artitrade/LIVE_TRADING_PRECONDITIONS.md` and answer with its checklist (resting orders for every signal cannot be held by a real account, up to 5 same-day entries since the 1.3.9 daily-limit lift, tick-size rounding, fill realism, API rate limits / market-order-disruption rules to confirm from the OFFICIAL docs, the Bybit short leg); real orders stay disabled until the owner decides every open item (USER_STANDING_RULES R28).**

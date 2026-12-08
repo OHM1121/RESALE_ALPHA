@@ -95,7 +95,8 @@
         271,
         272,
         273,
-        274
+        274,
+        275
       ],
       "contract": "No source-ready proof from a zero-length array; UI snapshot != original execution DB. 0.9.8 (#221): win rate per POSITION (DashboardCountPolicyV0980, hub frame win_rate), realized line ends at the card figure (RealizedTrend.anchored), the duplicate \"손익 구성\" card is gone, dashboard-page entrance motion; display only. 0.9.9 (#222): integrated tabs 일별수익 (KST calendar of SELL net results, DailyProfitV0990) and 분석 (per-position trades by buy hour / weekday / frame, remarks only with n >= 12 and a gap >= 12 points, AnalysisV0990); the per-market AI분석 tab is removed (ledger and export data untouched); SELL rows carry entry_at (android_runtime _attach_policy_symbol). 0.10.0 (#223): coin names show the BTC relation label (btc_follow) next to the name in holdings, fills and wait cards (display only)."
     },
@@ -130,7 +131,8 @@
         75,
         111,
         209,
-        274
+        274,
+        275
       ],
       "contract": "Only STARTED Python engine makes trading live. Failure does not masquerade as healthy heartbeat."
     },
@@ -176,7 +178,8 @@
       ],
       "issues": [
         53,
-        60
+        60,
+        275
       ],
       "contract": "Java-Python interface must report errors, not synthetic started states."
     },
@@ -206,7 +209,8 @@
         53,
         54,
         60,
-        232, 268],
+        232, 268,
+        275],
       "contract": "Original core starts eight original PAPER wallets; no fabricated fills or automatic LIVE."
     },
     {
@@ -485,7 +489,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/fresh_rule_v0680.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_entry_time_v036.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_partial_entry_v094.py",
-        "ARTITRADE_ANDROID/app/src/main/python/gmo_ladder_repair_v105.py"
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_ladder_repair_v105.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_immediate_buy_v145.py"
       ],
       "depends_on": [
         "STOCK_FEED",
@@ -511,7 +516,8 @@
         185,
         187,
         229,
-        230
+        230,
+        275
       ],
       "contract": "Zero fresh-epoch orders are healthy; GMO BUY/SELL require native confirmed paper wallet. Session-aware D+1 preopen must share one KRX session calendar; NXT premarket closed 2026-11-19, no phantom 08:00 buy. Overlay preplan fixes are partial; native first opening 09:00 guard may prevent 10:00 venue official open (#80). 0.5.5 (#171): gmo_held_exit_v0550 (installed from android_runtime_v078, failure-tolerant) wraps d_live.LivePaperRunner._new_tick (ingress counters of held GMO codes), _start_market_workers (watchdog thread: newest fresh <=3 s print of each held code offered to GMOService.on_live_tick every 0.4 s) and GMOService.on_live_tick (engine call counter); issue GMO_HELD_TP_TOUCH_UNPROCESSED and stock/gmo_held_lane_v0550.json; the 3 s freshness gate is unchanged. 0.5.6 (#172): gmo_resting_tp_v0560 (installed from android_runtime_v078, failure-tolerant) replaces projectgmo.engine.Engine._trigger_first_tp: the first take-profit is a RESTING sell at up_tick(entry x (1 + first_profit_target)); a real print at or above that price after the latest BUY fill fills it at its own limit price (no book, no 3 s gate), remaining split-buy orders are cancelled, the stage follows the engine fill; gmo_held_exit_v0550.record_ingress keeps the first qualifying print at the feed ingress and the watchdog applies it under the GMO lock (apply_touches). Later exit rules unchanged. 0.5.7 (#173): gmo_resting_tp_v0560.catch_up (called every 30 s by the gmo_held_exit_v0550 watchdog thread, also right after start) reads the finished 1m/5m candles of the local bars table through runner.store.connect(): for a held position in stage NORMAL the earliest candle that started after the latest BUY fill and whose high reached the resting price fills the resting take-profit at its limit at the candle end (engine _trigger_first_tp / fill), protected_peak = the highest high since; log RESTING_TP_CATCHUP_V0560; later app-evaluated exits are not replayed. 0.6.6 (#185): the six in_regular_clock sites of projectgmo/engine.py use krx_session_v041.in_tradable_clock (POST fills like regular). 0.6.8 (#187): the 3 second book / print tests of this node use fresh_rule_v0680 (book: 3 s or, while the real-time line is alive, 2 min; print: 3 s or, while alive, 115 s; dead line = 3 s); engine sha 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c. 1.0.5 (#229): the D+1 ladder rungs are the condition price (30 %), 0.5 % below it (35 %) and 2 % below it (35 %), each drop measured from the CONDITION price (Preplanner.LADDER_DROPS_ACTIVE = (0, 0.005, 0.02), LADDER_FROM_CONDITION = True; the 0.5.1 chained geometry stays the default of compute_ladder for its tests); rungs at or above the current price are bought at once at the current price, the cheaper rung rests and fills when a trade comes down to it. 1.0.6 (#230): gmo_ladder_repair_v105 (started from android_runtime_v078, failure-tolerant, never during the regular session, max 3 attempts, one run per entry) puts the D+1 ladder entries of earlier days into the ledger as the 0.5 % / 2 % rule would have made them (006140 2026-12-03): inside engine._lock it uses the engine's own Engine.fill / _cancel / acknowledge_cancel / _log for at most the L2 / L3 orders of an UNTOUCHED holding (no exit started, position still held), evidence only from the ledger (L1 fill, the ask size of the book that confirmed it, the final day low in gmo_daily_ohlc); a copy of the state file PROJECTGMO_V1.0_account_state.PRE_LADDER_REPAIR_V105.json is made first; the state is written once by the service's own atomic _persist(True); the audit row GMO_LADDER_REPAIR_V105 is the marker. No SQLite write, no network, no loop over history."
     },
@@ -935,7 +941,8 @@
       ],
       "issues": [
         80,
-        82
+        82,
+        275
       ],
       "contract": "True D+1 date, verified live exchange 0B, native KRX session by exact date; replay/restart preplan rearmed, no substitute for official opener, verified D close independent fallback, never automatic live-enable, broker order ID only from native adapter."
     },

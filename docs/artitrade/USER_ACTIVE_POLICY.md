@@ -954,3 +954,8 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** the Bybit connection state (swapping strategy) belongs in the header next to the internet / Upbit / Kiwoom marks.
 - **Now active (source):** fourth mark '바이비트' from a 30-second public Bybit time request; green / amber / red / grey as the other marks.
 - **새 지시와 충돌하는 부분:** none.
+
+## 2026-12-08: supply-demand buy-wait - reason and 즉시매수 (owner, issue #275, version 1.4.5 - not built yet)
+- **Owner instruction:** explain why an NXT-eligible supply-demand candidate was not bought from 08:00 / after 09:00 although the condition held; the buy-wait row of 수급매매 gets a 즉시매수 button: the program treats the press as the top priority job, compares the current price and the condition value and buys at once if it can.
+- **Now active (source):** the buy-wait row shows the wait reason; 즉시매수 = one official order-book inquiry, best ask <= condition price of the recorded ladder -> the ladder is placed and the rungs at or above the ask are bought now against the displayed size (paper only, rung 1 = 30 % of the per-stock limit); otherwise a refusal with the numbers.
+- **새 지시와 충돌하는 부분:** none (the ladder, its rungs and the per-stock limit are unchanged).

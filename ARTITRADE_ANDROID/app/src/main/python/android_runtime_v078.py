@@ -3235,3 +3235,10 @@ except Exception as _exc_pause_v0730:
 def strategy_pause_v0730(request):
     """Android service entry: JSON {"op":"get"|"set",...} -> JSON {"ok":..,"state":..}."""
     return _strategy_pause_v0730.request(request)
+
+# 1.4.5 (#275): the 즉시매수 button of a supply-demand buy-wait row (PAPER only; one official order-book inquiry, then the recorded ladder is bought now if the price allows).
+import gmo_immediate_buy_v145 as _gmo_immediate_buy_v145
+
+def gmo_immediate_buy_v145(request):
+    """Android service entry: JSON {"code": "006140"} -> JSON {"ok","reason","message",...}."""
+    return _gmo_immediate_buy_v145.request(request)
