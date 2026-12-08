@@ -45,7 +45,9 @@ BOOK_CONFIRM_MAX_GAP=60.0
 #   rung 1 = the buy-condition price, 30 % of the per-stock limit; rung 2 = 1 % below rung 1, 35 %; rung 3 = 2 % below rung 2, 40 %.
 # The owner's three shares add up to 105 %: the per-stock limit is never exceeded, so the last rung takes what is left (35 %).
 LADDER_ENABLED=True
-LADDER_FRACTIONS=(0.30,0.35,0.40)
+# 1.4.7 (owner 2026-12-08, HD건설기계: bought 1 share at 81,400 although the condition was 82,100): the split is 60 % / 25 % / 15 % (rung 1 / 2 / 3); the per-stock limit stays seed / simultaneous holdings of the operation settings
+LADDER_FRACTIONS=(0.60,0.25,0.15)
+LADDER_FRACTIONS_V0510=(0.30,0.35,0.40)       # 1.4.6 and before, kept for the record
 LADDER_DROPS=(0.0,0.01,0.02)                  # the 0.5.1 geometry (kept for the record and its tests)
 # 1.0.4 / 1.0.5 (#228 / #229, owner 12-04, PJ전자 12-03): the 1 % / 2 %-below-the-PREVIOUS-rung geometry left 70 % of the limit unbought (rungs 4,880 / 4,780 under a stock
 # trading at 4,885). 1.0.4 put every rung on the condition price; the owner then set the geometry: rung 2 = 0.5 % and rung 3 = 2 % BELOW THE CONDITION PRICE (not chained).
@@ -54,7 +56,7 @@ LADDER_DROPS_OWNER_V105=(0.0,0.005,0.02)
 LADDER_DROPS_OWNER_V104=(0.0,0.0,0.0)           # 1.0.4 (all rungs on the condition price), kept for the record
 LADDER_SUFFIX=("L1","L2","L3","GAP")
 
-def compute_ladder(condition,budget,fee,drops=None,from_condition=False):
+def compute_ladder(condition,budget,fee,drops=None,from_condition=False,fractions=None):
     """Rungs [{rung, price, budget_fraction, quantity}] from the buy-condition price and the per-stock limit. Prices are floored to a tick.
     `drops` default = the 0.5.1 geometry (each drop from the PREVIOUS rung); `from_condition=True` (1.0.5): each drop from the condition price."""
     drops=LADDER_DROPS if drops is None else drops
@@ -62,7 +64,7 @@ def compute_ladder(condition,budget,fee,drops=None,from_condition=False):
     for drop in drops[1:]:
         prices.append(int(down_tick((int(condition) if from_condition else prices[-1])*(1.0-drop))))
     left=1.0;rungs=[]
-    for index,(price,fraction) in enumerate(zip(prices,LADDER_FRACTIONS),1):
+    for index,(price,fraction) in enumerate(zip(prices,LADDER_FRACTIONS if fractions is None else fractions),1):
         use=round(min(fraction,left),6);left=round(left-use,6)
         qty=int(math.floor(float(budget)*use/(price*(1.0+float(fee))))) if price>0 and use>0 else 0
         rungs.append({"rung":index,"price":price,"budget_fraction":use,"quantity":qty})

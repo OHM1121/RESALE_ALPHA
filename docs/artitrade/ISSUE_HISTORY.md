@@ -392,3 +392,6 @@ Owner: 'find the supply-demand errors and give the apk' (STOCK_ERROR_HISTORY 12-
 
 ## #277 - 1.4.6 즉시매수 button on every supply-demand buy-wait row (2026-12-08)
 Owner: 'there is no button on the buy-wait row'. The 1.4.5 button needed a plan status, which a D+1 candidate row does not have until its plan exists. Now shown for every supply-demand row (source gmo / gmo flag / plan status). Family OWNER_RULE_PARTIAL_SCOPE. GitHub #244. SOURCE_FIXED, CI pending.
+
+## #278 - 1.4.7 supply-demand split 60 / 25 / 15 % and HD건설기계 set to 4 shares (2026-12-08)
+Owner: HD건설기계 (267270), condition 82,100, price fell to 80,000, only 1 share bought at 81,400: split 60 / 25 / 15 %, ledger position 4 shares; the limit (500,000 won) is seed 2,000,000 / 4 holdings from the operation settings, never fixed in code. `gmo_ledger_fix_v146` sets the position once (engine functions, state copy first). GitHub #245. SOURCE_FIXED, CI pending.

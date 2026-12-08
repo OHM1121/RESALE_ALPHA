@@ -959,3 +959,7 @@ a new instruction appears different. Cross-check original
 - **Owner instruction:** explain why an NXT-eligible supply-demand candidate was not bought from 08:00 / after 09:00 although the condition held; the buy-wait row of 수급매매 gets a 즉시매수 button: the program treats the press as the top priority job, compares the current price and the condition value and buys at once if it can.
 - **Now active (source):** the buy-wait row shows the wait reason; 즉시매수 = one official order-book inquiry, best ask <= condition price of the recorded ladder -> the ladder is placed and the rungs at or above the ask are bought now against the displayed size (paper only, rung 1 = 30 % of the per-stock limit); otherwise a refusal with the numbers.
 - **새 지시와 충돌하는 부분:** none (the ladder, its rungs and the per-stock limit are unchanged).
+
+## 2026-12-08: supply-demand split 60 / 25 / 15 % and per-stock limit from the operation settings (owner, issue #278, version 1.4.7)
+- **Owner instruction:** rung 1 = 60 %, rung 2 = 25 %, rung 3 = 15 % of the per-stock limit; the limit is the operation settings' seed / simultaneous holdings (not a fixed number); HD건설기계 ledger set to 4 shares.
+- **새 지시와 충돌하는 부분:** the 0.5.1 split 30 / 35 / 35 % is replaced (kept as LADDER_FRACTIONS_V0510 for the 12-03 repair only).

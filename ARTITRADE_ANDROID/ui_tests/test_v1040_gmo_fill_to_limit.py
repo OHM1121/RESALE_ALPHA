@@ -20,7 +20,7 @@ class Geometry(unittest.TestCase):
         self.assertTrue(pre.Preplanner.LADDER_FROM_CONDITION)
         rungs = pre.compute_ladder(4930, 400000, 0.00015, pre.LADDER_DROPS_OWNER_V105, True)
         self.assertEqual([r["price"] for r in rungs], [4930, 4905, 4830])       # 4930 x 0.995 = 4905.35 -> 4,905 ; 4930 x 0.98 = 4831.4 -> 4,830 (tick 5, floored)
-        self.assertEqual([round(r["budget_fraction"], 2) for r in rungs], [0.30, 0.35, 0.35])
+        self.assertEqual([round(r["budget_fraction"], 2) for r in rungs], [0.60, 0.25, 0.15])   # 1.4.7 (owner 12-08): 60 / 25 / 15 %
         # the 0.5.1 geometry is still what compute_ladder returns without arguments (the pinned tests)
         self.assertEqual([r["price"] for r in pre.compute_ladder(4930, 400000, 0.00015)], [4930, 4880, 4780])
         # chained and from-the-condition differ only below rung 2
@@ -58,8 +58,8 @@ class Live(unittest.TestCase):
         s.print_(at(9, 0, 19), 4950, 400, ask=4950, bid=4900)
         self.assertEqual((got["L1"].state, got["L2"].state), ("FILLED", "FILLED"))
         self.assertEqual(got["L3"].filled, 0)
-        self.assertGreaterEqual(s.spent, 0.62 * s.budget)
-        self.assertLessEqual(s.spent, 0.68 * s.budget)
+        self.assertGreaterEqual(s.spent, 0.82 * s.budget)       # 1.4.7: rungs 1 + 2 = 60 + 25 % of the limit
+        self.assertLessEqual(s.spent, 0.88 * s.budget)
 
     def test_the_cheaper_rung_fills_when_a_trade_comes_down_to_it(self):
         s = self.sim()

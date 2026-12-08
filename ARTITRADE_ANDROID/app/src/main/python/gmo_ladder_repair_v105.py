@@ -102,7 +102,7 @@ def repair_one(service, code, day, rungs, today_iso):
     if condition is None:
         return {"code": code, "entry": day, "skipped": "NO_LADDER_RECORD"}
     fee = float(engine.cfg.buy_fee)
-    new = pre.compute_ladder(condition, per, fee, pre.LADDER_DROPS_OWNER_V105, True)
+    new = pre.compute_ladder(condition, per, fee, pre.LADDER_DROPS_OWNER_V105, True, pre.LADDER_FRACTIONS_V0510)   # 1.4.7: the repair of the 12-03 case keeps the split of that day (30 / 35 / 35 %)
     price = {"L%d" % r["rung"]: int(r["price"]) for r in new}
     share = {"L%d" % r["rung"]: float(r["budget_fraction"]) for r in new}
     l1 = rungs["L1"]

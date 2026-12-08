@@ -3047,6 +3047,8 @@ try:
     import os as _os_v106
     import gmo_ladder_repair_v105 as _gmo_ladder_repair_v105
     if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_gmo_ladder_repair_v105.start()
+    import gmo_ledger_fix_v146 as _gmo_ledger_fix_v146      # 1.4.7 (owner 12-08): HD건설기계 position set to 4 shares, once
+    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_gmo_ledger_fix_v146.start()
 except Exception as _glr_exc:
     try:
         _core.__dict__.setdefault('_v106_ladder_repair_error',repr(_glr_exc)[:200])

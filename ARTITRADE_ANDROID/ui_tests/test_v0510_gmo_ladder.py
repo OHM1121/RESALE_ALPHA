@@ -31,7 +31,7 @@ class Base(unittest.TestCase):
 
 class LadderMath(unittest.TestCase):
     def test_owner_example_prices_and_shares(self):
-        rungs = pre.compute_ladder(5000, 500000, 0.00015)
+        rungs = pre.compute_ladder(5000, 500000, 0.00015, None, False, pre.LADDER_FRACTIONS_V0510)   # 1.4.7: the split of 0.5.1 is pinned here (the live split is 60 / 25 / 15 %)
         self.assertEqual([r["price"] for r in rungs], [5000, 4950, 4850])          # -1 % from rung 1, -2 % from rung 2, tick floored
         self.assertEqual([r["budget_fraction"] for r in rungs], [0.30, 0.35, 0.35])  # 30 + 35 + 40 would be 105 %: the last rung takes what is left
         self.assertLessEqual(sum(r["quantity"] * r["price"] * 1.00015 for r in rungs), 500000)
@@ -39,7 +39,7 @@ class LadderMath(unittest.TestCase):
 
     def test_the_total_never_exceeds_the_per_stock_limit(self):
         for condition in (1990, 5500, 12300, 48350, 251000):
-            rungs = pre.compute_ladder(condition, 500000, 0.00015)
+            rungs = pre.compute_ladder(condition, 500000, 0.00015, None, False, pre.LADDER_FRACTIONS_V0510)
             self.assertLessEqual(sum(r["quantity"] * r["price"] * 1.00015 for r in rungs), 500000 + 1e-6)
             self.assertAlmostEqual(sum(r["budget_fraction"] for r in rungs), 1.0)
 
@@ -90,7 +90,7 @@ class Orders(Base):
 
     def test_a_rung_at_or_above_the_ask_is_bought_at_the_ask_and_the_others_wait(self):
         s = self.sim()
-        s.book(at(9, 0, 18), 4990, 4900, 50)
+        s.book(at(9, 0, 18), 4990, 4900, 500)    # 1.4.7: rung 1 is 60 % of the limit now, the displayed size must cover it
         s.print_(at(9, 0, 19), 4990, 5, ask=4990, bid=4900)
         got = self.rungs(s)
         self.assertEqual((got["L1"].filled, got["L2"].filled, got["L3"].filled), (got["L1"].requested, 0, 0))

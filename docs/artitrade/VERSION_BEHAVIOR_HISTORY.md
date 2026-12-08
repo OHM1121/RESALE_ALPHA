@@ -471,3 +471,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.4.6 (button on every supply-demand buy-wait row)
 * Normal after 1.4.6: every supply-demand row of the buy-wait list has the 즉시매수 button; outside NXT 08:00-08:50 / KRX 09:00-15:30 it answers `지금은 거래 시간이 아닙니다`.
+
+## 1.4.7 (supply-demand split and ledger fix)
+* Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
