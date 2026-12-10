@@ -828,6 +828,37 @@
       "coverage": {
         "build.gradle / version issue / workflow / test file names of 1.4.0": "fixed"
       }
+    },
+    {
+      "id": "BROKER_API_RATE_LIMIT",
+      "title": "Broker flow limit lowered or exceeded: several modules each pace themselves but the sum passes the limit",
+      "keywords": [
+        "rate",
+        "limit",
+        "429",
+        "유량",
+        "초당",
+        "flow",
+        "throttle",
+        "kiwoom",
+        "키움",
+        "ka10004",
+        "ka10080",
+        "ka10081",
+        "ka10001"
+      ],
+      "history": [
+        "0.5.8 rest_book_confirm: 0.5 s gap (book inquiries only)",
+        "0.5.5 market_trend_history: 1.0 / 0.35 s gap (history only)",
+        "0.6.0 chart pages: 1.0 s",
+        "1.4.8 #279: Kiwoom notice 2026-12-09, quote / chart category 3 calls per second"
+      ],
+      "why_it_came_back": "Each module paced only its own calls; no sum over modules, new workers (1.4.5 auto book every 5 s) added load.",
+      "root_fix": "kiwoom_rate_gate_v148: every NEW Kiwoom quote / chart inquiry must call gate.wait() (blocking worker) or gate.try_acquire() (fail closed) first.",
+      "coverage": {
+        "ka10001 ka10004 ka10080 (repo call sites)": "fixed 1.4.8",
+        "ka10081 / ka10032 / vendor d_live internal calls": "history REST gated; vendor internal calls NOT counted (headroom 0.5 per second)"
+      }
     }
   ]
 }

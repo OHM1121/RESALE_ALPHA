@@ -79,6 +79,8 @@ def fetch_pages(api, code, frame, now, pages, horizon_stamp, sleep=time.sleep):
     out, cont, next_key = {}, "N", ""
     for page in range(pages):
         try:
+            import kiwoom_rate_gate_v148 as _gate
+            _gate.wait()                                       # 1.4.8: shared quote / chart pace
             packet = api.post("ka10080", "/api/dostk/chart", body, cont, next_key)
         except Exception:
             if page == 0:

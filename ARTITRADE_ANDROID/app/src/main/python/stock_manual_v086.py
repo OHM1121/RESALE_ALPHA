@@ -146,6 +146,8 @@ def _rest_bid(runner,code,now):
     # ONE explicit read per confirmed user request. Never loop/subscribe or
     # let the REST result drive automatic strategy orders.
     wait_market_rest_slot()
+    import kiwoom_rate_gate_v148 as _gate
+    _gate.wait()                                           # 1.4.8: shared quote / chart pace
     api=ReadOnlyMarketAPI(owner_api.key,owner_api.secret)
     data=api.post(REST_API,REST_PATH,{'stk_cd':code})
     if not isinstance(data,dict):raise ValueError('KA10004_RESPONSE_NOT_OBJECT')

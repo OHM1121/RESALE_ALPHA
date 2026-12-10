@@ -248,6 +248,8 @@ def _rest_quote_loop(runner):
                 else:
                     from d_live import ReadOnlyMarketAPI
                     display_api=ReadOnlyMarketAPI(owner_api.key,owner_api.secret)
+            import kiwoom_rate_gate_v148 as _gate
+            _gate.wait()                                       # 1.4.8: shared quote / chart pace
             reply=display_api.post('ka10001','/api/dostk/stkinfo',{'stk_cd':code})
             if not isinstance(reply,dict):raise ValueError('KIWOOM_REST_PAYLOAD_INVALID')
             returned=_stock_code(reply.get('stk_cd'))
