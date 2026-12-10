@@ -8035,9 +8035,9 @@
       "title": "Supply-demand split 60 / 25 / 15 % and the ledger position of HD건설기계 set to 4 shares",
       "evidence": "ui_tests/test_v1470_gmo_ledger_and_split.py (6): fractions and the owner example (limit 500,000, condition 82,100: rungs 3 / 1 / 0 shares), the limit is NOT hard coded (seed / max_positions; android_operation_bridge applies the settings to the engine), the fix sets 3 + 1 shares at the real fill price 81,400 with the cash following, one run only, nothing without the position; test_v0510 / v1040 pinned numbers updated, test_v1060 unchanged (repair keeps the old split). Not run on the phone.",
       "root": "The 0.5.1 split (30 / 35 / 35 %) buys one share of an 82,000 won stock per rung; the ladder only buys when the stream gives a fresh book (fixed in 1.4.5).",
-      "status": "SOURCE_FIXED",
+      "status": "CI_VERIFIED",
       "fix_version": "1.4.7",
-      "ci": "PENDING",
+      "ci": "CI_VERIFIED (run 47977166110, source caf070ce)",
       "device": "UNVERIFIED",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/gmo_d1_preplan_v097.py",
