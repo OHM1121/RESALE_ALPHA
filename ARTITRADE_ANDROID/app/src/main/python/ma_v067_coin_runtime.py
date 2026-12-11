@@ -363,6 +363,63 @@ def _record_v074_ma_observation(symbol,frame,bar_end,reason,details=None):
         pass
 
 
+_TRACE={}
+_TRACE_MAX=300
+
+
+def _dec_or_none(value):
+    try:
+        from decimal import Decimal as _D
+        out=_D(str(value))
+        return out if out.is_finite() else None
+    except Exception:
+        return None
+
+
+def _trace_event(self,order,book,now,result,why):
+    """1.5.6 (owner 2026-12-11 "기록 추가"): why does a 15-second MA entry order not fill? One in-memory trace per order, flushed ONCE when the order fills or expires
+    into the research decision journal (UP_ORDER_TRACE_FILLED / UP_ORDER_TRACE_EXPIRED). Record only: it never changes the order, the fill or the wallet."""
+    try:
+        oid=int(order['id'])
+        created=dt.datetime.fromisoformat(str(order['created_at']))
+        age=(now-created).total_seconds()
+        ask=_dec_or_none(book.get('ask'));size=_dec_or_none(book.get('ask_size'))
+        bid=_dec_or_none(book.get('bid'));bsize=_dec_or_none(book.get('bid_size'))
+        limit=_dec_or_none(order['limit_price']) if 'limit_price' in order.keys() else None
+        stamp=_dec_or_none(book.get('timestamp'))
+        row=_TRACE.setdefault(oid,{'tf':str(order['tf']),'market':str(order['market']),'ref_at':str(order['ref_at']),'created_at':str(order['created_at']),
+                                   'limit':str(limit),'events':0,'whys':{},'samples':[]})
+        row['events']+=1
+        row['whys'][why]=row['whys'].get(why,0)+1
+        depth_krw=None
+        if ask is not None and size is not None:
+            depth_krw=int(size*_dec_or_none('0.5')*ask)      # the vendor pays at most 50 % of the ask size
+        sample={'t':round(age,2),'ask':str(ask),'ask_size':str(size),'bid':str(bid),'bid_size':str(bsize),'depth_krw':depth_krw,'why':why,
+                'book_age_s':(round(abs(now.timestamp()-float(stamp)/1000),2) if stamp is not None else None)}
+        marks=row.setdefault('marks',set())
+        for mark in (0,5,10,15):
+            if age>=mark and mark not in marks:
+                marks.add(mark);row['samples'].append(dict(sample,mark=mark))
+        if why not in ('NOT_PENDING',):
+            row['last']=sample
+        if len(_TRACE)>_TRACE_MAX:
+            for key in sorted(_TRACE)[:len(_TRACE)-_TRACE_MAX]:_TRACE.pop(key,None)
+    except Exception:
+        pass
+
+
+def _trace_emit(order_id,symbol,result,now):
+    try:
+        row=_TRACE.pop(int(order_id),None)
+        if not row:return
+        row.pop('marks',None)
+        row['result']=result
+        row['closed_at']=now.isoformat() if isinstance(now,dt.datetime) else str(now)
+        _record_v074_ma_observation(symbol,row.get('tf','30m'),row.get('ref_at',''),'UP_ORDER_TRACE_'+result,row)
+    except Exception:
+        pass
+
+
 def _new_up_candidate(self,book,now):
     from d_upbit import floor_tick,SECONDS
     if not isinstance(book,dict):return
@@ -499,6 +556,12 @@ def _new_up_candidate(self,book,now):
                                             'UP_CANDIDATE_REGISTERED_NATIVE_FILL_PENDING',
                                             {'trade_price':str(price),
                                              'ask':str(ask),
+                                             'ask_size':str(book.get('ask_size')),
+                                             'bid':str(book.get('bid')),
+                                             'bid_size':str(book.get('bid_size')),
+                                             'limit':str(limit),'tick':str(tick),
+                                             'spread_ticks':(str((ask-Decimal(str(book['bid'])))/tick) if tick else ''),
+                                             'book_age_s':round(abs(submit_now.timestamp()-float(book['timestamp'])/1000),2),
                                              'ma120_delta':verdict.get('ma_120_delta')})
             else:
                 _record_v074_ma_observation(symbol,tf,end.isoformat(),
@@ -532,6 +595,7 @@ def _expire_or_rebound(self,c,book,now):
                               (row['order_id'],))
                     c.execute("UPDATE candidates SET reason='MA_V067_UP_15S_EXPIRED' WHERE id=?",
                               (row['candidate_id'],))
+                    _trace_emit(row['order_id'],symbol,'EXPIRED',now)
             except (TypeError,ValueError):pass
         elif kind=='REVERSAL_BEAR':
             state=features.get('ma_v067_low_state') or {}
@@ -1051,6 +1115,7 @@ def install():
         if block:
             # 0.2.9 regime table: no NEW MA entry now (order stays PENDING, re-checked next book).
             _note_block(self,c,order,block,now)
+            _trace_event(self,order,book,now,0,'REGIME_BLOCK')
             return 0
         if size_factor<1:
             # Owner rule 2026-11-21: market score <= -10 -> half the per-symbol limit (see
@@ -1082,11 +1147,21 @@ def install():
         except Exception:
             rr=None
         res=old_buy(self,c,order,book,seen,available)
+        if not res:
+            try:
+                limit_value=_dec_or_none(order['limit_price']);ask_value=_dec_or_none(book.get('ask'));size_value=_dec_or_none(book.get('ask_size'))
+                if limit_value is not None and ask_value is not None and ask_value>limit_value:why='ASK_ABOVE_LIMIT'
+                elif ask_value is not None and size_value is not None and int(size_value*_dec_or_none('0.5')*ask_value)<5000:why='ASK_DEPTH_UNDER_MIN_ORDER'
+                else:why='NO_FILL_OTHER'
+            except Exception:
+                why='NO_FILL_UNKNOWN'
+            _trace_event(self,order,book,now,0,why)
         if res:
             pos=c.execute("""SELECT * FROM positions
                 WHERE tf=? AND market=? AND ref_at=? ORDER BY id DESC LIMIT 1""",
                 (order['tf'],order['market'],order['ref_at'])).fetchone()
             if pos:
+                _trace_event(self,order,book,now,1,'FILLED');_trace_emit(order['id'],order['market'],'FILLED',now)
                 _on_real_buy(self,c,pos)
                 _record_buy_size(c,pos['id'],score_at_buy,size_factor,rr)
                 try:

@@ -8399,6 +8399,7 @@
       "defined_functions": [
         "_bar_close",
         "_buy_size_evidence",
+        "_dec_or_none",
         "_exit_bid_levels",
         "_expire_or_rebound",
         "_historical_bear",
@@ -8423,6 +8424,8 @@
         "_sync_existing_ma_hold_deadlines",
         "_table",
         "_take_levels",
+        "_trace_emit",
+        "_trace_event",
         "_v014_exit_block",
         "_v074_coin_tick_worker",
         "book",
@@ -8472,22 +8475,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1106,
+          "line": 1181,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1134,
+          "line": 1209,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1172,
+          "line": 1247,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "48810a6f011463d0a3bdd74ef04755186ddb167f833ae27d39a8f5dd72293d16"
+      "sha256": "6a8fb89e31ff9764a3c15c3eb4c08ee3fa725e2cefeda7781bfa9bba1f4556d9"
     },
     {
       "defined_classes": [],
