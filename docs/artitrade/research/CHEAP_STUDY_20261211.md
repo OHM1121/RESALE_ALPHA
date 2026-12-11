@@ -11,3 +11,11 @@ Data: Upbit daily candles, the 12 of the top-30 coins with >= 800 days of histor
 Single criteria: none stands out (c1 trapped holders 30-day -0.94 %, c5 capitulation 3-day +0.72 % then 7-day -1.15 % / 14-day -1.67 %).
 Reading: when most criteria hold together the crowd buys together and the market bounces for 1-3 days (up in 65-70 % of the cases against 45 %), but it is no durable bottom: after 7-30 days the result is back to the baseline and the price still falls a further 13 % on average within 30 days. One criterion alone or the plain "fell 40 %" rule has no edge (the latter keeps falling: 14-day -3.9 %).
 Limits: 12 coins, 33 independent episodes that are not independent across coins (market-wide days), no significance test beyond counts, BTC reached 4 of 5 on one evaluable day (2026-02-05: +13.0 % after 1 day, +12.6 % after 3 days). Not an entry rule; it describes the synchronised-buying bounce seen on 12-05.
+
+## 2. Which dates in the last year met the criteria (2026-12-11)
+Script `tools/artitrade/analysis/cheap_dates.py`, result `cheap_dates_20261211.json` (12 coins with >= 800 daily bars).
+- BTC met >= 4 of 5 criteria on only three days: 2026-02-05 (92,920,000원), 2026-12-04 (62,886,000원), 2026-12-05 (59,357,000원).
+- Most coins at once (>= 4 criteria): 2026-02-05 (7 of 12), 2026-12-04 and 2026-12-05 (4 of 12 each), 2026-01-31 (3 of 12), 2026-06-05 (3 of 12).
+- 2025-12-16 .. 12-24: 7 of 12 coins met >= 3 criteria for many days while BTC met 0 (alt-coin-only cheapness).
+- Follow-up of BTC: 2026-02-05 +13.0 % (1 d), +4.7 % (7 d), +7.0 % (30 d); 2026-01-31 -12.8 % (7 d), -14.5 % (30 d); 2026-02-04 -13.9 % (1 d).
+UNVERIFIED: daily bars, 12 coins, survivorship bias.

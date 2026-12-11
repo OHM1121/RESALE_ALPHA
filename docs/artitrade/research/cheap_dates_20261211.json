@@ -1,0 +1,6550 @@
+{
+ "markets": [
+  "KRW-BTC",
+  "KRW-USDT",
+  "KRW-XRP",
+  "KRW-ETH",
+  "KRW-SOL",
+  "KRW-AHT",
+  "KRW-NEAR",
+  "KRW-ZETA",
+  "KRW-XLM",
+  "KRW-ALGO",
+  "KRW-ONDO",
+  "KRW-CKB"
+ ],
+ "days": [
+  {
+   "date": "2025-12-12",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 134902000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": -2.7,
+   "btc_ret_30": -0.9
+  },
+  {
+   "date": "2025-12-13",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 1,
+   "btc_close": 134733000.0,
+   "btc_ret_1": -2.2,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": -0.1
+  },
+  {
+   "date": "2025-12-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 131795000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": 0.0,
+   "btc_ret_30": 6.2
+  },
+  {
+   "date": "2025-12-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 129132000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": 2.4,
+   "btc_ret_30": 10.1
+  },
+  {
+   "date": "2025-12-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 130682000.0,
+   "btc_ret_1": -1.5,
+   "btc_ret_7": -0.2,
+   "btc_ret_30": 7.8
+  },
+  {
+   "date": "2025-12-17",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 128680000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": 0.4,
+   "btc_ret_30": 9.6
+  },
+  {
+   "date": "2025-12-18",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 127135000.0,
+   "btc_ret_1": 3.2,
+   "btc_ret_7": 1.1,
+   "btc_ret_30": 10.5
+  },
+  {
+   "date": "2025-12-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 131223000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -2.3,
+   "btc_ret_30": 5.9
+  },
+  {
+   "date": "2025-12-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 131469000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": 4.2
+  },
+  {
+   "date": "2025-12-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 131860000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": -0.0
+  },
+  {
+   "date": "2025-12-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 132200000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": -3.8,
+   "btc_ret_30": 0.2
+  },
+  {
+   "date": "2025-12-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 130451000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -1.4,
+   "btc_ret_30": 1.8
+  },
+  {
+   "date": "2025-12-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 1,
+   "btc_close": 129236000.0,
+   "btc_ret_1": -0.6,
+   "btc_ret_7": -0.9,
+   "btc_ret_30": 2.1
+  },
+  {
+   "date": "2025-12-25",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 128498000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": 2.4
+  },
+  {
+   "date": "2025-12-26",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 128152000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 1.6,
+   "btc_ret_30": 0.3
+  },
+  {
+   "date": "2025-12-27",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 128298000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": 2.2,
+   "btc_ret_30": 0.9
+  },
+  {
+   "date": "2025-12-28",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 127914000.0,
+   "btc_ret_1": -0.6,
+   "btc_ret_7": 3.5,
+   "btc_ret_30": 1.4
+  },
+  {
+   "date": "2025-12-29",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 127161000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 7.0,
+   "btc_ret_30": 1.5
+  },
+  {
+   "date": "2025-12-30",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 128570000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": 6.0,
+   "btc_ret_30": -3.3
+  },
+  {
+   "date": "2025-12-31",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 128067000.0,
+   "btc_ret_1": 0.6,
+   "btc_ret_7": 3.8,
+   "btc_ret_30": -2.2
+  },
+  {
+   "date": "2026-01-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 128830000.0,
+   "btc_ret_1": 1.0,
+   "btc_ret_7": 3.4,
+   "btc_ret_30": -8.7
+  },
+  {
+   "date": "2026-01-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 130150000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": 2.5,
+   "btc_ret_30": -12.9
+  },
+  {
+   "date": "2026-01-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 131077000.0,
+   "btc_ret_1": 1.0,
+   "btc_ret_7": 1.9,
+   "btc_ret_30": -10.7
+  },
+  {
+   "date": "2026-01-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 132386000.0,
+   "btc_ret_1": 2.8,
+   "btc_ret_7": 1.0,
+   "btc_ret_30": -15.5
+  },
+  {
+   "date": "2026-01-05",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 136074000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -1.1,
+   "btc_ret_30": -20.7
+  },
+  {
+   "date": "2026-01-06",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 136299000.0,
+   "btc_ret_1": -2.5,
+   "btc_ret_7": 2.7,
+   "btc_ret_30": -31.8
+  },
+  {
+   "date": "2026-01-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 132939000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 6.9,
+   "btc_ret_30": -21.0
+  },
+  {
+   "date": "2026-01-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 133174000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 5.8,
+   "btc_ret_30": -22.9
+  },
+  {
+   "date": "2026-01-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 133451000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": 5.7,
+   "btc_ret_30": -21.6
+  },
+  {
+   "date": "2026-01-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 133503000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 5.3,
+   "btc_ret_30": -22.5
+  },
+  {
+   "date": "2026-01-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 133702000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": 3.9,
+   "btc_ret_30": -23.6
+  },
+  {
+   "date": "2026-01-12",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 134602000.0,
+   "btc_ret_1": 4.0,
+   "btc_ret_7": 1.8,
+   "btc_ret_30": -26.3
+  },
+  {
+   "date": "2026-01-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 139968000.0,
+   "btc_ret_1": 1.6,
+   "btc_ret_7": -5.8,
+   "btc_ret_30": -30.5
+  },
+  {
+   "date": "2026-01-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 142160000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -6.8,
+   "btc_ret_30": -29.1
+  },
+  {
+   "date": "2026-01-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 140907000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -5.7,
+   "btc_ret_30": -27.0
+  },
+  {
+   "date": "2026-01-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 141083000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": -6.5,
+   "btc_ret_30": -27.6
+  },
+  {
+   "date": "2026-01-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 140527000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -6.3,
+   "btc_ret_30": -27.5
+  },
+  {
+   "date": "2026-01-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 138940000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -7.5,
+   "btc_ret_30": -28.0
+  },
+  {
+   "date": "2026-01-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 1,
+   "btc_close": 137010000.0,
+   "btc_ret_1": -3.8,
+   "btc_ret_7": -5.5,
+   "btc_ret_30": -28.0
+  },
+  {
+   "date": "2026-01-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 131849000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -1.6,
+   "btc_ret_30": -25.0
+  },
+  {
+   "date": "2026-01-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 132505000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -2.6,
+   "btc_ret_30": -24.5
+  },
+  {
+   "date": "2026-01-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 132864000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -6.5,
+   "btc_ret_30": -24.7
+  },
+  {
+   "date": "2026-01-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 131961000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -5.1,
+   "btc_ret_30": -24.6
+  },
+  {
+   "date": "2026-01-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 131644000.0,
+   "btc_ret_1": -2.4,
+   "btc_ret_7": -10.7,
+   "btc_ret_30": -27.6
+  },
+  {
+   "date": "2026-01-25",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 128500000.0,
+   "btc_ret_1": 0.8,
+   "btc_ret_7": -11.7,
+   "btc_ret_30": -27.0
+  },
+  {
+   "date": "2026-01-26",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 129474000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -9.6,
+   "btc_ret_30": -24.4
+  },
+  {
+   "date": "2026-01-27",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 129687000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -13.7,
+   "btc_ret_30": -24.9
+  },
+  {
+   "date": "2026-01-28",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 129079000.0,
+   "btc_ret_1": -3.7,
+   "btc_ret_7": -16.4,
+   "btc_ret_30": -25.5
+  },
+  {
+   "date": "2026-01-29",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 124287000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": -25.2,
+   "btc_ret_30": -21.5
+  },
+  {
+   "date": "2026-01-30",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 125210000.0,
+   "btc_ret_1": -6.1,
+   "btc_ret_7": -16.1,
+   "btc_ret_30": -23.4
+  },
+  {
+   "date": "2026-01-31",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 10,
+   "ge4": 3,
+   "btc_close": 117616000.0,
+   "btc_ret_1": -3.6,
+   "btc_ret_7": -12.8,
+   "btc_ret_30": -14.5
+  },
+  {
+   "date": "2026-02-01",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 8,
+   "ge4": 0,
+   "btc_close": 113416000.0,
+   "btc_ret_1": 3.2,
+   "btc_ret_7": -7.8,
+   "btc_ret_30": -11.6
+  },
+  {
+   "date": "2026-02-02",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 116997000.0,
+   "btc_ret_1": -4.4,
+   "btc_ret_7": -11.6,
+   "btc_ret_30": -9.9
+  },
+  {
+   "date": "2026-02-03",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 111882000.0,
+   "btc_ret_1": -3.6,
+   "btc_ret_7": -8.7,
+   "btc_ret_30": -7.2
+  },
+  {
+   "date": "2026-02-04",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 9,
+   "ge4": 1,
+   "btc_close": 107867000.0,
+   "btc_ret_1": -13.9,
+   "btc_ret_7": -8.1,
+   "btc_ret_30": -6.6
+  },
+  {
+   "date": "2026-02-05",
+   "btc_n": 4,
+   "btc_c": [
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "coins": 12,
+   "ge3": 11,
+   "ge4": 7,
+   "btc_close": 92920000.0,
+   "btc_ret_1": 13.0,
+   "btc_ret_7": 4.7,
+   "btc_ret_30": 7.0
+  },
+  {
+   "date": "2026-02-06",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 8,
+   "ge4": 0,
+   "btc_close": 104990000.0,
+   "btc_ret_1": -2.3,
+   "btc_ret_7": -4.0,
+   "btc_ret_30": -6.8
+  },
+  {
+   "date": "2026-02-07",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 102617000.0,
+   "btc_ret_1": 1.9,
+   "btc_ret_7": 0.2,
+   "btc_ret_30": -2.1
+  },
+  {
+   "date": "2026-02-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 104587000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": -2.1
+  },
+  {
+   "date": "2026-02-09",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 103479000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": -1.5,
+   "btc_ret_30": -0.7
+  },
+  {
+   "date": "2026-02-10",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 102136000.0,
+   "btc_ret_1": -2.9,
+   "btc_ret_7": -2.0,
+   "btc_ret_30": 1.1
+  },
+  {
+   "date": "2026-02-11",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 9,
+   "ge4": 0,
+   "btc_close": 99166000.0,
+   "btc_ret_1": -1.9,
+   "btc_ret_7": -0.5,
+   "btc_ret_30": 5.3
+  },
+  {
+   "date": "2026-02-12",
+   "btc_n": 3,
+   "btc_c": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 9,
+   "ge4": 1,
+   "btc_close": 97328000.0,
+   "btc_ret_1": 3.6,
+   "btc_ret_7": 1.6,
+   "btc_ret_30": 8.0
+  },
+  {
+   "date": "2026-02-13",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 100786000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": -0.7,
+   "btc_ret_30": 6.1
+  },
+  {
+   "date": "2026-02-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 102850000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -2.8,
+   "btc_ret_30": 7.0
+  },
+  {
+   "date": "2026-02-15",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 102103000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -2.5,
+   "btc_ret_30": 6.8
+  },
+  {
+   "date": "2026-02-16",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 101944000.0,
+   "btc_ret_1": -1.9,
+   "btc_ret_7": -6.5,
+   "btc_ret_30": 4.0
+  },
+  {
+   "date": "2026-02-17",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 100054000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -6.2,
+   "btc_ret_30": 4.0
+  },
+  {
+   "date": "2026-02-18",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 98622000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -0.7,
+   "btc_ret_30": 6.8
+  },
+  {
+   "date": "2026-02-19",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 98846000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -1.4,
+   "btc_ret_30": 5.0
+  },
+  {
+   "date": "2026-02-20",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 100065000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": 2.0
+  },
+  {
+   "date": "2026-02-21",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 99986000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": 5.3
+  },
+  {
+   "date": "2026-02-22",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 99542000.0,
+   "btc_ret_1": -4.2,
+   "btc_ret_7": -3.7,
+   "btc_ret_30": 5.6
+  },
+  {
+   "date": "2026-02-23",
+   "btc_n": 3,
+   "btc_c": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 8,
+   "ge4": 0,
+   "btc_close": 95352000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": 5.4,
+   "btc_ret_30": 11.7
+  },
+  {
+   "date": "2026-02-24",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 8,
+   "ge4": 0,
+   "btc_close": 93807000.0,
+   "btc_ret_1": 4.4,
+   "btc_ret_7": 6.9,
+   "btc_ret_30": 10.7
+  },
+  {
+   "date": "2026-02-25",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 97937000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": 7.6,
+   "btc_ret_30": 3.1
+  },
+  {
+   "date": "2026-02-26",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 97449000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": 6.6,
+   "btc_ret_30": 3.5
+  },
+  {
+   "date": "2026-02-27",
+   "btc_n": 3,
+   "btc_c": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 96121000.0,
+   "btc_ret_1": 1.6,
+   "btc_ret_7": 4.8,
+   "btc_ret_30": 4.4
+  },
+  {
+   "date": "2026-02-28",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 1,
+   "btc_close": 97626000.0,
+   "btc_ret_1": -1.8,
+   "btc_ret_7": 1.8,
+   "btc_ret_30": 3.9
+  },
+  {
+   "date": "2026-03-01",
+   "btc_n": 3,
+   "btc_c": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 7,
+   "ge4": 0,
+   "btc_close": 95904000.0,
+   "btc_ret_1": 4.8,
+   "btc_ret_7": 2.0,
+   "btc_ret_30": 7.7
+  },
+  {
+   "date": "2026-03-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 100520000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -0.1,
+   "btc_ret_30": 2.6
+  },
+  {
+   "date": "2026-03-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 100274000.0,
+   "btc_ret_1": 5.1,
+   "btc_ret_7": 2.1,
+   "btc_ret_30": 1.4
+  },
+  {
+   "date": "2026-03-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 105374000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -2.5,
+   "btc_ret_30": -3.5
+  },
+  {
+   "date": "2026-03-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 103877000.0,
+   "btc_ret_1": -3.0,
+   "btc_ret_7": -0.6,
+   "btc_ret_30": -1.7
+  },
+  {
+   "date": "2026-03-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 100763000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": 3.6,
+   "btc_ret_30": 3.5
+  },
+  {
+   "date": "2026-03-07",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 99385000.0,
+   "btc_ret_1": -1.5,
+   "btc_ret_7": 5.8,
+   "btc_ret_30": 4.6
+  },
+  {
+   "date": "2026-03-08",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 97845000.0,
+   "btc_ret_1": 2.6,
+   "btc_ret_7": 9.3,
+   "btc_ret_30": 9.6
+  },
+  {
+   "date": "2026-03-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 100425000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": 9.6,
+   "btc_ret_30": 5.4
+  },
+  {
+   "date": "2026-03-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 102417000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": 6.4,
+   "btc_ret_30": 4.1
+  },
+  {
+   "date": "2026-03-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 102731000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 3.2,
+   "btc_ret_30": 5.4
+  },
+  {
+   "date": "2026-03-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 103248000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 0.8,
+   "btc_ret_30": 5.2
+  },
+  {
+   "date": "2026-03-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 104404000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": 0.9,
+   "btc_ret_30": 1.2
+  },
+  {
+   "date": "2026-03-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 105131000.0,
+   "btc_ret_1": 1.7,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": 4.4
+  },
+  {
+   "date": "2026-03-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 106940000.0,
+   "btc_ret_1": 2.9,
+   "btc_ret_7": -4.6,
+   "btc_ret_30": 2.7
+  },
+  {
+   "date": "2026-03-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110058000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": -4.4,
+   "btc_ret_30": 0.4
+  },
+  {
+   "date": "2026-03-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 109012000.0,
+   "btc_ret_1": -2.8,
+   "btc_ret_7": -3.5,
+   "btc_ret_30": 1.6
+  },
+  {
+   "date": "2026-03-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106000000.0,
+   "btc_ret_1": -1.8,
+   "btc_ret_7": 0.5,
+   "btc_ret_30": 7.3
+  },
+  {
+   "date": "2026-03-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 104078000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -0.2,
+   "btc_ret_30": 8.0
+  },
+  {
+   "date": "2026-03-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105314000.0,
+   "btc_ret_1": -1.5,
+   "btc_ret_7": -4.1,
+   "btc_ret_30": 4.5
+  },
+  {
+   "date": "2026-03-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 103782000.0,
+   "btc_ret_1": -1.7,
+   "btc_ret_7": -2.8,
+   "btc_ret_30": 8.4
+  },
+  {
+   "date": "2026-03-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 102021000.0,
+   "btc_ret_1": 3.2,
+   "btc_ret_7": -1.6,
+   "btc_ret_30": 10.8
+  },
+  {
+   "date": "2026-03-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 105247000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": -3.6,
+   "btc_ret_30": 10.1
+  },
+  {
+   "date": "2026-03-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105149000.0,
+   "btc_ret_1": 1.3,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": 10.7
+  },
+  {
+   "date": "2026-03-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106523000.0,
+   "btc_ret_1": -2.5,
+   "btc_ret_7": -3.2,
+   "btc_ret_30": 8.4
+  },
+  {
+   "date": "2026-03-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 103849000.0,
+   "btc_ret_1": -2.7,
+   "btc_ret_7": -2.0,
+   "btc_ret_30": 11.4
+  },
+  {
+   "date": "2026-03-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 101019000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 0.6,
+   "btc_ret_30": 15.5
+  },
+  {
+   "date": "2026-03-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 100895000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": 1.2,
+   "btc_ret_30": 14.3
+  },
+  {
+   "date": "2026-03-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 1,
+   "btc_close": 100379000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 3.9,
+   "btc_ret_30": 13.0
+  },
+  {
+   "date": "2026-03-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 101468000.0,
+   "btc_ret_1": 1.8,
+   "btc_ret_7": 2.4,
+   "btc_ret_30": 11.8
+  },
+  {
+   "date": "2026-03-31",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 103275000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 3.9,
+   "btc_ret_30": 10.2
+  },
+  {
+   "date": "2026-04-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 103129000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": 2.7,
+   "btc_ret_30": 12.4
+  },
+  {
+   "date": "2026-04-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 101723000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 4.8,
+   "btc_ret_30": 14.6
+  },
+  {
+   "date": "2026-04-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 101648000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 6.6,
+   "btc_ret_30": 14.7
+  },
+  {
+   "date": "2026-04-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 102147000.0,
+   "btc_ret_1": 2.1,
+   "btc_ret_7": 6.3,
+   "btc_ret_30": 16.1
+  },
+  {
+   "date": "2026-04-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104288000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": 1.4,
+   "btc_ret_30": 14.8
+  },
+  {
+   "date": "2026-04-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 103923000.0,
+   "btc_ret_1": 3.2,
+   "btc_ret_7": 5.7,
+   "btc_ret_30": 14.9
+  },
+  {
+   "date": "2026-04-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107255000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": 2.4,
+   "btc_ret_30": 9.9
+  },
+  {
+   "date": "2026-04-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 105862000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": 4.3,
+   "btc_ret_30": 11.6
+  },
+  {
+   "date": "2026-04-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 106628000.0,
+   "btc_ret_1": 1.6,
+   "btc_ret_7": 3.9,
+   "btc_ret_30": 11.6
+  },
+  {
+   "date": "2026-04-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108308000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 5.0,
+   "btc_ret_30": 11.2
+  },
+  {
+   "date": "2026-04-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108567000.0,
+   "btc_ret_1": -2.6,
+   "btc_ret_7": 3.5,
+   "btc_ret_30": 10.6
+  },
+  {
+   "date": "2026-04-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 105700000.0,
+   "btc_ret_1": 3.9,
+   "btc_ret_7": 4.1,
+   "btc_ret_30": 12.8
+  },
+  {
+   "date": "2026-04-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 109806000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 2.4,
+   "btc_ret_30": 7.3
+  },
+  {
+   "date": "2026-04-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 109875000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 2.9,
+   "btc_ret_30": 9.1
+  },
+  {
+   "date": "2026-04-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110456000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": 4.9,
+   "btc_ret_30": 6.6
+  },
+  {
+   "date": "2026-04-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110782000.0,
+   "btc_ret_1": 2.7,
+   "btc_ret_7": 5.1,
+   "btc_ret_30": 5.3
+  },
+  {
+   "date": "2026-04-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113773000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": 1.5,
+   "btc_ret_30": 1.5
+  },
+  {
+   "date": "2026-04-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 112375000.0,
+   "btc_ret_1": -2.1,
+   "btc_ret_7": 3.0,
+   "btc_ret_30": 1.7
+  },
+  {
+   "date": "2026-04-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110020000.0,
+   "btc_ret_1": 2.2,
+   "btc_ret_7": 6.0,
+   "btc_ret_30": 4.0
+  },
+  {
+   "date": "2026-04-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 112455000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 2.6,
+   "btc_ret_30": 2.2
+  },
+  {
+   "date": "2026-04-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113049000.0,
+   "btc_ret_1": 2.5,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": 1.9
+  },
+  {
+   "date": "2026-04-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115901000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -2.2,
+   "btc_ret_30": -2.2
+  },
+  {
+   "date": "2026-04-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116429000.0,
+   "btc_ret_1": -0.8,
+   "btc_ret_7": -2.2,
+   "btc_ret_30": -1.3
+  },
+  {
+   "date": "2026-04-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115463000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 0.4,
+   "btc_ret_30": -0.1
+  },
+  {
+   "date": "2026-04-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115696000.0,
+   "btc_ret_1": 0.8,
+   "btc_ret_7": 0.7,
+   "btc_ret_30": -0.7
+  },
+  {
+   "date": "2026-04-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116655000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -0.1,
+   "btc_ret_30": -3.6
+  },
+  {
+   "date": "2026-04-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115338000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": 2.8,
+   "btc_ret_30": -5.0
+  },
+  {
+   "date": "2026-04-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113437000.0,
+   "btc_ret_1": -0.0,
+   "btc_ret_7": 5.5,
+   "btc_ret_30": -4.4
+  },
+  {
+   "date": "2026-04-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113406000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": 5.3,
+   "btc_ret_30": -4.1
+  },
+  {
+   "date": "2026-04-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113810000.0,
+   "btc_ret_1": 1.9,
+   "btc_ret_7": 3.6,
+   "btc_ret_30": -3.9
+  },
+  {
+   "date": "2026-05-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115947000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 1.9,
+   "btc_ret_30": -6.5
+  },
+  {
+   "date": "2026-05-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116561000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": 2.1,
+   "btc_ret_30": -10.7
+  },
+  {
+   "date": "2026-05-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116590000.0,
+   "btc_ret_1": 1.7,
+   "btc_ret_7": 3.3,
+   "btc_ret_30": -15.3
+  },
+  {
+   "date": "2026-05-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 118620000.0,
+   "btc_ret_1": 0.9,
+   "btc_ret_7": 1.2,
+   "btc_ret_30": -19.9
+  },
+  {
+   "date": "2026-05-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 119724000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": -0.4,
+   "btc_ret_30": -20.2
+  },
+  {
+   "date": "2026-05-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 119394000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": -22.1
+  },
+  {
+   "date": "2026-05-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 117896000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 1.7,
+   "btc_ret_30": -21.5
+  },
+  {
+   "date": "2026-05-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 118150000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": -0.3,
+   "btc_ret_30": -19.2
+  },
+  {
+   "date": "2026-05-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 118954000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -1.9,
+   "btc_ret_30": -20.4
+  },
+  {
+   "date": "2026-05-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 120433000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": -4.1,
+   "btc_ret_30": -23.1
+  },
+  {
+   "date": "2026-05-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 120095000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -4.8,
+   "btc_ret_30": -22.9
+  },
+  {
+   "date": "2026-05-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 119202000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -4.0,
+   "btc_ret_30": -19.8
+  },
+  {
+   "date": "2026-05-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 117854000.0,
+   "btc_ret_1": 1.7,
+   "btc_ret_7": -2.5,
+   "btc_ret_30": -18.5
+  },
+  {
+   "date": "2026-05-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 119848000.0,
+   "btc_ret_1": -1.7,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": -18.7
+  },
+  {
+   "date": "2026-05-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 117780000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -3.8,
+   "btc_ret_30": -15.8
+  },
+  {
+   "date": "2026-05-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116697000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": -1.6,
+   "btc_ret_30": -14.7
+  },
+  {
+   "date": "2026-05-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115494000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": -0.1,
+   "btc_ret_30": -14.6
+  },
+  {
+   "date": "2026-05-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 114328000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 0.5,
+   "btc_ret_30": -15.0
+  },
+  {
+   "date": "2026-05-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 114473000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": -17.0
+  },
+  {
+   "date": "2026-05-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 114949000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -4.7,
+   "btc_ret_30": -16.4
+  },
+  {
+   "date": "2026-05-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115159000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": -5.8,
+   "btc_ret_30": -15.5
+  },
+  {
+   "date": "2026-05-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 113350000.0,
+   "btc_ret_1": 1.3,
+   "btc_ret_7": -4.0,
+   "btc_ret_30": -15.8
+  },
+  {
+   "date": "2026-05-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 114869000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -4.8,
+   "btc_ret_30": -15.9
+  },
+  {
+   "date": "2026-05-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 115381000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": -6.0,
+   "btc_ret_30": -18.1
+  },
+  {
+   "date": "2026-05-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 114891000.0,
+   "btc_ret_1": -2.1,
+   "btc_ret_7": -9.4,
+   "btc_ret_30": -19.4
+  },
+  {
+   "date": "2026-05-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 112425000.0,
+   "btc_ret_1": -2.6,
+   "btc_ret_7": -12.2,
+   "btc_ret_30": -19.2
+  },
+  {
+   "date": "2026-05-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 109549000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": -13.3,
+   "btc_ret_30": -16.8
+  },
+  {
+   "date": "2026-05-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 108465000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -11.9,
+   "btc_ret_30": -16.0
+  },
+  {
+   "date": "2026-05-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 108790000.0,
+   "btc_ret_1": 0.6,
+   "btc_ret_7": -14.5,
+   "btc_ret_30": -17.1
+  },
+  {
+   "date": "2026-05-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 109399000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -15.4,
+   "btc_ret_30": -16.7
+  },
+  {
+   "date": "2026-05-31",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 108445000.0,
+   "btc_ret_1": -4.0,
+   "btc_ret_7": -12.0,
+   "btc_ret_30": -17.7
+  },
+  {
+   "date": "2026-06-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 104140000.0,
+   "btc_ret_1": -5.2,
+   "btc_ret_7": -9.0,
+   "btc_ret_30": -12.5
+  },
+  {
+   "date": "2026-06-02",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 98760000.0,
+   "btc_ret_1": -3.8,
+   "btc_ret_7": -6.3,
+   "btc_ret_30": -5.9
+  },
+  {
+   "date": "2026-06-03",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95032000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -2.6,
+   "btc_ret_30": -0.7
+  },
+  {
+   "date": "2026-06-04",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 1,
+   "btc_close": 95506000.0,
+   "btc_ret_1": -2.6,
+   "btc_ret_7": 0.1,
+   "btc_ret_30": -0.3
+  },
+  {
+   "date": "2026-06-05",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 3,
+   "btc_close": 93000000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": 3.3,
+   "btc_ret_30": 2.9
+  },
+  {
+   "date": "2026-06-06",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 92560000.0,
+   "btc_ret_1": 3.1,
+   "btc_ret_7": 5.3,
+   "btc_ret_30": 3.8
+  },
+  {
+   "date": "2026-06-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 95430000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": 3.9,
+   "btc_ret_30": -0.5
+  },
+  {
+   "date": "2026-06-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 94730000.0,
+   "btc_ret_1": -2.3,
+   "btc_ret_7": 5.1,
+   "btc_ret_30": -1.9
+  },
+  {
+   "date": "2026-06-09",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 5,
+   "ge4": 0,
+   "btc_close": 92555000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": 6.6,
+   "btc_ret_30": 1.9
+  },
+  {
+   "date": "2026-06-10",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 0,
+   "btc_close": 92601000.0,
+   "btc_ret_1": 3.3,
+   "btc_ret_7": 5.0,
+   "btc_ret_30": 3.4
+  },
+  {
+   "date": "2026-06-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 1,
+   "btc_close": 95623000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -0.7,
+   "btc_ret_30": -0.4
+  },
+  {
+   "date": "2026-06-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 2,
+   "btc_close": 96029000.0,
+   "btc_ret_1": 1.5,
+   "btc_ret_7": 0.1,
+   "btc_ret_30": -1.1
+  },
+  {
+   "date": "2026-06-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 97475000.0,
+   "btc_ret_1": 1.8,
+   "btc_ret_7": -0.2,
+   "btc_ret_30": -5.3
+  },
+  {
+   "date": "2026-06-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 99190000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -3.8,
+   "btc_ret_30": -3.8
+  },
+  {
+   "date": "2026-06-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 99588000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": -4.5
+  },
+  {
+   "date": "2026-06-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 98645000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -4.2,
+   "btc_ret_30": -4.8
+  },
+  {
+   "date": "2026-06-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 97219000.0,
+   "btc_ret_1": -2.3,
+   "btc_ret_7": -4.8,
+   "btc_ret_30": -3.0
+  },
+  {
+   "date": "2026-06-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 94988000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -4.3,
+   "btc_ret_30": 0.5
+  },
+  {
+   "date": "2026-06-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 96102000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -5.1,
+   "btc_ret_30": -1.1
+  },
+  {
+   "date": "2026-06-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 97291000.0,
+   "btc_ret_1": -1.9,
+   "btc_ret_7": -6.3,
+   "btc_ret_30": -2.1
+  },
+  {
+   "date": "2026-06-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 95395000.0,
+   "btc_ret_1": 1.3,
+   "btc_ret_7": -5.4,
+   "btc_ret_30": 1.9
+  },
+  {
+   "date": "2026-06-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 96640000.0,
+   "btc_ret_1": -2.2,
+   "btc_ret_7": -5.7,
+   "btc_ret_30": -0.1
+  },
+  {
+   "date": "2026-06-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 94490000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": -5.5,
+   "btc_ret_30": 0.9
+  },
+  {
+   "date": "2026-06-24",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 92583000.0,
+   "btc_ret_1": -1.8,
+   "btc_ret_7": -1.6,
+   "btc_ret_30": 1.6
+  },
+  {
+   "date": "2026-06-25",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 90890000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": 2.3,
+   "btc_ret_30": 3.7
+  },
+  {
+   "date": "2026-06-26",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 1,
+   "btc_close": 91165000.0,
+   "btc_ret_1": -0.0,
+   "btc_ret_7": 3.5,
+   "btc_ret_30": 4.3
+  },
+  {
+   "date": "2026-06-27",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91144000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": 4.5,
+   "btc_ret_30": 2.2
+  },
+  {
+   "date": "2026-06-28",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90224000.0,
+   "btc_ret_1": 1.0,
+   "btc_ret_7": 6.0,
+   "btc_ret_30": 2.7
+  },
+  {
+   "date": "2026-06-29",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 91106000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": 5.4,
+   "btc_ret_30": 0.3
+  },
+  {
+   "date": "2026-06-30",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89290000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": 6.3,
+   "btc_ret_30": 2.6
+  },
+  {
+   "date": "2026-07-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 91116000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": 2.0,
+   "btc_ret_30": -0.8
+  },
+  {
+   "date": "2026-07-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 1,
+   "btc_close": 92950000.0,
+   "btc_ret_1": 1.5,
+   "btc_ret_7": 1.5,
+   "btc_ret_30": -2.6
+  },
+  {
+   "date": "2026-07-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 94387000.0,
+   "btc_ret_1": 0.9,
+   "btc_ret_7": 1.4,
+   "btc_ret_30": -3.7
+  },
+  {
+   "date": "2026-07-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 95242000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -0.0,
+   "btc_ret_30": -5.1
+  },
+  {
+   "date": "2026-07-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 95672000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -0.7,
+   "btc_ret_30": -4.6
+  },
+  {
+   "date": "2026-07-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 96040000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -3.8,
+   "btc_ret_30": -4.5
+  },
+  {
+   "date": "2026-07-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 94922000.0,
+   "btc_ret_1": -2.1,
+   "btc_ret_7": 0.6,
+   "btc_ret_30": -3.9
+  },
+  {
+   "date": "2026-07-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 92917000.0,
+   "btc_ret_1": 1.5,
+   "btc_ret_7": 2.4,
+   "btc_ret_30": -1.7
+  },
+  {
+   "date": "2026-07-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 94317000.0,
+   "btc_ret_1": 1.5,
+   "btc_ret_7": -0.4,
+   "btc_ret_30": -3.1
+  },
+  {
+   "date": "2026-07-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95718000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -1.5,
+   "btc_ret_30": -4.8
+  },
+  {
+   "date": "2026-07-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95226000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": -5.1
+  },
+  {
+   "date": "2026-07-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95003000.0,
+   "btc_ret_1": -2.8,
+   "btc_ret_7": 0.1,
+   "btc_ret_30": -5.6
+  },
+  {
+   "date": "2026-07-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 92347000.0,
+   "btc_ret_1": 3.4,
+   "btc_ret_7": 3.1,
+   "btc_ret_30": -2.9
+  },
+  {
+   "date": "2026-07-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95464000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": 1.8,
+   "btc_ret_30": -6.2
+  },
+  {
+   "date": "2026-07-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95130000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": 1.5,
+   "btc_ret_30": -6.3
+  },
+  {
+   "date": "2026-07-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 93949000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": 1.5,
+   "btc_ret_30": -5.0
+  },
+  {
+   "date": "2026-07-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 94300000.0,
+   "btc_ret_1": 1.3,
+   "btc_ret_7": -0.3,
+   "btc_ret_30": -5.4
+  },
+  {
+   "date": "2026-07-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 95485000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": -4.7
+  },
+  {
+   "date": "2026-07-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95073000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -0.0,
+   "btc_ret_30": -4.4
+  },
+  {
+   "date": "2026-07-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95250000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": -2.2,
+   "btc_ret_30": 0.1
+  },
+  {
+   "date": "2026-07-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 97200000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -4.7,
+   "btc_ret_30": 3.5
+  },
+  {
+   "date": "2026-07-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 96557000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -5.3,
+   "btc_ret_30": 11.3
+  },
+  {
+   "date": "2026-07-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95351000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": 10.7
+  },
+  {
+   "date": "2026-07-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 94019000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": 13.5
+  },
+  {
+   "date": "2026-07-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 94224000.0,
+   "btc_ret_1": 0.9,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": 15.3
+  },
+  {
+   "date": "2026-07-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 95068000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": -4.4,
+   "btc_ret_30": 14.8
+  },
+  {
+   "date": "2026-07-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 93147000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": 17.9
+  },
+  {
+   "date": "2026-07-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 92680000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -1.5,
+   "btc_ret_30": 19.8
+  },
+  {
+   "date": "2026-07-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91424000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": 17.9
+  },
+  {
+   "date": "2026-07-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91620000.0,
+   "btc_ret_1": -1.4,
+   "btc_ret_7": -0.4,
+   "btc_ret_30": 18.7
+  },
+  {
+   "date": "2026-07-31",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90360000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 1.1,
+   "btc_ret_30": 19.6
+  },
+  {
+   "date": "2026-08-01",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90557000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": 0.9,
+   "btc_ret_30": 19.6
+  },
+  {
+   "date": "2026-08-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90890000.0,
+   "btc_ret_1": -0.6,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": 17.7
+  },
+  {
+   "date": "2026-08-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90380000.0,
+   "btc_ret_1": 1.0,
+   "btc_ret_7": -0.1,
+   "btc_ret_30": 17.7
+  },
+  {
+   "date": "2026-08-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91274000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": 21.5
+  },
+  {
+   "date": "2026-08-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91729000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -2.3,
+   "btc_ret_30": 19.0
+  },
+  {
+   "date": "2026-08-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 2,
+   "btc_close": 91247000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -1.9,
+   "btc_ret_30": 19.5
+  },
+  {
+   "date": "2026-08-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 91338000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": 19.8
+  },
+  {
+   "date": "2026-08-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 91351000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -2.3,
+   "btc_ret_30": 17.9
+  },
+  {
+   "date": "2026-08-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 91130000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -2.2,
+   "btc_ret_30": 16.7
+  },
+  {
+   "date": "2026-08-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 90322000.0,
+   "btc_ret_1": -0.8,
+   "btc_ret_7": 0.7,
+   "btc_ret_30": 17.8
+  },
+  {
+   "date": "2026-08-11",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89639000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": 1.4,
+   "btc_ret_30": 16.8
+  },
+  {
+   "date": "2026-08-12",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89642000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 6.4,
+   "btc_ret_30": 17.3
+  },
+  {
+   "date": "2026-08-13",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89554000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": 12.3,
+   "btc_ret_30": 17.3
+  },
+  {
+   "date": "2026-08-14",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89120000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 20.6,
+   "btc_ret_30": 17.3
+  },
+  {
+   "date": "2026-08-15",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 89246000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 18.3,
+   "btc_ret_30": 18.4
+  },
+  {
+   "date": "2026-08-16",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 89168000.0,
+   "btc_ret_1": 2.0,
+   "btc_ret_7": 19.7,
+   "btc_ret_30": 15.5
+  },
+  {
+   "date": "2026-08-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90959000.0,
+   "btc_ret_1": -0.0,
+   "btc_ret_7": 19.5,
+   "btc_ret_30": 15.3
+  },
+  {
+   "date": "2026-08-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 90933000.0,
+   "btc_ret_1": 4.9,
+   "btc_ret_7": 20.0,
+   "btc_ret_30": 15.9
+  },
+  {
+   "date": "2026-08-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 95347000.0,
+   "btc_ret_1": 5.5,
+   "btc_ret_7": 15.2,
+   "btc_ret_30": 16.0
+  },
+  {
+   "date": "2026-08-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 100591000.0,
+   "btc_ret_1": 6.9,
+   "btc_ret_7": 10.4,
+   "btc_ret_30": 10.3
+  },
+  {
+   "date": "2026-08-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 107503000.0,
+   "btc_ret_1": -1.8,
+   "btc_ret_7": 0.2,
+   "btc_ret_30": 3.4
+  },
+  {
+   "date": "2026-08-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 105580000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 3.0,
+   "btc_ret_30": 10.9
+  },
+  {
+   "date": "2026-08-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 106736000.0,
+   "btc_ret_1": 1.8,
+   "btc_ret_7": 1.2,
+   "btc_ret_30": 8.4
+  },
+  {
+   "date": "2026-08-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 108653000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": -0.3,
+   "btc_ret_30": 6.7
+  },
+  {
+   "date": "2026-08-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 109165000.0,
+   "btc_ret_1": 0.6,
+   "btc_ret_7": -2.0,
+   "btc_ret_30": 5.5
+  },
+  {
+   "date": "2026-08-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 109830000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": -3.1,
+   "btc_ret_30": 3.5
+  },
+  {
+   "date": "2026-08-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 111004000.0,
+   "btc_ret_1": -2.9,
+   "btc_ret_7": -0.1,
+   "btc_ret_30": 3.5
+  },
+  {
+   "date": "2026-08-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107744000.0,
+   "btc_ret_1": 0.9,
+   "btc_ret_7": 1.3,
+   "btc_ret_30": 6.2
+  },
+  {
+   "date": "2026-08-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108746000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": 0.2,
+   "btc_ret_30": 4.4
+  },
+  {
+   "date": "2026-08-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 108031000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": 1.3,
+   "btc_ret_30": 5.1
+  },
+  {
+   "date": "2026-08-31",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108304000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -0.5,
+   "btc_ret_30": 5.0
+  },
+  {
+   "date": "2026-09-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107005000.0,
+   "btc_ret_1": -0.6,
+   "btc_ret_7": -0.6,
+   "btc_ret_30": 8.1
+  },
+  {
+   "date": "2026-09-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106400000.0,
+   "btc_ret_1": 4.3,
+   "btc_ret_7": 0.0,
+   "btc_ret_30": 8.1
+  },
+  {
+   "date": "2026-09-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110926000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": -5.6,
+   "btc_ret_30": 3.8
+  },
+  {
+   "date": "2026-09-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 109126000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": -3.6,
+   "btc_ret_30": 7.1
+  },
+  {
+   "date": "2026-09-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108998000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -3.6,
+   "btc_ret_30": 6.4
+  },
+  {
+   "date": "2026-09-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 109407000.0,
+   "btc_ret_1": -1.5,
+   "btc_ret_7": -4.5,
+   "btc_ret_30": 6.0
+  },
+  {
+   "date": "2026-09-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107714000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": -1.9,
+   "btc_ret_30": 5.4
+  },
+  {
+   "date": "2026-09-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106367000.0,
+   "btc_ret_1": 0.0,
+   "btc_ret_7": -3.2,
+   "btc_ret_30": 5.6
+  },
+  {
+   "date": "2026-09-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106402000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": -1.5,
+   "btc_ret_30": 6.2
+  },
+  {
+   "date": "2026-09-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104712000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 0.7,
+   "btc_ret_30": 8.0
+  },
+  {
+   "date": "2026-09-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105188000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": 5.2,
+   "btc_ret_30": 7.8
+  },
+  {
+   "date": "2026-09-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105083000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": 5.6,
+   "btc_ret_30": 5.5
+  },
+  {
+   "date": "2026-09-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104523000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 6.3,
+   "btc_ret_30": 7.7
+  },
+  {
+   "date": "2026-09-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105685000.0,
+   "btc_ret_1": -2.6,
+   "btc_ret_7": 10.8,
+   "btc_ret_30": 4.4
+  },
+  {
+   "date": "2026-09-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 102989000.0,
+   "btc_ret_1": 1.8,
+   "btc_ret_7": 12.3,
+   "btc_ret_30": 7.7
+  },
+  {
+   "date": "2026-09-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104852000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 10.5,
+   "btc_ret_30": 5.2
+  },
+  {
+   "date": "2026-09-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105396000.0,
+   "btc_ret_1": 5.0,
+   "btc_ret_7": 9.2,
+   "btc_ret_30": 4.5
+  },
+  {
+   "date": "2026-09-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110641000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 2.7,
+   "btc_ret_30": -0.1
+  },
+  {
+   "date": "2026-09-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110917000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": 3.6,
+   "btc_ret_30": -0.6
+  },
+  {
+   "date": "2026-09-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 111156000.0,
+   "btc_ret_1": 5.4,
+   "btc_ret_7": 3.0,
+   "btc_ret_30": -0.7
+  },
+  {
+   "date": "2026-09-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 117123000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": -3.1,
+   "btc_ret_30": -4.4
+  },
+  {
+   "date": "2026-09-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115650000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": -5.8
+  },
+  {
+   "date": "2026-09-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115908000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -1.9,
+   "btc_ret_30": -6.1
+  },
+  {
+   "date": "2026-09-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115122000.0,
+   "btc_ret_1": -1.3,
+   "btc_ret_7": 0.5,
+   "btc_ret_30": -5.7
+  },
+  {
+   "date": "2026-09-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113657000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": 1.2,
+   "btc_ret_30": -5.7
+  },
+  {
+   "date": "2026-09-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 114855000.0,
+   "btc_ret_1": -0.4,
+   "btc_ret_7": 0.3,
+   "btc_ret_30": -6.9
+  },
+  {
+   "date": "2026-09-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 114450000.0,
+   "btc_ret_1": -0.8,
+   "btc_ret_7": 2.1,
+   "btc_ret_30": -5.8
+  },
+  {
+   "date": "2026-09-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113497000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 2.2,
+   "btc_ret_30": -4.0
+  },
+  {
+   "date": "2026-09-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113587000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": 2.1,
+   "btc_ret_30": -7.2
+  },
+  {
+   "date": "2026-09-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113740000.0,
+   "btc_ret_1": 1.7,
+   "btc_ret_7": -0.2,
+   "btc_ret_30": -8.4
+  },
+  {
+   "date": "2026-10-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115657000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -2.9,
+   "btc_ret_30": -9.7
+  },
+  {
+   "date": "2026-10-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115050000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": -8.9
+  },
+  {
+   "date": "2026-10-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115183000.0,
+   "btc_ret_1": 1.5,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": -10.0
+  },
+  {
+   "date": "2026-10-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 116868000.0,
+   "btc_ret_1": -0.7,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": -10.7
+  },
+  {
+   "date": "2026-10-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115998000.0,
+   "btc_ret_1": -0.0,
+   "btc_ret_7": -4.4,
+   "btc_ret_30": -6.6
+  },
+  {
+   "date": "2026-10-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 115969000.0,
+   "btc_ret_1": -2.1,
+   "btc_ret_7": -2.9,
+   "btc_ret_30": -11.0
+  },
+  {
+   "date": "2026-10-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113548000.0,
+   "btc_ret_1": -1.0,
+   "btc_ret_7": -2.8,
+   "btc_ret_30": -9.0
+  },
+  {
+   "date": "2026-10-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 112360000.0,
+   "btc_ret_1": 0.6,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": -7.7
+  },
+  {
+   "date": "2026-10-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113001000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -2.4,
+   "btc_ret_30": -9.3
+  },
+  {
+   "date": "2026-10-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113082000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -2.6,
+   "btc_ret_30": -9.6
+  },
+  {
+   "date": "2026-10-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 113364000.0,
+   "btc_ret_1": -2.2,
+   "btc_ret_7": -2.5,
+   "btc_ret_30": -11.6
+  },
+  {
+   "date": "2026-10-12",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110863000.0,
+   "btc_ret_1": 1.6,
+   "btc_ret_7": -0.6,
+   "btc_ret_30": -9.5
+  },
+  {
+   "date": "2026-10-13",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 112593000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": -2.0,
+   "btc_ret_30": -14.2
+  },
+  {
+   "date": "2026-10-14",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110338000.0,
+   "btc_ret_1": 0.5,
+   "btc_ret_7": 1.5,
+   "btc_ret_30": -15.5
+  },
+  {
+   "date": "2026-10-15",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110883000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -1.8,
+   "btc_ret_30": -19.9
+  },
+  {
+   "date": "2026-10-16",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110276000.0,
+   "btc_ret_1": -0.1,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": -18.4
+  },
+  {
+   "date": "2026-10-17",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110137000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -1.5,
+   "btc_ret_30": -19.6
+  },
+  {
+   "date": "2026-10-18",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110525000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": -20.1
+  },
+  {
+   "date": "2026-10-19",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110199000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -3.0,
+   "btc_ret_30": -22.1
+  },
+  {
+   "date": "2026-10-20",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 110377000.0,
+   "btc_ret_1": 1.4,
+   "btc_ret_7": -2.3,
+   "btc_ret_30": -23.7
+  },
+  {
+   "date": "2026-10-21",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 111977000.0,
+   "btc_ret_1": -2.7,
+   "btc_ret_7": -2.7,
+   "btc_ret_30": -27.5
+  },
+  {
+   "date": "2026-10-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108903000.0,
+   "btc_ret_1": -0.0,
+   "btc_ret_7": -3.3,
+   "btc_ret_30": -24.2
+  },
+  {
+   "date": "2026-10-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108879000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": -4.3,
+   "btc_ret_30": -23.3
+  },
+  {
+   "date": "2026-10-24",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108517000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -3.7,
+   "btc_ret_30": -22.8
+  },
+  {
+   "date": "2026-10-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107210000.0,
+   "btc_ret_1": -0.3,
+   "btc_ret_7": -2.2,
+   "btc_ret_30": -24.0
+  },
+  {
+   "date": "2026-10-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 106911000.0,
+   "btc_ret_1": 0.8,
+   "btc_ret_7": -3.1,
+   "btc_ret_30": -23.3
+  },
+  {
+   "date": "2026-10-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 107809000.0,
+   "btc_ret_1": 1.1,
+   "btc_ret_7": -3.2,
+   "btc_ret_30": -23.7
+  },
+  {
+   "date": "2026-10-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108982000.0,
+   "btc_ret_1": -3.3,
+   "btc_ret_7": -0.6,
+   "btc_ret_30": -25.5
+  },
+  {
+   "date": "2026-10-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 105354000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -2.0,
+   "btc_ret_30": -23.3
+  },
+  {
+   "date": "2026-10-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104166000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -0.8,
+   "btc_ret_30": -21.8
+  },
+  {
+   "date": "2026-10-31",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104475000.0,
+   "btc_ret_1": 0.4,
+   "btc_ret_7": -0.7,
+   "btc_ret_30": -23.2
+  },
+  {
+   "date": "2026-11-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104850000.0,
+   "btc_ret_1": -1.1,
+   "btc_ret_7": -2.3,
+   "btc_ret_30": -23.4
+  },
+  {
+   "date": "2026-11-02",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 103650000.0,
+   "btc_ret_1": 0.6,
+   "btc_ret_7": -1.3,
+   "btc_ret_30": -23.2
+  },
+  {
+   "date": "2026-11-03",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 104312000.0,
+   "btc_ret_1": 3.8,
+   "btc_ret_7": -3.9,
+   "btc_ret_30": -31.1
+  },
+  {
+   "date": "2026-11-04",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 108327000.0,
+   "btc_ret_1": -4.7,
+   "btc_ret_7": -7.4,
+   "btc_ret_30": -41.9
+  },
+  {
+   "date": "2026-11-05",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 103257000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -6.5,
+   "btc_ret_30": -42.5
+  },
+  {
+   "date": "2026-11-06",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 103381000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -9.8,
+   "btc_ret_30": -38.6
+  },
+  {
+   "date": "2026-11-07",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 103700000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -14.3,
+   "btc_ret_30": -38.1
+  },
+  {
+   "date": "2026-11-08",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 102460000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -12.2,
+   "btc_ret_30": -37.7
+  },
+  {
+   "date": "2026-11-09",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 102254000.0,
+   "btc_ret_1": -2.0,
+   "btc_ret_7": -13.4,
+   "btc_ret_30": -33.4
+  },
+  {
+   "date": "2026-11-10",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 100215000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -11.8,
+   "btc_ret_30": -36.5
+  },
+  {
+   "date": "2026-11-11",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 100338000.0,
+   "btc_ret_1": -3.7,
+   "btc_ret_7": -14.5,
+   "btc_ret_30": -36.6
+  },
+  {
+   "date": "2026-11-12",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 96590000.0,
+   "btc_ret_1": -3.5,
+   "btc_ret_7": -12.8
+  },
+  {
+   "date": "2026-11-13",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 93226000.0,
+   "btc_ret_1": -4.7,
+   "btc_ret_7": -13.0
+  },
+  {
+   "date": "2026-11-14",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 88858000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -7.0
+  },
+  {
+   "date": "2026-11-15",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 89949000.0,
+   "btc_ret_1": -1.6,
+   "btc_ret_7": -7.1
+  },
+  {
+   "date": "2026-11-16",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 88529000.0,
+   "btc_ret_1": -0.2,
+   "btc_ret_7": -5.4
+  },
+  {
+   "date": "2026-11-17",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 88341000.0,
+   "btc_ret_1": -2.9,
+   "btc_ret_7": -7.8
+  },
+  {
+   "date": "2026-11-18",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 0,
+   "ge4": 0,
+   "btc_close": 85820000.0,
+   "btc_ret_1": -1.8,
+   "btc_ret_7": -4.4
+  },
+  {
+   "date": "2026-11-19",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 84250000.0,
+   "btc_ret_1": -3.7,
+   "btc_ret_7": -2.4
+  },
+  {
+   "date": "2026-11-20",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 81134000.0,
+   "btc_ret_1": 1.8,
+   "btc_ret_7": 0.1
+  },
+  {
+   "date": "2026-11-21",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 4,
+   "ge4": 0,
+   "btc_close": 82600000.0,
+   "btc_ret_1": 1.2,
+   "btc_ret_7": -2.2
+  },
+  {
+   "date": "2026-11-22",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 83560000.0,
+   "btc_ret_1": 0.2,
+   "btc_ret_7": -2.5
+  },
+  {
+   "date": "2026-11-23",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 83726000.0,
+   "btc_ret_1": -2.7,
+   "btc_ret_7": -4.2
+  },
+  {
+   "date": "2026-11-24",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 81441000.0,
+   "btc_ret_1": 0.7,
+   "btc_ret_7": -1.4
+  },
+  {
+   "date": "2026-11-25",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 82005000.0,
+   "btc_ret_1": 0.3,
+   "btc_ret_7": -3.0
+  },
+  {
+   "date": "2026-11-26",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 82226000.0,
+   "btc_ret_1": -1.2,
+   "btc_ret_7": -12.5
+  },
+  {
+   "date": "2026-11-27",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 81240000.0,
+   "btc_ret_1": -0.5,
+   "btc_ret_7": -22.6
+  },
+  {
+   "date": "2026-11-28",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 80795000.0,
+   "btc_ret_1": 0.8,
+   "btc_ret_7": -26.5
+  },
+  {
+   "date": "2026-11-29",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 81460000.0,
+   "btc_ret_1": -1.5,
+   "btc_ret_7": -22.0
+  },
+  {
+   "date": "2026-11-30",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 80235000.0,
+   "btc_ret_1": 0.1,
+   "btc_ret_7": -20.0
+  },
+  {
+   "date": "2026-12-01",
+   "btc_n": 0,
+   "btc_c": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 1,
+   "ge4": 0,
+   "btc_close": 80306000.0,
+   "btc_ret_1": -0.9,
+   "btc_ret_7": -20.6
+  },
+  {
+   "date": "2026-12-02",
+   "btc_n": 1,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 79565000.0,
+   "btc_ret_1": -9.6,
+   "btc_ret_7": -14.4
+  },
+  {
+   "date": "2026-12-03",
+   "btc_n": 2,
+   "btc_c": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 2,
+   "btc_close": 71921000.0,
+   "btc_ret_1": -12.6,
+   "btc_ret_7": -11.5
+  },
+  {
+   "date": "2026-12-04",
+   "btc_n": 4,
+   "btc_c": [
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 8,
+   "ge4": 4,
+   "btc_close": 62886000.0,
+   "btc_ret_1": -5.6,
+   "btc_ret_7": 1.1
+  },
+  {
+   "date": "2026-12-05",
+   "btc_n": 4,
+   "btc_c": [
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "coins": 12,
+   "ge3": 6,
+   "ge4": 4,
+   "btc_close": 59357000.0,
+   "btc_ret_1": 7.0
+  },
+  {
+   "date": "2026-12-06",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 63508000.0,
+   "btc_ret_1": 1.1
+  },
+  {
+   "date": "2026-12-07",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 64209000.0,
+   "btc_ret_1": -0.7
+  },
+  {
+   "date": "2026-12-08",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 63791000.0,
+   "btc_ret_1": 6.7
+  },
+  {
+   "date": "2026-12-09",
+   "btc_n": 1,
+   "btc_c": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 68073000.0,
+   "btc_ret_1": -6.5
+  },
+  {
+   "date": "2026-12-10",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 2,
+   "ge4": 0,
+   "btc_close": 63652000.0,
+   "btc_ret_1": -0.1
+  },
+  {
+   "date": "2026-12-11",
+   "btc_n": 2,
+   "btc_c": [
+    false,
+    true,
+    true,
+    false,
+    false
+   ],
+   "coins": 12,
+   "ge3": 3,
+   "ge4": 0,
+   "btc_close": 63571000.0
+  }
+ ]
+}
