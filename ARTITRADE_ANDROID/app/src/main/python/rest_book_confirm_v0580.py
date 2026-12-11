@@ -110,6 +110,8 @@ def confirm(runner, code, last_price, token, now=None, sleep=time.sleep):
             wait = start - moment
         if wait > 0:
             sleep(wait)
+        import kiwoom_rate_gate_v148 as _gate
+        _gate.wait()                                       # 1.4.8: one shared pace for all quote / chart inquiries (Kiwoom 2026-12-09: 3 per second)
         stats["inquiries"] += 1
         try:
             api = getattr(runner, "api", None)

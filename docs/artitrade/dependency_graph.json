@@ -285,7 +285,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/spread_blackbox_v0104.py",
         "ARTITRADE_ANDROID/app/src/main/python/fast_strptime_v104.py",
         "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
-        "ARTITRADE_ANDROID/app/src/main/python/feed_priority_v105.py"
+        "ARTITRADE_ANDROID/app/src/main/python/feed_priority_v105.py",
+        "ARTITRADE_ANDROID/app/src/main/python/kiwoom_rate_gate_v148.py"
       ],
       "depends_on": [],
       "issues": [

@@ -90,6 +90,8 @@ def fetch(api, code, frame, now):
     """One combined-chart request (first page only). Returns (rows or None, error text)."""
     body = {"stk_cd": code + SUFFIX, "tic_scope": str(FRAMES[frame]), "upd_stkpc_tp": "1", "base_dt": now.strftime("%Y%m%d")}
     try:
+        import kiwoom_rate_gate_v148 as _gate
+        _gate.wait()                                       # 1.4.8: shared quote / chart pace
         packet = api.post("ka10080", "/api/dostk/chart", body)
     except Exception as exc:
         return None, (type(exc).__name__ + ":" + str(exc))[:240]

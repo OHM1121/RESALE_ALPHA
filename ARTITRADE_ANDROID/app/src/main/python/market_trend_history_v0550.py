@@ -136,6 +136,13 @@ def rest_allowed(key, now_mono=None, important=False):
         if now_mono - _STATE["key_rest"].get(key, -1e9) < cooldown:
             _STATE["stats"]["rest_throttled"] += 1
             return False
+        try:
+            import kiwoom_rate_gate_v148 as _gate
+            if not _gate.try_acquire():                    # 1.4.8: shared quote / chart pace (fail closed: local bars)
+                _STATE["stats"]["rest_throttled"] += 1
+                return False
+        except ImportError:
+            pass
         _STATE["last_rest"] = now_mono
         _STATE["key_rest"][key] = now_mono
         if len(_STATE["key_rest"]) > 4000:

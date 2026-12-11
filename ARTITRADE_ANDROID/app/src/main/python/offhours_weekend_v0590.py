@@ -117,6 +117,8 @@ def deep_history(api, code, frame, needed, pages=DEEP_PAGES, now=None):
     body = {"stk_cd": code, "tic_scope": scope, "upd_stkpc_tp": "1", "base_dt": today}
     raw, cont, next_key = [], "N", ""
     for _ in range(pages):
+        import kiwoom_rate_gate_v148 as _gate
+        _gate.wait()                                       # 1.4.8: shared quote / chart pace
         data = api.post("ka10080", "/api/dostk/chart", body, cont, next_key)
         rows = data.get("stk_min_pole_chart_qry") or data.get("stk_mnt_pole_chart_qry") or []
         raw.extend(rows)

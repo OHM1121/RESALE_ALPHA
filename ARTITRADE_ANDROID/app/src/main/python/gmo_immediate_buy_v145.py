@@ -24,6 +24,8 @@ def fetch_book(runner, code, venue, now=None):
     api = getattr(runner, "api", None)
     if api is None:
         return None
+    import kiwoom_rate_gate_v148 as _gate
+    _gate.wait()                                           # 1.4.8: shared quote / chart pace
     data = api.post(REST_API, REST_PATH, {"stk_cd": code + "_NX" if venue == "NXT" else code})
     if not isinstance(data, dict):
         return None
