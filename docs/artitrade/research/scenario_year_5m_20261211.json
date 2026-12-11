@@ -1,0 +1,114 @@
+{
+ "resolution_min": 5,
+ "train_n": 7938,
+ "test_n": 6060,
+ "A_states": 9,
+ "C_states": 5,
+ "entries": 6060,
+ "A_exits": 562,
+ "C_holds": 420,
+ "baseline_total_won": -8990375,
+ "scenario_total_won": -7627654,
+ "difference_won": 1362721,
+ "baseline_mean_pct": -0.742,
+ "scenario_mean_pct": -0.629,
+ "by_group": {
+  "MA_30m": {
+   "n": 2968,
+   "baseline_won": -3027135,
+   "scenario_won": -2508593
+  },
+  "MA_60m": {
+   "n": 1480,
+   "baseline_won": -3115232,
+   "scenario_won": -2635554
+  },
+  "MA_day": {
+   "n": 83,
+   "baseline_won": -93523,
+   "scenario_won": -6473
+  },
+  "MT_30m": {
+   "n": 979,
+   "baseline_won": -1481751,
+   "scenario_won": -1334960
+  },
+  "MT_60m": {
+   "n": 539,
+   "baseline_won": -1268451,
+   "scenario_won": -1108164
+  },
+  "MT_day": {
+   "n": 11,
+   "baseline_won": -4283,
+   "scenario_won": -33911
+  }
+ },
+ "by_month": {
+  "2025-12": {
+   "n": 353,
+   "baseline_won": -641913,
+   "scenario_won": -681280
+  },
+  "2026-01": {
+   "n": 496,
+   "baseline_won": -1216836,
+   "scenario_won": -991353
+  },
+  "2026-02": {
+   "n": 534,
+   "baseline_won": -874885,
+   "scenario_won": -613765
+  },
+  "2026-03": {
+   "n": 399,
+   "baseline_won": -257839,
+   "scenario_won": -219989
+  },
+  "2026-04": {
+   "n": 438,
+   "baseline_won": 76380,
+   "scenario_won": 45688
+  },
+  "2026-05": {
+   "n": 490,
+   "baseline_won": -672206,
+   "scenario_won": -587746
+  },
+  "2026-06": {
+   "n": 489,
+   "baseline_won": -547633,
+   "scenario_won": -513170
+  },
+  "2026-07": {
+   "n": 475,
+   "baseline_won": -622799,
+   "scenario_won": -545339
+  },
+  "2026-08": {
+   "n": 450,
+   "baseline_won": -479945,
+   "scenario_won": -281979
+  },
+  "2026-09": {
+   "n": 433,
+   "baseline_won": 101599,
+   "scenario_won": 137818
+  },
+  "2026-10": {
+   "n": 675,
+   "baseline_won": -1946226,
+   "scenario_won": -1726224
+  },
+  "2026-11": {
+   "n": 695,
+   "baseline_won": -1659688,
+   "scenario_won": -1355241
+  },
+  "2026-12": {
+   "n": 133,
+   "baseline_won": -248384,
+   "scenario_won": -295074
+  }
+ }
+}
