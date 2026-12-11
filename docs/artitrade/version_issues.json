@@ -8145,9 +8145,9 @@
     "title": "Error export per button: market-filtered shared databases and one export marker per button (with the 1.4.9 incremental export)",
     "evidence": "ui_tests/test_v1490_error_export_scope.py (4): stock / coin / all rows of the shared execution DB, original untouched, marker per button; test_v1480_error_export_incremental (4) unchanged; other export tests equal before and after (6 old failures need the vendor core).",
     "root": "The four shared root databases hold both markets in one file and were copied whole into every scoped export; the single marker made a stock export hide rows from the later all-button export.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.4.9",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/android_research_bundle.py"
@@ -8195,9 +8195,9 @@
     "title": "Post-exit cases carry the final SELL reason and price (notes), so losing exits can be split by reason and the time back to the entry measured",
     "evidence": "ui_tests/test_v1500_exit_reason_note.py (3) + test_v0920_post_exit_store (12) pass. Not run on the phone; cases registered before 1.5.0 have no reason.",
     "root": "post_exit_sources registered the final SELL with the fixed text 'Source-confirmed final SELL'; the reason and price lived only in the execution rows, which the 12-04 reset deleted.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.0",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py"
@@ -8233,9 +8233,9 @@
     "title": "Per-wallet compounding of the buy limit: (seed + realized net profit) / max positions (수급매매, 종가베팅, 주식 추세 first)",
     "evidence": "ui_tests/test_v1510_wallet_compound.py (4): pure rule, sidecar, 수급매매 follows profit while cash stays, restart / settings change keep cash exact, 종가베팅 limit only; test_v1470 updated for the new line. Not run on the phone. Other wallets (stock MA, coin MA / trend / reference) are NOT yet compounding.",
     "root": "The per-symbol limit was seed // max positions with a fixed seed; profit stayed in cash and never raised the size.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.1",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/wallet_compound_v151.py",
@@ -8332,9 +8332,9 @@
     "title": "Frame-repair worker: whole-worker network breaker (5 failures in 60 s -> 90 s pause) and the shared Kiwoom pace",
     "evidence": "ui_tests/test_v1520_repair_net_breaker.py (3) + the 31 existing stock_pending_recovery tests pass. Not run on the phone; whether the phone or the Kiwoom side caused the 12-09 / 12-10 outage is not provable from the export.",
     "root": "Each (stock, frame) job backed off alone (15 s .. 300 s) but all jobs kept asking while api.kiwoom.com was unreachable, and the repair calls were not part of the shared pace.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.2",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/stock_pending_recovery_v017.py"
@@ -8445,9 +8445,9 @@
     "title": "Coin MA: a held position may exit on a stale book when a live ticker trade exists; the fill is the lower of the stale bid and the live trade",
     "evidence": "ui_tests/test_v1530_stale_book_exit.py (4 new + 3 inherited): no live trade -> still blocked; live trade -> SELL at <= the live trade (never the stale bid); a live trade below the target -> no sell; book older than 300 s -> blocked. Existing coin MA exit tests unchanged (7 failures before and after need the vendor core). Not run on the phone; the effect on the 36 closed positions is not measured.",
     "root": "book_sell_evidence refuses every book older than the fresh rule, so while the Upbit book stream lags (CPU / GIL backlog) a held position cannot exit and waits for the next fresh book although the live ticker still arrives.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.3",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py"
@@ -8568,9 +8568,9 @@
     "title": "수급매매 scan universe 200 -> up to 600 symbols (stored close ranking, REST only); 종가베팅 universe 80 -> 100 symbols",
     "evidence": "ui_tests/test_v1540_universe_widen.py (4): the close ranking is read once after 15:30 and stored, merged with the old universe; a failed read keeps the old one; before 15:30 only the stored file of the previous trading day is used (no D+1 ranking); close wrapper maps only the default 40. Both patches install on the vendor modules (checked locally). Not run on the phone: the page depth of the official ka10032 ranking (how many rows it returns per market) and the scan time of 600 symbols at 2.5 calls per second are UNVERIFIED.",
     "root": "The scan used market_map (per_market=100) and at_close_runner takes the top 40 per market by a literal; the real-time slot limit applies to subscriptions only, not to the REST scan.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.4",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/universe_widen_v153.py",
@@ -8692,9 +8692,9 @@
     "title": "수급매매 wide close ranking = 200 per market (400 symbols) with a depth proof written at the first read",
     "evidence": "ui_tests/test_v1540_universe_widen.py (5): the depth report counts rows per market and flags a short answer. Official page depth of ka10032 is NOT documented where it could be read (searched the Kiwoom site and the AlgoLab guide); the app now proves it: gmo_wide_rank_<D>.meta.json and a GMO log row WIDE_RANK_V154 hold the requested and the received rows per market at the first read after 15:30. UNVERIFIED until that first trading day.",
     "root": "The depth of the ranking is unknown without a live call; the scan must not assume it.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.5",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/universe_widen_v153.py"
@@ -8814,9 +8814,9 @@
     "title": "Coin MA entry orders: one trace per order (book at submit, samples at 0 / 5 / 10 / 15 s, why a book event did not fill) in the decision journal",
     "evidence": "ui_tests/test_v1560_entry_order_trace.py (2 + 1 integration + 3 inherited): samples at 0 / 5 / 10 / 15 s, one flush on expiry, bounded memory (300 orders), garbage input swallowed, the native fill writes UP_ORDER_TRACE_FILLED. 51 old failures (need the vendor core) are the same before and after. Not run on the phone.",
     "root": "The expiry rule (MA_V067_UP_15S_EXPIRED) records only a status; the ask, its size, the min-order depth rule and the regime block that kept the order pending are lost.",
-    "status": "SOURCE_FIXED",
+    "status": "CI_VERIFIED",
     "fix_version": "1.5.6",
-    "ci": "UNVERIFIED",
+    "ci": "CI_VERIFIED (run 48723790538, source 52082ef3, APK 1.5.7)",
     "device": "UNVERIFIED",
     "files": [
       "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py"
