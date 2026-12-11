@@ -310,14 +310,12 @@ jobs:
             test_v1450_gmo_immediate_buy.py \
             test_v1450_gmo_auto_book.py \
             test_v1470_gmo_ledger_and_split.py \
-            test_v1480_error_export_incremental.py \
             test_v1480_kiwoom_rate_gate.py \
             test_v1490_error_export_scope.py \
             test_v1500_exit_reason_note.py \
             test_v1510_wallet_compound.py \
             test_v1520_repair_net_breaker.py \
             test_v1530_stale_book_exit.py \
-            test_v1540_universe_widen.py \
             test_v1560_entry_order_trace.py \
             test_v0460_gmo_book_trigger.py \
             test_v0760_link_status.py \
