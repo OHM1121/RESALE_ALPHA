@@ -100,7 +100,7 @@ def main(out, since=None, split="12-09"):
                          first_half=round(h1), second_half=round(h2), boot_day95=boot_days(by_day, days_all), episodes_days=sorted(k for k, v in by_day.items() if abs(v) > 1),
                          net_wo_best1=round(delta - (pos_sorted[0] if pos_sorted else 0)), net_wo_best2=round(delta - sum(pos_sorted[:2])), net_excl_1206=round(ex1206),
                          net_dedupe_coin=round(dedupe_delta),
-                         adm_pnl=round(sum(q["pnl"] for q in adm)), real_part_delta=round(sum(q["delta"] for q in pos if q["ev"]))))
+                         adm_pnl=round(sum(q["pnl"] for q in adm)), intervals=[(round(q["t0"]), round(q["end"])) for q in pos + adm], real_part_delta=round(sum(q["delta"] for q in pos if q["ev"]))))
     res["scenarios"] = scen; res["span_days"] = round(span_days, 1); res["split"] = split
     res["real_days"] = sorted({day(p["t0"]) for p in P}); res["blocked_days"] = dict(collections.Counter(day(c["t"]) for c in blocked))
     tt = []
