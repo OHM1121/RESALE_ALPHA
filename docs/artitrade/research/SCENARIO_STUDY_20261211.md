@@ -34,3 +34,15 @@ Mean per entry -0.742 % -> -0.629 % with all three. Train: A +846,564, C +787,48
 C states (hours to reach the first target | deepest dip before it | momentum in the last hour): hold longer when the price SURGED into the target (last-hour gain > 2 %): reached within 1 h with almost no dip (+0.35 %p versus the baseline sale), 1-3 h (+0.37), > 12 h after a dip of -5..-3 % (+0.96) or <= -5 % (+0.71) or no dip (+0.51). Sell as planned when the momentum was weak (e.g. > 12 h, dip -5..-3 %, momentum 0.3-1 %: -0.92 %p).
 B: only one state passed (n = 39, -0.36 %p): selling earlier after the first target has no learnable edge beyond the baseline trailing stop.
 Reading: the 'hold longer after a surge into the first target' signal is stable across halves, survives removing the best 1 / 2 entries and the day-block bootstrap; the early-profit-taking idea found no edge. Same limits as section 3 (simplified baseline, 30 coins, 5 m, no entry filters). Not adopted; owner approval and a record-only stage 1 first.
+## 5) Per-scenario countermeasures and recognition (`scenario_playbook.py`, test = last year, 6,060 entries, 200,000 won units)
+| Scenario | share | baseline | A early exit (changed / net) | C hold longer (changed / net) | countermeasure |
+|---|---|---|---|---|---|
+| S1 +3 % with almost no dip | 11.2 % | +3.08 % | 0 / 0 | 82 / +308,171 | never cut; at the first target with a last-hour surge > 2 % hold the runner |
+| S2 dip then +3 % | 30.2 % | +1.60 % | 169 / **-941,402** | 278 / +283,814 | a dip alone is NOT a sell signal (the early exit loses here); hold longer after the surge into the target |
+| S3 sideways | 21.7 % | -1.49 % | 103 / +81,394 | 18 / -9,173 | small gain from the exit states; otherwise nothing found |
+| S4 slow fall -3..-8 % | 7.7 % | -3.74 % | 80 / +457,779 | 5 / +26,159 | early exit |
+| S5 return to the entry within 72 h | 5.0 % | -3.37 % | 35 / +142,291 | 34 / +67,336 | do not wait for the return: only 17-21 % of deep falls come back |
+| S5 no return | 24.2 % | -3.27 % | 175 / **+1,000,982** | 119 / -45,042 | early exit (largest gain) |
+A earned +1,682,446 won in S3-S5 and lost -941,402 won in S2 (false alarms): net +741,043 won.
+Recognition (learned on train, accuracy on test; always guessing the most common scenario = 30.2 %): 2 h 35.6 %, 6 h 42.1 %, 12 h 48.3 %, 24 h 55.9 %, 48 h 67.8 %. Early recognition is weak: a scenario is reliable only late (24 h: return > 3 % with a shallow dip -> S1 80 %; 48 h: return <= -6 % and dd <= -8 % -> S5 no return 92 %; return > 3 % with dd -3..-1.5 % -> S2 98 %). At 2-12 h the dip states split between S2 and S5 (e.g. 2 h, return -3..-1 %, dd -3..-1.5 %: S2 40 %, S5 no return 33 %).
+Reading: the value comes from the learned state tables (A, C), not from naming the scenario early; matching a scenario at entry is not possible with these features.
