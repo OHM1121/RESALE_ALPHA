@@ -8451,22 +8451,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1089,
+          "line": 1106,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1117,
+          "line": 1134,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1155,
+          "line": 1172,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6e0591a11953924df1a94668d4bfd22d58afadddb86bba15c856a0f5cd04cb48"
+      "sha256": "48810a6f011463d0a3bdd74ef04755186ddb167f833ae27d39a8f5dd72293d16"
     },
     {
       "defined_classes": [],

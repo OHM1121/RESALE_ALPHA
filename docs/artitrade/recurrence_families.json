@@ -938,6 +938,31 @@
         "coin MA / trend / reference": "NOT covered",
         "stock AT (retired)": "not needed"
       }
+    },
+    {
+      "id": "HELD_EXIT_BLOCK_STALE_BOOK",
+      "title": "A held position cannot exit because the order book is older than the fresh rule",
+      "keywords": [
+        "held",
+        "exit",
+        "청산",
+        "거부",
+        "stale",
+        "BOOK_STALE",
+        "호가",
+        "낡",
+        "HELD_EXIT_BLOCK"
+      ],
+      "history": [
+        "0.0.14 coin_held_depth: held symbols first in the watch list",
+        "1.5.3 #284 stale-book exit with a live trade"
+      ],
+      "why_it_came_back": "The book stream lags under load (CPU / GIL) while tickers keep arriving; the fresh rule has no way to exit on live prices.",
+      "root_fix": "ma_v067_coin_runtime._process_v067_exits: stale book + live trade -> price min(stale bid, live trade). Stock MA / Trend / 수급매매 held exits have their own paths and are NOT changed.",
+      "coverage": {
+        "coin MA": "fixed 1.5.3",
+        "coin trend / reference, stock MA, GMO held exit": "NOT covered"
+      }
     }
   ]
 }

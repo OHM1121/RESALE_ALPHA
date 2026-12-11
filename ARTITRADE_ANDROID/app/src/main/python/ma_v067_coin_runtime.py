@@ -18,6 +18,8 @@ import new_legacy_1118_resting as resting
 from coin_held_depth_v014 import book_sell_evidence
 
 _INSTALLED=False
+STALE_EXIT_ENABLED=True            # 1.5.3 owner decision 2026-12-11
+STALE_EXIT_MAX_AGE_SECONDS=300.0
 KST=dt.timezone(dt.timedelta(hours=9))
 _LOCK=threading.RLock()
 
@@ -754,14 +756,23 @@ def _process_v067_exits(self,book,now):
     trade=_recent_trade(self,symbol,now)
     # Same authentic Upbit bid/depth as before: no synthetic sale on reconnect.
     status,evidence=book_sell_evidence(book,now)
+    stale_trade=None
+    if (status=='BOOK_STALE' and STALE_EXIT_ENABLED and trade is not None
+            and float(evidence.get('age_seconds') or 0)<=STALE_EXIT_MAX_AGE_SECONDS):
+        # 1.5.3 (owner 2026-12-11 "청산허용"; error history: 128,460 refused exits, book age median 32.6 s): a HELD position is not kept
+        # waiting for a fresh book. The fill price is the LOWER of the stale best bid and the live ticker trade, only stale levels at or
+        # below it count, and a live trade (fresh_rule print_ok) is required. Audited as MA_V152_STALE_BOOK_EXIT.
+        stale_trade=trade;status='OK'
     if status!='OK':
         _v014_exit_block(self,symbol,now,status,evidence)
         return
     try:
         bid=dec(book['bid']);bid_qty=dec(book['bid_size'])
+        if stale_trade is not None:bid=min(bid,dec(str(stale_trade)))
     except (TypeError,KeyError,ValueError):
         _v014_exit_block(self,symbol,now,'BOOK_DECIMAL_REJECTED')
         return
+    stale_sold=[]
     began=time.monotonic()
     failed=[]
     from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction for a market nobody holds
@@ -884,6 +895,7 @@ def _process_v067_exits(self,book,now):
                                    {'position_id':int(p['id']),'exit_reason':reason}))
                     break
                 px=executed['price']
+                if stale_trade is not None:stale_sold.append((int(p['id']),reason,str(actually),str(px)))
                 if reason in ('MA_V1118_UP_FIRST_30PCT','MA_V1118_UP_SECOND_35PCT'):
                     stage_no=1 if reason=='MA_V1118_UP_FIRST_30PCT' else 2
                     try:
@@ -922,6 +934,11 @@ def _process_v067_exits(self,book,now):
     # Emit after releasing the wallet transaction/SQLite lock.
     for blocked,details in failed:
         _v014_exit_block(self,symbol,now,blocked,details)
+    for pid,why,qty_text,px_text in stale_sold:
+        _record_v074_ma_observation(symbol,'held',now.isoformat() if isinstance(now,dt.datetime) else str(now),
+            'MA_V152_STALE_BOOK_EXIT',{'position_id':pid,'exit_reason':why,'qty':qty_text,'fill_price':px_text,
+                                       'book_age_seconds':evidence.get('age_seconds'),'live_trade':str(stale_trade),
+                                       'book_is_execution':False})
 
 
 def install():
