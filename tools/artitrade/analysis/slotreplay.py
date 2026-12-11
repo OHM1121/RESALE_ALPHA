@@ -26,7 +26,8 @@ def boot_days(deltas_by_day, days_all, n=5000, seed=2):
 
 def main(out, since=None, split="12-09"):
     split_ts = dt.datetime.strptime("2026-" + split, "%Y-%m-%d").replace(tzinfo=KST).timestamp()
-    P = [p for p in HS.prep(CS.load()) if p["strat"] == "MA" and p["tf"] == "30m" and (since is None or p["t0"] >= since)]
+    Pall = [p for p in HS.prep(CS.load()) if p["strat"] == "MA" and p["tf"] == "30m"]
+    P = [p for p in Pall if since is None or p["t0"] >= since]   # evaluated sample; Pall (all real positions) still occupies slots
     m = CS.ro("coin/ma_epoch_v067/upbit_paper.sqlite3")
     cands = [dict(r) for r in m.execute("select c.id,c.market,c.created_at,c.limit_price,c.target,(select decision from candidate_decisions d where d.candidate_id=c.id and d.decision in ('BOUGHT','EXPIRED','POSITION_LIMIT','ALREADY_HELD','NO_CASH') order by d.at limit 1) dec from candidates c where c.tf='30m' and c.created_at>='2026-12-04T23:14' order by c.created_at")]
     cands = [c for c in cands if since is None or CS.ts(c["created_at"]) >= since]
@@ -53,13 +54,13 @@ def main(out, since=None, split="12-09"):
     scen = []
     for T in (None, 18, 24, 27, 30, 33, 36):
         pos = []  # (t0, t_end, pnl, coin, delta, day, kind)
-        for p in P:
+        for p in Pall:
             end, pnl = p["t1"], p["pnl"]
             if T and p["hold_h"] > T and not (p["t_first_h"] is not None and p["t_first_h"] < T):
                 tt = p["t0"] + T * 3600; px = next((x[3] for x in p["mins"] if x[0] >= tt), None)
                 if px is not None:
                     end = tt; pnl = RS.cf_net(p, p["q0"], px * (1 - RS.SLIP))
-            pos.append(dict(t0=p["t0"], end=end, pnl=pnl, coin=p["market"], delta=pnl - p["pnl"], day=day(p["t0"]), kind="real", ft=p["t_first_h"]))
+            pos.append(dict(t0=p["t0"], end=end, pnl=pnl, coin=p["market"], delta=pnl - p["pnl"], day=day(p["t0"]), kind="real", ft=p["t_first_h"], ev=(since is None or p["t0"] >= since)))
         adm = []; still = 0; nofill = 0; taken = []
         for c in blocked:
             t = c["t"]
@@ -80,8 +81,8 @@ def main(out, since=None, split="12-09"):
             else:
                 px = next((x[3] for x in mins if x[0] >= te), mins[-1][3]) * (1 - RS.SLIP) if kind != "stop" else c["lim"] * 0.85 * (1 - RS.SLIP)
                 pnl = size * (px / c["lim"] - 1) - size * 2 * RS.FEE; end = te
-            adm.append(dict(t0=t, end=end, pnl=pnl, coin=c["market"], delta=pnl, day=day(t), kind="admitted:" + kind, ft=None, cid=c["id"]))
-        allp = pos + adm
+            adm.append(dict(t0=t, end=end, pnl=pnl, coin=c["market"], delta=pnl, day=day(t), kind="admitted:" + kind, ft=None, cid=c["id"], ev=True))
+        allp = [q for q in pos if q["ev"]] + adm
         pdays = sum(min(q["end"], t_end + 1) - q["t0"] for q in allp) / 86400
         total = sum(q["pnl"] for q in allp); delta = total - real_total
         by_day = collections.defaultdict(float)
@@ -91,15 +92,15 @@ def main(out, since=None, split="12-09"):
         adm_dedupe = {}
         for q in adm:
             adm_dedupe.setdefault(q["coin"], q)
-        dedupe_delta = sum(q["delta"] for q in pos) + sum(q["pnl"] for q in adm_dedupe.values())
+        dedupe_delta = sum(q["delta"] for q in pos if q["ev"]) + sum(q["pnl"] for q in adm_dedupe.values())
         pos_sorted = sorted([q["delta"] for q in allp if q["delta"] > 0], reverse=True)
         h1 = sum(q["delta"] for q in allp if q["t0"] < split_ts); h2 = sum(q["delta"] for q in allp if q["t0"] >= split_ts)
         scen.append(dict(T=T, filled=len(allp), admitted=len(adm), admitted_kinds=dict(collections.Counter(q["kind"] for q in adm)), blocked_remaining=still, no_fill=nofill,
                          total=round(total), net_vs_real=round(delta), position_days=round(pdays, 1), avg_concurrent=round(pdays / span_days, 2),
                          first_half=round(h1), second_half=round(h2), boot_day95=boot_days(by_day, days_all), episodes_days=sorted(k for k, v in by_day.items() if abs(v) > 1),
                          net_wo_best1=round(delta - (pos_sorted[0] if pos_sorted else 0)), net_wo_best2=round(delta - sum(pos_sorted[:2])), net_excl_1206=round(ex1206),
-                         net_dedupe_coin=round(dedupe_delta - 0 + 0 - 0 - real_total + real_total - real_total) if False else round(dedupe_delta - real_total),
-                         adm_pnl=round(sum(q["pnl"] for q in adm)), real_part_delta=round(sum(q["delta"] for q in pos))))
+                         net_dedupe_coin=round(dedupe_delta),
+                         adm_pnl=round(sum(q["pnl"] for q in adm)), real_part_delta=round(sum(q["delta"] for q in pos if q["ev"]))))
     res["scenarios"] = scen; res["span_days"] = round(span_days, 1); res["split"] = split
     res["real_days"] = sorted({day(p["t0"]) for p in P}); res["blocked_days"] = dict(collections.Counter(day(c["t"]) for c in blocked))
     tt = []
