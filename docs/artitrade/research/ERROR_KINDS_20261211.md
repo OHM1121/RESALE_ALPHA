@@ -27,7 +27,7 @@ Source: every error-like row of the export (read-only): `stock/ARTITRADE_D.sqlit
 | 20 | **NEW** coin · `MA_V061_OFFICIAL_CANDLE_VERIFY_RETRY` `ReadTimeout` | 42 | 12-01 → 12-09 | 3 | 14 | 0 | coin MA | Upbit server / network |
 
 ## Findings that matter (highest first)
-1. **Coin MA cannot sell a held coin while its book is stale (#1–#3: 128,460 refusals in 21 days; 12-10 = 592, ~493 of them `NATIVE_BOOK_PROCESSING_TIMEOUT` in the last 24 h).** A refused exit is a delayed stop. Not proven here whether a delayed exit changed a result (the 36 loss exits were not matched to the refusals). Needs the coin MA engine owner to confirm.
+1. **Coin MA cannot sell a held coin while its book is stale (#1–#3: 128,460 refusals in 21 days; 12-10 = 592; last 24 h = 621, of them 493 `NATIVE_BOOK_PROCESSING_TIMEOUT`).** A refused exit is a delayed stop. Not proven here whether a delayed exit changed a result (the 36 loss exits were not matched to the refusals). Needs the coin MA engine owner to confirm.
 2. **The Kiwoom connection errors (#4, #7, #12, #13, #17, #19 — 28,000+ rows) are one family:** the phone cannot reach / resolve api.kiwoom.com in clusters (09:36–09:52 on 12-09, 10–14 h on 12-10) while the frame-repair loop keeps retrying all symbols (a symbol was retried 31–32 times) — retry storm, no back-off. Still ongoing in the last 24 h.
 3. **Two coin bugs of 11-21 (#5 `KeyError: 'high'`, #6 `NL1118_RESTING_SELL_MISMATCH`, 6,185 rows) did not return after that day** — confirmed gone in this window.
 4. Many rows are normal INFO/WARN (#15, #16, #18) and should not be counted as errors; `GMO_0D_RESUBSCRIBE` (#8) has no stock code in the row.
