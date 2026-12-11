@@ -22,7 +22,7 @@ def load(path):
     z = sorted(zip(t, h, l, c)); return [x[0] for x in z], [x[1] for x in z], [x[2] for x in z], [x[3] for x in z]
 
 
-def sim(H, L, C, i0, entry, frame, kind, hold_h, stop_from=None):
+def sim(H, L, C, i0, entry, frame, kind, hold_h, lb=None, T=None, M=None):
     """Baseline continuation from bar index i0 (first bar after the entry) with the position still at stage 0 at i0. Returns (net return of the whole position, exit bar index, stage reached)."""
     px = entry * (1 + FEE + 0.0005)              # cost basis: fee + half-tick slippage on the buy
     t1 = entry * (1 + FIRST[frame]); t2 = t1 * (1 + SECOND[frame]); tr = TRAIL[kind][frame]
@@ -30,6 +30,8 @@ def sim(H, L, C, i0, entry, frame, kind, hold_h, stop_from=None):
     last = min(len(C) - 1, i0 + int(hold_h * 12))
     for i in range(i0, last + 1):
         h, l = H[i], L[i]
+        if lb is not None and (T[i] + 300) % (M * 60) == 0 and C[i] < lb:     # NL1120 lookback-low-close stop: a COMPLETED frame bar closes below the fixed stop
+            got += rem * C[i] * (1 - SLIP - FEE); return got / px - 1, i, stage
         if stage == 0:
             if l <= entry * (1 - STOP): got += rem * entry * (1 - STOP) * (1 - SLIP - FEE); rem = 0; return got / px - 1, i, 0
             if h >= t1: got += .30 * t1 * (1 - FEE); rem -= .30; stage = 1
@@ -60,8 +62,15 @@ def main():
         kind, frame, entry = e["strategy"], e["frame"], e["entry"]
         hold = HOLD[kind][frame]
         if i0 + int(hold * 12) >= len(t): continue            # path not complete
-        base, bi, bst = sim(H, L, C, i0, entry, frame, kind, hold)
-        ext, ei, est = sim(H, L, C, i0, entry, frame, kind, hold * 2) if (i0 + int(hold * 24) < len(t)) else (None, None, None)
+        M = {"30m": 30, "60m": 60, "day": 1440}[frame]
+        nb = {"MA": 50}.get(kind) or {"30m": 200, "60m": 90, "day": 90}[frame]
+        w = nb * M // 5
+        lb = None
+        if i0 >= w:
+            cand = min(L[i0 - w:i0])
+            lb = cand if cand <= entry else None                         # a stop above the entry is ignored (IGNORED_ABOVE_ENTRY)
+        base, bi, bst = sim(H, L, C, i0, entry, frame, kind, hold, lb, t, M)
+        ext, ei, est = sim(H, L, C, i0, entry, frame, kind, hold * 2, lb, t, M) if (i0 + int(hold * 24) < len(t)) else (None, None, None)
         states = {}
         for k in CHECK:
             j = i0 + k * 12
@@ -121,10 +130,26 @@ def main():
     boots.sort(); res["test_bootstrap95_won"] = [round(boots[50]), round(boots[1949])] if boots else None
     res["test_independent_days_with_change"] = sum(1 for v in days.values() if abs(v) > 0)
     res["exit_buckets"] = {"%d|%s" % (k, b): [round(rule[(k, b)][0] * 100, 2), rule[(k, b)][1]] for (k, b) in sorted(exit_keys)}
-    # scenario catalogue (descriptive): outcome of every entry path over 72 h
+    br = {}
+    for name, rs in (("train", train), ("test", test)):
+        for r in rs:
+            key = "%s_%s_%s" % (name, r["kind"], r["frame"]); a = apply(r)
+            d = br.setdefault(key, {"n": 0, "base": 0.0, "pol": 0.0, "changed": 0, "wins": 0})
+            d["n"] += 1; d["base"] += r["base"]; d["pol"] += a[0]; d["changed"] += a[1] is not None; d["wins"] += r["base"] > 0
+    res["by_group"] = {k: {"n": v["n"], "base_mean_pct": round(100 * v["base"] / v["n"], 3), "policy_mean_pct": round(100 * v["pol"] / v["n"], 3), "changed": v["changed"], "base_win_rate_pct": round(100 * v["wins"] / v["n"], 1)} for k, v in sorted(br.items())}
+    # scenario catalogue: how the 72 h after the entry looked (rule-based types), train vs test
     cat = {}
-    for r in rows:
-        pass
+    for name, rs in (("train", train), ("test", test)):
+        for r in rs:
+            t_, H_, L_, C_ = data[r["m"]]; i0 = r["i0"]; e = r["entry"]; j = min(i0 + 864, len(C_) - 1)
+            mx = max(H_[i0:j + 1]) / e - 1; mn = min(L_[i0:j + 1]) / e - 1; end = C_[j] / e - 1
+            if mn <= -.08: typ = "S5 대폭 하락(-8% 이하)" + (" 후 매수가 복귀" if max(H_[i0 + 1:j + 1]) >= e and H_[i0:j + 1].index(max(H_[i0:j + 1])) > L_[i0:j + 1].index(mn) else " 후 미복귀")
+            elif mx >= .03 and mn > -.015: typ = "S1 눌림 거의 없이 +3% 도달"
+            elif mx >= .03: typ = "S2 눌림(-1.5% 이상) 뒤 +3% 도달"
+            elif end <= -.03: typ = "S4 완만 하락(-3% ~ -8%)"
+            else: typ = "S3 횡보(+3% 미도달, -3% 이내)"
+            d = cat.setdefault(name + "|" + typ, [0, 0.0]); d[0] += 1; d[1] += r["base"]
+    res["scenarios"] = {k: {"n": v[0], "baseline_mean_pct": round(100 * v[1] / v[0], 3)} for k, v in sorted(cat.items())}
     json.dump(res, open(sys.argv[3], "w"), ensure_ascii=False, indent=1)
     print(json.dumps({k: res[k] for k in ("train", "test", "test_halves_won", "test_net_without_best1", "test_net_without_best2", "test_bootstrap95_won", "test_independent_days_with_change")}, ensure_ascii=False))
 
