@@ -4481,6 +4481,11 @@
       "to": "native:d_storage"
     },
     {
+      "from": "overlay:stock_pending_recovery_v017",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:kiwoom_rate_gate_v148"
+    },
+    {
       "from": "overlay:stock_priority_runtime_v093",
       "kind": "import_or_dynamic_import",
       "to": "native:at_close_bridge"
@@ -11118,8 +11123,12 @@
       "defined_functions": [
         "_freeze_symbol_loading_universe",
         "_guard_after_verified_native_parent",
+        "_is_network_error",
         "_native_boot_recheck",
         "_native_pending_priorities",
+        "_net_note_failure",
+        "_net_note_success",
+        "_net_wait",
         "_pending_unverified_after_original_recovery",
         "_prioritized_queue",
         "_record_native_history_success",
@@ -11138,7 +11147,9 @@
         "d_multiframe_recovery_fix14",
         "d_storage",
         "datetime",
+        "kiwoom_rate_gate_v148",
         "queue",
+        "random",
         "threading",
         "time"
       ],
@@ -11146,7 +11157,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/stock_pending_recovery_v017.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "fbcafb70b0cfe7ecbde9a515c8a295fc2cb60245d195bac802126349a2663e5e"
+      "sha256": "ce055ad2a971ce63415f1cfe2e69eca983852eeeb7674b06e91113a51180ee25"
     },
     {
       "defined_classes": [],

@@ -8322,6 +8322,77 @@
       "TREND_PIXEL_ANGLE_V008 ...": "OK: 1.5.1 moves buy-size limits of three wallets with their own realized profit and adds one small sidecar file; no price, quote, order trigger, fill rule, cash or ledger row is changed by it.",
       "TREND_SHARED_OWNERSHIP": "OK: 1.5.1 moves buy-size limits of three wallets with their own realized profit and adds one small sidecar file; no price, quote, order trigger, fill rule, cash or ledger row is changed by it."
     }
+  },
+  {
+    "id": "REPAIR-NET-BREAKER-1520-01",
+    "issue": 283,
+    "family": "BROKER_API_RATE_LIMIT",
+    "found": "error history 2026-12-11 (65 parts, 11-20..12-11): 23,061 ConnectionError rows (+2,936 UNHANDLED_EXCEPTION) from v017_fix14_frame_repair, the same stock up to 31 times, clustered at 12-09 09:36-09:52 and 12-10 10:00",
+    "category": "ERROR_HISTORY",
+    "title": "Frame-repair worker: whole-worker network breaker (5 failures in 60 s -> 90 s pause) and the shared Kiwoom pace",
+    "evidence": "ui_tests/test_v1520_repair_net_breaker.py (3) + the 31 existing stock_pending_recovery tests pass. Not run on the phone; whether the phone or the Kiwoom side caused the 12-09 / 12-10 outage is not provable from the export.",
+    "root": "Each (stock, frame) job backed off alone (15 s .. 300 s) but all jobs kept asking while api.kiwoom.com was unreachable, and the repair calls were not part of the shared pace.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "1.5.2",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/stock_pending_recovery_v017.py"
+    ],
+    "data_touch": [
+      "none: only when the repair worker asks the broker; the order-safety gate still opens only on a native VERIFIED audit"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "STOCK_FEED"
+    ],
+    "tests": [
+      "test_v1520_repair_net_breaker.py"
+    ],
+    "notes": "R14 plan A (chosen): process-wide breaker plus the 1.4.8 gate in front of recover_frame. Downsides: a verified repair can be up to 90 s later after an outage; vendor calls inside recover_frame are paced only at their start. Plan B: lower the per-job cap: rejected (the outage hits every job at once). NOT changed (found in the same history, need an owner decision or vendor code): coin MA HELD_EXIT_BLOCK on a stale book (128,460 rows), GMO_0D_RESUBSCRIBE rows without the stock code and the DB-lock holder name (both written inside the vendor core). ANDROID_KIWOOM_FEED_FATAL (487) already restarts with backoff (0.7.1): no defect.",
+    "impact_reviewed": {
+      "AT_HISTORY_RECOVERY": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "AT_PENDING_STALL_AUDIT_TOOL": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_AND_AT_NATIVE_CLOSECLOCK_V010": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "KRX_PARENT_COVERAGE_V009": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_PENDING_NATIVE_RETRY_V017": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "\"+\"": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "\".join(missing[:15])+(\" ...\" if len(missing)>15 else \"\"))\nMARKET_SCORE": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_0D_RESTART_V009": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_D1_PRICE_OR_PAPER_PROOF_V010": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_D1_RECOVERY_V008": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_D_UNIVERSE_V0320": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "GMO_RECONNECT_RECORD_HOOK_V010": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "HUB_DECORATORS": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "MARKET_REGIME_V0290": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "MA_TICK_QUEUE": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "NL1118_PAPER_RESTING_V011": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "POSITION_UID_V015": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "POST_EXIT": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "PRELOAD_STOCK_SYMBOLS_V017": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "PRELOAD_VERIFIED_V016": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "PYTHON_RUNTIME": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "RR_SIZE_AND_GEN_RTE_V0340": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "SERVICE": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_AT": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_AT_SIGNED_SCORE_ROOT_V013": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_CLOSE": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_GMO": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_HISTORY_REST_CIRCUIT_V009": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_MA": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_NEAR_SIGNAL_COVERAGE_V0260": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_SHARED_WS_OWNER": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_SUBSCRIPTION_PLANNER_V0200": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_TREND": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STOCK_TREND_AT_UNIVERSE_V0200": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STRATEGY_BRIDGE": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "STRATEGY_PAUSE_V0730": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "TREND_COST_PROVENANCE_V016": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "TREND_ENTRY_RULE_1120": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "TREND_PIXEL_ANGLE_V008": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed.",
+      "TREND_SHARED_OWNERSHIP": "OK: 1.5.2 only delays or spaces the broker inquiries of the frame-repair worker during a network outage; no order, fill, quote, ledger row or strategy rule is created or changed."
+    }
   }
   ],
   "known_normal": [

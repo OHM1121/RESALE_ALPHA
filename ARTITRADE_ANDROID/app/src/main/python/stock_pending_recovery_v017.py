@@ -13,6 +13,7 @@ changed. This is an additive ownership-preserving scheduling patch for FIX14.
 from __future__ import annotations
 
 import queue
+import random
 import time
 from datetime import datetime
 from threading import RLock
@@ -107,6 +108,35 @@ def _pending_unverified_after_original_recovery(runner,code,tf):
     except Exception:
         # Unknown is NOT a verified buy: retry must be retained.
         return -1
+
+
+_NET={"fails":[],"pause_until":0.0}
+_NET_TEXT=("Connection","Timeout","timed out","Name or service","resolve","Max retries","Network is unreachable","SSL")
+
+
+def _is_network_error(exc):
+    text=type(exc).__name__+":"+str(exc)
+    return isinstance(exc,(ConnectionError,TimeoutError,OSError)) or any(w in text for w in _NET_TEXT)
+
+
+def _net_note_failure(now=None):
+    """1.5.2 (error history 2026-12-11: 23,061 ConnectionError rows, the same stock 31 times): five network failures within 60 s open a 90 s breaker for the WHOLE repair worker."""
+    now=time.monotonic() if now is None else now
+    _NET["fails"]=[t for t in _NET["fails"] if now-t<60.0]+[now]
+    if len(_NET["fails"])>=5:
+        _NET["pause_until"]=now+90.0
+        _NET["fails"]=[]
+        return True
+    return False
+
+
+def _net_wait(now=None):
+    now=time.monotonic() if now is None else now
+    return max(0.0,_NET["pause_until"]-now)
+
+
+def _net_note_success():
+    _NET["fails"]=[]
 
 
 def _retry(runner, key, seconds):
@@ -255,6 +285,10 @@ def _reliable_original_frame_loop(self):
             continue
         key = (code, tf)
         try:
+            wait_net=_net_wait()
+            if wait_net>0:                                  # 1.5.2: network breaker open: no request, the job waits (not counted as a failure)
+                _retry(self,key,wait_net+random.uniform(0.0,15.0))
+                continue
             if self.api is None or code not in self.market_map:
                 _retry(self,key,30.0)
                 continue
@@ -278,7 +312,10 @@ def _reliable_original_frame_loop(self):
                 _retry(self,key,max(.15,last-now))
                 continue
             self._frame_repair_last_attempt[key] = now + 55.0
+            import kiwoom_rate_gate_v148 as _gate
+            _gate.wait()                                    # 1.5.2: the shared quote / chart pace of every Kiwoom inquiry
             result=recover_frame(self.store,self.engine,self.api,code,tf)
+            _net_note_success()
             state=str(result.get("state") or "")
             if state=="VERIFIED_RESTORED":
                 _record_native_history_success(self,code)
@@ -350,6 +387,8 @@ def _reliable_original_frame_loop(self):
             if failures is None:
                 failures={}
                 self._v017_repair_failures=failures
+            if _is_network_error(exc):
+                _net_note_failure()
             failures[key]=min(8,int(failures.get(key,0))+1)
             # Includes DNS failures. Preserve pending and retry using the same
             # authenticated Kiwoom REST client, never a fabricated fallback.
