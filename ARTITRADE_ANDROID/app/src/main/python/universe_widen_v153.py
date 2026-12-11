@@ -14,7 +14,7 @@ import os
 import threading
 from pathlib import Path
 
-WIDE_PER_MARKET = 300
+WIDE_PER_MARKET = 200
 CLOSE_PER_MARKET = 50
 _STATE = {"installed": False, "lock": threading.Lock(), "fetched": {}}
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -41,6 +41,25 @@ def save_wide(root, day, ranks):
 def scan_day(now, is_session):
     """The D the scan of this moment judges: today from 15:30 on a trading day, else the previous trading day (None when unknown)."""
     return now.date() if now.strftime("%H%M") >= "1530" and is_session(now.date()) else None
+
+
+def report_depth(service, root, day, got):
+    """Proof for the owner (the official page depth of ka10032 is not documented where it could be read): how many rows the broker really returned per market,
+    written to gmo_wide_rank_<D>.meta.json and to the GMO log (code WIDE_RANK_V154), so the next export answers 'does the ranking go to 200?'."""
+    counts = {"requested_per_market": WIDE_PER_MARKET, "KOSPI": 0, "KOSDAQ": 0}
+    for market, _name in (got or {}).values():
+        counts[market] = counts.get(market, 0) + 1
+    counts["at"] = dt.datetime.now(KST).isoformat(timespec="seconds")
+    counts["reached_requested"] = all(counts.get(m, 0) >= WIDE_PER_MARKET for m in ("KOSPI", "KOSDAQ"))
+    try:
+        wide_file(root, day).with_suffix(".meta.json").write_text(json.dumps(counts), encoding="utf8")
+    except OSError:
+        pass
+    try:
+        service._log("WIDE_RANK_V154", "", json.dumps(counts, ensure_ascii=False))
+    except Exception:
+        pass
+    return counts
 
 
 def merged_universe(base, wide):
@@ -76,6 +95,7 @@ def make_provider(service, api_provider, base_provider, now=None, fetch=None):
                     got = (fetch or (lambda a: a.ranks(per_market=WIDE_PER_MARKET, stex_tp="1")))(api)
                     if got:
                         save_wide(root, day, got); wide = got
+                    report_depth(service, root, day, got)
             return merged_universe(base, wide)
         except Exception:
             return dict(base)

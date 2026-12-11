@@ -11830,6 +11830,7 @@
         "make_provider",
         "merged_universe",
         "provider",
+        "report_depth",
         "save_wide",
         "scan_day",
         "start",
@@ -11849,14 +11850,14 @@
       ],
       "monkeypatches": [
         {
-          "line": 110,
+          "line": 130,
           "target": "svc.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/universe_widen_v153.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "40d5e7086c89575eff14a13ed470ded69f3daf498cf510dce5fbafef572fba8f"
+      "sha256": "92acab08488d26509048adf9f32233b9ad90644e2c70be30375f21c6cd63dc7f"
     },
     {
       "defined_classes": [],

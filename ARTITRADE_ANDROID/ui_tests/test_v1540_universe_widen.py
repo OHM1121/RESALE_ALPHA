@@ -56,3 +56,13 @@ def test_close_wrapper_maps_only_the_default_40():
     w = uw.close_wrapper(lambda universe, per_market=40: seen.append(per_market) or [])
     w([], 40); w([], 10)
     assert seen == [uw.CLOSE_PER_MARKET, 10] and uw.CLOSE_PER_MARKET * 2 <= 100
+
+
+def test_depth_report_counts_rows_per_market_and_flags_a_short_answer(tmp_path):
+    got = {("%06d" % i): ("KOSPI", "x") for i in range(150)}
+    got.update({("9%05d" % i): ("KOSDAQ", "y") for i in range(200)})
+    logged = []
+    svc = types.SimpleNamespace(root=tmp_path, _log=lambda *a: logged.append(a))
+    out = uw.report_depth(svc, tmp_path, "2026-12-11", got)
+    assert (out["KOSPI"], out["KOSDAQ"], out["requested_per_market"], out["reached_requested"]) == (150, 200, 200, False)
+    assert (tmp_path / "gmo_wide_rank_20261211.meta.json").exists() and logged and logged[0][0] == "WIDE_RANK_V154"
