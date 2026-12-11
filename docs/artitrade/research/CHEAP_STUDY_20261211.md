@@ -1,0 +1,13 @@
+# "Extremely cheap" (owner 2026-12-11): five participant-style criteria on 3 years of daily bars - `cheap_study.py`
+Criteria at the close of day t, from the past only: c1 >= 95 % of the last 90 days' volume traded above today's close (trapped holders); c2 close <= 65 % of the 365-day volume-weighted average price; c3 close <= 0.70 x the 200-day mean; c4 today's 2 % price bin is in the top 20 % by volume of the last 750 days (old trading zone); c5 volume >= 2.5x the previous 20 days and daily RSI(14) <= 30 (capitulation).
+Data: Upbit daily candles, the 12 of the top-30 coins with >= 800 days of history, last 3 years (10,410 coin-days; the latest 30 days are not evaluable because the forward window is missing, so the 12-05 event itself is not in the table).
+| Rule | days | independent episodes | 3-day return / up | 7-day | 14-day | 30-day | further fall in 30 d |
+|---|---|---|---|---|---|---|---|
+| all days | 10,410 | - | +0.05 % / 44.7 % | +0.15 % | +0.35 % | +1.30 % | -15.7 % |
+| 30-day drop >= 40 % (naive) | 247 | - | +1.43 % / 52.2 % | -0.49 % | -3.89 % | -4.18 % | -18.7 % |
+| >= 3 of 5 | 933 | 67 | +0.01 % / 48.9 % | -0.29 % | -0.21 % | +0.80 % | -14.3 % |
+| >= 4 of 5 | 49 | 33 | +3.16 % / 65.3 % (episodes +3.85 % / 69.7 %) | -0.70 % (+0.16 %) | +1.15 % (+0.68 %) | +2.14 % (+0.79 %) | -13.1 % |
+| 5 of 5 | 0 | 0 | - | - | - | - | - |
+Single criteria: none stands out (c1 trapped holders 30-day -0.94 %, c5 capitulation 3-day +0.72 % then 7-day -1.15 % / 14-day -1.67 %).
+Reading: when most criteria hold together the crowd buys together and the market bounces for 1-3 days (up in 65-70 % of the cases against 45 %), but it is no durable bottom: after 7-30 days the result is back to the baseline and the price still falls a further 13 % on average within 30 days. One criterion alone or the plain "fell 40 %" rule has no edge (the latter keeps falling: 14-day -3.9 %).
+Limits: 12 coins, 33 independent episodes that are not independent across coins (market-wide days), no significance test beyond counts, BTC reached 4 of 5 on one evaluable day (2026-02-05: +13.0 % after 1 day, +12.6 % after 3 days). Not an entry rule; it describes the synchronised-buying bounce seen on 12-05.
