@@ -22,3 +22,15 @@ By group (test, mean per entry baseline -> rule): MA 30m -0.51 -> -0.46 %, MA 60
 * Limits: 30 coins by today's ranking (survivorship), 5-minute resolution (stop / target order inside a bar assumed worst case), simplified exits, one market regime sequence.
 * Not adopted. Planned stage 1 (record only): write the scenario type and the matched state at each checkpoint for every live entry, compare with the realised path; stage 2 (PAPER action) only after the owner approves the conflict with F6 / the 80 h hold / the -15 % stop.
 Reproduce: `upbit_fetch.py`, `scenario_entries.py`, `scenario_study.py` (tools/artitrade/analysis).
+## 4) Step 3 (owner: also in profit - take profit earlier / hold longer) - `scenario_study2.py`, same data, split and baseline
+Actions learned on the first 2 years and tested on the last year (6,060 entries, baseline mean -0.742 %): A = exit before the first target (9 states), B = PROFIT PROTECTION after the first target (sell the rest at 1 / 3 / 6 / 12 / 24 h after it when the learned continuation is worse), C = HOLD LONGER (at the first target do not sell the 30 %: runner with a trailing stop from the peak, trail 3-6 %).
+| Action | changed | net on 200,000 won units | halves | without best 1 / 2 | bootstrap 95 % |
+|---|---|---|---|---|---|
+| A exit early | 562 | +741,043 | +349,579 / +391,464 | +708,532 / +682,179 | +243,629 .. +1,257,515 |
+| B profit protection | 19 | +2,603 | -9,022 / +11,625 | -415 / -3,196 | -28,198 .. +30,242 (nothing learnable) |
+| C hold longer | 536 | +631,265 | +275,811 / +355,454 | +483,757 / +418,403 | +209,139 .. +1,125,058 |
+| A + C + B | 996 | +1,368,639 | +588,205 / +780,433 | +1,221,131 / +1,155,777 | +696,796 .. +2,070,592 |
+Mean per entry -0.742 % -> -0.629 % with all three. Train: A +846,564, C +787,489, ABC +1,565,004 won.
+C states (hours to reach the first target | deepest dip before it | momentum in the last hour): hold longer when the price SURGED into the target (last-hour gain > 2 %): reached within 1 h with almost no dip (+0.35 %p versus the baseline sale), 1-3 h (+0.37), > 12 h after a dip of -5..-3 % (+0.96) or <= -5 % (+0.71) or no dip (+0.51). Sell as planned when the momentum was weak (e.g. > 12 h, dip -5..-3 %, momentum 0.3-1 %: -0.92 %p).
+B: only one state passed (n = 39, -0.36 %p): selling earlier after the first target has no learnable edge beyond the baseline trailing stop.
+Reading: the 'hold longer after a surge into the first target' signal is stable across halves, survives removing the best 1 / 2 entries and the day-block bootstrap; the early-profit-taking idea found no edge. Same limits as section 3 (simplified baseline, 30 coins, 5 m, no entry filters). Not adopted; owner approval and a record-only stage 1 first.

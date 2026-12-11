@@ -1,0 +1,279 @@
+{
+ "rules": {
+  "A_exit_states": 9,
+  "B_profit_protect_states": 1,
+  "C_hold_states": 5
+ },
+ "train_A": {
+  "n": 7938,
+  "changed": 616,
+  "base_mean_pct": -0.357,
+  "policy_mean_pct": -0.304,
+  "gain_won_per_200k": 2674991,
+  "loss_won_per_200k": 1828427,
+  "net_won_per_200k": 846564
+ },
+ "train_B": {
+  "n": 7938,
+  "changed": 39,
+  "base_mean_pct": -0.357,
+  "policy_mean_pct": -0.356,
+  "gain_won_per_200k": 36124,
+  "loss_won_per_200k": 8205,
+  "net_won_per_200k": 27919
+ },
+ "train_C": {
+  "n": 7938,
+  "changed": 636,
+  "base_mean_pct": -0.357,
+  "policy_mean_pct": -0.308,
+  "gain_won_per_200k": 1839241,
+  "loss_won_per_200k": 1051752,
+  "net_won_per_200k": 787489
+ },
+ "train_ABC": {
+  "n": 7938,
+  "changed": 1184,
+  "base_mean_pct": -0.357,
+  "policy_mean_pct": -0.259,
+  "gain_won_per_200k": 4282735,
+  "loss_won_per_200k": 2717731,
+  "net_won_per_200k": 1565004
+ },
+ "test_A": {
+  "n": 6060,
+  "changed": 562,
+  "base_mean_pct": -0.742,
+  "policy_mean_pct": -0.681,
+  "gain_won_per_200k": 2535376,
+  "loss_won_per_200k": 1794333,
+  "net_won_per_200k": 741043
+ },
+ "test_B": {
+  "n": 6060,
+  "changed": 19,
+  "base_mean_pct": -0.742,
+  "policy_mean_pct": -0.742,
+  "gain_won_per_200k": 20695,
+  "loss_won_per_200k": 18092,
+  "net_won_per_200k": 2603
+ },
+ "test_C": {
+  "n": 6060,
+  "changed": 536,
+  "base_mean_pct": -0.742,
+  "policy_mean_pct": -0.69,
+  "gain_won_per_200k": 1590182,
+  "loss_won_per_200k": 958917,
+  "net_won_per_200k": 631265
+ },
+ "test_ABC": {
+  "n": 6060,
+  "changed": 996,
+  "base_mean_pct": -0.742,
+  "policy_mean_pct": -0.629,
+  "gain_won_per_200k": 3886056,
+  "loss_won_per_200k": 2517417,
+  "net_won_per_200k": 1368639
+ },
+ "test_A_robust": {
+  "halves": [
+   349579,
+   391464
+  ],
+  "without_best1": 708532,
+  "without_best2": 682179,
+  "bootstrap95": [
+   243629,
+   1257515
+  ],
+  "days_with_change": 230
+ },
+ "test_B_robust": {
+  "halves": [
+   -9022,
+   11625
+  ],
+  "without_best1": -415,
+  "without_best2": -3196,
+  "bootstrap95": [
+   -28198,
+   30242
+  ],
+  "days_with_change": 14
+ },
+ "test_C_robust": {
+  "halves": [
+   275811,
+   355454
+  ],
+  "without_best1": 483757,
+  "without_best2": 418403,
+  "bootstrap95": [
+   209139,
+   1125058
+  ],
+  "days_with_change": 228
+ },
+ "test_ABC_robust": {
+  "halves": [
+   588205,
+   780433
+  ],
+  "without_best1": 1221131,
+  "without_best2": 1155777,
+  "bootstrap95": [
+   696796,
+   2070592
+  ],
+  "days_with_change": 290
+ },
+ "B_states": {
+  "3|(2, 4, 1)": [
+   -0.36,
+   39
+  ]
+ },
+ "C_states": {
+  "(0, 3, 3)": [
+   0.35,
+   149
+  ],
+  "(1, 2, 3)": [
+   0.37,
+   46
+  ],
+  "(3, 0, 3)": [
+   0.71,
+   122
+  ],
+  "(3, 1, 3)": [
+   0.96,
+   165
+  ],
+  "(3, 3, 3)": [
+   0.51,
+   154
+  ]
+ },
+ "C_all_states": {
+  "(0, 3, 3)": [
+   0.35,
+   149
+  ],
+  "(1, 2, 3)": [
+   0.37,
+   46
+  ],
+  "(1, 3, 2)": [
+   -0.36,
+   90
+  ],
+  "(1, 3, 3)": [
+   0.01,
+   206
+  ],
+  "(2, 1, 3)": [
+   -0.02,
+   73
+  ],
+  "(2, 2, 2)": [
+   -0.53,
+   83
+  ],
+  "(2, 2, 3)": [
+   0.23,
+   175
+  ],
+  "(2, 3, 1)": [
+   -0.06,
+   153
+  ],
+  "(2, 3, 2)": [
+   -0.14,
+   328
+  ],
+  "(2, 3, 3)": [
+   0.2,
+   267
+  ],
+  "(3, 0, 2)": [
+   -0.16,
+   62
+  ],
+  "(3, 0, 3)": [
+   0.71,
+   122
+  ],
+  "(3, 1, 1)": [
+   -0.92,
+   64
+  ],
+  "(3, 1, 2)": [
+   -0.33,
+   127
+  ],
+  "(3, 1, 3)": [
+   0.96,
+   165
+  ],
+  "(3, 2, 0)": [
+   -0.44,
+   31
+  ],
+  "(3, 2, 1)": [
+   -0.01,
+   180
+  ],
+  "(3, 2, 2)": [
+   -0.08,
+   265
+  ],
+  "(3, 2, 3)": [
+   0.27,
+   209
+  ],
+  "(3, 3, 0)": [
+   0.23,
+   48
+  ],
+  "(3, 3, 1)": [
+   0.07,
+   305
+  ],
+  "(3, 3, 2)": [
+   0.24,
+   405
+  ],
+  "(3, 3, 3)": [
+   0.51,
+   154
+  ]
+ },
+ "base_by_group_test": {
+  "MT_30m": [
+   979,
+   -0.757
+  ],
+  "MA_30m": [
+   2968,
+   -0.51
+  ],
+  "MA_60m": [
+   1480,
+   -1.052
+  ],
+  "MT_60m": [
+   539,
+   -1.177
+  ],
+  "MA_day": [
+   83,
+   -0.563
+  ],
+  "MT_day": [
+   11,
+   -0.195
+  ]
+ }
+}
