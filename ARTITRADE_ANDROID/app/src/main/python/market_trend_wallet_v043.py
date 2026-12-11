@@ -71,10 +71,13 @@ class TrendWallet:
             cash=int(r["cash"]) if r is not None else 0
             seed=int(cfg["seed"]);maximum=int(cfg["max_positions"])
         elif market=="stock":
-            r=c.execute("SELECT cash,seed,max_positions FROM accounts WHERE tf=?",
+            r=c.execute("SELECT cash,seed,max_positions,realized FROM accounts WHERE tf=?",
                         (frame,)).fetchone()
             cash=int(r["cash"]) if r is not None else 0
             seed=int(r["seed"]) if r is not None else 0
+            if r is not None:                                  # 1.5.1: compounding, the wallet's realized net profit joins the seed (limit only; cash already holds it)
+                import wallet_compound_v151 as _wc
+                seed+=_wc.extra_won(r["realized"])
             maximum=int(r["max_positions"]) if r is not None else 1
         else:
             r=c.execute("SELECT cash,seed FROM wallets WHERE tf=?",(frame,)).fetchone()

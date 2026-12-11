@@ -1751,6 +1751,11 @@
       "to": "native:d_v19_portfolio"
     },
     {
+      "from": "overlay:android_operation_bridge",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:wallet_compound_v151"
+    },
+    {
       "from": "overlay:android_research_bundle",
       "kind": "import_or_dynamic_import",
       "to": "overlay:android_ledger_backup"
@@ -3736,6 +3741,11 @@
       "to": "overlay:market_trend_v043"
     },
     {
+      "from": "overlay:market_trend_wallet_v043",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:wallet_compound_v151"
+    },
+    {
       "from": "overlay:market_trend_wallet_v054",
       "kind": "import_or_dynamic_import",
       "to": "overlay:coin_btc_context_v0100"
@@ -5493,6 +5503,8 @@
         "_apply_gmo",
         "_apply_runtime",
         "_apply_stock_ma",
+        "_close_realized",
+        "_compound_root",
         "_defaults",
         "_frame_defaults",
         "_frames",
@@ -5504,7 +5516,10 @@
         "_validate",
         "apply",
         "apply_saved",
-        "snapshot"
+        "loop",
+        "refresh_compounding",
+        "snapshot",
+        "start_compounding"
       ],
       "dynamic_imports": [],
       "id": "overlay:android_operation_bridge",
@@ -5516,13 +5531,16 @@
         "datetime",
         "json",
         "os",
-        "pathlib"
+        "pathlib",
+        "threading",
+        "time",
+        "wallet_compound_v151"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_operation_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "1c7aef25b71800397ce61bffe837030a87e564a25c6f8faf7332d10e28a29204"
+      "sha256": "9b857d78ae9fc675397691cebba82c3457806cd7f8ce35f4d66fbd7857ef207f"
     },
     {
       "defined_classes": [],
@@ -9251,13 +9269,14 @@
         "pathlib",
         "sqlite3",
         "threading",
-        "time"
+        "time",
+        "wallet_compound_v151"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_wallet_v043.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "87af51be2e8445cb28cd7cd5dee4f5d65dcc509a4be00cc9165f204f533753ef"
+      "sha256": "a8628082bfd665816220aba6216d9db823b2dedb467c59c10ce103dacc743a16"
     },
     {
       "defined_classes": [
@@ -11767,6 +11786,32 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "a4af398544cf2ad77fd70acf24518156f78b687b27552b924b57f60a2438beb1"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_path",
+        "base_of",
+        "effective_seed",
+        "extra_won",
+        "load",
+        "per_symbol_limit",
+        "remember"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:wallet_compound_v151",
+      "imports": [
+        "json",
+        "os",
+        "pathlib",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/wallet_compound_v151.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "4065c76d77decbd13c878a0fd9adcc54f73535319f1b9c8e62343e9006edd0a5"
     },
     {
       "defined_classes": [
@@ -15962,7 +16007,7 @@
   "summary": {
     "java_files": 66,
     "native_python_files": 72,
-    "overlay_python_files": 188,
-    "total_nodes": 326
+    "overlay_python_files": 189,
+    "total_nodes": 327
   }
 }

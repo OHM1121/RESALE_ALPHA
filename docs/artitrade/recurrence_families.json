@@ -910,6 +910,34 @@
         "coin / stock actual final SELL (post_exit_sources._actual)": "fixed 1.5.0",
         "shadow / GMO / trend sources": "NOT covered (no reason in their rows used here)"
       }
+    },
+    {
+      "id": "OWNER_SIZE_RULE_PER_WALLET",
+      "title": "A sizing rule reaches only some wallets because each strategy has its own limit site",
+      "keywords": [
+        "seed",
+        "시드",
+        "복리",
+        "compound",
+        "limit",
+        "한도",
+        "wallet",
+        "지갑",
+        "size"
+      ],
+      "history": [
+        "0.2.0..0.3.5 sizing layers (removed 0.9.3)",
+        "1.3.4 스와핑: account of the moment",
+        "1.5.1 #282 compounding: 수급매매, 종가베팅, 주식 추세"
+      ],
+      "why_it_came_back": "Each wallet computes its per-symbol limit in its own engine (v19 constants, d_upbit, projectgmo, at_close, trend wallet).",
+      "root_fix": "wallet_compound_v151 is the single rule; every wallet hooks it at its own limit site, listed in this family.",
+      "coverage": {
+        "stock GMO / close / stock trend": "1.5.1",
+        "stock MA": "NOT covered",
+        "coin MA / trend / reference": "NOT covered",
+        "stock AT (retired)": "not needed"
+      }
     }
   ]
 }

@@ -27,7 +27,7 @@ class Split(unittest.TestCase):
         self.assertNotIn("500000", src)
         self.assertIn("float(engine.cfg.seed)/max(1,int(engine.cfg.max_positions))", src)
         bridge = (APP / "python/android_operation_bridge.py").read_text("utf8")
-        self.assertIn("eng.cfg=replace(eng.cfg,seed=float(seed),max_positions=maxp,fraction_per_position=1.0/maxp)", bridge)
+        self.assertIn("eng.cfg=replace(eng.cfg,seed=float(seed+extra),max_positions=maxp,fraction_per_position=1.0/maxp)", bridge)
 
 
 class LedgerFix(unittest.TestCase):
