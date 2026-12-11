@@ -19,3 +19,9 @@ Script `tools/artitrade/analysis/cheap_dates.py`, result `cheap_dates_20261211.j
 - 2025-12-16 .. 12-24: 7 of 12 coins met >= 3 criteria for many days while BTC met 0 (alt-coin-only cheapness).
 - Follow-up of BTC: 2026-02-05 +13.0 % (1 d), +4.7 % (7 d), +7.0 % (30 d); 2026-01-31 -12.8 % (7 d), -14.5 % (30 d); 2026-02-04 -13.9 % (1 d).
 UNVERIFIED: daily bars, 12 coins, survivorship bias.
+
+## 3. As a strategy, 3 years of daily bars (2026-12-11)
+`tools/artitrade/analysis/cheap_strategy.py`, result `cheap_strategy_20261211.json`. Buy at the close when >= K of 5 criteria hold; from the first target +T1 track the peak; sell all when price falls X % from the peak; stop none or -15 %; 200,000원 per trade; fee 0.05 %/side, slippage 0.1 % on market-type exits; 12 coins; one position per coin.
+- K >= 3: negative in all 32 combinations (-49,265원 .. -469,268원). Buying every day with the same exit: -181,029원 .. -2,168,181원.
+- K >= 4 (33-45 trades): positive in all 32 combinations, +40,983원 .. +318,056원 (best T1 8 % / X 5 %: +318,056원, win 81.6 %, minus top 2 trades +223,653원, worst trade -33.2 %). With a -15 % stop: +60,594원 .. +198,455원, 3 combinations turn negative after removing the 2 best trades.
+UNVERIFIED: ~40 trades, 12 coins, trades cluster on the same days (2026-02, 2026-12), 16 combinations tried, survivorship bias.
