@@ -24,10 +24,12 @@ def boot_days(deltas_by_day, days_all, n=5000, seed=2):
     return [round(s[int(.025 * n)]), round(s[int(.975 * n)])]
 
 
-def main(out):
-    P = [p for p in HS.prep(CS.load()) if p["strat"] == "MA" and p["tf"] == "30m"]
+def main(out, since=None, split="12-09"):
+    split_ts = dt.datetime.strptime("2026-" + split, "%Y-%m-%d").replace(tzinfo=KST).timestamp()
+    P = [p for p in HS.prep(CS.load()) if p["strat"] == "MA" and p["tf"] == "30m" and (since is None or p["t0"] >= since)]
     m = CS.ro("coin/ma_epoch_v067/upbit_paper.sqlite3")
     cands = [dict(r) for r in m.execute("select c.id,c.market,c.created_at,c.limit_price,c.target,(select decision from candidate_decisions d where d.candidate_id=c.id and d.decision in ('BOUGHT','EXPIRED','POSITION_LIMIT','ALREADY_HELD','NO_CASH') order by d.at limit 1) dec from candidates c where c.tf='30m' and c.created_at>='2026-12-04T23:14' order by c.created_at")]
+    cands = [c for c in cands if since is None or CS.ts(c["created_at"]) >= since]
     for c in cands:
         c["t"] = CS.ts(c["created_at"]); c["lim"] = float(c["limit_price"]); c["tg"] = float(c["target"])
         c["mins"] = RS.minutes(c["market"], int(c["t"]) - 60, int(c["t"]) + 90 * 3600)
@@ -91,21 +93,40 @@ def main(out):
             adm_dedupe.setdefault(q["coin"], q)
         dedupe_delta = sum(q["delta"] for q in pos) + sum(q["pnl"] for q in adm_dedupe.values())
         pos_sorted = sorted([q["delta"] for q in allp if q["delta"] > 0], reverse=True)
-        halves = sorted(allp, key=lambda q: q["t0"]); h = len(halves) // 2
-        h1 = sum(q["delta"] for q in halves[:h]); h2 = sum(q["delta"] for q in halves[h:])
+        h1 = sum(q["delta"] for q in allp if q["t0"] < split_ts); h2 = sum(q["delta"] for q in allp if q["t0"] >= split_ts)
         scen.append(dict(T=T, filled=len(allp), admitted=len(adm), admitted_kinds=dict(collections.Counter(q["kind"] for q in adm)), blocked_remaining=still, no_fill=nofill,
                          total=round(total), net_vs_real=round(delta), position_days=round(pdays, 1), avg_concurrent=round(pdays / span_days, 2),
                          first_half=round(h1), second_half=round(h2), boot_day95=boot_days(by_day, days_all), episodes_days=sorted(k for k, v in by_day.items() if abs(v) > 1),
                          net_wo_best1=round(delta - (pos_sorted[0] if pos_sorted else 0)), net_wo_best2=round(delta - sum(pos_sorted[:2])), net_excl_1206=round(ex1206),
                          net_dedupe_coin=round(dedupe_delta - 0 + 0 - 0 - real_total + real_total - real_total) if False else round(dedupe_delta - real_total),
                          adm_pnl=round(sum(q["pnl"] for q in adm)), real_part_delta=round(sum(q["delta"] for q in pos))))
-    res["scenarios"] = scen; res["span_days"] = round(span_days, 1)
+    res["scenarios"] = scen; res["span_days"] = round(span_days, 1); res["split"] = split
+    res["real_days"] = sorted({day(p["t0"]) for p in P}); res["blocked_days"] = dict(collections.Counter(day(c["t"]) for c in blocked))
+    tt = []
+    for T in (18, 24, 27, 30, 33, 36):
+        d = []; ch = 0; whip = 0
+        for p in P:
+            dd = 0.0
+            if p["hold_h"] > T and not (p["t_first_h"] is not None and p["t_first_h"] < T):
+                tm = p["t0"] + T * 3600; px = next((x[3] for x in p["mins"] if x[0] >= tm), None)
+                if px is not None:
+                    dd = RS.cf_net(p, p["q0"], px * (1 - RS.SLIP)) - p["pnl"]; ch += 1; whip += p["t_first_h"] is not None
+            d.append(dd)
+        pos_s = sorted((x for x in d if x > 0), reverse=True)
+        h1 = sum(x for x, p in zip(d, P) if p["t0"] < split_ts); h2 = sum(x for x, p in zip(d, P) if p["t0"] >= split_ts)
+        by = collections.defaultdict(float)
+        for x, p in zip(d, P):
+            by[day(p["t0"])] += x
+        tt.append(dict(T=T, changed=ch, avoided=round(sum(x for x in d if x > 0)), gave_up=round(-sum(x for x in d if x < 0)), net=round(sum(d)), first_half=round(h1), second_half=round(h2),
+                       boot_day95=boot_days(by, sorted(by)), whipsaw_n=whip, net_wo1=round(sum(d) - (pos_s[0] if pos_s else 0)), net_wo2=round(sum(d) - sum(pos_s[:2]))))
+    res["t_table"] = tt
     json.dump(res, open(out, "w"), ensure_ascii=False, indent=1, default=str)
     return res
 
 
 if __name__ == "__main__":
-    r = main(sys.argv[1])
+    since = None if len(sys.argv) < 3 or sys.argv[2] == "all" else dt.datetime.strptime("2026-" + sys.argv[2], "%Y-%m-%d").replace(tzinfo=KST).timestamp()
+    r = main(sys.argv[1], since)
     print({k: r[k] for k in ("n_candidates", "decisions", "fill_model", "fill_accuracy", "settings", "real_total", "real_n", "winner_mean", "size", "blocked_n", "blocked_fill_pred", "span_days")})
     for s in r["scenarios"]:
         print(s)
