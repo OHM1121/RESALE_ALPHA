@@ -126,6 +126,7 @@ def important_pairs(co):
 
 def rest_allowed(key, now_mono=None, important=False):
     """One broker history call at a time per second overall and one per key per cooldown. 0.8.9: an `important` pair uses a short gap and a short cooldown."""
+    real_clock = now_mono is None                    # 1.5.7: the shared Kiwoom pace uses the real clock, so an injected clock (tests, replays) skips it
     now_mono = time.monotonic() if now_mono is None else now_mono
     gap = IMPORTANT_REST_GAP if important else REST_MIN_GAP
     cooldown = IMPORTANT_KEY_COOLDOWN if important else REST_KEY_COOLDOWN
@@ -138,7 +139,7 @@ def rest_allowed(key, now_mono=None, important=False):
             return False
         try:
             import kiwoom_rate_gate_v148 as _gate
-            if not _gate.try_acquire():                    # 1.4.8: shared quote / chart pace (fail closed: local bars)
+            if real_clock and not _gate.try_acquire():     # 1.4.8: shared quote / chart pace (fail closed: local bars)
                 _STATE["stats"]["rest_throttled"] += 1
                 return False
         except ImportError:
