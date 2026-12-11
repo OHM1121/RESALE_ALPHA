@@ -272,3 +272,7 @@ Owner instruction, applies to EVERY job in EVERY session: keep, on GitHub, a his
 - Research / full-ledger / AI exports are unchanged (strategy research still uses them; this supersedes R13's "use every part" only for error exports).
 - The marker lives next to the ledger folder (`error_export_marker_v148.json`), never inside it. Missing marker = first export = everything. `full_history=True` sends everything and writes no marker. Not yet wired to a menu entry (open question to the owner).
 - Still open: the large ledgers (coin `upbit_paper` 1.4 GB, `execution_decisions` 0.56 GB, `ARTITRADE_D` 0.8 GB) are exported whole; row-level "only after the last export" for SQLite is not built.
+
+## R32 — The coin reference-bar (기준봉) strategy is not analysed or proposed (owner 2026-12-11)
+- Owner: "기준봉 전략은 필요없어". The strategy is retired (1.3.3: always paused). Every research answer, simulation sample and rule proposal uses the strategies that are still active (coin MA, coin MarketTrend, stock strategies, 수급매매, 종가베팅, 스와핑); the reference-bar ledger / shadow rows are NOT used as a "larger sample" and no rule is justified by them.
+- Consequence for the 2026-12-11 studies (C76-C83): results that rest only on the reference-bar shadow sample (e.g. the 79-case stop sweep (b), the 160-case time-to-target sample) are history, not evidence. The actual-fill samples (coin MA + MarketTrend 47 positions) are the only coin evidence.
