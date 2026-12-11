@@ -28,7 +28,7 @@ Halves are split by DATE: first half = entries 12-06 … 12-08, second half = en
 | ② all | 36h | 8 | 30,044 | 27,124 | **2,920** | 820 / 2,100 | -65,229 … 57,659 | 2 | -11,311 | -25,024 | 아니오 |
 
 * ① (decision basis): **no T passes the time exit alone**; T = 18 h +16,018원 (halves +4,393 / +11,625) but −552원 without the best gain; T = 24 … 33 h are ≈ 0 or negative with a negative first half; **T = 30 h: +1,579원, first half −7,656, −10,623원 without the best gain → 채택 불가 on this basis.** The larger 12-04~ result (T = 30 h +19,797원) is carried by the early positions that ① excludes.
-* ②: all T from 18 to 36 h are positive in both halves except 36 h, T = 30 h +19,797원, but without the best two every T is negative except none: every T fails the two-removal test (T = 18 h −552원).
+* ②: all T from 18 to 36 h are positive in both halves (T = 30 h +19,797원), but without the best two every T is negative (T = 18 h −552원, T = 30 h −10,623원): every T fails the two-removal test.
 * Sensitivity: in ② the effect is NOT a single lucky T (all T 18 … 36 h ≥ 0); in ① only T = 18 h is clearly positive (24 … 36 h ≤ +1,877원).
 
 ## 2) Slot-rotation replay (hybrid: real positions with their real exits, cut at T; the 16 blocked candidates are admitted when ≤ 9 slots are in use at their time, the coin is not held and the creation minute touches the limit; an admitted position pays the mean real winner P&L +5,687원 when it reaches +3 % first, otherwise its explicit T-exit / stop / 80 h result)
