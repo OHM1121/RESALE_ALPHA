@@ -1,4 +1,4 @@
-"""1.4.8: the ERROR export leaves out bulk research databases and rows already exported."""
+"""1.4.9: the ERROR export leaves out bulk research databases and rows already exported."""
 import json, sqlite3, sys, time, zipfile
 from pathlib import Path
 import pytest

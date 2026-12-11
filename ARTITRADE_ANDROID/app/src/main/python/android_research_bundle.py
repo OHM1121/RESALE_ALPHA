@@ -29,7 +29,7 @@ ANALYSIS_SIDECAR_MAX_BYTES=2_000_000
 # bundle_kind -> file-name tag. "ledger" is the menu "전체 원장 백업" and "ai" is the
 # AI deep-evidence export; both used to be ONE ZIP of the whole ledger (owner rule
 # 2026-11-20: no exported file may reach 30 MB, so they are split like research).
-# 1.4.8 (owner 2026-12-11: "why so many parts; what was already fixed must not be exported
+# 1.4.9 (owner 2026-12-11: "why so many parts; what was already fixed must not be exported
 # again"): an ERROR export is evidence for errors, not a copy of the research data. These
 # bulk research databases are left out of it (they stay in the research / ledger / AI
 # exports, which are unchanged) and the index lists each one with its size so nothing
