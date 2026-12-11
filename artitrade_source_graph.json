@@ -5557,10 +5557,16 @@
         "ExportCancelled"
       ],
       "defined_functions": [
+        "_copy_jsonl_since",
         "_copy_piece",
         "_deflated_bytes",
+        "_error_export_cutoff",
+        "_keep_scope_market_rows",
+        "_marker_path",
         "_put_compressed_error_item",
         "_put_plan_item",
+        "_read_markers",
+        "_write_error_export_marker",
         "announce",
         "check_cancel",
         "make_bundle",
@@ -5571,11 +5577,13 @@
       "imports": [
         "__future__",
         "android_ledger_backup",
+        "contextlib",
         "hashlib",
         "json",
         "os",
         "pathlib",
         "shutil",
+        "sqlite3",
         "tempfile",
         "time",
         "uuid",
@@ -5586,7 +5594,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_research_bundle.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ff9c6761402abda12500276ca10bd50a6cacc3746d8ac347f7a5409fb9ad7226"
+      "sha256": "663f1bc157f7cfc66103257922cb1c29a92b541561df96f3806efe35c74f2ff2"
     },
     {
       "defined_classes": [],

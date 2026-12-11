@@ -859,6 +859,30 @@
         "ka10001 ka10004 ka10080 (repo call sites)": "fixed 1.4.8",
         "ka10081 / ka10032 / vendor d_live internal calls": "history REST gated; vendor internal calls NOT counted (headroom 0.5 per second)"
       }
+    },
+    {
+      "id": "EXPORT_SCOPE_MIXED",
+      "title": "A per-market export button contains the other market's data (shared files hold both markets)",
+      "keywords": [
+        "export",
+        "추출",
+        "scope",
+        "coin",
+        "stock",
+        "버튼",
+        "오류이력",
+        "bundle",
+        "marker"
+      ],
+      "history": [
+        "1.4.9 #280: shared root DBs filtered by market in the error export; marker per button"
+      ],
+      "why_it_came_back": "Scope was decided by folder only; files at the ledger root hold both markets.",
+      "root_fix": "Every NEW shared root DB listed in shared_scores needs a market column (filtered by _keep_scope_market_rows) or must be added to the error-export skip list.",
+      "coverage": {
+        "error export stock / coin / all": "fixed 1.4.9",
+        "research / ledger / AI exports": "unchanged by design (full copies)"
+      }
     }
   ]
 }

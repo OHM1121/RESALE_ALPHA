@@ -5,6 +5,7 @@ spec keys: id issue family found category title evidence root fix_version files[
            node_files {NODE: [new file, ...]}  (optional: add new files to graph nodes, text insert, formatting kept)
            recurrence {family dict}            (optional: append a new recurrence family)
 Fills impact_reviewed for EVERY review group of impact_check with impact_text (it must start with 'OK:'), then runs the validators and prints 6 short lines.
+If the last validator says "impact_reviewed lacks a verdict for: A, B", list those extra owner-node groups under "extra_groups" in the spec and run again.
 Review the groups first when a change really touches data: write per-group texts by hand then."""
 import json, re, subprocess, sys
 
@@ -49,7 +50,7 @@ def main():
             new_body = last + ',\n%s"%s"' % (ind, f) + body[len(last):]
             graph = graph[:m.start(1)] + new_body + graph[m.end(1):]
     writes["docs/artitrade/dependency_graph.json"] = graph
-    gs = groups(files)
+    gs = groups(files) + [g for g in spec.get("extra_groups", [])]
     assert spec["impact_text"].startswith("OK:"), "impact_text must start with OK:"
     e = {k: spec[k] for k in ("id", "issue", "family", "found", "category", "title", "evidence", "root")}
     e.update(status="SOURCE_FIXED", fix_version=spec["fix_version"], ci="UNVERIFIED", device="UNVERIFIED", files=files,

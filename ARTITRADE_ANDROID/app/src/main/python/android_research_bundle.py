@@ -47,27 +47,59 @@ ERROR_EXPORT_MARKER="error_export_marker_v148.json"
 ERROR_EXPORT_OVERLAP_SECONDS=6*3600
 
 
+def _keep_scope_market_rows(target, scope):
+    """1.4.9 (owner 2026-12-11: the stock error button must hold stock data only, the coin button coin data only, the all button everything).
+    The shared root databases (market_research, market_trend, execution_decisions, execution_entry_plans) hold both markets in ONE file. In the staged COPY
+    (never the original) every row whose `market` is the OTHER market is deleted; rows with any other value stay. cohort_positions has no market column:
+    it follows its segment. Returns the new row counts."""
+    import sqlite3
+    from contextlib import closing
+    other = "coin" if scope == "stock" else "stock"
+    with closing(sqlite3.connect(str(target), timeout=5)) as db:
+        names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+        for name in names:
+            q = '"' + name.replace('"', '""') + '"'
+            cols = [r[1] for r in db.execute("PRAGMA table_info(" + q + ")")]
+            if "market" in cols:
+                db.execute("DELETE FROM " + q + " WHERE market=?", (other,))
+        if "cohort_positions" in names and "cohort_segments" in names:
+            db.execute("DELETE FROM cohort_positions WHERE segment_id NOT IN (SELECT id FROM cohort_segments)")
+        db.commit()
+        db.execute("VACUUM")
+        return {n: int(db.execute('SELECT COUNT(*) FROM "' + n.replace('"', '""') + '"').fetchone()[0]) for n in names}
+
+
 def _marker_path(root):
     """Next to the ledger folder, never inside it: the exporter does not add files to the ledger."""
     return Path(root).resolve().parent/ERROR_EXPORT_MARKER
 
 
-def _error_export_cutoff(root):
-    """ISO cutoff of the previous successful error export, or None (= send everything)."""
+def _read_markers(root):
     try:
         data=json.loads(_marker_path(root).read_text("utf8"))
-        epoch=float(data["last_export_epoch_ms"])/1000.0
-    except (OSError,ValueError,KeyError,TypeError):
+        scopes=data.get("scopes")
+        return scopes if isinstance(scopes,dict) else {}
+    except (OSError,ValueError,AttributeError,TypeError):
+        return {}
+
+
+def _error_export_cutoff(root,scope="all"):
+    """ISO cutoff of the previous successful error export OF THIS BUTTON (stock / coin / all), or None (= send everything).
+    1.4.9: one marker per button, so the stock export does not hide rows from the all-button export (owner 2026-12-11: errors that still occur stay errors)."""
+    try:
+        epoch=float(_read_markers(root)[scope]["last_export_epoch_ms"])/1000.0
+    except (KeyError,ValueError,TypeError):
         return None
     return time.strftime("%Y-%m-%dT%H:%M:%S",
                          time.localtime(epoch-ERROR_EXPORT_OVERLAP_SECONDS))
 
 
-def _write_error_export_marker(root,epoch_ms,part_count):
+def _write_error_export_marker(root,epoch_ms,part_count,scope="all"):
     try:
+        scopes=_read_markers(root)
+        scopes[scope]={"last_export_epoch_ms":int(epoch_ms),"part_count":int(part_count)}
         tmp=_marker_path(root).with_name(ERROR_EXPORT_MARKER+".tmp")
-        tmp.write_text(json.dumps({"last_export_epoch_ms":int(epoch_ms),
-                                   "part_count":int(part_count)}),encoding="utf8")
+        tmp.write_text(json.dumps({"scopes":scopes}),encoding="utf8")
         os.replace(tmp,_marker_path(root))
     except OSError:
         pass
@@ -300,7 +332,7 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
             else:
                 kept.append(p)
         originals=kept
-    error_cutoff=(_error_export_cutoff(root)
+    error_cutoff=(_error_export_cutoff(root,scope)
                   if bundle_kind=="errors" and not full_history else None)
     incremental_info={}
     if not originals:raise ValueError("No original research ledger files for "+scope)
@@ -354,6 +386,9 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                              " 페이지 · SQLite 상태 "+str(status))
                 tables,kind,warning=snapshot_any(original,target,check_cancel=check_cancel,
                                                  on_progress=report_page)
+                if (bundle_kind=="errors" and scope in ("stock","coin") and kind=="sqlite"
+                        and original.parent==root and original.name in shared_scores):
+                    tables=_keep_scope_market_rows(target,scope)
             elif error_cutoff and rel in ERROR_EXPORT_INCREMENTAL_JSONL:
                 kept_rows,dropped_rows=_copy_jsonl_since(
                     original,target,ERROR_EXPORT_INCREMENTAL_JSONL[rel],
@@ -521,7 +556,7 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
     # the independently verified ZIP files; no broker orders are touched.
     check_cancel()
     if bundle_kind=="errors" and not full_history:
-        _write_error_export_marker(root,index["created_at_epoch_ms"],len(results))
+        _write_error_export_marker(root,index["created_at_epoch_ms"],len(results),scope)
     compact_sources=[{
         "path":rel,"kind":row["kind"],"size":row["size"],
         "sha256":row["sha256"],"tables":row.get("tables") or {}

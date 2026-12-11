@@ -440,8 +440,8 @@ flowchart LR
 | candle_extra_v048 | ai_approved_collect_v048.py | ai_trade_lifecycle_v042.py |
 | candle_observations | ai_market_data_v040.py, ai_research_v040.py | ai_approved_collect_v048.py, ai_trade_lifecycle_v042.py |
 | cases | history_reset_v0140.py, post_exit_high_v053.py, post_exit_store_v092.py | trade_history_evidence_v057.py |
-| cohort_positions | market_research_v033.py | ai_strategy_analysis_v040.py |
-| cohort_segments | market_research_v033.py | ai_strategy_analysis_v040.py |
+| cohort_positions | android_research_bundle.py, market_research_v033.py | ai_strategy_analysis_v040.py |
+| cohort_segments | market_research_v033.py | ai_strategy_analysis_v040.py, android_research_bundle.py |
 | coin_shadow_trials | ma_v067_coin_runtime.py | android_runtime_v078.py |
 | errors | history_reset_v0140.py, post_exit_high_v053.py, post_exit_store_v092.py | - |
 | events | market_trend_v043.py | ai_approved_collect_v048.py, android_ai_evidence_export_v046.py, market_trend_wallet_v043.py |
