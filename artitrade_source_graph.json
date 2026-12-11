@@ -2333,6 +2333,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:universe_widen_v153"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:web_transport_v0750"
     },
     {
@@ -4731,6 +4736,21 @@
       "to": "overlay:fresh_rule_v0680"
     },
     {
+      "from": "overlay:universe_widen_v153",
+      "kind": "import_or_dynamic_import",
+      "to": "native:at_close_runner"
+    },
+    {
+      "from": "overlay:universe_widen_v153",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_gmo_runtime"
+    },
+    {
+      "from": "overlay:universe_widen_v153",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:kiwoom_rate_gate_v148"
+    },
+    {
       "from": "overlay:web_transport_v0750",
       "kind": "import_or_dynamic_import",
       "to": "overlay:net_diag_v0720"
@@ -5824,6 +5844,7 @@
         "ui_exec_window_v0210",
         "ui_ledger_ro_v0460",
         "unified_recovery_v092",
+        "universe_widen_v153",
         "urllib.parse",
         "uuid",
         "web_transport_v0750",
@@ -5850,7 +5871,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "aee35676bbcd33ef80668abb54bebd03a84b90143a449895726677aa57f3b518"
+      "sha256": "e5f01261dc6f0617ca0ee18a81c2f0a21bc1a98a45b732339dfbaaefb3ea87fd"
     },
     {
       "defined_classes": [],
@@ -11801,6 +11822,45 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_scan_one",
+        "close_top_by_market",
+        "close_wrapper",
+        "install",
+        "load_wide",
+        "make_provider",
+        "merged_universe",
+        "provider",
+        "save_wide",
+        "scan_day",
+        "start",
+        "wide_file"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:universe_widen_v153",
+      "imports": [
+        "at_close_runner",
+        "d_gmo_runtime",
+        "datetime",
+        "json",
+        "kiwoom_rate_gate_v148",
+        "os",
+        "pathlib",
+        "threading"
+      ],
+      "monkeypatches": [
+        {
+          "line": 110,
+          "target": "svc.start"
+        }
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/universe_widen_v153.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "40d5e7086c89575eff14a13ed470ded69f3daf498cf510dce5fbafef572fba8f"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_path",
         "base_of",
         "effective_seed",
@@ -16018,7 +16078,7 @@
   "summary": {
     "java_files": 66,
     "native_python_files": 72,
-    "overlay_python_files": 189,
-    "total_nodes": 327
+    "overlay_python_files": 190,
+    "total_nodes": 328
   }
 }

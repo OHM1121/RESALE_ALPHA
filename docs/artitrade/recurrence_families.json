@@ -963,6 +963,34 @@
         "coin MA": "fixed 1.5.3",
         "coin trend / reference, stock MA, GMO held exit": "NOT covered"
       }
+    },
+    {
+      "id": "SCAN_UNIVERSE_LIMIT",
+      "title": "A strategy sees fewer symbols than the owner expects because the universe is cut by a literal in the vendor core",
+      "keywords": [
+        "universe",
+        "종목수",
+        "조회",
+        "범위",
+        "per_market",
+        "200",
+        "slot",
+        "구독",
+        "ranking",
+        "40"
+      ],
+      "history": [
+        "0.3.2 D universe fixed at the D close",
+        "0.1.0 close window subscribes the whole 80-symbol universe",
+        "1.5.4 #285 수급 scan 300 per market, 종가 50 per market"
+      ],
+      "why_it_came_back": "Universe sizes are literals in the vendor core (per_market=100, top 40) and are mistaken for the broker limit; the broker limit (200 real-time slots per session) only binds live subscriptions.",
+      "root_fix": "universe_widen_v153: REST scans use a stored wider close ranking; live-subscribed sets stay inside 200 slots.",
+      "coverage": {
+        "수급 D scan": "1.5.4",
+        "종가베팅": "100 symbols max",
+        "stock MA / trend / AT universes": "unchanged"
+      }
     }
   ]
 }

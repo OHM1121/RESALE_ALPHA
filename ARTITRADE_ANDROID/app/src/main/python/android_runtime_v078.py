@@ -2971,6 +2971,16 @@ except Exception as _off_exc:
     except Exception:
         pass
 
+# 1.5.4 (owner 2026-12-11): a wider supply-demand scan universe (stored close ranking, 300 per market) and a 50-per-market close-betting universe. Failure-tolerant.
+try:
+    import universe_widen_v153 as _universe_widen_v153
+    _universe_widen_v153.install()
+except Exception as _uw_exc:
+    try:
+        _core.__dict__.setdefault('_v153_universe_widen_error',repr(_uw_exc)[:200])
+    except Exception:
+        pass
+
 # 0.5.5 (#170): stock MarketTrend history is filled from the local bars before the open and the broker is asked again only for a really missing
 # bar, at a bounded rate (was: every symbol x frame went to the broker at the open). Failure-tolerant; no order, signal or ledger write.
 try:
