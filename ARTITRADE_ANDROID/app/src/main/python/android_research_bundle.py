@@ -29,6 +29,75 @@ ANALYSIS_SIDECAR_MAX_BYTES=2_000_000
 # bundle_kind -> file-name tag. "ledger" is the menu "전체 원장 백업" and "ai" is the
 # AI deep-evidence export; both used to be ONE ZIP of the whole ledger (owner rule
 # 2026-11-20: no exported file may reach 30 MB, so they are split like research).
+# 1.4.8 (owner 2026-12-11: "why so many parts; what was already fixed must not be exported
+# again"): an ERROR export is evidence for errors, not a copy of the research data. These
+# bulk research databases are left out of it (they stay in the research / ledger / AI
+# exports, which are unchanged) and the index lists each one with its size so nothing
+# disappears silently. Append-only error logs carry only the rows after the previous
+# export (minus a safety overlap); the first export, or full_history=True, carries all.
+ERROR_EXPORT_BULK_SKIP={
+    "stock/ANDROID_RESEARCH_OBSERVATIONS.sqlite3":"market observation research data",
+    "stock/all_venue_bars_v0440.sqlite3":"venue minute bars research data",
+    "POST_EXIT_HIGH_V053.sqlite3":"post-exit high research data",
+    "spread_blackbox_v0104.sqlite3":"spread black-box research data",
+    "market_trend_v043.sqlite3":"market-trend research data",
+}
+ERROR_EXPORT_INCREMENTAL_JSONL={"stock/runtime_errors.jsonl":"seen_at"}
+ERROR_EXPORT_MARKER="error_export_marker_v148.json"
+ERROR_EXPORT_OVERLAP_SECONDS=6*3600
+
+
+def _marker_path(root):
+    """Next to the ledger folder, never inside it: the exporter does not add files to the ledger."""
+    return Path(root).resolve().parent/ERROR_EXPORT_MARKER
+
+
+def _error_export_cutoff(root):
+    """ISO cutoff of the previous successful error export, or None (= send everything)."""
+    try:
+        data=json.loads(_marker_path(root).read_text("utf8"))
+        epoch=float(data["last_export_epoch_ms"])/1000.0
+    except (OSError,ValueError,KeyError,TypeError):
+        return None
+    return time.strftime("%Y-%m-%dT%H:%M:%S",
+                         time.localtime(epoch-ERROR_EXPORT_OVERLAP_SECONDS))
+
+
+def _write_error_export_marker(root,epoch_ms,part_count):
+    try:
+        tmp=_marker_path(root).with_name(ERROR_EXPORT_MARKER+".tmp")
+        tmp.write_text(json.dumps({"last_export_epoch_ms":int(epoch_ms),
+                                   "part_count":int(part_count)}),encoding="utf8")
+        os.replace(tmp,_marker_path(root))
+    except OSError:
+        pass
+
+
+def _copy_jsonl_since(source,target,key,cutoff,check_cancel=None):
+    """Copy only rows whose `key` timestamp is >= cutoff (rows without one are kept).
+
+    Returns (kept, dropped). The source file is only read.
+    """
+    target.parent.mkdir(parents=True,exist_ok=True)
+    kept=dropped=0
+    with source.open("r",encoding="utf8",errors="replace") as src, \
+            target.open("w",encoding="utf8",newline="\n") as out:
+        for line in src:
+            if check_cancel and (kept+dropped)%2000==0:check_cancel()
+            text=line.strip()
+            if not text:continue
+            try:
+                stamp=str(json.loads(text).get(key) or "")
+            except (ValueError,AttributeError):
+                stamp=""
+            if stamp and stamp[:19]<cutoff:
+                dropped+=1
+                continue
+            out.write(text+"\n")
+            kept+=1
+    return kept,dropped
+
+
 KIND_TAGS={"research":"_RESEARCH_","errors":"_ERROR_HISTORY_",
            "ledger":"_LEDGER_BACKUP_","ai":"_AI_DEEP_"}
 
@@ -168,7 +237,8 @@ def _put_compressed_error_item(pieces,used,capacity,record,source,limit,check_ca
 
 def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                 progress_path=None, bundle_kind="research", native_errors_json=None,
-                cancel_path=None, reports_json=None):
+                cancel_path=None, reports_json=None,
+                full_history=False):
     progress=Path(progress_path).resolve() if progress_path else None
     cancel=Path(cancel_path).resolve() if cancel_path else None
     def check_cancel():
@@ -218,6 +288,21 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                 (source.is_file() and source.parent==root and source.name in shared_scores)):
             originals.append(source)
     originals.sort(key=lambda p:p.relative_to(root).as_posix())
+    skipped_bulk=[]
+    if bundle_kind=="errors" and not full_history:
+        kept=[]
+        for p in originals:
+            rel=p.relative_to(root).as_posix()
+            reason=ERROR_EXPORT_BULK_SKIP.get(rel)
+            if reason:
+                skipped_bulk.append({"path":rel,"bytes":p.stat().st_size,"reason":reason,
+                                     "where":"research / ledger export"})
+            else:
+                kept.append(p)
+        originals=kept
+    error_cutoff=(_error_export_cutoff(root)
+                  if bundle_kind=="errors" and not full_history else None)
+    incremental_info={}
     if not originals:raise ValueError("No original research ledger files for "+scope)
     announce(8,'연구원장 검사',0,len(originals),'원본 '+str(len(originals))+'개')
     if len(originals)>MAX_FILES:raise ValueError("Too many original research files")
@@ -269,6 +354,15 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                              " 페이지 · SQLite 상태 "+str(status))
                 tables,kind,warning=snapshot_any(original,target,check_cancel=check_cancel,
                                                  on_progress=report_page)
+            elif error_cutoff and rel in ERROR_EXPORT_INCREMENTAL_JSONL:
+                kept_rows,dropped_rows=_copy_jsonl_since(
+                    original,target,ERROR_EXPORT_INCREMENTAL_JSONL[rel],
+                    error_cutoff,check_cancel)
+                incremental_info[rel]={"since":error_cutoff,"rows_kept":kept_rows,
+                                       "rows_already_exported":dropped_rows}
+                tables=None
+                kind="file"
+                warning=""
             else:
                 _copy_checked(original,target,check_cancel=check_cancel)
                 tables=None
@@ -364,7 +458,10 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                "created_at_epoch_ms":int(time.time()*1000),
                "part_count":len(pieces),"max_part_bytes":max_part_bytes,
                "sources":source_records,"reports":report_records,
-               "all_original_rows_preserved":True,
+               "all_original_rows_preserved":not skipped_bulk and not incremental_info,
+               "skipped_bulk_sources":skipped_bulk,
+               "incremental_since":incremental_info,
+               "full_history":bool(full_history),
                "single_zip_is_not_sufficient_if_part_count_gt_1":len(pieces)>1}
         encoded=json.dumps(index,ensure_ascii=False,separators=(",",":")).encode("utf8")
         if len(encoded)>reserve-2048:
@@ -423,6 +520,8 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
     # running ChatGPT's ZIP extraction/code tools. Full records remain inside
     # the independently verified ZIP files; no broker orders are touched.
     check_cancel()
+    if bundle_kind=="errors" and not full_history:
+        _write_error_export_marker(root,index["created_at_epoch_ms"],len(results))
     compact_sources=[{
         "path":rel,"kind":row["kind"],"size":row["size"],
         "sha256":row["sha256"],"tables":row.get("tables") or {}
@@ -445,7 +544,8 @@ def make_bundle(root_path, output_dir, scope, max_part_bytes=DEFAULT_PART_BYTES,
                  "For complete source records and original fills, verify all "
                  "ZIP part hashes and run analysis/restore_parts.py in the "
                  "first ZIP. This metadata never proves execution fills.",
-        "all_original_data_retained_in_zip":True,
+        "all_original_data_retained_in_zip":not skipped_bulk and not incremental_info,
+        "skipped_bulk_sources":skipped_bulk,"incremental_since":incremental_info,
     }
     side_name=prefix+"_ANALYSIS_READY.json"
     side_data=json.dumps(sidecar,ensure_ascii=False,separators=(",",":")).encode("utf8")
