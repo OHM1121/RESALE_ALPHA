@@ -43,3 +43,45 @@ Definition: *return* = the start of the first 5-minute bucket after the first di
 * **Every position that returned did so within 1.2 days of the buy (none ≥ 2 days) and within 0.3 days (8.3 h) of its low point; in days with one decimal almost every cell reads 0.0 – 0.3, so hours are given in brackets.** The all-positions table (hit + miss) is the sum of the two rows per X.
 * One-line judgement: the "miss" group returns somewhat later (buy → return median 1.2 h vs 0.9 h at X ≥ 1 %, 6.4 h vs 3.1 h at X ≥ 2 %, 17.0 h vs 9.8 h at X ≥ 5 %) but the groups overlap and **n < 10 in every cell except X ≥ 0.5 % (n = 21 / 8) — recovery speed is NOT a usable separator (WEAK, hindsight, one week, falling market).**
 * UNVERIFIED: stock and 수급 (no closed positions after the 12-04 reset); returns that happened after the last sale are not seen (the path is cut at the last exit).
+
+
+## Correction (same day, owner): time from the LOSS EXIT until the price came back to the buy price — coin MA, all strategies/markets available
+Question: for every closed position sold BELOW the buy price, how long after the exit did the high first reach the buy price (window max 168 h)? Definition: *return* = first public Upbit 5-minute candle that STARTS after the exit with high ≥ buy price (the candle containing the exit is not used, no look-ahead); tool `tools/artitrade/analysis/lossreturn.py` (reads the coin MA wallet read-only + public candles; max rise = highest 5-minute high after the exit vs the exit price, up to now). The earlier "buy → return" addendum above answered a different question.
+
+**Scope / limits (UNVERIFIED parts):** loss exits in this export = **9** (all coin MA 30m; stock AT, 수급 (GMO), stock MA, coin reference have **0** closed positions after the 2026-12-04 reset; the older exits are deleted from the ledger and `POST_EXIT_HIGH` keeps neither exit price nor reason). **No position has the full 168 h yet** (exits 1.6–83 h before the export-time query, the price path is the PUBLIC candle path, not the engine's sampled path; ledger `coin_trade_price_path` ends 12-11 00:00 and differs: it gave SAHARA 1.8 h vs 0.2 h here). So "not returned" = **still observing**, not a final miss.
+
+| Result | n |
+|---|---|
+| loss exits | 9 |
+| returned within the window so far | 2 (22.2 %): SAHARA 0.2 h, NCT 21.1 h (median 10.7 h, mean 10.7 h, min 0.2 h, max 21.1 h; n < 10) |
+| not yet returned (observed 1.6 .. 83.2 h) | 7 (77.8 %) |
+| distribution of the 2 returns | < 1 h: 1 · 1–3 h: 0 · 3–6 h: 0 · 6–12 h: 0 · 12–24 h: 1 · 1–3 d: 0 · ≥ 3 d: 0 · not returned (still observing): 7 |
+
+| By exit reason | n | returned | not yet |
+|---|---|---|---|
+| 룩백저가종가 손절 (look-back low close stop) | 5 | 1 (NCT 21.1 h) | 4 (O 24.0 h, XLM 11.1 h, ADA 1.6 h, DOGE 2.1 h observed) |
+| 보유만료 (hold expiry, 80 h) | 3 | 1 (SAHARA 0.2 h) | 2 (LINK, ONDO 25.6 h) |
+| −15 % 손절 | 1 | 0 | 1 (VANA, 83.2 h observed; highest 5-minute high 894 won = 99.2 % of the buy price 901 won) |
+
+| By exit depth (exit price vs buy price) | n | returned |
+|---|---|---|
+| ≥ 0.5 % below | 9 | 2 |
+| ≥ 1 % | 9 | 2 |
+| ≥ 2 % | 8 | 1 (NCT) |
+| ≥ 5 % | 2 (VANA −15.1 %, O −9.1 %) | 0 |
+
+**All 9 cases** (every case is the full position exit; times KST; return price = the 5-minute high reached the buy price):
+
+| Coin | Frame | Buy price | Exit price (vs buy) | Exit time | Exit reason | Return (time / hours after exit) | Max rise after exit (vs exit price) |
+|---|---|---|---|---|---|---|---|
+| VANA | 30m | 901원 | 765원 (-15.1%) | 2026-12-07 22:50 | -15% 손절 | 미복귀(관측 83.2시간) | 16.9% |
+| SAHARA | 30m | 5.1원 | 5.03원 (-1.4%) | 2026-12-09 21:59 | 보유만료(80h) | 2026-12-09 22:10 / 0.2시간 | 3.4% |
+| LINK | 30m | 10490원 | 10150원 (-3.2%) | 2026-12-10 08:29 | 보유만료(80h) | 미복귀(관측 25.6시간) | 0.8% |
+| ONDO | 30m | 323원 | 312원 (-3.4%) | 2026-12-10 08:29 | 보유만료(80h) | 미복귀(관측 25.6시간) | 1.0% |
+| O | 30m | 1188원 | 1080.2979원 (-9.1%) | 2026-12-10 10:03 | 룩백저가종가 손절 | 미복귀(관측 24.0시간) | 2.0% |
+| NCT | 30m | 8.88원 | 8.51원 (-4.2%) | 2026-12-08 11:55 | 룩백저가종가 손절 | 2026-12-09 09:00 / 21.1시간 | 12.2% |
+| ADA | 30m | 174원 | 169원 (-2.9%) | 2026-12-11 08:30 | 룩백저가종가 손절 | 미복귀(관측 1.6시간) | 0.6% |
+| DOGE | 30m | 66.8원 | 63.9원 (-4.3%) | 2026-12-11 08:00 | 룩백저가종가 손절 | 미복귀(관측 2.1시간) | 0.9% |
+| XLM | 30m | 166원 | 160원 (-3.6%) | 2026-12-10 23:00 | 룩백저가종가 손절 | 미복귀(관측 11.1시간) | 1.9% |
+
+One-line judgement: with n = 9 and ≤ 83 h of watching, 2 of 9 loss exits came back to the buy price (0.2 h and 21.1 h); the deep exits (−15.1 %, −9.1 %) did not (VANA reached 99.2 % of the buy price). Not a result yet: re-run `lossreturn.py` after 168 h and after 30+ loss exits (R21: C74 = OPEN, WEAK).
