@@ -52,6 +52,19 @@ def _symbol(row,market):
     return code
 
 
+def exit_note(row):
+    """1.5.0 (owner 2026-12-11: 'of course the exit reason must be recorded'): the final SELL's reason and price go into the case notes
+    (`|reason=...|exit_price=...`), so the post-exit study can split losing exits by reason and measure the time until the price is back at the entry.
+    No schema change; the notes column keeps its 120-character limit (reason cut at 60)."""
+    if not isinstance(row,dict):return ""
+    reason=str(row.get("reason") or row.get("exit_reason") or "").replace("|","/").strip()[:60]
+    price=finite_positive(row.get("price") or row.get("fill_price") or row.get("avg_price"))
+    out=""
+    if reason:out+="|reason="+reason
+    if price is not None:out+="|exit_price="+("%.8g"%price)
+    return out
+
+
 def _exit(row,executions):
     """Prefer the final acknowledged SELL execution over a status-only update."""
     sells=[x for x in executions if x.get("side")=="SELL"]
@@ -121,7 +134,8 @@ def _actual(root,market,strategy,relative,problems):
                 symbol=symbol,cohort="ACTUAL_FILLED",execution_mode=mode,
                 entry_price=price,exit_at=exit_at,source_ref=source,
                 exit_evidence="CONFIRMED",
-                target_price=p.get("target"),notes="Source-confirmed final SELL"))
+                target_price=p.get("target"),
+                notes="Source-confirmed final SELL"+exit_note(sells[-1][1] if sells else None)))
         # OPEN means ALL actually executed SELLs are partial. CLOSED means
         # every SELL EXCEPT the confirmed final event is a partial exit.
         candidates=[]

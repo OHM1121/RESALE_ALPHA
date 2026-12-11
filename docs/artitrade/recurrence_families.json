@@ -883,6 +883,33 @@
         "error export stock / coin / all": "fixed 1.4.9",
         "research / ledger / AI exports": "unchanged by design (full copies)"
       }
+    },
+    {
+      "id": "POST_EXIT_EVIDENCE_GAP",
+      "title": "A post-exit study cannot be answered because the case lacks the exit reason / price or starts late",
+      "keywords": [
+        "post",
+        "exit",
+        "청산",
+        "사유",
+        "reason",
+        "복귀",
+        "고점",
+        "POST_EXIT_HIGH",
+        "return",
+        "entry"
+      ],
+      "history": [
+        "0.5.3 post_exit_high tracker",
+        "0.9.2 #213 store shrunk (1,578 copies of one position)",
+        "1.5.0 #281 exit reason and price added to the case notes"
+      ],
+      "why_it_came_back": "Each study needs a field the case never stored; the ledger rows that held it were reset or are not read by the tracker.",
+      "root_fix": "Any new post-exit question first checks that the case notes / minute_path carry the field; add it at registration (exit_note) and keep one line in this family.",
+      "coverage": {
+        "coin / stock actual final SELL (post_exit_sources._actual)": "fixed 1.5.0",
+        "shadow / GMO / trend sources": "NOT covered (no reason in their rows used here)"
+      }
     }
   ]
 }

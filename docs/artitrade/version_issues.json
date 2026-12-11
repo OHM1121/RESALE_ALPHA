@@ -8185,6 +8185,44 @@
       "POSITION_UID_V015": "OK: 1.4.9 filters the staged copy of shared databases in the error export and keeps one export marker per button; the live ledgers, strategies, orders and UI are not read or written.",
       "STRATEGY_BRIDGE": "OK: 1.4.9 filters the staged copy of shared databases in the error export and keeps one export marker per button; the live ledgers, strategies, orders and UI are not read or written."
     }
+  },
+  {
+    "id": "POST-EXIT-REASON-1500-01",
+    "issue": 281,
+    "family": "POST_EXIT_EVIDENCE_GAP",
+    "found": "owner 2026-12-11: exit reason must be recorded; question 'how long after a loss exit did the price return to the entry price' could not be answered (post-exit store had no exit reason / price, tracking starts days after the exit)",
+    "category": "OWNER_DECISION",
+    "title": "Post-exit cases carry the final SELL reason and price (notes), so losing exits can be split by reason and the time back to the entry measured",
+    "evidence": "ui_tests/test_v1500_exit_reason_note.py (3) + test_v0920_post_exit_store (12) pass. Not run on the phone; cases registered before 1.5.0 have no reason.",
+    "root": "post_exit_sources registered the final SELL with the fixed text 'Source-confirmed final SELL'; the reason and price lived only in the execution rows, which the 12-04 reset deleted.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "1.5.0",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py"
+    ],
+    "data_touch": [
+      "post_exit_high store: the existing notes column of NEW cases gets '|reason=...|exit_price=...' (120 characters max); no schema change; no ledger row changes"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "PYTHON_RUNTIME"
+    ],
+    "tests": [
+      "test_v1500_exit_reason_note.py",
+      "test_v0920_post_exit_store.py"
+    ],
+    "notes": "R14 plan A (chosen): put reason / price into the existing notes text. Downsides: text field, reason cut at 60 characters, only cases created after 1.5.0. Plan B: new columns exit_reason / exit_price: rejected for now (the compact / repair code of the store copies columns; a schema change risks the 1.0.x header-damage family). Time to return is derived from minute_path (high_from_buy_pct >= 0) at analysis time.",
+    "impact_reviewed": {
+      "AI_RESEARCH": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "HUB_DECORATORS": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "POST_EXIT": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "GMO_D1_RECOVERY_V008": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "GMO_RECONNECT_RECORD_HOOK_V010": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "POSITION_UID_V015": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written.",
+      "STRATEGY_BRIDGE": "OK: 1.5.0 only adds reason / price text to the notes of newly registered post-exit research cases; no order, position, ledger, quote, UI or strategy rule is read or written."
+    }
   }
   ],
   "known_normal": [
