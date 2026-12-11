@@ -25,3 +25,21 @@ At X = 1 %: 8 positions (VANA −5.7 %, SAHARA −2.4 %, LINK −1.0 %, ONDO −
 ## Against earlier findings
 * S2 (stock AT, older export): after 29 return-to-entry exits 24 reached the first target later (median ~50 h, median low −3.2 %) — a different population (exit AT the buy price, stock, before the reset); **cannot be tested again here (UNVERIFIED)**.
 * C6 (coin MA 30m/60m, 13 trades, extra stops all lose): consistent in direction — here 8 of 18 returned positions still ended below the buy price, but n = 36, one week, falling market (hindsight; do not turn into a rule).
+
+## Addendum (same day, owner follow-up): how fast the price came back to the buy price — coin MA 30m, n = 36
+Definition: *return* = the start of the first 5-minute bucket after the first dip of depth X whose high is ≥ the buy price (resolution 5 min); *low point* = the lowest bucket low between the first dip and that return (a deeper fall AFTER the first return is not counted here); days = hours / 24. Groups: "hit" = reached the first target later, "miss" = never (see above).
+
+| X (dip) | group | n | buy → return, median / mean / max | low point → return, median / mean / max | distribution buy → return (<0.5 d / 0.5–1 / 1–2 / 2–3 / ≥3 d) |
+|---|---|---|---|---|---|
+| ≥ 0.5 % | hit | 21 | 0.0 / 0.0 / 0.2 d (0.1 / 0.5 / 5.1 h) | 0.0 / 0.0 / 0.2 d (0.1 / 0.3 / 3.7 h) | 21 / 0 / 0 / 0 / 0 |
+| ≥ 0.5 % | miss | 8 | 0.0 / 0.0 / 0.1 d (0.2 / 0.3 / 1.4 h) | 0.0 / 0.0 / 0.0 d (0.1 / 0.1 / 0.2 h) | 8 / 0 / 0 / 0 / 0 |
+| ≥ 1 % | hit | 10 | 0.0 / 0.1 / 0.2 d (0.9 / 1.4 / 5.1 h) | 0.0 / 0.0 / 0.2 d (0.4 / 0.8 / 3.7 h) | 10 / 0 / 0 / 0 / 0 |
+| ≥ 1 % | miss | 8 | 0.1 / 0.2 / 0.7 d (1.2 / 4.1 / 17.0 h) | 0.0 / 0.1 / 0.3 d (0.3 / 1.5 / 7.5 h) | 7 / 1 / 0 / 0 / 0 |
+| ≥ 2 % | hit | 6 | 0.1 / 0.2 / 0.5 d (3.1 / 4.8 / 12.2 h) | 0.0 / 0.1 / 0.3 d (0.4 / 1.7 / 8.3 h) | 5 / 1 / 0 / 0 / 0 |
+| ≥ 2 % | miss | 6 | 0.3 / 0.3 / 0.7 d (6.4 / 6.9 / 17.0 h) | 0.1 / 0.1 / 0.3 d (1.2 / 2.2 / 7.5 h) | 5 / 1 / 0 / 0 / 0 |
+| ≥ 5 % | hit | 3 | 0.4 / 0.3 / 0.5 d (9.8 / 8.2 / 12.2 h) | 0.0 / 0.1 / 0.3 d (0.5 / 3.0 / 8.3 h) | 2 / 1 / 0 / 0 / 0 |
+| ≥ 5 % | miss | 3 | 0.7 / 0.6 / 1.2 d (17.0 / 15.0 / 28.0 h) | 0.1 / 0.1 / 0.3 d (1.7 / 3.3 / 8.3 h) | 1 / 1 / 1 / 0 / 0 |
+
+* **Every position that returned did so within 1.2 days of the buy (none ≥ 2 days) and within 0.3 days (8.3 h) of its low point; in days with one decimal almost every cell reads 0.0 – 0.3, so hours are given in brackets.** The all-positions table (hit + miss) is the sum of the two rows per X.
+* One-line judgement: the "miss" group returns somewhat later (buy → return median 1.2 h vs 0.9 h at X ≥ 1 %, 6.4 h vs 3.1 h at X ≥ 2 %, 17.0 h vs 9.8 h at X ≥ 5 %) but the groups overlap and **n < 10 in every cell except X ≥ 0.5 % (n = 21 / 8) — recovery speed is NOT a usable separator (WEAK, hindsight, one week, falling market).**
+* UNVERIFIED: stock and 수급 (no closed positions after the 12-04 reset); returns that happened after the last sale are not seen (the path is cut at the last exit).
