@@ -46,3 +46,6 @@ Reading: the 'hold longer after a surge into the first target' signal is stable 
 A earned +1,682,446 won in S3-S5 and lost -941,402 won in S2 (false alarms): net +741,043 won.
 Recognition (learned on train, accuracy on test; always guessing the most common scenario = 30.2 %): 2 h 35.6 %, 6 h 42.1 %, 12 h 48.3 %, 24 h 55.9 %, 48 h 67.8 %. Early recognition is weak: a scenario is reliable only late (24 h: return > 3 % with a shallow dip -> S1 80 %; 48 h: return <= -6 % and dd <= -8 % -> S5 no return 92 %; return > 3 % with dd -3..-1.5 % -> S2 98 %). At 2-12 h the dip states split between S2 and S5 (e.g. 2 h, return -3..-1 %, dd -3..-1.5 %: S2 40 %, S5 no return 33 %).
 Reading: the value comes from the learned state tables (A, C), not from naming the scenario early; matching a scenario at entry is not possible with these features.
+
+## 6. Causal last-year replay at 1-minute resolution (2026-12-11)
+`scenario_year.py ... upbit1m 1`: tables learned only from entries before 2025-12-11, 6,006 entries x 200,000원 (1-minute bars for the exit path). Result in `scenario_year_1m_20261211.json`; compare `scenario_year_5m_20261211.json`. UNVERIFIED, entry filters / slots not replayed.
