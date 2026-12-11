@@ -10029,6 +10029,7 @@
         "_symbol",
         "_trend",
         "_trend_v054",
+        "exit_note",
         "scan"
       ],
       "dynamic_imports": [],
@@ -10050,7 +10051,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "7de203f9bfe066a3ee39547e5ab7bd5bac4055502a9805d15ef438f8051c0f8b"
+      "sha256": "eb8e5afcb9fbcb73fd2e53e82884d8110ddce40bad1171b696dfc011eff9df66"
     },
     {
       "defined_classes": [],
