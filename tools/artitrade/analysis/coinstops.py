@@ -23,13 +23,13 @@ def load():
     m = ro("coin/ma_epoch_v067/upbit_paper.sqlite3")
     for p in m.execute("select * from positions order by id"):
         sj = json.loads(m.execute("select state_json from ma_v067_positions where position_id=?", (p["id"],)).fetchone()[0])
-        ex = [dict(e) for e in m.execute("select at,side,qty,price,net_pnl,reason from executions where position_id=? order by at", (p["id"],))]
+        ex = [dict(e) for e in m.execute("select at,side,qty,price,net_pnl,reason,fees from executions where position_id=? order by at", (p["id"],))]
         P.append(dict(strat="MA", id=p["id"], market=p["market"], tf=p["tf"], entry=float(p["entry"]), target=float(p["target"]),
                       entry_at=p["entry_at"], score=sj.get("market_score_at_buy"), ex=ex))
     t = ro("coin/trend/market_trend_wallet_v054.sqlite3")
     for p in t.execute("select * from positions order by id"):
         j = json.loads(p["payload"])
-        ex = [dict(e) for e in t.execute("select at,side,qty,price,net_pnl,reason from executions where position_id=? order by at", (p["id"],))]
+        ex = [dict(e) for e in t.execute("select at,side,qty,price,net_pnl,reason,fees from executions where position_id=? order by at", (p["id"],))]
         P.append(dict(strat="MT", id=p["id"], market=p["symbol"], tf=p["tf"], entry=float(p["entry"]), target=float(j.get("target1") or 0),
                       entry_at=p["entry_at"], score=j.get("market_score_at_buy"), ex=ex))
     for p in P:
