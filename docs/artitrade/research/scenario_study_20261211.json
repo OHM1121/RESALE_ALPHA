@@ -1,0 +1,213 @@
+{
+ "train": {
+  "n": 7938,
+  "changed": 936,
+  "base_mean_pct": -0.35746494262809664,
+  "policy_mean_pct": -0.30147822668419116,
+  "avoided_loss_won_per_200k": 3975416,
+  "given_up_won_per_200k": 3086571,
+  "net_won_per_200k": 888845
+ },
+ "test": {
+  "n": 6060,
+  "changed": 871,
+  "base_mean_pct": -0.7417801195117406,
+  "policy_mean_pct": -0.6620231537310356,
+  "avoided_loss_won_per_200k": 3906253,
+  "given_up_won_per_200k": 2939598,
+  "net_won_per_200k": 966654
+ },
+ "test_halves_won": [
+  494597,
+  472057
+ ],
+ "test_net_without_best1": 934144,
+ "test_net_without_best2": 907344,
+ "test_bootstrap95_won": [
+  261293,
+  1685439
+ ],
+ "test_independent_days_with_change": 272,
+ "exit_buckets": {
+  "2|(5, 3)": [
+   -1.13,
+   31
+  ],
+  "6|(1, 2)": [
+   -0.57,
+   147
+  ],
+  "12|(2, 2)": [
+   -0.54,
+   343
+  ],
+  "12|(3, 2)": [
+   -1.18,
+   87
+  ],
+  "24|(2, 1)": [
+   -0.94,
+   52
+  ],
+  "24|(2, 2)": [
+   -0.69,
+   273
+  ],
+  "24|(5, 2)": [
+   -0.84,
+   46
+  ],
+  "48|(0, 0)": [
+   -1.08,
+   40
+  ],
+  "48|(1, 1)": [
+   -0.82,
+   84
+  ],
+  "48|(1, 2)": [
+   -0.68,
+   51
+  ],
+  "48|(4, 2)": [
+   -0.7,
+   35
+  ]
+ },
+ "by_group": {
+  "test_MA_30m": {
+   "n": 2968,
+   "base_mean_pct": -0.51,
+   "policy_mean_pct": -0.464,
+   "changed": 370,
+   "base_win_rate_pct": 52.0
+  },
+  "test_MA_60m": {
+   "n": 1480,
+   "base_mean_pct": -1.052,
+   "policy_mean_pct": -0.935,
+   "changed": 271,
+   "base_win_rate_pct": 50.6
+  },
+  "test_MA_day": {
+   "n": 83,
+   "base_mean_pct": -0.563,
+   "policy_mean_pct": -0.34,
+   "changed": 19,
+   "base_win_rate_pct": 69.9
+  },
+  "test_MT_30m": {
+   "n": 979,
+   "base_mean_pct": -0.757,
+   "policy_mean_pct": -0.692,
+   "changed": 118,
+   "base_win_rate_pct": 48.3
+  },
+  "test_MT_60m": {
+   "n": 539,
+   "base_mean_pct": -1.177,
+   "policy_mean_pct": -1.003,
+   "changed": 86,
+   "base_win_rate_pct": 46.2
+  },
+  "test_MT_day": {
+   "n": 11,
+   "base_mean_pct": -0.195,
+   "policy_mean_pct": -0.351,
+   "changed": 7,
+   "base_win_rate_pct": 81.8
+  },
+  "train_MA_30m": {
+   "n": 3920,
+   "base_mean_pct": -0.403,
+   "policy_mean_pct": -0.332,
+   "changed": 384,
+   "base_win_rate_pct": 50.7
+  },
+  "train_MA_60m": {
+   "n": 2009,
+   "base_mean_pct": -0.328,
+   "policy_mean_pct": -0.29,
+   "changed": 339,
+   "base_win_rate_pct": 55.8
+  },
+  "train_MA_day": {
+   "n": 49,
+   "base_mean_pct": -0.407,
+   "policy_mean_pct": 0.371,
+   "changed": 14,
+   "base_win_rate_pct": 71.4
+  },
+  "train_MT_30m": {
+   "n": 1264,
+   "base_mean_pct": -0.432,
+   "policy_mean_pct": -0.346,
+   "changed": 101,
+   "base_win_rate_pct": 51.7
+  },
+  "train_MT_60m": {
+   "n": 689,
+   "base_mean_pct": -0.047,
+   "policy_mean_pct": -0.123,
+   "changed": 95,
+   "base_win_rate_pct": 58.6
+  },
+  "train_MT_day": {
+   "n": 7,
+   "base_mean_pct": -0.362,
+   "policy_mean_pct": -0.921,
+   "changed": 3,
+   "base_win_rate_pct": 71.4
+  }
+ },
+ "scenarios": {
+  "test|S1 눌림 거의 없이 +3% 도달": {
+   "n": 680,
+   "baseline_mean_pct": 3.077
+  },
+  "test|S2 눌림(-1.5% 이상) 뒤 +3% 도달": {
+   "n": 1830,
+   "baseline_mean_pct": 1.604
+  },
+  "test|S3 횡보(+3% 미도달, -3% 이내)": {
+   "n": 1312,
+   "baseline_mean_pct": -1.49
+  },
+  "test|S4 완만 하락(-3% ~ -8%)": {
+   "n": 464,
+   "baseline_mean_pct": -3.737
+  },
+  "test|S5 대폭 하락(-8% 이하) 후 매수가 복귀": {
+   "n": 306,
+   "baseline_mean_pct": -3.37
+  },
+  "test|S5 대폭 하락(-8% 이하) 후 미복귀": {
+   "n": 1468,
+   "baseline_mean_pct": -3.271
+  },
+  "train|S1 눌림 거의 없이 +3% 도달": {
+   "n": 1301,
+   "baseline_mean_pct": 2.988
+  },
+  "train|S2 눌림(-1.5% 이상) 뒤 +3% 도달": {
+   "n": 2495,
+   "baseline_mean_pct": 1.637
+  },
+  "train|S3 횡보(+3% 미도달, -3% 이내)": {
+   "n": 1689,
+   "baseline_mean_pct": -1.404
+  },
+  "train|S4 완만 하락(-3% ~ -8%)": {
+   "n": 477,
+   "baseline_mean_pct": -3.631
+  },
+  "train|S5 대폭 하락(-8% 이하) 후 매수가 복귀": {
+   "n": 413,
+   "baseline_mean_pct": -2.501
+  },
+  "train|S5 대폭 하락(-8% 이하) 후 미복귀": {
+   "n": 1563,
+   "baseline_mean_pct": -3.631
+  }
+ }
+}

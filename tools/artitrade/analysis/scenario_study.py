@@ -143,7 +143,9 @@ def main():
         for r in rs:
             t_, H_, L_, C_ = data[r["m"]]; i0 = r["i0"]; e = r["entry"]; j = min(i0 + 864, len(C_) - 1)
             mx = max(H_[i0:j + 1]) / e - 1; mn = min(L_[i0:j + 1]) / e - 1; end = C_[j] / e - 1
-            if mn <= -.08: typ = "S5 대폭 하락(-8% 이하)" + (" 후 매수가 복귀" if max(H_[i0 + 1:j + 1]) >= e and H_[i0:j + 1].index(max(H_[i0:j + 1])) > L_[i0:j + 1].index(mn) else " 후 미복귀")
+            if mn <= -.08:
+                seg = L_[i0:j + 1]; k_ = seg.index(min(seg))
+                typ = "S5 대폭 하락(-8% 이하)" + (" 후 매수가 복귀" if max(H_[i0 + k_:j + 1]) >= e else " 후 미복귀")
             elif mx >= .03 and mn > -.015: typ = "S1 눌림 거의 없이 +3% 도달"
             elif mx >= .03: typ = "S2 눌림(-1.5% 이상) 뒤 +3% 도달"
             elif end <= -.03: typ = "S4 완만 하락(-3% ~ -8%)"
