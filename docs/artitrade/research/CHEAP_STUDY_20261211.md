@@ -25,3 +25,10 @@ UNVERIFIED: daily bars, 12 coins, survivorship bias.
 - K >= 3: negative in all 32 combinations (-49,265원 .. -469,268원). Buying every day with the same exit: -181,029원 .. -2,168,181원.
 - K >= 4 (33-45 trades): positive in all 32 combinations, +40,983원 .. +318,056원 (best T1 8 % / X 5 %: +318,056원, win 81.6 %, minus top 2 trades +223,653원, worst trade -33.2 %). With a -15 % stop: +60,594원 .. +198,455원, 3 combinations turn negative after removing the 2 best trades.
 UNVERIFIED: ~40 trades, 12 coins, trades cluster on the same days (2026-02, 2026-12), 16 combinations tried, survivorship bias.
+
+## 4. Threshold tuning and extra evidence (2026-12-11)
+`cheap_tune.py` (5,184 threshold sets, train = entries before 2025-12-11 incl. all older history of each coin, test = from 2025-12-11, exit T1 8 % / X 5 %), `cheap_extras.py` (`cheap_extras_20261211.json`).
+- Choosing the thresholds on train overfits: the five best train sets (train +1,024,696원 .. +1,090,807원) all lose in test (-54,044원 .. -329,143원).
+- Original, untuned criteria (K>=4): train +323,166원 (29 trades), test +189,031원 (28 trades, win 75 %). Over all K=4 sets, test median +173,153원 and 79 % positive (no stop); with -15 % stop median +52,425원 and 64 % positive. K=3 sets: median -354,923원 (no stop).
+- One extra condition at a time on top of K>=4: none beats the base test net (189,031원); K>=3 plus an extra stays near 0 or negative.
+UNVERIFIED: 28 test trades, the test year holds the 2026-02 and 2026-12 crashes.

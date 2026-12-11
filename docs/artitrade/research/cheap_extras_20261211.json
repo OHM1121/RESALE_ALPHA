@@ -1,0 +1,834 @@
+{
+ "stopNone|K3|none": {
+  "train": {
+   "n": 95,
+   "net_won": 522583,
+   "mean_pct": 2.75,
+   "win_pct": 78.9,
+   "minus_top1": 419830,
+   "minus_top2": 352472,
+   "avg_days": 32.3,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -57.7
+  },
+  "test": {
+   "n": 43,
+   "net_won": -239902,
+   "mean_pct": -2.79,
+   "win_pct": 60.5,
+   "minus_top1": -326304,
+   "minus_top2": -368297,
+   "avg_days": 45.9,
+   "stops": 0,
+   "open": 5,
+   "worst_pct": -63.4
+  }
+ },
+ "stopNone|K3|reversal candle (close in upper half of the day range)": {
+  "train": {
+   "n": 68,
+   "net_won": 430272,
+   "mean_pct": 3.16,
+   "win_pct": 77.9,
+   "minus_top1": 327519,
+   "minus_top2": 280268,
+   "avg_days": 35.8,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -59.2
+  },
+  "test": {
+   "n": 33,
+   "net_won": 4565,
+   "mean_pct": 0.07,
+   "win_pct": 60.6,
+   "minus_top1": -76062,
+   "minus_top2": -139736,
+   "avg_days": 52.5,
+   "stops": 0,
+   "open": 2,
+   "worst_pct": -62.3
+  }
+ },
+ "stopNone|K3|bullish close (close > open)": {
+  "train": {
+   "n": 59,
+   "net_won": 279395,
+   "mean_pct": 2.37,
+   "win_pct": 76.3,
+   "minus_top1": 183864,
+   "minus_top2": 139991,
+   "avg_days": 38.3,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -59.2
+  },
+  "test": {
+   "n": 34,
+   "net_won": 57169,
+   "mean_pct": 0.84,
+   "win_pct": 61.8,
+   "minus_top1": -23459,
+   "minus_top2": -87132,
+   "avg_days": 45.6,
+   "stops": 0,
+   "open": 3,
+   "worst_pct": -63.0
+  }
+ },
+ "stopNone|K3|5-day fall <= -15 %": {
+  "train": {
+   "n": 53,
+   "net_won": 515409,
+   "mean_pct": 4.86,
+   "win_pct": 83.0,
+   "minus_top1": 448051,
+   "minus_top2": 403289,
+   "avg_days": 25.8,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -35.6
+  },
+  "test": {
+   "n": 26,
+   "net_won": 24324,
+   "mean_pct": 0.47,
+   "win_pct": 65.4,
+   "minus_top1": -62078,
+   "minus_top2": -105072,
+   "avg_days": 28.6,
+   "stops": 0,
+   "open": 1,
+   "worst_pct": -59.8
+  }
+ },
+ "stopNone|K3|30-day high fall <= -30 %": {
+  "train": {
+   "n": 74,
+   "net_won": 609484,
+   "mean_pct": 4.12,
+   "win_pct": 82.4,
+   "minus_top1": 542126,
+   "minus_top2": 491715,
+   "avg_days": 24.1,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -57.7
+  },
+  "test": {
+   "n": 37,
+   "net_won": -121103,
+   "mean_pct": -1.64,
+   "win_pct": 64.9,
+   "minus_top1": -207505,
+   "minus_top2": -236375,
+   "avg_days": 35.6,
+   "stops": 0,
+   "open": 5,
+   "worst_pct": -59.8
+  }
+ },
+ "stopNone|K3|new 20-day low today": {
+  "train": {
+   "n": 78,
+   "net_won": 668712,
+   "mean_pct": 4.29,
+   "win_pct": 82.1,
+   "minus_top1": 565959,
+   "minus_top2": 498601,
+   "avg_days": 35.4,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -51.9
+  },
+  "test": {
+   "n": 38,
+   "net_won": -110677,
+   "mean_pct": -1.46,
+   "win_pct": 60.5,
+   "minus_top1": -197079,
+   "minus_top2": -243729,
+   "avg_days": 46.8,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -59.8
+  }
+ },
+ "stopNone|K3|BTC itself below 0.80 x its 200-day mean": {
+  "train": {
+   "n": 43,
+   "net_won": 432377,
+   "mean_pct": 5.03,
+   "win_pct": 83.7,
+   "minus_top1": 365020,
+   "minus_top2": 314609,
+   "avg_days": 26.5,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -34.4
+  },
+  "test": {
+   "n": 33,
+   "net_won": -212192,
+   "mean_pct": -3.22,
+   "win_pct": 57.6,
+   "minus_top1": -247112,
+   "minus_top2": -279922,
+   "avg_days": 42.0,
+   "stops": 0,
+   "open": 5,
+   "worst_pct": -60.9
+  }
+ },
+ "stopNone|K3|BTC 5-day fall <= -10 %": {
+  "train": {
+   "n": 44,
+   "net_won": 508658,
+   "mean_pct": 5.78,
+   "win_pct": 81.8,
+   "minus_top1": 441300,
+   "minus_top2": 390889,
+   "avg_days": 26.8,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -35.6
+  },
+  "test": {
+   "n": 28,
+   "net_won": 27054,
+   "mean_pct": 0.48,
+   "win_pct": 60.7,
+   "minus_top1": -59348,
+   "minus_top2": -105998,
+   "avg_days": 31.2,
+   "stops": 0,
+   "open": 5,
+   "worst_pct": -59.0
+  }
+ },
+ "stopNone|K4|none": {
+  "train": {
+   "n": 29,
+   "net_won": 323166,
+   "mean_pct": 5.57,
+   "win_pct": 82.8,
+   "minus_top1": 222298,
+   "minus_top2": 183576,
+   "avg_days": 31.3,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 28,
+   "net_won": 189031,
+   "mean_pct": 3.38,
+   "win_pct": 75.0,
+   "minus_top1": 137623,
+   "minus_top2": 94628,
+   "avg_days": 21.5,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -33.2
+  }
+ },
+ "stopNone|K4|reversal candle (close in upper half of the day range)": {
+  "train": {
+   "n": 17,
+   "net_won": 147495,
+   "mean_pct": 4.34,
+   "win_pct": 94.1,
+   "minus_top1": 114946,
+   "minus_top2": 90323,
+   "avg_days": 28.4,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 8,
+   "net_won": 109761,
+   "mean_pct": 6.86,
+   "win_pct": 75.0,
+   "minus_top1": 58352,
+   "minus_top2": 23433,
+   "avg_days": 34.9,
+   "stops": 0,
+   "open": 2,
+   "worst_pct": -3.7
+  }
+ },
+ "stopNone|K4|bullish close (close > open)": {
+  "train": {
+   "n": 12,
+   "net_won": 135177,
+   "mean_pct": 5.63,
+   "win_pct": 91.7,
+   "minus_top1": 107935,
+   "minus_top2": 85474,
+   "avg_days": 22.0,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -7.2
+  },
+  "test": {
+   "n": 7,
+   "net_won": 31175,
+   "mean_pct": 2.23,
+   "win_pct": 85.7,
+   "minus_top1": 20727,
+   "minus_top2": 14042,
+   "avg_days": 12.9,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -2.3
+  }
+ },
+ "stopNone|K4|5-day fall <= -15 %": {
+  "train": {
+   "n": 20,
+   "net_won": 130999,
+   "mean_pct": 3.27,
+   "win_pct": 80.0,
+   "minus_top1": 92277,
+   "minus_top2": 56350,
+   "avg_days": 30.0,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 13,
+   "net_won": 142224,
+   "mean_pct": 5.47,
+   "win_pct": 84.6,
+   "minus_top1": 99230,
+   "minus_top2": 71315,
+   "avg_days": 18.2,
+   "stops": 0,
+   "open": 1,
+   "worst_pct": -23.1
+  }
+ },
+ "stopNone|K4|30-day high fall <= -30 %": {
+  "train": {
+   "n": 18,
+   "net_won": 205109,
+   "mean_pct": 5.7,
+   "win_pct": 83.3,
+   "minus_top1": 166388,
+   "minus_top2": 130460,
+   "avg_days": 22.5,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -27.7
+  },
+  "test": {
+   "n": 20,
+   "net_won": 114553,
+   "mean_pct": 2.86,
+   "win_pct": 75.0,
+   "minus_top1": 71559,
+   "minus_top2": 43644,
+   "avg_days": 14.7,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -23.1
+  }
+ },
+ "stopNone|K4|new 20-day low today": {
+  "train": {
+   "n": 24,
+   "net_won": 197546,
+   "mean_pct": 4.12,
+   "win_pct": 83.3,
+   "minus_top1": 158824,
+   "minus_top2": 122897,
+   "avg_days": 35.5,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 20,
+   "net_won": 179316,
+   "mean_pct": 4.48,
+   "win_pct": 80.0,
+   "minus_top1": 127908,
+   "minus_top2": 84914,
+   "avg_days": 23.6,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -33.2
+  }
+ },
+ "stopNone|K4|BTC itself below 0.80 x its 200-day mean": {
+  "train": {
+   "n": 15,
+   "net_won": 56093,
+   "mean_pct": 1.87,
+   "win_pct": 66.7,
+   "minus_top1": 17371,
+   "minus_top2": -18556,
+   "avg_days": 40.8,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 18,
+   "net_won": 133868,
+   "mean_pct": 3.72,
+   "win_pct": 77.8,
+   "minus_top1": 90874,
+   "minus_top2": 55954,
+   "avg_days": 18.8,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -33.2
+  }
+ },
+ "stopNone|K4|BTC 5-day fall <= -10 %": {
+  "train": {
+   "n": 14,
+   "net_won": 79847,
+   "mean_pct": 2.85,
+   "win_pct": 78.6,
+   "minus_top1": 41125,
+   "minus_top2": 5198,
+   "avg_days": 41.6,
+   "stops": 0,
+   "open": 0,
+   "worst_pct": -32.2
+  },
+  "test": {
+   "n": 14,
+   "net_won": 109073,
+   "mean_pct": 3.9,
+   "win_pct": 71.4,
+   "minus_top1": 66079,
+   "minus_top2": 38164,
+   "avg_days": 17.9,
+   "stops": 0,
+   "open": 4,
+   "worst_pct": -23.1
+  }
+ },
+ "stop0.15|K3|none": {
+  "train": {
+   "n": 160,
+   "net_won": 419919,
+   "mean_pct": 1.31,
+   "win_pct": 64.4,
+   "minus_top1": 317166,
+   "minus_top2": 249809,
+   "avg_days": 8.9,
+   "stops": 48,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 110,
+   "net_won": -386389,
+   "mean_pct": -1.76,
+   "win_pct": 56.4,
+   "minus_top1": -437550,
+   "minus_top2": -479945,
+   "avg_days": 8.8,
+   "stops": 39,
+   "open": 3,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|reversal candle (close in upper half of the day range)": {
+  "train": {
+   "n": 106,
+   "net_won": 320622,
+   "mean_pct": 1.51,
+   "win_pct": 67.0,
+   "minus_top1": 217869,
+   "minus_top2": 170618,
+   "avg_days": 9.3,
+   "stops": 30,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 72,
+   "net_won": -364278,
+   "mean_pct": -2.53,
+   "win_pct": 52.8,
+   "minus_top1": -415439,
+   "minus_top2": -456845,
+   "avg_days": 10.9,
+   "stops": 30,
+   "open": 1,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|bullish close (close > open)": {
+  "train": {
+   "n": 94,
+   "net_won": 172437,
+   "mean_pct": 0.92,
+   "win_pct": 64.9,
+   "minus_top1": 76906,
+   "minus_top2": 32614,
+   "avg_days": 9.3,
+   "stops": 28,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 68,
+   "net_won": -482503,
+   "mean_pct": -3.55,
+   "win_pct": 48.5,
+   "minus_top1": -533665,
+   "minus_top2": -564967,
+   "avg_days": 10.6,
+   "stops": 30,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|5-day fall <= -15 %": {
+  "train": {
+   "n": 67,
+   "net_won": 208128,
+   "mean_pct": 1.55,
+   "win_pct": 65.7,
+   "minus_top1": 140770,
+   "minus_top2": 96008,
+   "avg_days": 6.2,
+   "stops": 20,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 31,
+   "net_won": 17515,
+   "mean_pct": 0.28,
+   "win_pct": 61.3,
+   "minus_top1": -39123,
+   "minus_top2": -82117,
+   "avg_days": 5.9,
+   "stops": 8,
+   "open": 1,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|30-day high fall <= -30 %": {
+  "train": {
+   "n": 100,
+   "net_won": 468047,
+   "mean_pct": 2.34,
+   "win_pct": 70.0,
+   "minus_top1": 400689,
+   "minus_top2": 350278,
+   "avg_days": 7.2,
+   "stops": 25,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 67,
+   "net_won": -310658,
+   "mean_pct": -2.32,
+   "win_pct": 55.2,
+   "minus_top1": -343335,
+   "minus_top2": -372205,
+   "avg_days": 9.0,
+   "stops": 24,
+   "open": 3,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|new 20-day low today": {
+  "train": {
+   "n": 102,
+   "net_won": 151142,
+   "mean_pct": 0.74,
+   "win_pct": 62.7,
+   "minus_top1": 48389,
+   "minus_top2": -18969,
+   "avg_days": 8.8,
+   "stops": 35,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 71,
+   "net_won": -381195,
+   "mean_pct": -2.68,
+   "win_pct": 52.1,
+   "minus_top1": -437834,
+   "minus_top2": -488995,
+   "avg_days": 8.5,
+   "stops": 27,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|BTC itself below 0.80 x its 200-day mean": {
+  "train": {
+   "n": 73,
+   "net_won": 267307,
+   "mean_pct": 1.83,
+   "win_pct": 65.8,
+   "minus_top1": 199949,
+   "minus_top2": 149538,
+   "avg_days": 7.8,
+   "stops": 23,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 68,
+   "net_won": -89773,
+   "mean_pct": -0.66,
+   "win_pct": 61.8,
+   "minus_top1": -140934,
+   "minus_top2": -173744,
+   "avg_days": 7.6,
+   "stops": 20,
+   "open": 3,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K3|BTC 5-day fall <= -10 %": {
+  "train": {
+   "n": 57,
+   "net_won": 156185,
+   "mean_pct": 1.37,
+   "win_pct": 59.6,
+   "minus_top1": 88828,
+   "minus_top2": 38416,
+   "avg_days": 6.2,
+   "stops": 19,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 37,
+   "net_won": -311641,
+   "mean_pct": -4.21,
+   "win_pct": 48.6,
+   "minus_top1": -339556,
+   "minus_top2": -361288,
+   "avg_days": 6.3,
+   "stops": 16,
+   "open": 3,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|none": {
+  "train": {
+   "n": 35,
+   "net_won": 126824,
+   "mean_pct": 1.81,
+   "win_pct": 68.6,
+   "minus_top1": 25957,
+   "minus_top2": -12765,
+   "avg_days": 6.7,
+   "stops": 11,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 32,
+   "net_won": 43461,
+   "mean_pct": 0.68,
+   "win_pct": 68.8,
+   "minus_top1": 467,
+   "minus_top2": -27451,
+   "avg_days": 7.4,
+   "stops": 8,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|reversal candle (close in upper half of the day range)": {
+  "train": {
+   "n": 18,
+   "net_won": 15805,
+   "mean_pct": 0.44,
+   "win_pct": 72.2,
+   "minus_top1": -16743,
+   "minus_top2": -41367,
+   "avg_days": 7.8,
+   "stops": 5,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 8,
+   "net_won": -100743,
+   "mean_pct": -6.3,
+   "win_pct": 37.5,
+   "minus_top1": -114733,
+   "minus_top2": -122246,
+   "avg_days": 10.4,
+   "stops": 4,
+   "open": 1,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|bullish close (close > open)": {
+  "train": {
+   "n": 12,
+   "net_won": -10637,
+   "mean_pct": -0.44,
+   "win_pct": 66.7,
+   "minus_top1": -37879,
+   "minus_top2": -60341,
+   "avg_days": 4.7,
+   "stops": 4,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 7,
+   "net_won": 5457,
+   "mean_pct": 0.39,
+   "win_pct": 85.7,
+   "minus_top1": -4992,
+   "minus_top2": -11677,
+   "avg_days": 8.1,
+   "stops": 1,
+   "open": 0,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|5-day fall <= -15 %": {
+  "train": {
+   "n": 25,
+   "net_won": -17414,
+   "mean_pct": -0.35,
+   "win_pct": 64.0,
+   "minus_top1": -56135,
+   "minus_top2": -92063,
+   "avg_days": 5.3,
+   "stops": 9,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 14,
+   "net_won": 168239,
+   "mean_pct": 6.01,
+   "win_pct": 85.7,
+   "minus_top1": 125245,
+   "minus_top2": 97330,
+   "avg_days": 5.0,
+   "stops": 1,
+   "open": 1,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|30-day high fall <= -30 %": {
+  "train": {
+   "n": 22,
+   "net_won": 102021,
+   "mean_pct": 2.32,
+   "win_pct": 72.7,
+   "minus_top1": 63299,
+   "minus_top2": 27372,
+   "avg_days": 5.0,
+   "stops": 6,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 22,
+   "net_won": 103135,
+   "mean_pct": 2.34,
+   "win_pct": 72.7,
+   "minus_top1": 60141,
+   "minus_top2": 32226,
+   "avg_days": 5.3,
+   "stops": 4,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|new 20-day low today": {
+  "train": {
+   "n": 28,
+   "net_won": -2536,
+   "mean_pct": -0.05,
+   "win_pct": 64.3,
+   "minus_top1": -41257,
+   "minus_top2": -77185,
+   "avg_days": 7.2,
+   "stops": 10,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 23,
+   "net_won": 77511,
+   "mean_pct": 1.69,
+   "win_pct": 69.6,
+   "minus_top1": 34517,
+   "minus_top2": 6602,
+   "avg_days": 6.2,
+   "stops": 5,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|BTC itself below 0.80 x its 200-day mean": {
+  "train": {
+   "n": 21,
+   "net_won": -103763,
+   "mean_pct": -2.47,
+   "win_pct": 52.4,
+   "minus_top1": -142485,
+   "minus_top2": -178412,
+   "avg_days": 4.8,
+   "stops": 10,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 21,
+   "net_won": 105305,
+   "mean_pct": 2.51,
+   "win_pct": 71.4,
+   "minus_top1": 62311,
+   "minus_top2": 34396,
+   "avg_days": 5.1,
+   "stops": 4,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ },
+ "stop0.15|K4|BTC 5-day fall <= -10 %": {
+  "train": {
+   "n": 19,
+   "net_won": -41444,
+   "mean_pct": -1.09,
+   "win_pct": 57.9,
+   "minus_top1": -80166,
+   "minus_top2": -116093,
+   "avg_days": 5.2,
+   "stops": 8,
+   "open": 0,
+   "worst_pct": -15.2
+  },
+  "test": {
+   "n": 16,
+   "net_won": 93987,
+   "mean_pct": 2.94,
+   "win_pct": 68.8,
+   "minus_top1": 50993,
+   "minus_top2": 23077,
+   "avg_days": 4.7,
+   "stops": 3,
+   "open": 2,
+   "worst_pct": -15.2
+  }
+ }
+}
