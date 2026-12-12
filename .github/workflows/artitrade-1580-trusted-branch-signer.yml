@@ -23,17 +23,17 @@ jobs:
       # ONLY. No v-prefix, date, FIX/TEST or any other text.
       VERSION: 1.5.8
       VERSION_CODE: '292'
-      PREVIOUS_VERSION: 1.5.6
-      PREVIOUS_VERSION_CODE: '290'
+      PREVIOUS_VERSION: 1.5.7
+      PREVIOUS_VERSION_CODE: '291'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
-      SOURCE: 43d6b3401b5f073be8a48a5daf3f84f9c4246177
+      SOURCE: fdc12411a8995ad775c19cfa66e8d66c581f60b7
       SIGNER_SHA256: 37967ed67598f4137045db4a31b16e156993f6c7c88c9d93d0905b27d5f723c6
       PATCHED_ENGINE_SHA256: 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 43d6b3401b5f073be8a48a5daf3f84f9c4246177
+          ref: fdc12411a8995ad775c19cfa66e8d66c581f60b7
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
