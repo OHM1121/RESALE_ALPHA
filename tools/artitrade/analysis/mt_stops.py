@@ -30,6 +30,9 @@ def sim2(H, L, C, T, i0, entry, frame, kind, hold_h, lb, M, S, tstop, be):
     got += rem * C[last] * (1 - SLIP - FEE); return got / px - 1
 
 
+LASTI = [0]
+
+
 def sim3(H, L, C, T, i0, entry, frame, kind, hold_h, lb, M, S, tstop, after1, frac1, mult):
     px = entry * (1 + FEE + 0.0005); t1 = entry * (1 + FIRST[frame]); t2 = t1 * (1 + SECOND[frame]); tr = TRAIL[kind][frame] * mult
     stage, rem, got, peak = 0, 1.0, 0.0, 0.0
@@ -37,22 +40,24 @@ def sim3(H, L, C, T, i0, entry, frame, kind, hold_h, lb, M, S, tstop, after1, fr
     for i in range(i0, last + 1):
         h, l = H[i], L[i]
         if lb is not None and (T[i] + 300) % (M * 60) == 0 and C[i] < lb:
-            got += rem * C[i] * (1 - SLIP - FEE); return got / px - 1
+            got += rem * C[i] * (1 - SLIP - FEE); LASTI[0] = i; return got / px - 1
         if stage == 0:
-            if l <= entry * (1 - S): got += rem * entry * (1 - S) * (1 - SLIP - FEE); rem = 0; return got / px - 1
-            if h >= t1: got += frac1 * t1 * (1 - FEE); rem -= frac1; stage = 1; peak = h
-            elif tstop is not None and (T[i] + 300) % (M * 60) == 0 and (i - i0) >= tstop * 12: got += rem * C[i] * (1 - SLIP - FEE); return got / px - 1
+            if l <= entry * (1 - S): got += rem * entry * (1 - S) * (1 - SLIP - FEE); rem = 0; LASTI[0] = i; return got / px - 1
+            if h >= t1:
+                got += frac1 * t1 * (1 - FEE); rem -= frac1; stage = 1; peak = h
+                if rem <= 1e-9: LASTI[0] = i; return got / px - 1
+            elif tstop is not None and (T[i] + 300) % (M * 60) == 0 and (i - i0) >= tstop * 12: got += rem * C[i] * (1 - SLIP - FEE); LASTI[0] = i; return got / px - 1
         elif stage == 1:
             if after1 == "plus1": sl = entry * 1.01
             elif after1 == "first99": sl = t1 * .99
             elif after1 == "trail": peak = max(peak, h); sl = max(entry * 1.01, peak * (1 - tr))
             else: sl = entry * 1.03
-            if l <= sl: got += rem * sl * (1 - SLIP - FEE); rem = 0; return got / px - 1
+            if l <= sl: got += rem * sl * (1 - SLIP - FEE); rem = 0; LASTI[0] = i; return got / px - 1
             if h >= t2: got += .35 * t2 * (1 - FEE); rem -= .35; stage = 2; peak = h
         elif stage == 2:
             peak = max(peak, h)
-            if l <= peak * (1 - tr): got += rem * peak * (1 - tr) * (1 - SLIP - FEE); rem = 0; return got / px - 1
-    got += rem * C[last] * (1 - SLIP - FEE); return got / px - 1
+            if l <= peak * (1 - tr): got += rem * peak * (1 - tr) * (1 - SLIP - FEE); rem = 0; LASTI[0] = i; return got / px - 1
+    got += rem * C[last] * (1 - SLIP - FEE); LASTI[0] = last; return got / px - 1
 
 
 GRID = [(S, ts, a1, f1, mu) for S in (.15, .10) for ts in (None, 24) for a1 in ("plus1", "first99", "trail", "plus3") for f1 in (.30, .15, .50) for mu in (1.0, 1.5, 2.5)]
