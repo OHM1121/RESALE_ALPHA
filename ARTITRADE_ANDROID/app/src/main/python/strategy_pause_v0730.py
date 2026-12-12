@@ -30,6 +30,7 @@ FRAMES3 = ("30m", "60m", "day")
 CATALOG = {
     "coin": {
         "swap": ("스와핑", ()),
+        "panic": ("마켓패닉", ()),
         "reference": ("기준봉", FRAMES4),
         "ma": ("MA", FRAMES4),
         "trend": ("마켓트렌드", FRAMES3),
@@ -46,7 +47,8 @@ CATALOG = {
 # 1.3.3 (owner 2026-12-06): the reference-bar strategy of the coins and of the stocks is DISCARDED (every frame had a net loss in the executed history, ENTRY_EDGE section 47). A retired scope never takes a new entry,
 # whatever the saved pause file says and whatever the screen asks; positions already held keep their exits (a stop is not a sale). The pause file also gets the entry on the first start, so the waiting orders are cancelled
 # through the listeners exactly as for a stop by hand.
-RETIRED = (("coin", "reference"), ("stock", "at"))
+# 1.5.9 (owner 2026-12-12): the coin MarketTrend takes no new entry any more - 마켓패닉 takes its place; coin positions already held keep their exits (stock MarketTrend is untouched)
+RETIRED = (("coin", "reference"), ("stock", "at"), ("coin", "trend"))
 
 _LOCK = threading.RLock()
 _STATE = {"root": None, "paused": {}, "loaded_from": None, "read_errors": 0, "write_errors": 0, "blocked": {}, "listeners": []}

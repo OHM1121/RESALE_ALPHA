@@ -191,7 +191,11 @@
         "ARTITRADE_ANDROID/app/src/main/python/chaquopy_bootstrap.py",
         "ARTITRADE_ANDROID/app/src/main/python/wallet_compound_v151.py",
         "ARTITRADE_ANDROID/app/src/main/python/universe_widen_v153.py",
-        "ARTITRADE_ANDROID/app/src/main/python/ma_bear_gate_v158.py"
+        "ARTITRADE_ANDROID/app/src/main/python/ma_bear_gate_v158.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
+        "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
+        "ARTITRADE_ANDROID/app/src/main/python/bottom_record_v159.py"
       ],
       "depends_on": [
         "STOCK_FEED",

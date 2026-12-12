@@ -31,6 +31,7 @@ final class IntegratedPalette {
             case "stock/trend":return Color.rgb(240,128,196);
             case "coin/general":return Color.rgb(74,222,160);
             case "coin/swap":return Color.rgb(98,190,255);
+            case "coin/panic":return Color.rgb(255,196,92);
             case "coin/ma":return Color.rgb(226,206,84);
             case "coin/trend":return Color.rgb(255,132,120);
             default:return Color.rgb(160,172,190);

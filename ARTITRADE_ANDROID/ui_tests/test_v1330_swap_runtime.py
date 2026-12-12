@@ -197,7 +197,7 @@ class Wiring(unittest.TestCase):
 
     def test_screens_list_the_swap_strategy_first_and_the_discarded_reference_bar_is_not_a_strategy_of_the_screens(self):
         a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
-        self.assertIn('{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"}', a)
+        self.assertIn('{"swap","스와핑"},{"panic","마켓패닉"},{"general","기준봉"},{"sref","기준봉(S)"}', a)   # 1.5.9: 마켓패닉 is listed right after 스와핑
         # 1.4.2 (owner: \"폐기하라고\"): strategyList / dashboardList never carry the discarded strategy; only the HOLDINGS list (strategyListHeld) keeps one that still has an open position
         self.assertIn('for(String[] d:strategyTable(m))if(!isDiscardedStrategy(m,d[0]))out.add(d);', a)
         self.assertIn('for(String[] d:strategyTable(m))if(!isDiscardedStrategy(m,d[0])||discardedStillHeld(m,d[0]))out.add(d);', a)

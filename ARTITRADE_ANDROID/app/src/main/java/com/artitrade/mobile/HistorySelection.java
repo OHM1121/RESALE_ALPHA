@@ -32,6 +32,7 @@ final class HistorySelection {
         if("close".equals(strategy))return "종가베팅";
         if("trend".equals(strategy))return "마켓트렌드 · "+frameLabel(tf);
         if("swap".equals(strategy))return "스와핑";
+        if("panic".equals(strategy))return "마켓패닉";
         if("sref".equals(strategy))return "기준봉(S) · "+frameLabel(tf);
         if("sma".equals(strategy))return "MA(S) · "+frameLabel(tf);
         String prefix="ma".equals(strategy)?"MA · ":"기준봉 · ";

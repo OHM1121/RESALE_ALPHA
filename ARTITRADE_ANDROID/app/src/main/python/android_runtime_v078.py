@@ -2005,6 +2005,30 @@ def hub_records_ui_v104():
         except Exception:
             pass
     try:
+        # 1.5.9 (owner 2026-12-12): 마켓패닉 (paper, coin) takes the place of the coin MarketTrend entries: one daily scan thread, own ledger coin/panic/panic_paper.sqlite3, in ITS OWN guarded block
+        import os as _os_mp
+        if root is not None and _os_mp.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+            import market_panic_v159 as _mpanic
+            _mpanic.start(root)
+    except Exception as _mp_exc:
+        try:
+            import market_panic_v159 as _mp_err
+            _mp_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_mp_exc).__name__+': '+str(_mp_exc)[:120])
+        except Exception:
+            pass
+    try:
+        # 1.5.9 (owner 2026-12-12): RECORD-ONLY log of what participants see around a market low (order-book depth, taker flow, funding, open interest, long/short ratio, Fear & Greed, breadth); own thread, own file coin/bottom/bottom_record.sqlite3, read by no trading decision
+        import os as _os_bt
+        if root is not None and _os_bt.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+            import bottom_record_v159 as _bottom
+            _bottom.start(root)
+    except Exception as _bt_exc:
+        try:
+            import bottom_record_v159 as _bt_err
+            _bt_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_bt_exc).__name__+': '+str(_bt_exc)[:120])
+        except Exception:
+            pass
+    try:
         # 0.9.5 (#218): header check of every SQLite file at most every 2 minutes (100 bytes per file), repaired in place
         import sqlite_header_guard_v095 as _hg
         if root is not None:_hg.maybe_sweep(root,every=120.0)
@@ -2138,6 +2162,12 @@ def _hub_records_v078(self,for_ui=False):
             _swhub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('swap_hub_v133',exc)
+        # 1.5.9: the ledger of 마켓패닉 (coin) as a hub record (own read-only connection)
+        try:
+            import market_panic_ledger_v159 as _mphub
+            _mphub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('market_panic_ledger_v159',exc)
         # The dedicated Research screen is removed from v0.0.1. Its full
         # historical SQLite joins/legacy score reconciliation must not run
         # again on every 6.5s UI snapshot; full original ledger/AI export

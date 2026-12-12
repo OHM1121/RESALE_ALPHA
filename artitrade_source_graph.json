@@ -1848,6 +1848,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:bottom_record_v159"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:broker_sell_receipt_v008"
     },
     {
@@ -2074,6 +2079,16 @@
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
       "to": "overlay:market_feed_health_v004"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_ledger_v159"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_v159"
     },
     {
       "from": "overlay:android_runtime_v078",
@@ -3439,6 +3454,36 @@
       "from": "overlay:market_feed_health_v004",
       "kind": "import_or_dynamic_import",
       "to": "overlay:market_research_v033"
+    },
+    {
+      "from": "overlay:market_panic_ledger_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_engine_v159"
+    },
+    {
+      "from": "overlay:market_panic_ledger_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:swap_ledger_v133"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:coin_warning_v141"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_engine_v159"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_ledger_v159"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:strategy_pause_v0730"
     },
     {
       "from": "overlay:market_regime_v0290",
@@ -5652,7 +5697,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_research_bundle.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "663f1bc157f7cfc66103257922cb1c29a92b541561df96f3806efe35c74f2ff2"
+      "sha256": "e68e3b5e31b730d3d1b017a0a10719d40e20cc08912d955d0ea9fd5c56189fdb"
     },
     {
       "defined_classes": [],
@@ -5743,6 +5788,7 @@
         "at_market_score_gate_v107",
         "at_surge_filter_v0290",
         "blind_stage_fix_v0850",
+        "bottom_record_v159",
         "broker_sell_receipt_v008",
         "close_feed_coalesce_v0270",
         "close_followup_integrity_v008",
@@ -5800,6 +5846,8 @@
         "ma_wait_v0770",
         "market_ctx_memo_v0420",
         "market_feed_health_v004",
+        "market_panic_ledger_v159",
+        "market_panic_v159",
         "market_regime_v0290",
         "market_research_v033",
         "market_trend_1118_runtime",
@@ -5871,22 +5919,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2557,
+          "line": 2587,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2558,
+          "line": 2588,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2829,
+          "line": 2859,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "e5f01261dc6f0617ca0ee18a81c2f0a21bc1a98a45b732339dfbaaefb3ea87fd"
+      "sha256": "9cc585a6cd0821635bef6b957ec4b8b95b216899d90959ad402e9d09bf181186"
     },
     {
       "defined_classes": [],
@@ -6151,6 +6199,71 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "a982e0edbccfaf093feb43a8c4fe438e85e2e7ea0d12645370c3a1b8e64df378"
+    },
+    {
+      "defined_classes": [
+        "FetchError",
+        "Source",
+        "Store"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_f",
+        "_get",
+        "_loop",
+        "_r",
+        "_status",
+        "add",
+        "book_depth",
+        "breadth",
+        "bybit",
+        "close",
+        "count",
+        "daily_features",
+        "fast_fall",
+        "fng",
+        "kimchi",
+        "last_day",
+        "oi_change",
+        "parse_bybit_ticker",
+        "parse_days",
+        "parse_fng",
+        "parse_ls_ratio",
+        "part",
+        "rsi",
+        "set_last_day",
+        "start",
+        "step",
+        "take_daily",
+        "take_snapshot",
+        "tick",
+        "trade_flow",
+        "universe",
+        "upbit_book",
+        "upbit_days",
+        "upbit_ticker",
+        "upbit_ticks"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:bottom_record_v159",
+      "imports": [
+        "__future__",
+        "collections",
+        "datetime",
+        "json",
+        "pathlib",
+        "sqlite3",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/bottom_record_v159.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "83e669f84a00e4c8e19f5415b61d5c41d1e90ae7ac792bce96ddd393b7d6a77e"
     },
     {
       "defined_classes": [],
@@ -8768,6 +8881,115 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "43b08395be91eba5ad78feb8fc2e66feb57ce544db54a07ef0568a49f8cf7ba0"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_bar",
+        "_close",
+        "_open_position",
+        "equity",
+        "exit_bar",
+        "new_state",
+        "panic_features",
+        "panic_score",
+        "panic_signal",
+        "rel_features",
+        "rel_signal",
+        "room",
+        "scan"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:market_panic_engine_v159",
+      "imports": [
+        "__future__",
+        "math"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "3a4ca2684b926c8841f38cffae02de56f82f7cbb7aeb70e598f5b33660ae4444"
+    },
+    {
+      "defined_classes": [
+        "Ledger"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_build",
+        "_empty",
+        "_f",
+        "_name",
+        "_runtime_status",
+        "add_to_hub",
+        "bars",
+        "ledger_record",
+        "path_for",
+        "read_only",
+        "save_bars",
+        "unrealized"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:market_panic_ledger_v159",
+      "imports": [
+        "__future__",
+        "datetime",
+        "json",
+        "market_panic_engine_v159",
+        "pathlib",
+        "sqlite3",
+        "swap_ledger_v133"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "134dad1a75f9eb579f221d2e77d5e791b6179913d7634142d2827f442d9b23ac"
+    },
+    {
+      "defined_classes": [
+        "FetchError",
+        "Source"
+      ],
+      "defined_functions": [
+        "_f",
+        "_get",
+        "_loop",
+        "_status",
+        "days",
+        "gather",
+        "live_opens",
+        "marks",
+        "parse_days",
+        "parse_universe",
+        "run_days",
+        "start",
+        "universe",
+        "warned_markets"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:market_panic_v159",
+      "imports": [
+        "__future__",
+        "coin_warning_v141",
+        "datetime",
+        "json",
+        "market_panic_engine_v159",
+        "market_panic_ledger_v159",
+        "pathlib",
+        "strategy_pause_v0730",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "90e7e1a1e2f7342c7f84b993b4cc0a7daf587fd78abb19ecc42c2f4f09ea43d5"
     },
     {
       "defined_classes": [],
@@ -11465,7 +11687,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_v0730.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "852c55c0527921941d041ea09232259e59d42396c75c912b539a240a88b48743"
+      "sha256": "9caf363fbe120cfa9d886cfcad36cb72f58ed1b0d2fc520bec6426cdea498354"
     },
     {
       "defined_classes": [
@@ -15055,7 +15277,7 @@
       "origin": "java",
       "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
       "references": [],
-      "sha256": "be0c7c45063546d3549c3a85467a511e667f22d6c6939400d15b2b891ad10be9"
+      "sha256": "3bb1ba6d1b750323cf75fec2d95c1b4747a4b657b5e3bbda63d821e926cda712"
     },
     {
       "id": "java:HoldSessions",
@@ -15206,7 +15428,7 @@
         "PremiumUi",
         "WonFormat"
       ],
-      "sha256": "642807a86c5cb95ef4ed518ec8214cdacdc6ddba82bc97f878369c68baa0b174"
+      "sha256": "4c4917705a39c4652731ff0892e50c6f538f16bbbe23c34ca50a2da712acfba5"
     },
     {
       "id": "java:LargeRecordStoreV087",
@@ -15744,7 +15966,7 @@
       "references": [
         "HistorySelection"
       ],
-      "sha256": "7bb1d0fff55cad654e11232e4fe2bb3ee32698e7516212642179e732033a8c88"
+      "sha256": "6a5cf18e8721e54e466aec5dfe793a160e1f6454e7eeceb5bb03f50aeecbf3ef"
     },
     {
       "id": "java:StrategyInsights",
@@ -15767,7 +15989,7 @@
         "PremiumUi",
         "StrategyPattern"
       ],
-      "sha256": "f59ac926dddf6d0fe1c88e5c0b490909d2320c2d7eb85b79a69495b1a49559f8"
+      "sha256": "6d37c096239d2e42e8dba275975c9ea694829d6ce97f8594d5b52ba02d7793e6"
     },
     {
       "id": "java:StrategyPattern",
@@ -16091,7 +16313,7 @@
         "UnifiedTradingService",
         "WonFormat"
       ],
-      "sha256": "ea515ab861bb5f8d24e0a6ae8537eb9a155034351dce6715a16632e9ba3a13b4"
+      "sha256": "4ce745d3d9f1a6118f3dffb6e75f7929f45c80dab3667ef417f32d3c3c5e97e7"
     },
     {
       "id": "java:WebTransportV0750",
@@ -16132,7 +16354,7 @@
   "summary": {
     "java_files": 66,
     "native_python_files": 72,
-    "overlay_python_files": 191,
-    "total_nodes": 329
+    "overlay_python_files": 195,
+    "total_nodes": 333
   }
 }

@@ -1864,7 +1864,7 @@ public final class UnifiedVisualActivity extends Activity {
                 for(String m:new String[]{"stock","coin"}){
                     String[] strategies="stock".equals(m)
                         ?new String[]{"at","ma","close","gmo","trend"}
-                        :new String[]{"swap","general","sref","ma","sma","trend"};
+                        :new String[]{"swap","panic","general","sref","ma","sma","trend"};
                     for(String stg:strategies){
                         try{
                             Stats st=calculateStats(packet,m,stg);
@@ -2784,7 +2784,7 @@ public final class UnifiedVisualActivity extends Activity {
     private static String[][] strategyTable(String m){
         return "stock".equals(m)
             ?new String[][]{{"at","기준봉"},{"ma","MA"},{"close","종가베팅"},{"gmo","수급매매"},{"trend","마켓트렌드"}}
-            :new String[][]{{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
+            :new String[][]{{"swap","스와핑"},{"panic","마켓패닉"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}};
     }
 
     /** 1.4.2 (owner 2026-12-06, "폐기하라고"): the discarded reference-bar strategies are gone from every list - no exception for open positions here. */
@@ -2809,7 +2809,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     /** 1.3.5 (owner 2026-12-06, "scrap it, do not label it"): the discarded reference-bar strategy of coins and stocks is not a strategy of the screens any more - no tab, no tile, no label. */
-    private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("stock".equals(m)&&"at".equals(s));}
+    private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("coin".equals(m)&&"trend".equals(s))||("stock".equals(m)&&"at".equals(s));}   // 1.5.9: the coin MarketTrend takes no new entry (마켓패닉 replaces it); a position it still holds stays visible until it is closed
 
     /** Used by strategyListHeld only: a position or a waiting order of the discarded strategy that is still open stays visible in the holdings list until it is closed. */
     private boolean discardedStillHeld(String m,String s){
@@ -9022,6 +9022,7 @@ public final class UnifiedVisualActivity extends Activity {
     private String strategyName(String m,String s){
         if("trend".equals(s))return "마켓트렌드";
         if("swap".equals(s))return "스와핑";
+        if("panic".equals(s))return "마켓패닉";
         if("sref".equals(s))return "기준봉(S)";
         if("sma".equals(s))return "MA(S)";
         if("coin".equals(m))return "ma".equals(s)?"MA":"기준봉";

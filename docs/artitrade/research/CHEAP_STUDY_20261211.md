@@ -107,3 +107,14 @@ UNVERIFIED: survivorship, hindsight choice of the streams, relative value earns 
 - Mean net return per trade by BTC close vs its 50-day mean: <= -25 %: +15.4 % (92 trades, win 93 %; test years +17.7 %); -25 .. -15 %: +6.0 %; -10 .. -5 %: +11.7 %; -5 .. 0: -1.45 %; 0 .. +5 %: +2.4 %. By BTC drop from its 90-day high: <= -50 %: +16.6 % (win 95 %); -50 .. -40 %: +14.8 % (win 95 %); -30 .. -20 %: +3.1 % (win 55 %). BTC 7-day return -3 .. 0 %: +1.9 % (win 59 %).
 - Scaling the size 2.5x (25 % per trade) when BTC is >= 25 % below its 50-day mean: 2022 +39.0 %, 2024 +16.5 %, 2025 +41.4 % (all unchanged vs the flat 10 %), 2026 +23.5 % vs +15.9 % (max fall -3.7 % both). Skipping trades when BTC is within 5 % of its 50-day mean lowers 2024 / 2025 (+14.9 % / +32.6 %).
 UNVERIFIED: deep-BTC-regime trades are few outside 2022 and 2026 (test years: 31); exits and limit depth were not varied by regime.
+
+## 18. 마켓패닉 2조각(패닉 + 상대 저평가), 앱 엔진 그대로 재생 (2026-12-12)
+
+The coin MarketTrend sleeve is dropped (owner order). Honest record: the leave-one-out test was NOT run when the 3 sleeves were assembled; the MT sleeve contributed +153,423원 (2024), +195,805원 (2025), -45,813원 (2026) of the research streams, so
+"2 sleeves is better" holds for 2026 only (research, sizes 10/10/15 %: 3 sleeves +155.5 / +36.0 / +31.5 %, 2 sleeves +147.8 / +26.2 / +33.8 %).
+Engine of the app (`market_panic_engine_v159`, signals verified identical to the research on 7,200 coin-days; PANIC entries 40 of 41 identical, the 41st blocked by the compounding cash check), seed 2,000,000원 restarted each year, fee 0.05 %, slippage PANIC 0.5 % / REL 0.3 %:
+| year | compounding (10 % / 15 % of equity) | fixed 200,000원 per buy |
+| 2024 | +2,769,823원 (+138.5 %), 50 entries | +2,652,705원 (+132.6 %), 61 entries |
+| 2025 | +407,938원 (+20.4 %), 46 entries | +630,408원 (+31.5 %), 52 entries |
+| 2026 (to 12-10) | +965,996원 (+48.3 %), 50 entries, 60.0 % win | +680,428원 (+34.0 %), 53 entries, 60.9 % win |
+Monthly 2026 table: see the chat answer of 2026-12-12 (script `tools/artitrade/analysis/market_panic_two_sleeves.py`). Realized only (5 / 7 open positions at the end). Reading: 2025 compounding < fixed because the larger orders hit the cash limit.

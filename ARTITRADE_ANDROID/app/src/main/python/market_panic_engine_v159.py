@@ -1,0 +1,266 @@
+"""1.5.9 (owner 2026-12-12): the engine of 마켓패닉 (coin, PAPER) - the pure rules, no network, no file. It replaces the coin MarketTrend entries; research: docs/artitrade/research/CHEAP_STUDY_20261211.md (sections 9-17), COIN_MT_EXIT_20261212.md.
+
+마켓패닉 = two sleeves of ONE account (daily candles of Upbit KRW markets, a day = 09:00 KST .. 09:00 KST):
+* 패닉 (PANIC): at a daily close, a coin that is "extremely cheap" in at least K=3 of 5 ways (>= 98 % of the last 90 days' volume traded above the close; close <= 0.65 x the 365-day volume-weighted price;
+  close <= 0.70 x the 200-day mean; its price zone is in the top 10 % of the 750-day volume profile; volume >= 4 x the 20-day mean AND RSI14 <= 30), whose 5-day return is <= -20 %, with a day value >= 1,000,000,000 won,
+  gets a resting BUY limit 5 % under the NEXT day's open. Filled only when that day's low trades 0.4 % through the limit (fill = limit + 0.5 % slippage). The 10 deepest 5-day falls of a day get an order.
+  Exit (checked on the daily bars AFTER the entry day): +20 % touch -> trail 2 % from the peak (no check on the touch day itself); 14 days without a touch -> the close.  No fixed stop.
+* 상대 저평가 (REL): the coin/BTC close ratio's 60-day z-score <= -2, a green day (close > open), close > its 50-day mean, day value >= 1,000,000,000 won -> MARKET buy at the next day's open (+0.3 % slippage); the 5 lowest z per day;
+  exit: the close 30 days later (-0.3 % slippage). No stop.
+Account: seed 2,000,000 won, every trade = 10 % (PANIC) / 15 % (REL) of the equity (seed + realized profit = compounding on realized profit), at most 12 open, one position per coin, no leverage (open cost <= equity).
+Costs: Upbit fee 0.05 % per side. Nothing here opens a real order (PAPER). A fill is the research rule on the finished daily candle.
+Events (shape of the swap ledger): ORDER / EXPIRED / ENTRY / EXIT.
+"""
+from __future__ import annotations
+
+import math
+
+VERSION = "MARKET_PANIC_V159"
+SEED = 2_000_000
+SIZE = {"PANIC": 0.10, "REL": 0.15}
+CAP = 12
+FEE = 0.0005
+LIQ = 1_000_000_000.0
+# PANIC
+K_NEED = 3
+D5_MAX = -0.20
+T3 = 0.70
+F1_MIN, F2_MAX, F4_MAX, F5V_MIN, F5R_MAX = 0.98, 0.65, 0.10, 4.0, 30.0
+LIMIT_BELOW = 0.05
+THRU = 0.004
+PANIC_SLIP = 0.005
+T1 = 0.20
+TRAIL = 0.02
+PANIC_DAYS = 14
+PANIC_NEWD = 10
+MIN_ROWS_PANIC = 400
+PROFILE_DAYS = 750
+# REL
+Z_MAX = -2.0
+REL_SLIP = 0.003
+REL_DAYS = 30
+REL_NEWD = 5
+MIN_ROWS_REL = 70
+HISTORY_DAYS = 800                        # the daily candles the program keeps per coin (>= 750 for the volume profile)
+
+
+def new_state():
+    return {"v": 1, "last_day": None, "seed": SEED, "realized": 0, "next_id": 1, "pending": [], "open": []}
+
+
+def equity(state):
+    return state["seed"] + state["realized"]
+
+
+def _bar(rows, day):
+    for r in reversed(rows):
+        if r[0] == day:
+            return r
+        if r[0] < day:
+            break
+    return None
+
+
+# ------------------------------------------------------------------ signals (pure)
+def panic_features(rows):
+    """The five measures of the LAST row of `rows` (ascending [(day,o,h,l,c,vol,value)]); None when there are fewer than MIN_ROWS_PANIC rows or the volume is empty."""
+    n = len(rows)
+    if n < MIN_ROWS_PANIC:
+        return None
+    i = n - 1
+    c = rows[i][4]
+    if c <= 0:
+        return None
+    vol = [r[5] for r in rows]
+    val = [r[6] for r in rows]
+    close = [r[4] for r in rows]
+    vw = [(val[k] / vol[k]) if vol[k] > 0 else close[k] for k in range(n)]
+    v90 = sum(vol[i - 89:i + 1])
+    f1 = sum(vol[k] for k in range(i - 89, i + 1) if vw[k] > c) / v90 if v90 > 0 else 0.0
+    v365 = sum(vol[i - 364:i + 1])
+    f2 = c / (sum(val[i - 364:i + 1]) / v365) if v365 > 0 else 1.0
+    f3 = c / (sum(close[i - 199:i + 1]) / 200.0)
+    step = math.log(1.02)
+    lb = [int(math.floor(math.log(max(x, 1e-12)) / step)) for x in vw[max(0, i - PROFILE_DAYS + 1):]]
+    prof = {}
+    base = max(0, i - PROFILE_DAYS + 1)
+    for k, b in enumerate(lb):
+        prof[b] = prof.get(b, 0.0) + val[base + k]
+    mine = lb[-1]
+    f4 = (sorted(prof.values(), reverse=True).index(prof[mine]) + 1) / len(prof)
+    pv = sum(vol[i - 20:i]) / 20.0
+    f5v = vol[i] / pv if pv > 0 else 0.0
+    g = sum(max(close[k] - close[k - 1], 0.0) for k in range(i - 13, i + 1))
+    l = sum(max(close[k - 1] - close[k], 0.0) for k in range(i - 13, i + 1))
+    f5r = 100.0 if l == 0 else 100.0 - 100.0 / (1.0 + g / l)
+    d5 = c / close[i - 5] - 1.0
+    return {"f1": f1, "f2": f2, "f3": f3, "f4": f4, "f5v": f5v, "f5r": f5r, "d5": d5, "val": val[i]}
+
+
+def panic_score(f):
+    return int(f["f1"] >= F1_MIN) + int(f["f2"] <= F2_MAX) + int(f["f3"] <= T3) + int(f["f4"] <= F4_MAX) + int(f["f5v"] >= F5V_MIN and f["f5r"] <= F5R_MAX)
+
+
+def panic_signal(rows):
+    """(True, features) when the last closed day of `rows` is a 패닉 signal."""
+    f = panic_features(rows)
+    if f is None:
+        return False, None
+    return (panic_score(f) >= K_NEED and f["d5"] <= D5_MAX and f["val"] >= LIQ), f
+
+
+def rel_features(rows, btc):
+    """z-score of the coin/BTC close ratio (60 days), green day, close > 50-day mean, day value - of the last row (rows and btc both end on the same day)."""
+    n = len(rows)
+    if n < MIN_ROWS_REL or not btc or btc[-1][0] != rows[-1][0]:
+        return None
+    bmap = {r[0]: r[4] for r in btc}
+    ratio = []
+    for r in rows[-60:]:
+        b = bmap.get(r[0])
+        if not b or b <= 0:
+            return None
+        ratio.append(r[4] / b)
+    if len(ratio) < 60:
+        return None
+    mean = sum(ratio) / 60.0
+    var = sum((x - mean) ** 2 for x in ratio) / 59.0               # sample standard deviation (pandas default)
+    sd = math.sqrt(var)
+    if sd <= 0:
+        return None
+    last = rows[-1]
+    ma50 = sum(r[4] for r in rows[-50:]) / 50.0
+    return {"z": (ratio[-1] - mean) / sd, "green": last[4] > last[1], "above_ma50": last[4] > ma50, "val": last[6]}
+
+
+def rel_signal(rows, btc):
+    f = rel_features(rows, btc)
+    if f is None:
+        return False, None
+    return (f["z"] <= Z_MAX and f["green"] and f["above_ma50"] and f["val"] >= LIQ), f
+
+
+# ------------------------------------------------------------------ account rules
+def room(state, sleeve, market, price_cost=None):
+    """(True, cost) when a new position of this sleeve fits: fewer than CAP open, the coin not held, open cost + cost <= equity."""
+    if len(state["open"]) >= CAP:
+        return False, "CAP"
+    if any(p["market"] == market for p in state["open"]):
+        return False, "HELD"
+    eq = equity(state)
+    cost = int(round(SIZE[sleeve] * eq))
+    if cost < 5000:
+        return False, "TOO_SMALL"
+    if sum(p["cost"] for p in state["open"]) + cost > eq + 1e-6:
+        return False, "CASH"
+    return True, cost
+
+
+def _open_position(state, sleeve, market, day, entry, cost, order_id, limit, ev, d5=None):
+    qty = cost * (1.0 - FEE) / entry
+    pos = {"id": order_id, "sleeve": sleeve, "market": market, "entry_day": day, "entry": entry, "qty": qty, "cost": cost, "peak": None, "days": 0, "limit": limit}
+    state["open"].append(pos)
+    ev.append({"type": "ENTRY", "id": order_id, "side": sleeve, "market": market, "day": day, "price": entry, "size": cost, "limit": limit, "rsi": d5})
+    return pos
+
+
+def _close(state, pos, day, price, kind, ev):
+    gross = pos["qty"] * price
+    net = gross * (1.0 - FEE)
+    pnl = net - pos["cost"]
+    state["open"] = [p for p in state["open"] if p["id"] != pos["id"]]
+    state["realized"] = int(state["realized"] + round(pnl))
+    ev.append({"type": "EXIT", "id": pos["id"], "day": day, "price": price, "kind": kind, "net_pct": 100.0 * (net / pos["cost"] - 1.0), "pnl": int(round(pnl))})
+
+
+def exit_bar(pos, bar):
+    """The research exit on ONE daily bar after the entry day. Returns (price, kind) or None. Mutates pos (days, peak)."""
+    _d, o, h, l, c = bar[0], bar[1], bar[2], bar[3], bar[4]
+    pos["days"] += 1
+    if pos["sleeve"] == "PANIC":
+        if pos["peak"] is not None:
+            lvl = pos["peak"] * (1.0 - TRAIL)
+            if l <= lvl:
+                return min(o, lvl) * (1.0 - PANIC_SLIP), "TRAIL"
+            pos["peak"] = max(pos["peak"], h)
+        elif h >= pos["entry"] * (1.0 + T1):
+            pos["peak"] = h
+        elif pos["days"] >= PANIC_DAYS:
+            return c * (1.0 - PANIC_SLIP), "TIME_14D"
+        return None
+    if pos["days"] >= REL_DAYS:
+        return c * (1.0 - REL_SLIP), "TIME_30D"
+    return None
+
+
+# ------------------------------------------------------------------ the scan of ONE closed day
+def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=()):
+    """Process the closed day `day`: exits of the open positions, the fill of the resting PANIC orders of this day, then the new signals. Mutates state, returns the events.
+    bars: {market: ascending rows up to and including `day`}; opens: {market: the open of day+1 (live ticker)}; blocked: markets that must not be bought (delisting warning)."""
+    ev = []
+    for pos in list(state["open"]):
+        if pos["entry_day"] >= day:
+            continue
+        b = _bar(bars.get(pos["market"], []), day)
+        if b is None:
+            continue
+        hit = exit_bar(pos, b)
+        if hit:
+            _close(state, pos, day, hit[0], hit[1], ev)
+    for o in list(state["pending"]):
+        if o["valid_day"] > day:
+            continue
+        state["pending"].remove(o)
+        b = _bar(bars.get(o["market"], []), day) if o["valid_day"] == day else None
+        if b is None:
+            ev.append({"type": "EXPIRED", "id": o["id"], "reason": "NO_BAR_OR_MISSED"})
+            continue
+        if b[3] > o["limit"] * (1.0 - THRU):
+            ev.append({"type": "EXPIRED", "id": o["id"], "reason": "NOT_FILLED"})
+            continue
+        if not entries:
+            ev.append({"type": "EXPIRED", "id": o["id"], "reason": "STRATEGY_STOPPED"})
+            continue
+        ok, cost = room(state, "PANIC", o["market"])
+        if not ok:
+            ev.append({"type": "EXPIRED", "id": o["id"], "reason": cost})
+            continue
+        _open_position(state, "PANIC", o["market"], day, o["limit"] * (1.0 + PANIC_SLIP), cost, o["id"], o["limit"], ev, o.get("d5"))
+    state["last_day"] = day
+    if not (create_orders and entries):
+        return ev
+    cands = []
+    for m, rows in bars.items():
+        if m == "KRW-BTC" or not rows or rows[-1][0] != day or m in blocked or m not in opens:
+            continue
+        ok, f = panic_signal(rows)
+        if ok:
+            cands.append((f["d5"], m, f))
+    cands.sort()
+    for d5, m, f in cands[:PANIC_NEWD]:
+        oid = state["next_id"]
+        state["next_id"] += 1
+        limit = opens[m] * (1.0 - LIMIT_BELOW)
+        order = {"id": oid, "sleeve": "PANIC", "market": m, "signal_day": day, "valid_day": day + 1, "limit": limit, "d5": d5}
+        state["pending"].append(order)
+        ev.append({"type": "ORDER", "id": oid, "side": "PANIC", "market": m, "signal_day": day, "valid_day": day + 1, "limit": limit, "rsi": d5})
+    btc = bars.get("KRW-BTC")
+    rel = []
+    if btc and btc[-1][0] == day:
+        for m, rows in bars.items():
+            if m == "KRW-BTC" or not rows or rows[-1][0] != day or m in blocked or m not in opens:
+                continue
+            ok, f = rel_signal(rows, btc)
+            if ok:
+                rel.append((f["z"], m, f))
+    rel.sort()
+    for z, m, f in rel[:REL_NEWD]:
+        ok, cost = room(state, "REL", m)
+        if not ok:
+            continue
+        oid = state["next_id"]
+        state["next_id"] += 1
+        entry = opens[m] * (1.0 + REL_SLIP)
+        ev.append({"type": "ORDER", "id": oid, "side": "REL", "market": m, "signal_day": day, "valid_day": day + 1, "limit": opens[m], "rsi": z})
+        _open_position(state, "REL", m, day + 1, entry, cost, oid, opens[m], ev, z)
+    return ev

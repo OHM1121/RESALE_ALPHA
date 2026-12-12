@@ -41,6 +41,7 @@ ERROR_EXPORT_BULK_SKIP={
     "POST_EXIT_HIGH_V053.sqlite3":"post-exit high research data",
     "spread_blackbox_v0104.sqlite3":"spread black-box research data",
     "market_trend_v043.sqlite3":"market-trend research data",
+    "coin/bottom/bottom_record.sqlite3":"market-low record (research only, in the research / ledger exports)",
 }
 ERROR_EXPORT_INCREMENTAL_JSONL={"stock/runtime_errors.jsonl":"seen_at"}
 ERROR_EXPORT_MARKER="error_export_marker_v148.json"
