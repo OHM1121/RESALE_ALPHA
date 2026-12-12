@@ -17,7 +17,7 @@ def prep(raw, minbars=300):
     return data
 
 
-def run(data, N=40, k=3.0, size=.125, maxp=8, newd=3, rank="rs30", slip=.003, liq=1e9, D=None, seed=5e6, lo="2024-01-01", hi="2026-12-01", regime=True, upk=0.0, cond=None):
+def run(data, N=40, k=3.0, size=.125, maxp=8, newd=3, rank="rs30", slip=.003, liq=1e9, D=None, seed=5e6, lo="2024-01-01", hi="2026-12-01", regime=True, upk=0.0, cond=None, ret_tr=False):
     b = data["KRW-BTC"]; breg = (b.c > b.ma50)
     sig = {}
     for m, df in data.items():
@@ -39,16 +39,16 @@ def run(data, N=40, k=3.0, size=.125, maxp=8, newd=3, rank="rs30", slip=.003, li
             else:
                 p["hh"] = max(p["hh"], h); p["stop"] = max(p["stop"], p["hh"] - k * p["atr"])
             if px is not None:
-                g = p["qty"] * px * (1 - FEE); cash += g; trades.append({"ret": g / p["cost"] - 1, "pnl": g - p["cost"], "days": p["days"], "m": m, "why": why}); del pos[m]
+                g = p["qty"] * px * (1 - FEE); cash += g; trades.append({"ret": g / p["cost"] - 1, "pnl": g - p["cost"], "days": p["days"], "m": m, "why": why, "in": p["d0"], "out": d}); del pos[m]
         for key, m, atr in sorted(sig.get(d, []))[:newd]:
             if m in pos or len(pos) >= maxp: continue
             df = data[m]
             if d not in df.index: continue
             cost = seed * size
             if cash < cost: continue
-            e = float(df.loc[d].o) * (1 + slip); cash -= cost; pos[m] = {"qty": cost * (1 - FEE) / e, "cost": cost, "atr": atr, "hh": e, "stop": e - k * atr, "days": 0}
+            e = float(df.loc[d].o) * (1 + slip); cash -= cost; pos[m] = {"qty": cost * (1 - FEE) / e, "cost": cost, "atr": atr, "hh": e, "stop": e - k * atr, "days": 0, "d0": d}
             if float(df.loc[d].l) <= pos[m]["stop"]:
-                px = min(float(df.loc[d].o), pos[m]["stop"]) * (1 - slip); g = pos[m]["qty"] * px * (1 - FEE); cash += g; trades.append({"ret": g / cost - 1, "pnl": g - cost, "days": 0, "m": m, "why": "stop"}); del pos[m]
+                px = min(float(df.loc[d].o), pos[m]["stop"]) * (1 - slip); g = pos[m]["qty"] * px * (1 - FEE); cash += g; trades.append({"ret": g / cost - 1, "pnl": g - cost, "days": 0, "m": m, "why": "stop", "in": d, "out": d}); del pos[m]
         mtm = cash + sum(p["qty"] * (float(data[m].c.get(d, np.nan)) if d in data[m].index else p["cost"] / p["qty"]) for m, p in pos.items()); eq.append((d, mtm))
     last = {}
     for d, v in eq: last[d[:7]] = v
@@ -56,8 +56,9 @@ def run(data, N=40, k=3.0, size=.125, maxp=8, newd=3, rank="rs30", slip=.003, li
     for mth in sorted(last): pm.append(last[mth] - p0); p0 = last[mth]
     peak = seed; mdd = 0
     for d, v in eq: peak = max(peak, v); mdd = min(mdd, (v - peak) / peak)
-    return {"net_won": round(eq[-1][1] - seed), "return_pct": round(100 * (eq[-1][1] / seed - 1), 1), "months": len(last), "losing_months": sum(x < 0 for x in pm), "max_drop_pct": round(100 * mdd, 1), "trades": len(trades),
+    res = {"net_won": round(eq[-1][1] - seed), "return_pct": round(100 * (eq[-1][1] / seed - 1), 1), "months": len(last), "losing_months": sum(x < 0 for x in pm), "max_drop_pct": round(100 * mdd, 1), "trades": len(trades),
             "win_pct": round(100 * sum(t["ret"] > 0 for t in trades) / max(1, len(trades)), 1), "worst_pct": round(100 * min([t["ret"] for t in trades] or [0]), 1), "avg_days": round(float(np.mean([t["days"] for t in trades] or [0])), 1), "open": len(pos)}
+    return (res, trades, eq) if ret_tr else res
 
 
 def main():
