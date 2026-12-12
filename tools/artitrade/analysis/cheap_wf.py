@@ -36,26 +36,56 @@ def main():
         return fn
     orig = (.95, .65, .70, .20, 2.5, 30, 4, "none")
     grid = list(itertools.product((.90, .95, .98), (.55, .65, .75), (.6, .7, .8), (.1, .2, .3), (2.0, 2.5, 4.0), (30, 35), (3, 4), ("none", "breadth30", "breadth15", "d5", "low20")))
-    exits = [(T1, X, S) for T1 in (.05, .08, .12) for X in (.03, .05, .08) for S in (None, .15)]
+    mid = [(.08, .05, None, None), (.08, .05, .15, None)]
+    wide = [(T1, X, S, D) for T1 in (.03, .05, .08, .12) for X in (.03, .05, .08, .12) for S in (None, .10, .15, .25) for D in (None, 20, 45)]
     cache = {}
     def ev(rule, ex_, lo, hi):
         key = (rule, ex_, lo, hi)
-        if key not in cache: cache[key] = st.stats(ct.sim(data, F, mk(*rule), ex_[2], T1=ex_[0], X=ex_[1], lo=lo, hi=hi))
+        if key not in cache: cache[key] = st.stats(sim2(data, F, mk(*rule), ex_, lo, hi))
         return cache[key]
-    res = {"coins": len(data), "n_rules": len(grid) * len(exits), "folds": []}
+    res = {"coins": len(data), "n_entry_rules": len(grid), "n_exit_variants": len(wide), "folds": []}
     for lo, hi in FOLDS:
-        cand = []
+        c1 = []
         for rule in grid:
-            for ex_ in exits:
-                a = ev(rule, ex_, "0000", lo)
-                if a and a["n"] >= 30 and a["net_won"] > 0: cand.append((a["net_won"] / a["n"], rule, ex_, a))
-        cand.sort(key=lambda x: -x[0]); top = cand[:20]
-        picks = []
-        for _, rule, ex_, a in top[:5]: picks.append({"rule": rule, "exit": ex_, "train": a, "test": ev(rule, ex_, lo, hi)})
-        o_ex = (.08, .05, None)
-        res["folds"].append({"test": [lo, hi], "n_cand": len(cand), "picks": picks, "orig_test": ev(orig[:7] + (orig[7],), o_ex, lo, hi), "orig_train": ev(orig, o_ex, "0000", lo)})
-        print(lo, "cand", len(cand), "best train", None if not top else (top[0][1], top[0][2], top[0][3]["n"], top[0][3]["net_won"]), "test", None if not picks else picks[0]["test"], flush=True)
+            for ex_ in mid:
+                a_ = ev(rule, ex_, "0000", lo)
+                if a_ and a_["n"] >= 30 and a_["net_won"] > 0: c1.append((a_["net_won"] / a_["n"], rule))
+        c1.sort(key=lambda x: -x[0]); seen = []; [seen.append(r) for _, r in c1 if r not in seen]; top_rules = seen[:10]
+        c2 = []
+        for rule in top_rules:
+            for ex_ in wide:
+                a_ = ev(rule, ex_, "0000", lo)
+                if a_ and a_["n"] >= 30 and a_["net_won"] > 0: c2.append((a_["net_won"] / a_["n"], rule, ex_, a_))
+        c2.sort(key=lambda x: -x[0]); picks = [{"rule": r, "exit": e, "train": a_, "test": ev(r, e, lo, hi)} for _, r, e, a_ in c2[:5]]
+        o_ex = (.08, .05, None, None)
+        res["folds"].append({"test": [lo, hi], "picks": picks, "orig_test": ev(orig, o_ex, lo, hi), "orig_train": ev(orig, o_ex, "0000", lo)})
+        print(lo, "stage1 cand", len(c1), "stage2 cand", len(c2), "best", None if not picks else (picks[0]["rule"], picks[0]["exit"], picks[0]["train"]["n"], picks[0]["train"]["net_won"], "test", picks[0]["test"]), "orig test", res["folds"][-1]["orig_test"], flush=True)
     json.dump(res, open(sys.argv[2], "w"), ensure_ascii=False, default=list)
+
+
+def trade2(rows, i, T1, X, S, D, MAXH=180):
+    e = rows[i][4]; peak = None; n = len(rows)
+    for j in range(i + 1, min(n, i + 1 + MAXH)):
+        o, h, l, c = rows[j][1], rows[j][2], rows[j][3], rows[j][4]
+        if S is not None and l <= e * (1 - S): return j, min(o, e * (1 - S)) * (1 - st.SLIP), "stop"
+        if peak is not None:
+            lvl = peak * (1 - X)
+            if l <= lvl: return j, min(o, lvl) * (1 - st.SLIP), "trail"
+            peak = max(peak, h)
+        elif h >= e * (1 + T1): peak = h
+        elif D is not None and j - i >= D: return j, c * (1 - st.SLIP), "time"
+    j = min(n - 1, i + MAXH); return j, rows[j][4], ("open" if j == n - 1 and j < i + MAXH else "time")
+
+
+def sim2(data, F, mask_fn, ex_, lo, hi):
+    T1, X, S, D = ex_; tr = []
+    for m, rows in data.items():
+        mk_ = mask_fn(F[m]); free = 0
+        for i in np.nonzero(mk_)[0]:
+            if i < free or i >= len(rows) - 1 or not (lo <= rows[i][0] < hi): continue
+            j, px, why = trade2(rows, int(i), T1, X, S, D); e = rows[i][4]
+            tr.append({"m": m, "date": rows[i][0], "ret": px / e - 1 - 2 * st.FEE, "why": why, "days": j - i}); free = j + 1
+    return tr
 
 
 if __name__ == "__main__": main()
