@@ -15,7 +15,7 @@ def btc_daily(src):
     last = np.r_[idx[1:] - 1, len(t) - 1]; dc = c[last]; ma50 = np.array([dc[max(0, i - 49):i + 1].mean() if i >= 49 else np.nan for i in range(len(dc))]); return u, dc, ma50, t, c
 
 
-EXITS = {"base": (.15, None, "plus1", .30, 1.0), "v1": (.15, 24, "plus3", .15, 1.0), "v1s10": (.10, 24, "plus3", .15, 1.0)}
+EXITS = {"base": (.15, None, "plus1", .30, 1.0), "v1": (.15, 24, "plus3", .15, 1.0), "v1s10": (.10, 24, "plus3", .15, 1.0), "all12": (.15, 12, "plus3", 1.0, 1.0), "all24": (.15, 24, "plus3", 1.0, 1.0), "all48": (.15, 48, "plus3", 1.0, 1.0), "all24s10": (.10, 24, "plus3", 1.0, 1.0), "f50_24": (.15, 24, "plus3", .5, 1.0), "all96": (.15, 96, "plus3", 1.0, 1.0)}
 
 
 def work(args):
