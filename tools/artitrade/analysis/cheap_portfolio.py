@@ -9,7 +9,7 @@ import cheap_tune as ct
 FEE = 0.0005
 
 
-def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lim=0.0, thru=0.0, lo="2021-01-01", hi="2027-01-01"):
+def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lim=0.0, thru=0.0, comp=False, lo="2021-01-01", hi="2027-01-01"):
     sig = {}
     for m, rows in data.items():
         f = F[m]
@@ -40,7 +40,7 @@ def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.
                 lvl = o_ * (1 - lim)
                 if l_ > lvl * (1 - thru): continue                           # resting buy not filled today
                 o_ = min(o_, lvl)
-            e = o_ * (1 + slip); cost = seed * size
+            e = o_ * (1 + slip); cost = (eq[-1][1] if comp and eq else seed) * size
             if cash < cost: continue
             cash -= cost; pos[m] = {"e": e, "qty": cost * (1 - FEE) / e, "cost": cost, "peak": None, "days": 0, "d": d}
         mtm = cash
