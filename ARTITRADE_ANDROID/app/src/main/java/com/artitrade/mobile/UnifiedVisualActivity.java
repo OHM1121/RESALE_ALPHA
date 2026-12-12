@@ -2809,7 +2809,7 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     /** 1.3.5 (owner 2026-12-06, "scrap it, do not label it"): the discarded reference-bar strategy of coins and stocks is not a strategy of the screens any more - no tab, no tile, no label. */
-    private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("coin".equals(m)&&"trend".equals(s))||("stock".equals(m)&&"at".equals(s));}   // 1.5.9: the coin MarketTrend takes no new entry (마켓패닉 replaces it); a position it still holds stays visible until it is closed
+    private static boolean isDiscardedStrategy(String m,String s){return ("coin".equals(m)&&"general".equals(s))||("stock".equals(m)&&"at".equals(s));}
 
     /** Used by strategyListHeld only: a position or a waiting order of the discarded strategy that is still open stays visible in the holdings list until it is closed. */
     private boolean discardedStillHeld(String m,String s){

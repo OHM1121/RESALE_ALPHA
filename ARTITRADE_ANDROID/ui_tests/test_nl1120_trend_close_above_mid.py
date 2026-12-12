@@ -150,6 +150,10 @@ class RuntimeEntry(unittest.TestCase):
         _p = patch.object(_sp159, "is_paused", return_value=False)
         _p.start()
         self.addCleanup(_p.stop)
+        import mt_sleeve_gate_v161 as _g161            # 1.6.1: the coin entry also passes the 마켓패닉 sleeve gate in the app; these tests check the MarketTrend rule itself
+        _g = patch.object(_g161, "evaluate_live", return_value={"ok": True, "reason": "OK"})
+        _g.start()
+        self.addCleanup(_g.stop)
 
     def make(self, root, now):
         co = SimpleNamespace()

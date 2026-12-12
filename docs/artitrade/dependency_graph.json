@@ -196,7 +196,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
         "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
         "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
-        "ARTITRADE_ANDROID/app/src/main/python/bottom_record_v159.py"
+        "ARTITRADE_ANDROID/app/src/main/python/bottom_record_v159.py",
+        "ARTITRADE_ANDROID/app/src/main/python/mt_sleeve_gate_v161.py"
       ],
       "depends_on": [
         "STOCK_FEED",

@@ -204,10 +204,11 @@ class LedgerAndScan(unittest.TestCase):
 
 
 class Retirement(unittest.TestCase):
-    def test_coin_trend_is_retired_stock_trend_is_not(self):
-        self.assertTrue(SP.is_paused("coin", "trend"))
-        self.assertTrue(SP.is_paused("coin", "trend", "30m"))
+    def test_coin_trend_is_open_again_only_through_the_sleeve_gate_stock_trend_is_untouched(self):
+        # 1.6.1: 마켓패닉 has THREE sleeves; the coin MarketTrend buys again but only through mt_sleeve_gate_v161
+        self.assertFalse(SP.is_paused("coin", "trend"))
         self.assertFalse(SP.is_paused("stock", "trend"))
+        self.assertTrue(SP.is_paused("coin", "reference"))
         self.assertTrue(SP.valid_scope("coin", "panic"))
         self.assertFalse(SP.is_paused("coin", "panic"))
 
@@ -222,7 +223,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("market_panic_ledger_v159", rt)
         ui = (java / "UnifiedVisualActivity.java").read_text("utf8")
         self.assertIn('{"panic","마켓패닉"}', ui)
-        self.assertIn('("coin".equals(m)&&"trend".equals(s))', ui)
+        self.assertNotIn('("coin".equals(m)&&"trend".equals(s))', ui)         # 1.6.1: the coin MarketTrend is a sleeve of 마켓패닉 again, listed
         self.assertIn('"swap","panic","general"', ui)
         self.assertIn('"panic".equals(strategy)', (java / "StrategyDashboardScope.java").read_text("utf8"))
         self.assertIn("coin/bottom/bottom_record.sqlite3", (py / "android_research_bundle.py").read_text("utf8"))

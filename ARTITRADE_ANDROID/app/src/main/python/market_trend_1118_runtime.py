@@ -356,8 +356,19 @@ def _entry_window(self,market,now):
                 boll.get("close_above_middle") is not True):
             _signal_blocked(self,market,code,signal,"NL1118_SIGNAL_QUOTE_CHANGED_BEFORE_BUY")
             continue
+        gate=None
+        if market=="coin":
+            # 1.6.1 (owner 2026-12-12): 마켓패닉 sleeve 3 - the coin MarketTrend buys ONLY when BTC is falling, the coin is deeply pulled back and fell hard in 72 hours (fail closed)
+            import mt_sleeve_gate_v161 as G161
+            gate=G161.evaluate_live(market,code,frame,float(fresh["ask"]),history.get((market,code,frame),()),now)
+            if not gate["ok"]:
+                _signal_blocked(self,market,code,signal,"MT_V161_"+str(gate["reason"]))
+                continue
+            G161.mark_next_buy(market,frame,code)
         finish=__import__("market_trend_runtime_v043")._end_clock(at,market,frame)
-        if finish is None:continue
+        if finish is None:
+            if market=="coin":__import__("mt_sleeve_gate_v161").PENDING.pop((market,frame,code),None)
+            continue
         name=(str(candidates[code][1]) if isinstance(
             candidates[code],(tuple,list)) else str(code))
         try:
@@ -371,7 +382,9 @@ def _entry_window(self,market,now):
         except Exception as exc:
             self._last_fetch_error[market]="NL1118_BUY:"+type(exc).__name__
             _signal_blocked(self,market,code,signal,"NL1118_BUY_EXCEPTION_"+type(exc).__name__)
+            if market=="coin":__import__("mt_sleeve_gate_v161").PENDING.pop((market,frame,code),None)
             continue
+        if market=="coin":__import__("mt_sleeve_gate_v161").PENDING.pop((market,frame,code),None)
         if position is None:
             # The wallet's own refusal (ALREADY_OWNED, FRAME_MAX_POSITIONS, regime/score block,
             # INSUFFICIENT_FRESH_BEST_ASK, ...) is now recorded instead of vanishing.
@@ -393,7 +406,7 @@ def _entry_window(self,market,now):
                       "rsi_watch_evidence":watch.get("evidence"),
                      "top50":True,"verified_trade":trade,
                      "entry_rule":TREND_ENTRY_RULE_1120,
-                     "native_wallet":"TrendWalletV054",
+                     "native_wallet":"TrendWalletV054","mt_sleeve_gate_v161":gate,
                      "original_fill_mode":position.execution_mode})
 
 def _trend_exit_action(self,price,now,bar_finished=True,bar3_preclose=False):
@@ -428,7 +441,7 @@ def _trend_exit_action(self,price,now,bar_finished=True,bar3_preclose=False):
     self.peak=state.get("peak_after_second",self.peak)
     if found is None:return None
     reason,fraction=found
-    if reason=="NL1118_TP1":return "MT_TP1",fraction
+    if reason=="NL1118_TP1":return "MT_TP1",(1. if getattr(self,"mt_v161",False) else fraction)   # 1.6.1: a sleeve-3 position sells ALL at the first target
     if reason=="NL1118_TP2":return "MT_TP2",fraction
     if reason=="NL1118_HARD_STOP_15PCT":return "MT1118_STOP_15PCT",1.
     if reason=="NL1118_HOLD_EXPIRY":return "MT1118_HOLD_DEADLINE",1.
@@ -584,6 +597,11 @@ def install():
             # 11.20(2): lookback-low CLOSE stop replaces the rev1 low rule.
             p.nl1120=True
             p.bar_finalized=True
+            flagged=bool(market=='coin' and __import__('mt_sleeve_gate_v161').take_flag(market,frame,symbol))
+            if flagged:
+                # 1.6.1: 마켓패닉 sleeve 3 - sell all at the first target, 48 hours at most (the MarketTrend stops stay)
+                p.mt_v161=True
+                p.deadline=p.entry_at+dt.timedelta(hours=48)
             self.save_position(p)
             # Two durable, independent PAPER resting sell orders immediately
             # after the original confirmed BUY. LIVE orders are NOT submitted
@@ -599,6 +617,8 @@ def install():
                 step=Decimal('.00000001')
                 first=(initial*Decimal('.30')).quantize(step,rounding=ROUND_DOWN)
                 second=(initial*Decimal('.35')).quantize(step,rounding=ROUND_DOWN)
+                if flagged:
+                    first,second=initial,Decimal('0')
             with self.order_lock,self._connect(market) as c:
                 resting.place(c,int(p.position_id),market,str(p.symbol),
                     str(p.frame),p.entry_at.isoformat(),initial,

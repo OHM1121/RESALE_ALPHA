@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.1 (마켓패닉 third sleeve: the gated coin MarketTrend)
+* Normal after 1.6.1: coin MarketTrend candidates are refused with the observation reasons `MT_V161_BTC_24H`, `MT_V161_STOP_DISTANCE`, `MT_V161_DROP_72H`, `MT_V161_DATA_*` (BTC feed, lookback history or the hourly record missing) almost all the time - it buys only in a falling market (BTC 24 h <= -2.76 %) on a deeply pulled-back coin; the 5m / day frames never buy. A bought position sells ALL at the first target or after 48 hours (reason MT_TP1 with 100 %, or MT1118_HOLD_DEADLINE). The coin MarketTrend shows on the dashboard again. DEVICE_VERIFIED=false.
+
 ## 1.6.0 (integrated line follows the headline + weekday section of the daily tab)
 * Normal after 1.6.0: the integrated realized-profit line on the dashboard ends at the same number as the headline (a strategy hidden from the dashboard - coin MarketTrend since 1.5.9, the retired reference-bar strategies - is in neither). The "일별수익" tab shows, under the calendar, trades and return per weekday of the BUY for stock and coin apart (a Monday buy sold on Wednesday counts on Monday; rate = profit / cost of the sold quantity; positions whose BUY row is not loaded are skipped). DEVICE_VERIFIED=false.
 

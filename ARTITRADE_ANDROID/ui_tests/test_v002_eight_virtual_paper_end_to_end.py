@@ -241,7 +241,8 @@ class EightRealPaperWallets(unittest.TestCase):
     def test_05_stock_trend(self):self._trend('stock','990003')
     def test_06_coin_trend(self):
         import strategy_pause_v0730 as _sp159          # 1.5.9: the coin MarketTrend takes no new entry in the app (RETIRED); this test checks the rule itself
-        with patch.object(_sp159,"is_paused",return_value=False):
+        import mt_sleeve_gate_v161 as _g161            # 1.6.1: and the coin entry passes the 마켓패닉 sleeve gate in the app
+        with patch.object(_sp159,"is_paused",return_value=False), patch.object(_g161,"evaluate_live",return_value={"ok":True,"reason":"OK"}):
             self._trend('coin','KRW-SIMT')
 
     def test_07_gmo(self):

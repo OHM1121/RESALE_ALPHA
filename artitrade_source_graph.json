@@ -3563,6 +3563,11 @@
     {
       "from": "overlay:market_trend_1118_runtime",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:mt_sleeve_gate_v161"
+    },
+    {
+      "from": "overlay:market_trend_1118_runtime",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:new_legacy_1118_policy"
     },
     {
@@ -3882,6 +3887,16 @@
     },
     {
       "from": "overlay:mt_armed_audit_v097",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:new_legacy_1120_policy"
+    },
+    {
+      "from": "overlay:mt_sleeve_gate_v161",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_bear_gate_v158"
+    },
+    {
+      "from": "overlay:mt_sleeve_gate_v161",
       "kind": "import_or_dynamic_import",
       "to": "overlay:new_legacy_1120_policy"
     },
@@ -9166,6 +9181,7 @@
         "fill_quote_v092",
         "fresh_rule_v0680",
         "market_trend_runtime_v043",
+        "mt_sleeve_gate_v161",
         "strategy_pause_v0730"
       ],
       "id": "overlay:market_trend_1118_runtime",
@@ -9180,6 +9196,7 @@
         "market_trend_v043",
         "market_trend_wallet_v054",
         "math",
+        "mt_sleeve_gate_v161",
         "new_legacy_1118_policy",
         "new_legacy_1118_resting",
         "new_legacy_1120_policy",
@@ -9193,7 +9210,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_1118_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "387eef56027a728cc91fc215491bd3b1e95fa2814f2303d9a9bf9d712e46c02f"
+      "sha256": "64dc8d5d342f24460bb74e030d6184ed1215777d3bf3b069f31f273defb807a3"
     },
     {
       "defined_classes": [],
@@ -9711,6 +9728,39 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "c9b8c89299dfd8369c42cf03fc7e509540d99fb0942334e6d82a62d94a44bb0a"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_f",
+        "drop_from_high",
+        "evaluate",
+        "evaluate_live",
+        "fetch_hours",
+        "mark_next_buy",
+        "parse_hours",
+        "take_flag"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:mt_sleeve_gate_v161",
+      "imports": [
+        "__future__",
+        "datetime",
+        "json",
+        "ma_bear_gate_v158",
+        "new_legacy_1120_policy",
+        "os",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/mt_sleeve_gate_v161.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "9430f997879029401a0b7279bb5a8879820de97372628b5972e864b88b812ee2"
     },
     {
       "defined_classes": [],
@@ -11697,7 +11747,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/strategy_pause_v0730.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9caf363fbe120cfa9d886cfcad36cb72f58ed1b0d2fc520bec6426cdea498354"
+      "sha256": "22b19b642bd753c3a532b36d34bf8447736da496b7064240291280ea839bb0c4"
     },
     {
       "defined_classes": [
@@ -16324,7 +16374,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "13ffb57b26d7c9fcb30ac75f58d05c91b7804ca4a24a56b7f200caefdacd34e1"
+      "sha256": "b36ad19c65c4defe94889ff4fd817797eb0973b262590791b3cbe5021aa4ad3e"
     },
     {
       "id": "java:WebTransportV0750",
@@ -16381,7 +16431,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 195,
-    "total_nodes": 334
+    "overlay_python_files": 196,
+    "total_nodes": 335
   }
 }

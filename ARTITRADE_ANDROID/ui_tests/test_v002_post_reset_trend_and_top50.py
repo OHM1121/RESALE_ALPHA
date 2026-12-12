@@ -80,8 +80,10 @@ class NewLegacyV002RestoredBuy(unittest.TestCase):
                                          "ask_size":1000.0,"bid_size":1000.0}
             co._last_fetch_error={}
             import strategy_pause_v0730 as _sp159
+            import mt_sleeve_gate_v161 as _g161
             with patch.object(nl,"_ready_market",return_value=True), \
                  patch.object(mt,"rsi20",return_value=25.0), \
+                 patch.object(_g161,"evaluate_live",return_value={"ok":True,"reason":"OK"}), \
                  patch.object(_sp159,"is_paused",return_value=False):   # 1.5.9: the coin MarketTrend takes no new entry in the app (RETIRED); this test checks the rule itself
                 # First genuine print arms the 24h WATCH; a bar that ended
                 # BEFORE the watch began cannot be the signal bar.
