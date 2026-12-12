@@ -4,6 +4,8 @@
 
 **Token saving (owner 2026-12-11, same quality, least usage): follow `docs/artitrade/TOKEN_SAVING.md` (cut long lines, read only needed ranges, bookkeeping via `tools/artitrade/add_release_entry.py`, no subagents unless asked).**
 
+**R34 (every research answer): report ONLY a result that beats the previous best value already given to the owner (show old vs new); otherwise answer one line `개선 사항 없음` and nothing else (USER_STANDING_RULES R34).**
+
 **R33 (every research answer): report ONLY improved results (net won up, walk-forward guarded); if nothing improved say so in one line; worse variants stay in the research file, not in the chat (USER_STANDING_RULES R33).**
 
 **R30 (every "why was it not bought" question / every waiting row): a plan that does nothing writes WHY into the plan and the row (no silent return); supply-demand buy-wait rows have 즉시매수 (one book inquiry, best ask vs condition, recorded ladder, paper only) - USER_STANDING_RULES R30.**
