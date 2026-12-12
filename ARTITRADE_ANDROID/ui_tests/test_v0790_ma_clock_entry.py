@@ -130,6 +130,10 @@ class ClockScan(unittest.TestCase):
         bars = [{"close": c, "start": self.now - dt.timedelta(minutes=30 * (len(self.closes) - i))} for i, c in enumerate(self.closes)]
         stamp = self.now.astimezone(dt.timezone.utc)
         __import__("fresh_rule_v0680").touch("coin")      # the coin stream is alive (normal connection)
+        import ma_bear_gate_v158 as _gate
+        self._gate = _gate
+        self._gate_was = _gate.ENABLED
+        _gate.ENABLED = False                            # 1.5.8: this test is about the clock scan, not the BTC gate (own tests: test_v1580_ma_bear_gate.py)
         fixed = self.now
 
         class FixedDT(dt.datetime):
@@ -145,6 +149,7 @@ class ClockScan(unittest.TestCase):
             legacy._HISTORY[("30m", "KRW-FLAT")] = (stamp, [dict(b, close=100.0) for b in bars])
 
     def tearDown(self):
+        self._gate.ENABLED = self._gate_was
         rt.dt = self._rt_dt
         with legacy._HISTORY_LOCK:
             legacy._HISTORY.clear()
