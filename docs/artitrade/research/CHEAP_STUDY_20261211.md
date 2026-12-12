@@ -67,3 +67,8 @@ UNVERIFIED: hindsight choice among 1,344 variants, survivorship bias, daily bars
 - Train-picked (lim 2 %): test +30.7 % (+1,535,394원), 7 losing months, max fall -14.4 %, 77 trades; years 2024 +9.1 %, 2025 +15.6 %, 2026 -1.5 %. Base section 8 train-picked: +14.9 %, 6 losing months, max fall -18.3 %.
 - Best (lim 4 %, chosen after seeing the test): +50.6 % (+2,528,815원), 5 losing months, max fall -8.6 %, 71 trades, win 80.3 %, worst trade -42.1 %; years 2024 +5.4 %, 2025 +33.1 %, 2026 +8.9 %; 2021-2023 +33.3 % (max fall -24.0 %). Base section 8 best: +29.2 %, 6 losing months, max fall -17.4 %.
 UNVERIFIED: survivorship (today's coins), daily bars (fill judged on the day's low), 288 settings tried, 71 trades; below 스와핑 (+100.3 %, 7 losing months, max fall 7.3 %).
+
+## 10. Goal search: seed 2,000,000원, >= 1,200,000원 a year (+60 %), <= 2 losing months of 12 (owner 2026-12-12)
+`cheap_goal.py`: 972 settings of the section 9 engine with looser entries (5-day fall -10/-15/-20 %, >= 2 or 3 of 5, 200-day ratio 0.7-0.9, limit 2/4/6 % below, 5-20 open, three exits), seed 2,000,000원 fixed, years 2024 / 2025 / 2026 (to 11).
+- No setting reaches 1,200,000원 in ANY single year. Best worst-year setting (-20 %, >= 3 of 5, ratio 0.7, 1,000,000,000원, limit 4 %, 10 % x 10 open, +10 % / 3 % / 30 days): 2024 +230,534원 (1 losing month, fall -7.2 %), 2025 +691,694원 (1, -6.0 %), 2026 +214,513원 (3, -18.7 %).
+- The target is about 1.8x the 스와핑 pace (+34 % a year); the relative-value family reached +121 % in 2024 only (2025 -12.6 %). Nothing adopted.
