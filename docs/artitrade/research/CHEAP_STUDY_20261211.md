@@ -82,3 +82,9 @@ UNVERIFIED: survivorship, daily bars. Leverage (perpetual-style long) is not tes
 `cheap_hold.py`: first target 7 / 10 / 15 % x time exit 10-150 days (24 variants), seed 2,000,000원, 10 % per trade, 10 open, limit 4 % below the next open, 2024-01 .. 2026-11, train 2021-2023.
 - +15 % / 14 days: +1,296,550원 (+64.8 %), max fall -12.7 %, 5 losing months, 105 trades, win 71.4 %; years 2024 +289,559원, 2025 +724,400원, 2026 +260,202원 (base: +230,534 / +691,694 / +214,513원); train 2021-2023 +55.9 % (base +41.8 %). +15 % / 30 days: +1,293,731원 (-13.8 %, 6 losing months). 
 UNVERIFIED: survivorship, hindsight choice among 24 variants.
+
+## 13. Target fine tuning, compounding and overlap with 스와핑 (2026-12-12)
+- All portfolio runs above use a FIXED seed (size = share of the starting seed); compounding is an option (`comp=True`): +15 % / 14 days compounded: +1,592,260원 (+79.6 %), max fall -18.7 %, 6 losing months vs fixed +1,296,550원 (-12.7 %, 5).
+- Overlap with 스와핑 (`cheap_overlap_swap.py`; swap_engine rules on the same daily data, top-50 by 30-day value, no slot limit; 842 LONG + 400 FLUSH entries in 2024-01 .. 2026-11): of 105 trades of the panic strategy 26 (25 %) hold the same coin during overlapping days (2024 8 of 23, 2025 10 of 49, 2026 8 of 33), 22 enter within one day of a 스와핑 long entry; 71 coins traded by the panic strategy, 69 of them also traded by the 스와핑 long legs. 후보6 (FLUSH) is the closest relative.
+- Fine grid (`cheap_fine.py`, 300 settings: first target 12-25 %, trail 2-5 %, time exit 10-21 days, limit 3-5 %): best +20 % / trail 2 % / 14 days / limit 5 %: +1,454,881원 (+72.7 %), max fall -8.5 %, 5 losing months, 95 trades, win 74.7 %; years +330,419 / +869,516 / +220,553원; train 2021-2023 +64.6 %. 12 neighbouring settings: mean +1,379,223원, minimum +1,310,877원. Base (+15 % / 3 % / 14 days / limit 4 %): +1,296,550원, -12.7 %.
+UNVERIFIED: survivorship, daily bars, hindsight choice among 300 variants.
