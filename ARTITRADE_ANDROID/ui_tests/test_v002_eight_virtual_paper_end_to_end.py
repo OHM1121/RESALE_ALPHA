@@ -239,7 +239,10 @@ class EightRealPaperWallets(unittest.TestCase):
             self.assertAlmostEqual(sum(float(x['qty']) for x in rows[1:]),float(rows[0]['qty']),places=6)
 
     def test_05_stock_trend(self):self._trend('stock','990003')
-    def test_06_coin_trend(self):self._trend('coin','KRW-SIMT')
+    def test_06_coin_trend(self):
+        import strategy_pause_v0730 as _sp159          # 1.5.9: the coin MarketTrend takes no new entry in the app (RETIRED); this test checks the rule itself
+        with patch.object(_sp159,"is_paused",return_value=False):
+            self._trend('coin','KRW-SIMT')
 
     def test_07_gmo(self):
         code='990004';sig=DSignal(code,'SIM_GMO','2026-11-17','2026-11-18',
