@@ -91,3 +91,8 @@ UNVERIFIED: survivorship, daily bars, hindsight choice among 300 variants.
 
 ## 14. 50-day line filters on the panic strategy (2026-12-12; base +1,454,881원 / -8.5 % / 5 losing months / 95 trades)
 `cheap_ma50.py` (`extra` mask in `cheap_portfolio.run`). Coin above its 50-day mean: 0 signals (every signal is already below it, the 200-day / old-zone criteria imply it). Coin >= 10 % below its 50-day mean: +1,457,342원 (+2,461원), -8.4 %, 96 trades (noise); >= 20 % below: +1,410,360원; >= 30 % below: +1,279,506원. BTC above its 50-day mean: +210,873원 (25 trades); BTC below: +1,244,008원 (70 trades). No filter improves the base.
+
+## 15. Search for >= +50 % in every one of 2024, 2025, 2026 (owner 2026-12-12)
+`yr50_combo.py`: event streams = coin MarketTrend core (354 entries) / MarketTrend + 72-hour-high condition (196), panic limit-buy (95), BTC-relative value (58); one account, seed 2,000,000원 re-started each year, per trade size x seed (fixed), no leverage (open cost <= equity), at most 4-15 open, one per coin; 270 stream / size / open-limit combinations.
+- None reaches +50 % in all three years. Best minimum year: MarketTrend-B + panic + relative value at 25 % per trade: +204 % (2024), +33.0 % (2025), +27.4 % (2026), max fall -20.4 %; at 10 % per trade: +115.8 % / +41.6 % / +23.9 %, max fall -8.1 %. The limiting years are 2025 and 2026 (BTC -9.4 % / -37.7 %). Without the cash check the same sizes showed +100 % to +3,000 % because up to 15 positions of 50 % were open at once (leverage), which is not allowed.
+UNVERIFIED: survivorship, hindsight choice of the streams, relative value earns 2024 almost alone.
