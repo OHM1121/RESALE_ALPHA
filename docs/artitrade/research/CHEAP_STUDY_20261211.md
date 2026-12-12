@@ -72,3 +72,8 @@ UNVERIFIED: survivorship (today's coins), daily bars (fill judged on the day's l
 `cheap_goal.py`: 972 settings of the section 9 engine with looser entries (5-day fall -10/-15/-20 %, >= 2 or 3 of 5, 200-day ratio 0.7-0.9, limit 2/4/6 % below, 5-20 open, three exits), seed 2,000,000원 fixed, years 2024 / 2025 / 2026 (to 11).
 - No setting reaches 1,200,000원 in ANY single year. Best worst-year setting (-20 %, >= 3 of 5, ratio 0.7, 1,000,000,000원, limit 4 %, 10 % x 10 open, +10 % / 3 % / 30 days): 2024 +230,534원 (1 losing month, fall -7.2 %), 2025 +691,694원 (1, -6.0 %), 2026 +214,513원 (3, -18.7 %).
 - The target is about 1.8x the 스와핑 pace (+34 % a year); the relative-value family reached +121 % in 2024 only (2025 -12.6 %). Nothing adopted.
+
+## 11. Goal search with relaxed monthly / drawdown conditions (owner 2026-12-12: only the net profit stays: >= 1,200,000원 a year on 2,000,000원)
+`cheap_goal2.py`: 152 concentrated settings (25 / 33 / 50 % per trade, 2-4 open) of the relative-value family (section SHORT_TERM_SEARCH, z <= -2 / -2.5) and the limit-buy panic family (section 9), seed 2,000,000원 fixed.
+- Best single year of any setting: 2024 +2,386,372원 (relative value), 2025 +720,837원 (limit-buy), 2026 +1,071,582원 (relative value). No setting reaches 1,200,000원 in all three years; 2025 is out of reach even with a perfect switch between the two families.
+UNVERIFIED: survivorship, daily bars. Leverage (perpetual-style long) is not tested and is not allowed without an owner decision (R28).
