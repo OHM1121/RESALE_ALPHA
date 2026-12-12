@@ -41,3 +41,11 @@ Scripts `upbit_daily_all.py`, `cheap_wf.py`, `cheap_exit_years.py`, `cheap_robus
 - Exit positive in EVERY year 2021-2026 for that entry (hindsight choice, 14 of 192 exits share this): T1 5 % / X 3 % / no stop / no time stop: 2021 +327,734원 (49), 2022 +3,035,869원 (393), 2023 +146,452원 (14), 2024 +641,952원 (100), 2025 +791,270원 (199), 2026 +771,902원 (352, 23 open). Total +5,715,179원 on 1,107 trades.
 - Robustness of that exit: slippage 0.5 % -> 2026 +506,639원; only coins with daily value >= 1,000,000,000원 -> 2026 +209,229원 (slip 0.1 %), +30,216원 (slip 0.5 %), minus top 2 trades -211,775원 (0.5 %); only >= 3,000,000,000원 -> 2026 -19,263원 / -102,405원. Worst single trade -72.1 % / -74.4 % (no stop).
 - Not improved (kept here only): K>=3 without the 5-day condition; K>=4 original; wide-trail exits in 2026; liquid-only coins in 2026.
+
+## 6. Stop combinations (2026-12-12, owner free hand)
+`cheap_stops.py`: 672 exits (T1 3/5/8 %, trail 3/5 %, fixed stop none/8/10/12/15/20/25 %, pre-target trailing stop none/10/15/20 %, time stop none/10/20/45 days) on the entry of section 5, stress case (day value >= 1,000,000,000원, slippage 0.5 %), per year 2021-2026 (`cheap_stops_stress_20261212.json`).
+- Only 7 of 672 exits are positive in every year in the stress case; none of them has a fixed or pre-target trailing stop (those stops cut positions that later reach +5 %).
+- Time stop after 45 days without the +5 % target (T1 5 % / X 3 %): base 2026 +947,035원 (371, worst -58.3 %, minus top 2 +702,461원), stress 2026 +360,819원 (255, worst -46.8 %, minus top 2 +118,828원) vs no time stop base +771,902원 / stress +30,216원 (worst -74.4 %, minus top 2 -211,775원). Six-year sum falls 5,715,179원 -> 5,321,214원 (base), 3,994,087원 -> 3,718,012원 (stress).
+- Time stop after 10 days: base 2026 +1,171,785원 (394, worst -30.9 %), stress 2026 +547,399원 (270, worst -31.2 %, minus top 2 +305,408원); six-year sum 4,158,995원 (base), 2,604,892원 (stress).
+- Walk-forward (exit chosen on 2021-2025, judged 2026) picked an exit without time stop: -836,214원. The time-stop choice is therefore a hindsight choice made after seeing the 2026 grind.
+UNVERIFIED: survivorship bias, daily bars, 672 variants tried.
