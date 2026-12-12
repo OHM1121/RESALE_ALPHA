@@ -9,12 +9,13 @@ import cheap_tune as ct
 FEE = 0.0005
 
 
-def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lim=0.0, thru=0.0, comp=False, lo="2021-01-01", hi="2027-01-01"):
+def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lim=0.0, thru=0.0, comp=False, extra=None, lo="2021-01-01", hi="2027-01-01"):
     sig = {}
     for m, rows in data.items():
         f = F[m]
         s = (f["f1"] >= .98).astype(int) + (f["f2"] <= .65) + (f["f3"] <= t3) + (f["f4"] <= .1) + ((f["f5v"] >= 4.0) & (f["f5r"] <= 30))
         mk = (s >= K) & (f["d5"] <= d5) & (f["val"] >= liq)
+        if extra is not None: mk = mk & extra(f)
         for i in np.nonzero(mk)[0]:
             if i + 1 < len(rows): sig.setdefault(rows[i + 1][0], []).append(((-float(f["val"][i]) if rank == "val" else float(f[rank][i])), m, int(i + 1)))
     idx = {m: {r[0]: k for k, r in enumerate(rows)} for m, rows in data.items()}
