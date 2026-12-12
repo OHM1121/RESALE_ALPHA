@@ -344,6 +344,13 @@ def bars_ending(closes, last_end):
 
 @unittest.skipUnless(RUNTIME, "needs the original engine on sys.path")
 class RuntimeFirstCloseRule(unittest.TestCase):
+    def setUp(self):
+        # 1.5.9: the coin MarketTrend takes no new entry in the app (strategy_pause RETIRED); these tests check the rule itself
+        import strategy_pause_v0730 as _sp159
+        _p = patch.object(_sp159, "is_paused", return_value=False)
+        _p.start()
+        self.addCleanup(_p.stop)
+
     def make(self, root, now):
         co = SimpleNamespace()
         co.rt = SimpleNamespace(root=root, coin_runner=SimpleNamespace(preload_gate=None))

@@ -45,7 +45,7 @@ final class StrategyInsights {
     private static String btcLine(String key) {
         switch (key) {
             case "coin/swap": return "50일선 아래라 숏 + 급락 매수가 작동";
-            case "coin/panic": return "BTC 급락 뒤 반등을 노려 패닉 지정가 + 상대 저평가로 삼";
+            case "coin/panic": return "BTC 급락 뒤 반등 + 상대 저평가 매수";
             case "coin/ma":
             case "coin/trend": return "보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%";
             case "stock/ma":

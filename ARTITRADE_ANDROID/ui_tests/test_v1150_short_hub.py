@@ -150,8 +150,8 @@ class JavaWiring(unittest.TestCase):
 
     def test_two_new_tabs_right_of_their_originals(self):
         s = self.src("UnifiedVisualActivity.java")
-        self.assertIn('{"swap","스와핑"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}', s)
-        self.assertIn('new String[]{"swap","general","sref","ma","sma","trend"}', s)                # the stats loop still computes the discarded strategy: its open positions must stay visible
+        self.assertIn('{"swap","스와핑"},{"panic","마켓패닉"},{"general","기준봉"},{"sref","기준봉(S)"},{"ma","MA"},{"sma","MA(S)"},{"trend","마켓트렌드"}', s)
+        self.assertIn('new String[]{"swap","panic","general","sref","ma","sma","trend"}', s)                # the stats loop still computes the discarded strategy: its open positions must stay visible
 
     def test_ledger_is_read_from_the_hub_and_never_from_the_general_coin_record(self):
         s = self.src("UnifiedVisualActivity.java")
