@@ -32,3 +32,12 @@ UNVERIFIED: ~40 trades, 12 coins, trades cluster on the same days (2026-02, 2026
 - Original, untuned criteria (K>=4): train +323,166원 (29 trades), test +189,031원 (28 trades, win 75 %). Over all K=4 sets, test median +173,153원 and 79 % positive (no stop); with -15 % stop median +52,425원 and 64 % positive. K=3 sets: median -354,923원 (no stop).
 - One extra condition at a time on top of K>=4: none beats the base test net (189,031원); K>=3 plus an extra stays near 0 or negative.
 UNVERIFIED: 28 test trades, the test year holds the 2026-02 and 2026-12 crashes.
+
+## 5. All-market sample, free hand on entry and exit (2026-12-12; owner R33 free hand)
+Scripts `upbit_daily_all.py`, `cheap_wf.py`, `cheap_exit_years.py`, `cheap_robust.py`; data = daily bars of 166 Upbit KRW markets with >= 500 bars (currently listed only: SURVIVORSHIP BIAS, delisted coins missing). Costs 0.05 %/side + 0.1 % slippage, 200,000원/trade, one position per coin.
+- Entry found: >= 3 of the 5 criteria (original thresholds except tighter: >= 98 % of 90-day volume above, <= 0.65 x 365-day average price, <= 0.60 x 200-day mean, bottom 10 % old-zone rank, volume >= 4x with RSI <= 30) AND 5-day fall <= -15 %.
+- Original (K>=4, T1 8 % / X 5 %, no stop): 2024 +1,395,616원 (105), 2025 +1,523,798원 (179), 2026 -1,734,948원 (289, 43 open).
+- Walk-forward picks (chosen before each test year): 2024 +1,738,240원 (85, win 98.8 %), 2025 +1,662,283원 (184), 2026 -1,169,309원 (275, 55 open, worst -74.4 %): the wide trail (T1 12 % / X 8 %, no stop) loses in the 2026 grind.
+- Exit positive in EVERY year 2021-2026 for that entry (hindsight choice, 14 of 192 exits share this): T1 5 % / X 3 % / no stop / no time stop: 2021 +327,734원 (49), 2022 +3,035,869원 (393), 2023 +146,452원 (14), 2024 +641,952원 (100), 2025 +791,270원 (199), 2026 +771,902원 (352, 23 open). Total +5,715,179원 on 1,107 trades.
+- Robustness of that exit: slippage 0.5 % -> 2026 +506,639원; only coins with daily value >= 1,000,000,000원 -> 2026 +209,229원 (slip 0.1 %), +30,216원 (slip 0.5 %), minus top 2 trades -211,775원 (0.5 %); only >= 3,000,000,000원 -> 2026 -19,263원 / -102,405원. Worst single trade -72.1 % / -74.4 % (no stop).
+- Not improved (kept here only): K>=3 without the 5-day condition; K>=4 original; wide-trail exits in 2026; liquid-only coins in 2026.
