@@ -49,3 +49,9 @@ Scripts `upbit_daily_all.py`, `cheap_wf.py`, `cheap_exit_years.py`, `cheap_robus
 - Time stop after 10 days: base 2026 +1,171,785원 (394, worst -30.9 %), stress 2026 +547,399원 (270, worst -31.2 %, minus top 2 +305,408원); six-year sum 4,158,995원 (base), 2,604,892원 (stress).
 - Walk-forward (exit chosen on 2021-2025, judged 2026) picked an exit without time stop: -836,214원. The time-stop choice is therefore a hindsight choice made after seeing the 2026 grind.
 UNVERIFIED: survivorship bias, daily bars, 672 variants tried.
+
+## 7. Re-search of improved conditions (2026-12-12; R34 base = section 6 "45-day time stop")
+`cheap_stops3.py`: 1,344 variants (5-day fall <= -10/-15/-20/-25 %, K 3/4, 200-day ratio 0.6/0.7, T1 4-7 %, X 2-4 %, time stop 15-90 days / none), stress case (day value >= 1,000,000,000원, slippage 0.5 %), constraint: positive in every year 2021-2026 and 2026 minus top 2 trades > 0.
+- New best with the better tail: 5-day fall <= -20 %, >= 3 of 5, 200-day ratio <= 0.70, T1 7 %, X 2 %, 30-day time stop: years +316,056 / +2,907,420 / +112,511 / +456,818 / +390,256 / +519,902원 (sum +4,702,963원; 2026: 139 trades, minus top 2 +277,910원, worst -44.6 %) vs base sum +3,718,012원, 2026 +360,819원, minus top 2 +118,828원, worst -46.8 %.
+- Highest sum (worst -68.5 %): same entry, T1 7 % / X 2 % / no time stop: +5,197,106원 (2026 +364,513원).
+UNVERIFIED: hindsight choice among 1,344 variants, survivorship bias, daily bars, fewer trades (2026: 139).
