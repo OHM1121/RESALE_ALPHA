@@ -9,7 +9,7 @@ import cheap_tune as ct
 FEE = 0.0005
 
 
-def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lo="2021-01-01", hi="2027-01-01"):
+def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.005, liq=1e9, d5=-.20, K=3, t3=.70, rank="f3", lim=0.0, thru=0.0, lo="2021-01-01", hi="2027-01-01"):
     sig = {}
     for m, rows in data.items():
         f = F[m]
@@ -35,7 +35,12 @@ def run(data, F, seed=5e6, size=.25, maxp=4, newd=2, T1=.07, X=.02, D=30, slip=.
                 gross = p["qty"] * px; cash += gross * (1 - FEE); trades.append({"m": m, "in": p["d"], "out": d, "ret": gross * (1 - FEE) / p["cost"] - 1, "pnl": gross * (1 - FEE) - p["cost"], "why": why}); del pos[m]
         for f3, m, k in sorted(sig.get(d, []))[:newd]:         # entries at today's open
             if m in pos or len(pos) >= maxp: continue
-            e = data[m][k][1] * (1 + slip); cost = seed * size
+            o_, l_ = data[m][k][1], data[m][k][3]
+            if lim > 0:
+                lvl = o_ * (1 - lim)
+                if l_ > lvl * (1 - thru): continue                           # resting buy not filled today
+                o_ = min(o_, lvl)
+            e = o_ * (1 + slip); cost = seed * size
             if cash < cost: continue
             cash -= cost; pos[m] = {"e": e, "qty": cost * (1 - FEE) / e, "cost": cost, "peak": None, "days": 0, "d": d}
         mtm = cash
