@@ -77,3 +77,8 @@ UNVERIFIED: survivorship (today's coins), daily bars (fill judged on the day's l
 `cheap_goal2.py`: 152 concentrated settings (25 / 33 / 50 % per trade, 2-4 open) of the relative-value family (section SHORT_TERM_SEARCH, z <= -2 / -2.5) and the limit-buy panic family (section 9), seed 2,000,000원 fixed.
 - Best single year of any setting: 2024 +2,386,372원 (relative value), 2025 +720,837원 (limit-buy), 2026 +1,071,582원 (relative value). No setting reaches 1,200,000원 in all three years; 2025 is out of reach even with a perfect switch between the two families.
 UNVERIFIED: survivorship, daily bars. Leverage (perpetual-style long) is not tested and is not allowed without an owner decision (R28).
+
+## 12. Holding period / first target of the limit-buy panic strategy (2026-12-12; R34 base = +1,144,664원, max fall -14.4 %, 5 losing months with +10 % / 30 days)
+`cheap_hold.py`: first target 7 / 10 / 15 % x time exit 10-150 days (24 variants), seed 2,000,000원, 10 % per trade, 10 open, limit 4 % below the next open, 2024-01 .. 2026-11, train 2021-2023.
+- +15 % / 14 days: +1,296,550원 (+64.8 %), max fall -12.7 %, 5 losing months, 105 trades, win 71.4 %; years 2024 +289,559원, 2025 +724,400원, 2026 +260,202원 (base: +230,534 / +691,694 / +214,513원); train 2021-2023 +55.9 % (base +41.8 %). +15 % / 30 days: +1,293,731원 (-13.8 %, 6 losing months). 
+UNVERIFIED: survivorship, hindsight choice among 24 variants.
