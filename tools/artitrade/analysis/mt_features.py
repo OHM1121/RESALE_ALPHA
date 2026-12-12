@@ -26,7 +26,7 @@ def work(args):
         t, O, H, L, C, V = cache[m]; i0 = int(np.searchsorted(t, e["entry_epoch"]))
         kind, frame, entry = e["strategy"], e["frame"], e["entry"]; hold = ss.HOLD[kind][frame]
         if i0 < 300 or i0 >= len(t) - 12 or i0 + int(hold * 12) >= len(t): continue
-        M = {"30m": 30, "60m": 60, "day": 1440}[frame]; nb = {"30m": 200, "60m": 90, "day": 90}[frame]; w = nb * M // 5; lb = None
+        M = {"30m": 30, "60m": 60, "day": 1440}[frame]; nb = 50 if kind == "MA" else {"30m": 200, "60m": 90, "day": 90}[frame]; w = nb * M // 5; lb = None
         if i0 >= w:
             cand = L[i0 - w:i0].min(); lb = cand if cand <= entry else None
         res = {k: ms.sim3(H.tolist(), L.tolist(), C.tolist(), t.tolist(), i0, entry, frame, kind, hold, lb, M, *v) for k, v in EXITS.items()} if False else None
@@ -42,7 +42,7 @@ def work(args):
 
 
 def main():
-    ents = [e for e in json.load(open(sys.argv[1])) if e["strategy"] == "MT"]; src = sys.argv[2]
+    STRAT = sys.argv[4] if len(sys.argv) > 4 else "MT"; ents = [e for e in json.load(open(sys.argv[1])) if e["strategy"] == STRAT]; src = sys.argv[2]
     with mp.Pool(4) as p: parts = p.map(work, [(src, ents[i::4]) for i in range(4)])
     rows = [r for part in parts for r in part]; json.dump(rows, open(sys.argv[3], "w")); print(len(rows))
 
