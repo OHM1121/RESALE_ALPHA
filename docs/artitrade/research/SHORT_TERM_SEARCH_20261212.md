@@ -3,3 +3,9 @@ Data: Upbit 5-minute bars of the 30 highest-value KRW coins, aggregated to 1 hou
 - Long: 24/48/72-bar breakout with volume surge, 6/24-bar momentum, up-trend pull-back, range squeeze breakout, 8 hours of the day x holds 3-48 hours: every test cell negative (-0.14 % .. -2.4 % per trade, t -2 .. -12).
 - Short (BTC below its 50-day line): breakdown, momentum down, failed-bounce fade, holds 3-24 hours: test -0.4 % .. +0.3 % per trade, |t| < 2, train negative or flat. No cell positive in both periods.
 - Verdict: no edge after costs in long-only Upbit spot or in the price-proxy short; nothing reaches 스와핑. Not built, not reported to the owner (R27 / R33 / R34). UNVERIFIED: 1-hour aggregation, survivorship, no funding / order-book data, Binance perpetual API blocked (HTTP 451) from the sandbox.
+
+## Medium-term search (days to weeks, daily bars; owner 2026-12-12: "not ultra-short, not long-term, beat the earlier cheap-market strategy, not 스와핑")
+Base to beat (R34): cheap-market portfolio, window 2024-01 .. 2026-11, seed 5,000,000원: +29.2 % best validation / +14.9 % train-picked, max fall -17.4 % .. -18.3 % (CHEAP_STUDY section 8). Same engine (`mid_trend.py`: next-open buy, 0.3 % slippage, 0.05 % fee, capital-limited, ATR chandelier exit); train 2021-2023, test 2024-01 .. 2026-11; 166 markets.
+- Trend breakout (20/40/60-day high, above 50-day mean, BTC above its 50-day mean, ATR stop 2-4, 108 settings): train up to +179 %, test every setting negative (best -47.3 %, 17 losing months).
+- Pull-back in an up-trend (7-day fall -10/-15 %, RSI < 30/40, above 50/100-day mean, BTC regime on/off, 288 settings): 5 of 288 positive in test, best +7.0 % (max fall -21.3 %), train-picked +6.0 % (max fall -29.9 %).
+- Verdict: neither beats the base; nothing built, nothing reported to the owner beyond "no improvement" (R34).
