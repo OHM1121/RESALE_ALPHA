@@ -330,6 +330,8 @@ UP_SECOND_FRACTION_OF_REMAINDER=Decimal('.50')
 UP_TRAIL_FROM_SECOND={'5m':Decimal('.025'),'30m':Decimal('.03'),
                       '60m':Decimal('.03'),'day':Decimal('.04')}
 UP_FIRST_TO_SECOND_HARD_STOP=Decimal('.01')
+V158_TIME_STOP_HOURS=24                      # 1.5.8: coin MA bear-gate positions only (state['ma_v158'])
+V158_AFTER_FIRST_STOP=Decimal('.03')
 
 
 def up_targets(entry,frame):
@@ -440,12 +442,24 @@ def up_exit(state,bid,entry,available_qty,initial_qty,now,forced=''):
             return _full(avail,'MA_V018_PRE_FIRST_VERIFIED_LOW_CLOSE',state)
         if price>=first_target:
             return state,min(avail,first_goal-first_sold),'MA_V1118_UP_FIRST_30PCT'
+        # 1.5.8 (owner 2026-12-12): positions bought through the coin MA bear gate carry state['ma_v158'];
+        # no first sale within 24 h of the BUY -> the whole position is sold.
+        if state.get('ma_v158') is True:
+            try:
+                bought=datetime.fromisoformat(str(state.get('entry_at') or ''))
+                if bought.tzinfo is not None and now>=bought+timedelta(hours=V158_TIME_STOP_HOURS):
+                    return _full(avail,'MA_V158_NO_FIRST_TARGET_24H',state)
+            except (ValueError,TypeError):pass
         return state,Decimal(0),''
 
     if second_sold<second_goal:
         # A completed FIRST sale, with second NOT yet fully executed:
         # at <=entry+1% sell the entire currently held remainder.
-        if price<=base*(1+UP_FIRST_TO_SECOND_HARD_STOP):
+        if state.get('ma_v158') is True:
+            # 1.5.8: the protection line after the first sale is entry +3 % (was +1 %) for gated positions only.
+            if price<=base*(1+V158_AFTER_FIRST_STOP):
+                return _full(avail,'MA_V158_UP_AFTER_FIRST_ENTRY_PLUS_3',state)
+        elif price<=base*(1+UP_FIRST_TO_SECOND_HARD_STOP):
             return _full(avail,'MA_V065_UP_AFTER_FIRST_ENTRY_PLUS_1',state)
         if price>=second_target:
             return state,min(avail,second_goal-second_sold),'MA_V1118_UP_SECOND_35PCT'

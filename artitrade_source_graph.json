@@ -2966,6 +2966,16 @@
       "to": "overlay:strategy_pause_v0730"
     },
     {
+      "from": "overlay:ma_bear_gate_v158",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_v061_coin_runtime"
+    },
+    {
+      "from": "overlay:ma_bear_gate_v158",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:rr_size_v0340"
+    },
+    {
       "from": "overlay:ma_clock_entry_v0790",
       "kind": "import_or_dynamic_import",
       "to": "overlay:fresh_rule_v0680"
@@ -3229,6 +3239,11 @@
       "from": "overlay:ma_v067_coin_runtime",
       "kind": "import_or_dynamic_import",
       "to": "overlay:fresh_rule_v0680"
+    },
+    {
+      "from": "overlay:ma_v067_coin_runtime",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_bear_gate_v158"
     },
     {
       "from": "overlay:ma_v067_coin_runtime",
@@ -7973,6 +7988,40 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_clock",
+        "_get",
+        "_loop",
+        "btc_context",
+        "ensure_started",
+        "evaluate",
+        "hourly_range",
+        "parse_completed",
+        "refresh",
+        "set_feed"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:ma_bear_gate_v158",
+      "imports": [
+        "__future__",
+        "datetime",
+        "json",
+        "ma_v061_coin_runtime",
+        "os",
+        "rr_size_v0340",
+        "threading",
+        "time",
+        "urllib.parse",
+        "urllib.request"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/ma_bear_gate_v158.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "0a0981322329876bca217e358a917bf70c45ec6efe3cdae5ef4acf8945770cd0"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_loop",
         "_push",
         "aligned_markets",
@@ -8457,6 +8506,7 @@
         "fill_depth_v130",
         "fill_quote_v092",
         "json",
+        "ma_bear_gate_v158",
         "ma_v061_coin_runtime",
         "ma_v067_policy",
         "market_score_size_v0200",
@@ -8475,22 +8525,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1181,
+          "line": 1200,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1209,
+          "line": 1230,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1247,
+          "line": 1268,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6a8fb89e31ff9764a3c15c3eb4c08ee3fa725e2cefeda7781bfa9bba1f4556d9"
+      "sha256": "d7f006ca652d53ea493265aac876e748654c2206116e90155228f263e8efc358"
     },
     {
       "defined_classes": [],
@@ -8533,7 +8583,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_policy.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "d15b176cbf0054ca0a67c2580e013fb1db453fd96cef2af01ab485212361b782"
+      "sha256": "08f8493404ef5bdb0c3ad570da6cfbc95a87f1739df0984c19f3dc636960d020"
     },
     {
       "defined_classes": [
@@ -8977,14 +9027,14 @@
       ],
       "monkeypatches": [
         {
-          "line": 361,
+          "line": 362,
           "target": "runtime.Coordinator.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_history_v0550.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "644b3e873111308cad738cc6d8a06602d23cc3180cef3a320a1c23f02ea906ff"
+      "sha256": "ca869843e30014fff2cc5b170636b29d3ff63decad82ee5f3bd6403a56105c4f"
     },
     {
       "defined_classes": [
@@ -11612,7 +11662,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/trade_decision_basis_v095.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "917e1bae8220ad8891ae2c72f4530596337cc5d59ff41c3d941cccb773f01821"
+      "sha256": "0d2f9e6be441efb15daa57976f9d4fd1a9732c578e735fc3c1e24a8c1050728c"
     },
     {
       "defined_classes": [],
@@ -16082,7 +16132,7 @@
   "summary": {
     "java_files": 66,
     "native_python_files": 72,
-    "overlay_python_files": 190,
-    "total_nodes": 328
+    "overlay_python_files": 191,
+    "total_nodes": 329
   }
 }

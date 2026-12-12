@@ -121,6 +121,8 @@ def _ma_exit(reason,frame,pos,fill):
         'MA_V065_UP_AFTER_SECOND_FIRST_TARGET_FLOOR':'3차 전량매도: 2차 매도 후 주가가 1차 목표가 이하로 하락',
         'MA_V065_UP_PEAK_MINUS_3':'3차 전량매도: 2차 이후 관측 최고가 대비 3% 하락',
         'MA_V065_UP_AFTER_FIRST_ENTRY_PLUS_1':'잔량 전량매도: 1차 매도 후 매수가 대비 +1% 이하로 하락',
+        'MA_V158_NO_FIRST_TARGET_24H':'1.5.8 코인 MA 시간 손절: 매수 후 24시간 안에 1차 목표에 닿지 못해 전량매도',
+        'MA_V158_UP_AFTER_FIRST_ENTRY_PLUS_3':'1.5.8 코인 MA 잔량 전량매도: 1차 매도 후 매수가 대비 +3% 이하로 하락',
         'MA_V065_UP_PRE_FIRST_ENTRY_RETURN':'1차 매도 전 전량매도: 매수가 상향 이탈 뒤 매수가 이하 회귀',
         'MA_V065_FIRST_30_AT_REVERSAL_HIGH':'1차 매도: 하락반전 기준봉 고가에 도달, 최초 매수량 30% 청산',
         'MA_V065_SECOND_HALF_REMAINING':'2차 매도: 기준봉 고가 대비 추가 2% 상승, 1차 잔량의 절반 청산',

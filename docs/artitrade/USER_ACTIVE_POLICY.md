@@ -963,3 +963,10 @@ a new instruction appears different. Cross-check original
 ## 2026-12-08: supply-demand split 60 / 25 / 15 % and per-stock limit from the operation settings (owner, issue #278, version 1.4.7)
 - **Owner instruction:** rung 1 = 60 %, rung 2 = 25 %, rung 3 = 15 % of the per-stock limit; the limit is the operation settings' seed / simultaneous holdings (not a fixed number); HD건설기계 ledger set to 4 shares.
 - **새 지시와 충돌하는 부분:** the 0.5.1 split 30 / 35 / 35 % is replaced (kept as LADDER_FRACTIONS_V0510 for the 12-03 repair only).
+
+## 2026-12-12: coin MA bear gate + exit change (issue #288, 1.5.8; owner instruction "apply the best result to coin MA only, not stock")
+- **기존 기준 설정일:** 2026-11-18 workbook (kept by rev1 2026-11-19/20 and `11.20(2)`).
+- **기존 기준:** coin MA REVERSAL_UP buys on every verified upward transition; first target sells 30 %; after the first sale everything is sold at entry +1 %; -15 % hard stop, lookback-low close stop and the hold expiry; no time stop.
+- **새 지시와 충돌하는 부분:** (1) 30m / 60m coin MA candidates are registered only when BTC is >= 10.255 % below its 50-day mean, BTC 24 h >= 0, the coin's hourly range (24 bars) >= 0.814 % and the lookback-low stop is <= 15 % away (5m and day unchanged); (2) a position bought through this gate is sold in full when no first sale happened within 24 h; (3) after its first sale the protection line is entry +3 % instead of +1 %.
+- **예상 결함:** far fewer entries (replay 872 of 10,434 in three years); a time stop can sell shortly before a rebound; replay is simplified (no app gates / slots) and UNVERIFIED on a device; missing BTC data blocks the entry (fail closed); the blind-time repair still uses the old +1 % reason for gated positions.
+- **Decision:** the owner's instruction is treated as the explicit supersession for COIN MA 30m / 60m NEW buys only; stock MA, MarketTrend, reference, supply-demand, close-betting and open positions keep their rules. Evidence: research/COIN_MT_EXIT_20261212.md Part 5-7; replay of the gate as built +1,203,556원 over 2024-2026 (872 entries).

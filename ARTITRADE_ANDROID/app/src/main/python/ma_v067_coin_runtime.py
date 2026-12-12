@@ -151,6 +151,8 @@ def _on_real_buy(self,c,p):
             # 11.20(2): this position is stopped by the lookback-low close stop,
             # not by the retired rev1 reference-low rule.
             state['nl1120']=True
+            # 1.5.8: positions bought through the bear gate follow the 24 h time stop / +3 % protection line.
+            if features.get('ma_v158_gate') is True:state['ma_v158']=True
             # Store the execution precision with each position. The same
             # 8dp floor is used by native Upbit CoinLedger._sell.
             state['coin_qty_step']='0.00000001'
@@ -528,6 +530,20 @@ def _new_up_candidate(self,book,now):
         price=final_price
         limit=floor_tick(ask,tick)
         if limit<ask:limit+=tick
+        # 1.5.8 (owner 2026-12-12): coin MA bear gate (30m / 60m only; fail closed, see ma_bear_gate_v158).
+        gate={'ok':True,'reason':'GATE_NOT_APPLIED'}
+        try:
+            import ma_bear_gate_v158 as _gate158
+            if _gate158.ENABLED and tf in _gate158.GATE_FRAMES:
+                _gate158.ensure_started()
+                gate=_gate158.evaluate(symbol,tf,limit,now)
+        except Exception as exc:
+            gate={'ok':False,'reason':'GATE_ERROR_'+type(exc).__name__}
+        if not gate.get('ok'):
+            _record_v074_ma_observation(symbol,tf,end.isoformat(),
+                                        'MA_V158_'+str(gate.get('reason') or 'GATE_BLOCKED'),
+                                        {k:(round(v,5) if isinstance(v,float) else v) for k,v in gate.items() if k in ('breg','b24h','rng24h','lbdist') and v is not None})
+            continue
         target=limit*(Decimal(1)+policy.UP_FIRST_TARGET_PCT[tf]/100)
         start=end-dt.timedelta(seconds=SECONDS[tf])
         features={
@@ -542,6 +558,9 @@ def _new_up_candidate(self,book,now):
             'ma_bear_override':True,'ma_special_reference':False,
             'v24_first_fraction':'.10',
             'tick_size':str(tick),
+            'ma_v158_gate':bool(gate.get('ok') and gate.get('reason')=='GATE_OK'),
+            'ma_v158_breg':gate.get('breg'),'ma_v158_b24h':gate.get('b24h'),
+            'ma_v158_rng24h':gate.get('rng24h'),'ma_v158_lbdist':gate.get('lbdist'),
             'source':'UPBIT_V079_LIVE_10_TO_2_TICK_AND_BOOK'}
         candidate={'frame':tf,'market':symbol,
             'ref_at':start.astimezone(dt.timezone.utc).isoformat(),
@@ -1203,6 +1222,8 @@ def install():
                 'MA_V1118_STOP_MINUS_15',
                 'MA_NL1120_LOOKBACK_LOW_CLOSE_STOP',
                 'MA_V1118_HOLD_EXPIRY',
+                'MA_V158_NO_FIRST_TARGET_24H',
+                'MA_V158_UP_AFTER_FIRST_ENTRY_PLUS_3',
             ):
                 return False
         return previous_sell(self,c,p,desired,price,at,reason,event_key=event_key)
