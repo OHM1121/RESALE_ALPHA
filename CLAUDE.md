@@ -4,6 +4,8 @@
 
 **Token saving (owner 2026-12-11, same quality, least usage): follow `docs/artitrade/TOKEN_SAVING.md` (cut long lines, read only needed ranges, bookkeeping via `tools/artitrade/add_release_entry.py`, no subagents unless asked).**
 
+**R33 (every research answer): report ONLY improved results (net won up, walk-forward guarded); if nothing improved say so in one line; worse variants stay in the research file, not in the chat (USER_STANDING_RULES R33).**
+
 **R30 (every "why was it not bought" question / every waiting row): a plan that does nothing writes WHY into the plan and the row (no silent return); supply-demand buy-wait rows have 즉시매수 (one book inquiry, best ask vs condition, recorded ladder, paper only) - USER_STANDING_RULES R30.**
 
 **R29 (every dashboard / card UI change, unasked): neighbouring blocks with different content must differ in shape, the more important content (result in won) is the larger, counts are a slim strip; dashboard lists come from `dashboardList()` only (no scrapped strategy, no coin short, stopped time frames hidden) (USER_STANDING_RULES R29).**
