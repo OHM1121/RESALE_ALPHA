@@ -228,5 +228,18 @@ class Wiring(unittest.TestCase):
         self.assertIn("coin/bottom/bottom_record.sqlite3", (py / "android_research_bundle.py").read_text("utf8"))
 
 
+class ScreenWiring(unittest.TestCase):
+    def test_integrated_line_leaves_out_hidden_strategies_and_daily_tab_has_the_weekday_section(self):
+        java = Path(__file__).resolve().parents[1] / "app" / "src" / "main" / "java" / "com" / "artitrade" / "mobile"
+        ui = (java / "UnifiedVisualActivity.java").read_text("utf8")
+        self.assertIn("if(isShortStrategy(strategyName)||isDiscardedStrategy(m,strategyName)){", ui)
+        self.assertIn("if(!isShortStrategy(strategyName)&&!isDiscardedStrategy(m,strategyName))integratedEvents.add(event);", ui)
+        self.assertIn("        addWeekdaySection();\n        TextView note=text(", ui)
+        self.assertIn('weekdayTable("주식",stock)', ui)
+        self.assertIn('weekdayTable("코인",coin)', ui)
+        self.assertIn("WeekdayProfitV1590.add(", ui)
+        self.assertTrue((java / "WeekdayProfitV1590.java").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

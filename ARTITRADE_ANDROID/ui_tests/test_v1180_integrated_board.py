@@ -46,8 +46,8 @@ class Board(unittest.TestCase):
         self.assertIn("for(String[] def:dashboardList(m))", loop)                     # hero total / 확정 / 보유 only walk the dashboard list (no shorts)
         trends = self.act[self.act.index("private Map<String,RealizedTrend.Series> prepareTrends"):]
         trends = trends[:trends.index("integrated/all")]
-        self.assertIn("if(!isShortStrategy(strategyName))integratedEvents.add(event);", trends)   # the combined result curve too
-        self.assertIn("isShortStrategy(strategyName)){/* not part of the integrated result */}", trends)
+        self.assertIn("if(!isShortStrategy(strategyName)&&!isDiscardedStrategy(m,strategyName))integratedEvents.add(event);", trends)   # the combined result curve too
+        self.assertIn("isShortStrategy(strategyName)||isDiscardedStrategy(m,strategyName)){/* not part of the integrated result", trends)
 
     def test_no_footnote_text_on_the_board(self):
         for word in ("※", "참고만", "표본이", "주석"):

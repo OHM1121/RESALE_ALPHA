@@ -2040,12 +2040,12 @@ public final class UnifiedVisualActivity extends Activity {
                 if(at<=0||!finite(pnl))continue;
                 RealizedTrend.Event event=new RealizedTrend.Event(at,pnl);
                 grouped.get("all").add(event);
-                if(!isShortStrategy(strategyName))integratedEvents.add(event);      // 1.2.3: the virtual shorts are not part of the integrated result
+                if(!isShortStrategy(strategyName)&&!isDiscardedStrategy(m,strategyName))integratedEvents.add(event);      // 1.2.3: the virtual shorts are not part of the integrated result; 1.5.9: nor is a strategy that is hidden from the dashboard (the headline number leaves it out too)
                 String frame=timeFrameOf(row);
                 if(grouped.containsKey(frame))grouped.get(frame).add(event);
             }
             // 0.9.8 (#221): every line ends at the CURRENT confirmed P&L of the same card (strategy or frame), as of this query.
-            if(isShortStrategy(strategyName)){/* not part of the integrated result */}
+            if(isShortStrategy(strategyName)||isDiscardedStrategy(m,strategyName)){/* not part of the integrated result (1.5.9: a hidden strategy such as the coin MarketTrend is left out of the line exactly as it is left out of the headline number) */}
             else if(finite(source.getValue().realized))integratedRealized+=source.getValue().realized;else integratedKnown=false;
             for(Map.Entry<String,java.util.List<RealizedTrend.Event>> e:grouped.entrySet()){
                 Stats reference="all".equals(e.getKey())?source.getValue():frames.get(m+"/"+strategyName+"/"+e.getKey());
@@ -3623,11 +3623,92 @@ public final class UnifiedVisualActivity extends Activity {
         LinearLayout.LayoutParams trendLp=new LinearLayout.LayoutParams(-1,dp(160));
         trendLp.setMargins(0,dp(10),0,0);
         content.addView(trendCard,trendLp);
+        addWeekdaySection();
         TextView note=text("한국시간 00:00~23:59 기준 · 매도가 원장에 기록되면 바로 반영 · 불러온 매도 체결 "+loaded+"건 기준"+
             (truncated?" · 마켓트렌드의 아주 오래된 체결 일부는 불러오지 않음":""),11);
         note.setTextColor(PremiumUi.MUTED);
         note.setPadding(dp(2),dp(8),0,dp(4));
         content.addView(note);
+    }
+
+
+    // ---- 1.5.9 (owner 2026-12-12): per weekday of the BUY - trades and return, stock and coin apart -----------------------
+    private static java.util.List<java.util.Map<String,Object>> rowMaps(JSONArray rows){
+        java.util.ArrayList<java.util.Map<String,Object>> out=new java.util.ArrayList<>();
+        if(rows==null)return out;
+        for(int i=0;i<rows.length();i++){
+            JSONObject r=rows.optJSONObject(i);
+            if(r==null)continue;
+            java.util.HashMap<String,Object> m=new java.util.HashMap<>();
+            java.util.Iterator<String> it=r.keys();
+            while(it.hasNext()){
+                String k=it.next();
+                Object v=r.opt(k);
+                if(v==null||v==JSONObject.NULL||v instanceof JSONObject||v instanceof JSONArray)continue;
+                m.put(k,v);
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
+    private void addWeekdaySection(){
+        WeekdayProfitV1590.Bucket[] stock=WeekdayProfitV1590.empty(),coin=WeekdayProfitV1590.empty();
+        for(String m:new String[]{"stock","coin"})
+            for(String[] def:strategyList(m))
+                if(inScope(dailyScope,dailyStrategy,m,def[0]))
+                    WeekdayProfitV1590.add("stock".equals(m)?stock:coin,rowMaps(stats(m,def[0]).executions));
+        TextView head=text("요일별 성과 · 매수일 기준",15);
+        head.setTypeface(null,Typeface.BOLD);
+        head.setPadding(dp(2),dp(14),0,dp(2));
+        content.addView(head);
+        TextView sub=text("월요일에 사서 수요일에 팔면 월요일로 집계 · 불러온 전체 기간 · 수익률 = 수익금 ÷ 판 수량의 매수금액",11);
+        sub.setTextColor(PremiumUi.MUTED);
+        sub.setPadding(dp(2),0,0,dp(4));
+        content.addView(sub);
+        if(!"coin".equals(dailyScope)){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,0);
+            content.addView(weekdayTable("주식",stock),lp);
+        }
+        if(!"stock".equals(dailyScope)){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,0);
+            content.addView(weekdayTable("코인",coin),lp);
+        }
+    }
+
+    private LinearLayout weekdayTable(String title,WeekdayProfitV1590.Bucket[] b){
+        LinearLayout card=card();
+        card.setPadding(dp(12),dp(8),dp(12),dp(8));
+        TextView t=text(title,13);
+        t.setTypeface(null,Typeface.BOLD);
+        card.addView(t,new LinearLayout.LayoutParams(-1,dp(24)));
+        card.addView(weekdayRow("요일","거래","수익금","수익률",true,Double.NaN));
+        for(int i=0;i<7;i++)card.addView(weekdayRow(WeekdayProfitV1590.NAMES[i],b[i]));
+        card.addView(weekdayRow("합계",WeekdayProfitV1590.total(b)));
+        return card;
+    }
+
+    private LinearLayout weekdayRow(String name,WeekdayProfitV1590.Bucket b){
+        if(b.trades==0)return weekdayRow(name,"-","-","-",false,Double.NaN);
+        double rate=b.rate();
+        return weekdayRow(name,b.trades+"건",WonFormat.signed(b.profit),
+            Double.isNaN(rate)?"-":String.format(Locale.ROOT,"%+.2f%%",rate),false,b.profit);
+    }
+
+    private LinearLayout weekdayRow(String a,String b,String c,String d,boolean header,double tone){
+        LinearLayout row=new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        String[] v={a,b,c,d};
+        int[] w={6,8,18,12};
+        for(int i=0;i<4;i++){
+            TextView x=text(v[i],header?11:13);
+            x.setGravity((i==0?Gravity.START:Gravity.END)|Gravity.CENTER_VERTICAL);
+            x.setSingleLine(true);
+            if(header)x.setTextColor(PremiumUi.MUTED);
+            else if(i>=2&&!Double.isNaN(tone))paintProfit(x,tone);
+            row.addView(x,new LinearLayout.LayoutParams(0,dp(header?20:25),w[i]));
+        }
+        return row;
     }
 
     private View profitCell(String caption,DailyProfitV0990.Day d,boolean current,int heightPx){

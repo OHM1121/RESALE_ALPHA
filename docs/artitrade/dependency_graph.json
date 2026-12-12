@@ -68,7 +68,8 @@
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/PolicyHistoryScope.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DashboardCountPolicyV0980.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/DailyProfitV0990.java",
-        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AnalysisV0990.java"
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/AnalysisV0990.java",
+        "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/WeekdayProfitV1590.java"
       ],
       "depends_on": [
         "SERVICE",

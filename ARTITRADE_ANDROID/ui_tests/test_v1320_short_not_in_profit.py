@@ -61,8 +61,9 @@ class ShortNotInProfit(unittest.TestCase):
         # strategyList( call sites: the allowed list. A new site fails this test until it is reviewed (family SHORT_IN_PROFIT_TOTALS).
         # 1.4.2: strategyList( = declaration + dashboardList body + marketTrades + history filter + daily + analysis (6); the dashboard sites use dashboardList( (no shorts at all),
         # the holdings sites use strategyListHeld( (shorts stay listed, never summed)
+        # 1.5.9: + the weekday section of the daily tab (7), guarded by inScope(...) exactly like the daily calendar: a short strategy is only shown when its own chip is picked
         sites = [m.start() for m in re.finditer(r"strategyList\(", self.act)]
-        self.assertEqual(len(sites), 6, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
+        self.assertEqual(len(sites), 7, "a new strategyList( loop was added: decide whether it sums / counts and guard it with isShortStrategy / inScope")
         self.assertEqual(len(re.findall(r"dashboardList\(", self.act)), 6)
         self.assertEqual(len(re.findall(r"strategyListHeld\(", self.act)), 4)
 

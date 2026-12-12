@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.0 (integrated line follows the headline + weekday section of the daily tab)
+* Normal after 1.6.0: the integrated realized-profit line on the dashboard ends at the same number as the headline (a strategy hidden from the dashboard - coin MarketTrend since 1.5.9, the retired reference-bar strategies - is in neither). The "일별수익" tab shows, under the calendar, trades and return per weekday of the BUY for stock and coin apart (a Monday buy sold on Wednesday counts on Monday; rate = profit / cost of the sold quantity; positions whose BUY row is not loaded are skipped). DEVICE_VERIFIED=false.
+
 ## 1.5.9 (마켓패닉 replaces the coin MarketTrend entries + market-low record)
 * Normal after 1.5.9: the coin MarketTrend shows no new waiting orders or entries (coin positions it already holds are sold by their old rules); a new strategy `마켓패닉` appears in the coin list (one daily scan after 09:03 KST, resting limit orders of the 패닉 sleeve for the next day, about 50 entries a year in the replay, many days with nothing to do). The first scan after the update reads up to 800 daily candles for 100 coins (about one minute, then only the missing days).
 * `coin/bottom/bottom_record.sqlite3` grows by about 25 small rows a day (hourly snapshot, every 10 minutes while BTC falls fast, one daily row) and is read by no decision. Missing fields (None) mean a public request failed. DEVICE_VERIFIED=false.

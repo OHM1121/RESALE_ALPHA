@@ -638,7 +638,17 @@
     {
       "from": "java:UnifiedVisualActivity",
       "kind": "java_reference",
+      "to": "java:WeekdayProfitV1590"
+    },
+    {
+      "from": "java:UnifiedVisualActivity",
+      "kind": "java_reference",
       "to": "java:WonFormat"
+    },
+    {
+      "from": "java:WeekdayProfitV1590",
+      "kind": "java_reference",
+      "to": "java:RealizedTrend"
     },
     {
       "from": "native:__init__",
@@ -15989,7 +15999,7 @@
         "PremiumUi",
         "StrategyPattern"
       ],
-      "sha256": "6d37c096239d2e42e8dba275975c9ea694829d6ce97f8594d5b52ba02d7793e6"
+      "sha256": "7f8f2ce57d12954b8c39fa2f0d4b7ef96e39c08f8094057b42d9379fa056fb11"
     },
     {
       "id": "java:StrategyPattern",
@@ -16311,9 +16321,10 @@
         "TradeGeometryView",
         "TradeRangeView",
         "UnifiedTradingService",
+        "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "4ce745d3d9f1a6118f3dffb6e75f7929f45c80dab3667ef417f32d3c3c5e97e7"
+      "sha256": "13ffb57b26d7c9fcb30ac75f58d05c91b7804ca4a24a56b7f200caefdacd34e1"
     },
     {
       "id": "java:WebTransportV0750",
@@ -16338,6 +16349,22 @@
       "sha256": "5fe6ea697c399215e5253eb9a2f8fa87367141dcc96de3e51b5dd01630a3caa8"
     },
     {
+      "id": "java:WeekdayProfitV1590",
+      "imports": [
+        "java.time.LocalDate",
+        "java.util.HashMap",
+        "java.util.List",
+        "java.util.Map"
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/WeekdayProfitV1590.java",
+      "origin": "java",
+      "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
+      "references": [
+        "RealizedTrend"
+      ],
+      "sha256": "1a13bb9bde2eed8bc9f5564f507c02fe8fd9a2a04993330a3550f340bd2051a7"
+    },
+    {
       "id": "java:WonFormat",
       "imports": [
         "java.text.NumberFormat",
@@ -16352,9 +16379,9 @@
   ],
   "schema": "ARTITRADE_FULL_SOURCE_GRAPH_V007",
   "summary": {
-    "java_files": 66,
+    "java_files": 67,
     "native_python_files": 72,
     "overlay_python_files": 195,
-    "total_nodes": 333
+    "total_nodes": 334
   }
 }
