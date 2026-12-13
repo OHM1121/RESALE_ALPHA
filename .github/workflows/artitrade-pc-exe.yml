@@ -20,7 +20,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Stage engine and vendor core (unchanged files)
         working-directory: ARTITRADE_PC
-        run: python build/prepare.py
+        run: python pcbuild/prepare.py
       - name: PyInstaller
         working-directory: ARTITRADE_PC
         run: python -m PyInstaller --noconfirm --distpath dist --workpath build_out ARTITRADE.spec
@@ -75,7 +75,7 @@ jobs:
           $v = (Select-String -Path artitrade_pc\__init__.py -Pattern 'PC_HOST_VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
           $name = "ARTITRADE_PC_${v}_win64"; New-Item out -ItemType Directory -Force | Out-Null
           Compress-Archive -Path dist\ARTITRADE -DestinationPath "out\$name.zip"
-          Copy-Item sign\ARTITRADE_PC_signer.cer out\; Copy-Item build\Trust-ARTITRADE-Signer.ps1 out\
+          Copy-Item sign\ARTITRADE_PC_signer.cer out\; Copy-Item pcbuild\Trust-ARTITRADE-Signer.ps1 out\
           (Get-FileHash "out\$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Set-Content "out\$name.zip.sha256"
           $tp = Get-Content sign\thumbprint.txt
           @("version=$v","signer_thumbprint=$tp","signed=self-made certificate (not a public CA)","real_broker_enabled=false","device_verified=false","paper_only=true","engine=unchanged phone engine + hash-locked vendor core") | Set-Content "out\ARTITRADE_PC_$v.txt"

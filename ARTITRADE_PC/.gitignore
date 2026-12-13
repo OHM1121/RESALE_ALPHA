@@ -1,6 +1,6 @@
 engine/
 assets/
-build/hidden_imports.txt
+pcbuild/hidden_imports.txt
 dist/
 build_out/
 *.spec.bak
