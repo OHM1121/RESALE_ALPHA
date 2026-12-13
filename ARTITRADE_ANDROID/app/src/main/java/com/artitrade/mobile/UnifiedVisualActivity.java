@@ -5575,8 +5575,7 @@ public final class UnifiedVisualActivity extends Activity {
                 r.optString("ma_v061_kind_label",""),143);
         }
         historyEvidenceCell(fields,"체결시각",fillTimeOf(r,"executions",item.source),148);
-        historyEvidenceCell(fields,"trend".equals(item.source)?"전환봉·매수일":"기준봉·D일·매수일",
-            referenceTimelineOf(r,item.source),198);
+        // 1.7.3 (owner 2026-12-13): the reference-bar / D-day / buy-day cell is gone (the reference-bar strategy is retired)
         historyEvidenceCell(fields,"체결구분",tradeSideOf(r),78);
         historyEvidenceCell(fields,"체결가",formatMaybePrice(r,"price","fill_price"),116);
         historyEvidenceCell(fields,"체결수량",formatMaybeNumber(r,"qty","fill_qty"),106);
@@ -5594,7 +5593,7 @@ public final class UnifiedVisualActivity extends Activity {
                     signedPct(tradeReturnPct(r,"executions",net)),125);
             }
         }
-        historyEvidenceCell(fields,"판단점수",formatMaybeNumber(r,"score","signal_score"),92);
+        // 1.7.3: the judgement-score cell is gone (the score system is retired)
         String verifiedBasis=e.optString("verified_trade_basis","");
         historyEvidenceCell(fields,"매수·매도 근거",
             verifiedBasis.isEmpty()?tradeReasonOf(r,tradeSideOf(r)):verifiedBasis,
@@ -5610,7 +5609,7 @@ public final class UnifiedVisualActivity extends Activity {
                 e.optString("entry_signal_source",""),245);
         historyEvidenceCell(fields,"AI 연계 출처",evidenceValue(e,"ai_source_count","개"),115);
         historyEvidenceCell(fields,"AI 검증 요인",evidenceValue(e,"ai_factor_count","개"),115);
-        historyEvidenceCell(fields,"실현 수익률",evidenceValue(e,"ai_realized_roi","%"),116);
+        // 1.7.3: the realized-return cell is gone (the realized return is already shown in the top card)
         String postHigh=!sell?"매도 전 · 해당없음":
             e.has("post_sale_peak")?money(e.optDouble("post_sale_peak")):
             loading?"자료 불러오는 중":
@@ -5639,6 +5638,20 @@ public final class UnifiedVisualActivity extends Activity {
             basis.setTextColor(Color.rgb(181,202,221));
             basis.setMaxLines(7);
             panel.addView(basis,new LinearLayout.LayoutParams(-1,-2));
+        }else{
+            // 1.7.3 (owner 2026-12-13: "why is the buy / sell basis not kept, in every coin strategy"): the one-line cell above cuts the sentence,
+            // so the full reason is written out, with the prices of the trade it belongs to.
+            String reason=tradeReasonOf(r,tradeSideOf(r));
+            StringBuilder line=new StringBuilder(sell?"매도 근거  ":"매수 근거  ").append(reason);
+            String px=formatMaybePrice(r,"price","fill_price");
+            String entryPx=formatMaybePrice(r,"entry_price","buy_price");
+            if(sell&&!"미기록".equals(entryPx)&&!"미기록".equals(px))line.append(" · 매수가 ").append(entryPx).append(" → 매도가 ").append(px);
+            else if(!sell&&!"미기록".equals(px))line.append(" · 체결가 ").append(px);
+            if(r.has("realized_pct")&&!r.isNull("realized_pct"))line.append(" · 실현 ").append(signedPct(r.optDouble("realized_pct")));
+            TextView full=text(line.toString(),12);
+            full.setTextColor(Color.rgb(181,202,221));
+            full.setMaxLines(4);
+            panel.addView(full,new LinearLayout.LayoutParams(-1,-2));
         }
         if(!sell && e.has("candidate_reason")){
             TextView sourceReason=text("원본 매수후보 판단 · "+
@@ -6375,7 +6388,7 @@ public final class UnifiedVisualActivity extends Activity {
         }
         String id="policy/"+market+"/"+scopeStrategy;
         ColumnQueryV036 query=tableQuery(id,"identity","side","reason","when",
-            "reference","score","price","qty","pnl","position_id","ai_sources",
+            "price","qty","pnl","position_id","ai_sources",
             "ai_factors","post_sale_peak","post_sale_pct","post_sale_state");
         File root=new File(getFilesDir(),"ARTITRADE_PHONE_MAIN_V070");
         java.util.NavigableMap<Long,Double> marketScores=

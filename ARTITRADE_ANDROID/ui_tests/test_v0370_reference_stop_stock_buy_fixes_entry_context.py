@@ -118,7 +118,6 @@ class TrendWording(unittest.TestCase):
     def test_trend_history_uses_jeonhwanbong(self):
         act = (JAVA / "UnifiedVisualActivity.java").read_text(encoding="utf-8")
         self.assertIn('"전환봉 발생 / 매수일"', act)
-        self.assertIn('"전환봉·매수일"', act)
         self.assertIn('text.replace("기준봉","전환봉")', act)
         self.assertEqual(act.count("trendWord("), 4)       # definition + 3 call sites
         sel = (JAVA / "HistorySelection.java").read_text(encoding="utf-8")

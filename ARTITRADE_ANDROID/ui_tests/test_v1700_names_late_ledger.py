@@ -95,5 +95,37 @@ class Screens(unittest.TestCase):
         self.assertIn('private static boolean isShortStrategy(String s){return "sref".equals(s)||"sma".equals(s);}', a)
 
 
+class Detail(unittest.TestCase):
+    def test_the_detail_strip_has_no_reference_bar_score_or_realized_roi_cell_and_writes_the_basis_out(self):
+        a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
+        self.assertNotIn('"기준봉·D일·매수일"', a)
+        self.assertNotIn('historyEvidenceCell(fields,"판단점수"', a)
+        self.assertNotIn('historyEvidenceCell(fields,"실현 수익률"', a)
+        self.assertNotIn('"reference","score","price"', a)
+        self.assertIn('"매도 근거  "', a)
+
+    def test_closed_swap_and_panic_longs_start_a_post_sale_observation_but_the_bybit_short_does_not(self):
+        import sqlite3, post_exit_sources_v053 as PS
+        with tempfile.TemporaryDirectory() as root:
+            import os
+            for rel in ("coin/swap/swap_paper.sqlite3", "coin/panic/panic_paper.sqlite3"):
+                os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+                c = sqlite3.connect(os.path.join(root, rel))
+                c.execute("CREATE TABLE swap_positions(id INTEGER PRIMARY KEY, side TEXT, market TEXT, entry REAL, status TEXT, exit_day INTEGER, exit_at INTEGER)")
+                c.execute("INSERT INTO swap_positions VALUES(1,'LONG','KRW-NEAR',5000,'CLOSED',20000,0)")
+                c.execute("INSERT INTO swap_positions VALUES(2,'SHORT','KRW-ETH',3000,'CLOSED',20000,0)")
+                c.execute("INSERT INTO swap_positions VALUES(3,'FILL','KRW-SOL',100,'CLOSED',20000,1728000123)")
+                c.execute("INSERT INTO swap_positions VALUES(4,'LONG','KRW-ADA',100,'OPEN',0,0)")
+                c.commit(); c.close()
+            problems = []
+            sw = PS._hub_closed(root, "swap", "coin/swap/swap_paper.sqlite3", problems)
+            self.assertEqual(sorted(x["symbol"] for x in sw), ["KRW-NEAR", "KRW-SOL"])
+            self.assertTrue(all(":position:" in x["source_ref"] and x["strategy"] == "swap" and x["frame"] == "day" for x in sw))
+            self.assertEqual([x for x in sw if x["symbol"] == "KRW-NEAR"][0]["source_ref"], "swap:position:1:" + str(20000 * 86400))
+            self.assertEqual(problems, [])
+            self.assertEqual(len(PS._hub_closed(root, "panic", "coin/panic/panic_paper.sqlite3", problems)), 2)
+            self.assertEqual(len(PS.scan(root, 20001 * 86400)[0]) >= 4, True)
+
+
 if __name__ == "__main__":
     unittest.main()

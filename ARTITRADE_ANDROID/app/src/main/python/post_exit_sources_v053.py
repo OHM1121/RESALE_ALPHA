@@ -429,6 +429,31 @@ def _trend_v054(root,problems,now):
     return out
 
 
+def _hub_closed(root,strategy,relative,problems):
+    """1.7.3 (owner 2026-12-13): the closed Upbit-priced legs of 스와핑 / 마켓패닉 start their post-sale observation too (the screen showed '후속 관측 기록 미연결').
+
+    The SHORT leg is priced on Bybit: a post-sale Upbit high would say nothing about it, so it is not registered.
+    source_ref carries ':position:<id>:' (the key trade_history_evidence matches) and exit_at is the same instant the screen shows for the sale.
+    """
+    rows,error=_rows(root,relative,"swap_positions","status='CLOSED'",order="id")
+    if error:problems.append(error);return []
+    out=[]
+    for p in rows:
+        side=str(p.get("side") or "").upper()
+        symbol=str(p.get("market") or "").strip()
+        if side=="SHORT" or not symbol.startswith("KRW-"):continue
+        try:
+            exit_epoch=int(p.get("exit_at") or 0) or int(p.get("exit_day") or 0)*86400
+            entry=float(p.get("entry") or 0)
+        except (TypeError,ValueError):continue
+        if exit_epoch<=0 or entry<=0:continue
+        out.append({"market":"coin","strategy":strategy,"frame":"day","symbol":symbol,"cohort":"ACTUAL_FILLED",
+                    "entry_price":entry,"exit_at":dt.datetime.fromtimestamp(exit_epoch,dt.timezone.utc).isoformat(),
+                    "source_ref":strategy+":position:"+str(p.get("id"))+":"+str(exit_epoch),
+                    "execution_mode":"PAPER","exit_evidence":"CONFIRMED"})
+    return out
+
+
 def scan(root,now_epoch):
     """Return authenticated per-trade study windows; never mutate input files."""
     # MA V067 is the active portfolio; V062 remains an original historical
@@ -455,6 +480,8 @@ def scan(root,now_epoch):
         out.extend(_actual(root,market,strategy,path,problems))
         if (market,strategy) in (("stock","at"),("coin","general"),("coin","ma")):
             out.extend(_shadows(root,market,strategy,path,problems,now_epoch))
+    out.extend(_hub_closed(root,"swap","coin/swap/swap_paper.sqlite3",problems))
+    out.extend(_hub_closed(root,"panic","coin/panic/panic_paper.sqlite3",problems))
     out.extend(_gmo(root,problems,now_epoch))
     out.extend(_trend(root,problems,now_epoch))
     out.extend(_trend_v054(root,problems,now_epoch))

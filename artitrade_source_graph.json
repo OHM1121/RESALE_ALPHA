@@ -10619,7 +10619,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/post_exit_high_v053.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "82846ee57bdcafff7fac1f3096f5a14bd13922b25f76859a35ca3db2a7bf8a2e"
+      "sha256": "d5474f7fbbb7a097fd75371a4fffbd264dc2c8f086c70c21e393faa79c9d91e3"
     },
     {
       "defined_classes": [],
@@ -10676,6 +10676,7 @@
         "_actual",
         "_exit",
         "_gmo",
+        "_hub_closed",
         "_rows",
         "_safe_ts",
         "_shadows",
@@ -10704,7 +10705,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/post_exit_sources_v053.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "eb8e5afcb9fbcb73fd2e53e82884d8110ddce40bad1171b696dfc011eff9df66"
+      "sha256": "9d18936050ddf236e28a88a9582987329e418a4624627456b7b52be150d91939"
     },
     {
       "defined_classes": [],
@@ -16743,7 +16744,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "e5357108962bbe13ac6bd9c65d858574271b4fbfb99f6467effbefa903e9b77a"
+      "sha256": "f47f7447deef4b87eba35b6a2eaac33a59a5baca3731fb3d8fe3e1e3dbfb191e"
     },
     {
       "id": "java:WebTransportV0750",
