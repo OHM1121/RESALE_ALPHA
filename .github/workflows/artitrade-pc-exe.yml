@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $env:ARTITRADE_PC_HOME = "$PWD\selftest_home"
-          $p = Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru
+          $p = Start-Process -FilePath dist\ARTITRADE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { throw "selftest exit $($p.ExitCode)" }
       - name: Frozen exe screen capture (demo data, real Windows platform plugin)
@@ -40,7 +40,7 @@ jobs:
           $env:ARTITRADE_PC_HOME = "$PWD\shot_home"
           python tests/demo_records.py demo.json
           foreach ($pg in "home","coin/swap","holdings") {
-            $n = $pg.Replace("/","_"); Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_$n.png","--page",$pg -Wait
+            $n = $pg.Replace("/","_"); Start-Process -FilePath dist\ARTITRADE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_$n.png","--page",$pg -Wait
             if (-not (Test-Path "shot_$n.png")) { throw "no screenshot for $pg" }
           }
       - name: Signing certificate (kept in the Actions cache so the signer stays the same)
@@ -63,20 +63,19 @@ jobs:
         shell: pwsh
         run: |
           $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
-          & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE\ARTITRADE.exe
-          $sig = Get-AuthenticodeSignature dist\ARTITRADE\ARTITRADE.exe
+          & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE.exe
+          $sig = Get-AuthenticodeSignature dist\ARTITRADE.exe
           "signature status: $($sig.Status); thumbprint: $($sig.SignerCertificate.Thumbprint)"
           if ($null -eq $sig.SignerCertificate -or $sig.Status -eq 'HashMismatch') { throw "signing failed" }
           Set-Content -Path sign\thumbprint.txt -Value $sig.SignerCertificate.Thumbprint
-      - name: Package
+      - name: Package (the single exe, nothing zipped)
         working-directory: ARTITRADE_PC
         shell: pwsh
         run: |
           $v = (Select-String -Path artitrade_pc\__init__.py -Pattern 'PC_HOST_VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
-          $name = "ARTITRADE_PC_${v}_win64"; New-Item out -ItemType Directory -Force | Out-Null
-          Compress-Archive -Path dist\ARTITRADE -DestinationPath "out\$name.zip"
-          Copy-Item sign\ARTITRADE_PC_signer.cer out\; Copy-Item pcbuild\Trust-ARTITRADE-Signer.ps1 out\
-          (Get-FileHash "out\$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Set-Content "out\$name.zip.sha256"
+          $name = "ARTITRADE_PC_${v}"; New-Item out -ItemType Directory -Force | Out-Null
+          Copy-Item dist\ARTITRADE.exe "out\$name.exe"; Copy-Item sign\ARTITRADE_PC_signer.cer out\; Copy-Item pcbuild\Trust-ARTITRADE-Signer.ps1 out\
+          (Get-FileHash "out\$name.exe" -Algorithm SHA256).Hash.ToLower() + "  $name.exe" | Set-Content "out\$name.exe.sha256"
           $tp = Get-Content sign\thumbprint.txt
           @("version=$v","signer_thumbprint=$tp","signed=self-made certificate (not a public CA)","real_broker_enabled=false","device_verified=false","paper_only=true","engine=unchanged phone engine + hash-locked vendor core") | Set-Content "out\ARTITRADE_PC_$v.txt"
           echo "PC_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
