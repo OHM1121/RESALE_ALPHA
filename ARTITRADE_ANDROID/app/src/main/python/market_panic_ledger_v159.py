@@ -59,6 +59,15 @@ class Ledger(LG.Ledger):
                     if "duplicate column" not in str(exc).lower():
                         raise
 
+    def times_missing(self, limit=6):
+        """1.7.6: non-FILL positions whose real buy / sell instant is not recorded yet (oldest first) - evidence only."""
+        cx = self._connect()
+        try:
+            rows = cx.execute("SELECT * FROM swap_positions WHERE side<>'FILL' AND (COALESCE(entry_at,0)=0 OR (status='CLOSED' AND COALESCE(exit_at,0)=0)) ORDER BY id LIMIT ?", (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
+        except sqlite3.Error:
+            return []
+
     def set_times(self, pid, entry_at=None, exit_at=None):
         """Display only: the epoch second of a FILL entry / exit (the day columns keep the UTC day)."""
         cx = self._connect()
@@ -179,7 +188,7 @@ def _build(cx, root=None):
         if fill:
             what = "BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%)" % (100 * _f(p["rsi"]))
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "PANIC:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
-                          "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if fill and p.get("entry_at") else LG.day_iso(p["entry_day"]),
+                          "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if p.get("entry_at") else LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
                           "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + E.FILL_HOURS * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
@@ -208,11 +217,11 @@ def _build(cx, root=None):
         base = {"position_id": p["id"], "tf": TF, "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "market": p["market"], "code": p["market"], "strategy": TF,
                 "name": _name(p["market"], p["side"]), "position_uid": "PANIC:%d" % p["id"], "leg_side": p["side"], "buy_score": None}
         entry = _f(p["entry"], 1.0) or 1.0
-        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=_iso_epoch(p["entry_at"]) if p["side"] == "FILL" and p.get("entry_at") else LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY", qty="%.8g" % (_f(p["size"]) / entry),
+        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=_iso_epoch(p["entry_at"]) if p.get("entry_at") else LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY", qty="%.8g" % (_f(p["size"]) / entry),
                             price="%.8g" % entry, fees=0, tax=0, net_pnl=0, net_profit=0,
                             reason="채움 시장가 매수" if p["side"] == "FILL" else ("패닉 지정가 체결" if p["side"] == "PANIC" else "다음 날 시가 매수"), buy_amount=_f(p["size"])))
         if p["status"] == "CLOSED":
-            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p["side"] == "FILL" and p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
+            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
                                 price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
                                 reason={"TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
                                     "YIELD": "패닉·상대 저평가·트렌드에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"])))

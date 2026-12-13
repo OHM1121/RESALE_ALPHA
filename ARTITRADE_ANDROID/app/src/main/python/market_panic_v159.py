@@ -242,8 +242,33 @@ def _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, wa
         ev = E.scan(state, day, bars, opens, create_orders=create, entries=not paused, blocked=warned, marks=fill_marks, late=(late and day == last_closed), limit_open=real_open)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
+        _record_times(ledger, ev)
         n += 1
     return n
+
+
+def _record_times(ledger, ev):
+    """1.7.6: the real instant of every entry / exit (5-minute candles; evidence only). PANIC fills = first 5-minute bar through the limit; REL = the moment of the market buy (the scan);
+    a 14 / 30-day exit is exact (the close); a trailing exit is the first 5-minute bar of the day that reached the trail level."""
+    import real_times_v176 as RT
+    for e in ev:
+        try:
+            if e.get("type") == "ENTRY" and e.get("side") == "PANIC":
+                ts = RT.first_touch(RT.upbit_5m(_get, e["market"], e["day"]), "PANIC", float(e["limit"]), int(e["day"]))
+                if ts:
+                    ledger.set_times(e["id"], entry_at=ts)
+            elif e.get("type") == "ENTRY" and e.get("side") == "REL":
+                ledger.set_times(e["id"], entry_at=int(time.time()))
+            elif e.get("type") == "EXIT":
+                kind = e.get("kind")
+                t = RT.exit_time(kind, e["day"])
+                if t is None and kind == "TRAIL":
+                    level = float(e["price"]) / (1.0 - E.PANIC_SLIP)
+                    t = RT.first_low_at_or_below(RT.upbit_5m(_get, e["market"], e["day"]), level, int(e["day"]))
+                if t:
+                    ledger.set_times(e["id"], exit_at=t)
+        except Exception:
+            continue
 
 
 def _status(root, **kw):

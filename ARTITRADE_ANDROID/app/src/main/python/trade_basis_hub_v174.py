@@ -38,6 +38,13 @@ def _p(v):
     return "미기록" if x is None else ("%.8g" % x)
 
 
+def _kst(ts):
+    try:
+        return dt.datetime.fromtimestamp(int(ts), KST).strftime("%m-%d %H:%M")
+    except (TypeError, ValueError, OverflowError, OSError):
+        return "미기록"
+
+
 def _day(d):
     try:
         return dt.datetime.fromtimestamp(int(d) * 86400, KST).strftime("%m-%d")
@@ -70,9 +77,13 @@ def from_hub(root, strategy, pid, side):
             parts.append("실현 %+.2f%% (수수료·슬리피지 반영)" % _f(p.get("net_pct")))
         if _f(p.get("funding_pct")):
             parts.append("펀딩 %+.3f%%" % _f(p.get("funding_pct")))
-        if p.get("exit_day") and p.get("entry_day"):
-            late = 1 if ek in ("TIME", "NO_DATA", "TIME_14D", "TIME_30D") else 0          # booked at the close of the exit-day candle = the start of the next day
-            parts.append("보유 %d일 (일봉 기준 %s 09:00 → %s 09:00)" % (max(0, int(p["exit_day"]) + late - int(p["entry_day"])), _day(p["entry_day"]), _day(int(p["exit_day"]) + late)))
+        e_at, x_at = int(p.get("entry_at") or 0), int(p.get("exit_at") or 0)
+        if e_at > 0 and x_at >= e_at:
+            h = (x_at - e_at) / 3600.0                                  # the real hold: from the real buy to the real sell
+            parts.append("보유 %.1f시간 (%s → %s)" % (h, _kst(e_at), _kst(x_at)))
+        elif p.get("exit_day") and p.get("entry_day"):
+            late = 1 if ek in ("TIME", "NO_DATA", "TIME_14D", "TIME_30D") else 0
+            parts.append("보유 %d일 (실제 체결 시각 확인 중, 일봉 기준 %s 09:00 → %s 09:00)" % (max(0, int(p["exit_day"]) + late - int(p["entry_day"])), _day(p["entry_day"]), _day(int(p["exit_day"]) + late)))
     else:
         parts.append("매수 · %s" % cond)
         if rsi is not None and str(p.get("side")).upper() != "FILL":
@@ -81,6 +92,8 @@ def from_hub(root, strategy, pid, side):
             parts.append("BTC 1시간 대비 코인 1시간 %.1f%%" % (100 * rsi))
         parts.append("%s %s" % (how, _p(p.get("limit_price"))) if p.get("limit_price") else how)
         parts.append("체결가 %s" % _p(p.get("entry")))
+        if int(p.get("entry_at") or 0) > 0:
+            parts.append("체결 시각 %s (5분봉 기준)" % _kst(p["entry_at"]))
         if _f(p.get("spread")):
             parts.append("가정 스프레드 %.2f%%" % (100 * _f(p.get("spread"))))
         if p.get("signal_day"):

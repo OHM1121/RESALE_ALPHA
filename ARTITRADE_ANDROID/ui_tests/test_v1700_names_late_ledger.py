@@ -201,5 +201,48 @@ class Times(unittest.TestCase):
         self.assertIn("new LinearLayout.LayoutParams(-2, -1);        // the label keeps its own width", body)
 
 
+class RealTimes(unittest.TestCase):
+    import real_times_v176 as RT
+
+    def _bars(self, day):
+        t0 = day * 86400
+        # 288 five-minute bars: price 100 until bar 100, then a dip to 94 at bar 100 (the first bar through a 96 limit +/- 0.4 %)
+        return [(t0 + 300 * i, 100.0, 100.5, 94.0 if i == 100 else 99.5, 100.0) for i in range(288)]
+
+    def test_the_first_five_minute_bar_through_the_limit_is_the_buy_moment(self):
+        RT = self.RT
+        bars = self._bars(20000)
+        self.assertEqual(RT.first_touch(bars, "LONG", 96.0, 20000), 20000 * 86400 + 300 * 100)
+        self.assertIsNone(RT.first_touch(bars, "LONG", 90.0, 20000))                       # never traded 0.4 % through 90
+        self.assertEqual(RT.first_touch(bars, "SHORT", 100.0, 20000), 20000 * 86400)         # a short: first bar whose high reached the limit + 0.4 %
+        self.assertIsNone(RT.first_touch(bars, "LONG", 96.0, 19999))                       # other day: nothing
+
+    def test_exact_exit_instants_and_the_real_hold(self):
+        RT = self.RT
+        self.assertEqual(RT.exit_time("TIME", 20002), 20003 * 86400)
+        self.assertEqual(RT.exit_time("TIME_14D", 20002), 20003 * 86400)
+        self.assertEqual(RT.exit_time("MA5", 20002), 20002 * 86400)
+        self.assertIsNone(RT.exit_time("TRAIL", 20002))
+        self.assertEqual(RT.hold_hours(20000 * 86400 + 36000, 20002 * 86400), 38.0)       # bought 10 h into the day, sold at the next-but-one open
+
+    def test_the_hub_shows_the_recorded_instants_and_the_hold_in_hours(self):
+        import sqlite3, os, trade_basis_hub_v174 as TB
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(root + "/coin/swap")
+            c = sqlite3.connect(root + "/coin/swap/swap_paper.sqlite3")
+            c.execute("CREATE TABLE swap_positions(id INTEGER PRIMARY KEY, side TEXT, market TEXT, signal_day INT, entry_day INT, entry REAL, size INT, limit_price REAL, rsi REAL, spread REAL, status TEXT, exit_day INT, exit_price REAL, exit_kind TEXT, net_pct REAL, net_krw INT, funding_pct REAL, entry_at INT, exit_at INT)")
+            c.execute("INSERT INTO swap_positions VALUES(1,'SHORT','KRW-SOMI',20000,20001,0.15,400000,0.15,96.0,0.003,'CLOSED',20003,0.139,'MA5',7.3,1,0,%d,%d)" % (20001 * 86400 + 36000, 20003 * 86400))
+            c.commit(); c.close()
+            t = TB.from_hub(root, "swap", "1", "SELL")["verified_trade_basis"]
+            self.assertIn("보유 38.0시간", t)
+            self.assertIn("체결 시각", TB.from_hub(root, "swap", "1", "BUY")["verified_trade_basis"])
+
+    def test_the_hubs_use_the_recorded_instants_for_every_leg(self):
+        import inspect
+        self.assertIn('_iso_epoch(p["entry_at"]) if p.get("entry_at") else LG.day_iso(p["entry_day"])', inspect.getsource(SH))
+        self.assertIn('_iso_epoch(p["exit_at"]) if p.get("exit_at") else _exit_iso(p)', inspect.getsource(SH))
+        self.assertIn('_iso_epoch(p["entry_at"]) if p.get("entry_at") else LG.day_iso(p["entry_day"])', inspect.getsource(MH))
+
+
 if __name__ == "__main__":
     unittest.main()

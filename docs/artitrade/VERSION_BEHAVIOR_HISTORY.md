@@ -545,3 +545,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.7.6
 * Times: a 3-day / 10-day / 14-day / 30-day TIME exit of 스와핑 / 마켓패닉 is labelled with the close of the exit-day candle (+24 h), so candidate 6 reads 72 h instead of 48 h; the MA5 exits are unchanged. Every time of the daily-bar strategies is a 09:00 KST candle boundary - a limit fill inside a day has no intraday time.
 * Integrated card: 확정 / 보유 / 금고 labels on one line, no round icon.
+
+## 1.7.7
+* Real times: the buy and sell instants of every 스와핑 / 마켓패닉 leg are recorded (swap_positions.entry_at / exit_at). A limit buy = the first 5-minute candle of the fill day that traded 0.4 % through the limit; a market buy (REL) = the moment of the scan; exits decided on a close = the next open, close exits = the close, a trailing exit = the first 5-minute candle that reached the trail level. The hold on the screen and in the basis text is from the real buy to the real sell, in hours. Older trades are filled in 3 per pass; until then the row says "실제 시각 확인 중".

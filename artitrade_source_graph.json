@@ -3528,6 +3528,11 @@
     {
       "from": "overlay:market_panic_v159",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:real_times_v176"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:strategy_pause_v0730"
     },
     {
@@ -4864,6 +4869,11 @@
       "from": "overlay:swap_v133",
       "kind": "import_or_dynamic_import",
       "to": "overlay:coin_warning_v141"
+    },
+    {
+      "from": "overlay:swap_v133",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:real_times_v176"
     },
     {
       "from": "overlay:swap_v133",
@@ -9136,7 +9146,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "f7b93fa3a604070406eb1af328e357609b9edcf2c64eb77673f5f6704b48ed06"
+      "sha256": "91ae1ce7ddf914e47ee2a3563fc7bbe1dfe2b6e41f7525dd3c3decc952481a94"
     },
     {
       "defined_classes": [
@@ -9158,6 +9168,7 @@
         "read_only",
         "save_bars",
         "set_times",
+        "times_missing",
         "unrealized"
       ],
       "dynamic_imports": [],
@@ -9176,7 +9187,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "a53d2d5d661ae6fc5c8f79f5a1596e0d1b0074adde9f33db03d9c5b2d94a64c9"
+      "sha256": "ae7b3a77080c531457c423e2a351349bf0715ffd9bb4320cefe87ff1dea61a46"
     },
     {
       "defined_classes": [
@@ -9187,6 +9198,7 @@
         "_f",
         "_get",
         "_loop",
+        "_record_times",
         "_scan_days",
         "_status",
         "days",
@@ -9212,6 +9224,7 @@
         "panic_account_v164",
         "panic_filler_v167",
         "pathlib",
+        "real_times_v176",
         "strategy_pause_v0730",
         "threading",
         "time",
@@ -9224,7 +9237,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b6b4eba281fa701f2376f7cf9b19e2d151a1756216e943c35c55c9fd1a6a2dca"
+      "sha256": "6bc92fcf95476ba3a4fc7ce95f6017e7eee0aabbeffd47b992d3bbd947336dc5"
     },
     {
       "defined_classes": [],
@@ -10800,6 +10813,29 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "bybit_5m",
+        "exit_time",
+        "first_low_at_or_below",
+        "first_touch",
+        "hold_hours",
+        "upbit_5m"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:real_times_v176",
+      "imports": [
+        "__future__",
+        "datetime",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/real_times_v176.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "8dfcdacc3a243c390f2673b8cf1b9fa90192b571660ddc62ce94b344aad90e03"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_act",
         "_is_base_coin",
         "_mark",
@@ -12163,7 +12199,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/swap_hub_v133.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "f3ff9223112919050a9546a4665eb0a4614c537579e9ea0590fe8a540eff5d6b"
+      "sha256": "d654296178a554035359fc4d36582418e62bae389465cfa5b5ce210f928e5e08"
     },
     {
       "defined_classes": [
@@ -12179,6 +12215,7 @@
         "path_for",
         "read_only",
         "set_times",
+        "times_missing",
         "update_marks"
       ],
       "dynamic_imports": [],
@@ -12194,7 +12231,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/swap_ledger_v133.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "241b7aa714fbe1a3f77b1dd955b290186ea40bd9306e953f45017a6d074ee987"
+      "sha256": "8ec86b785fabe18dac7caca9ed431ec27fbb16534502f34e4291533b956fc178"
     },
     {
       "defined_classes": [
@@ -12206,9 +12243,12 @@
         "_f",
         "_get",
         "_loop",
+        "_record_times",
         "_scan_days",
         "_status",
+        "backfill_times",
         "bybit_days",
+        "five_min",
         "funding",
         "funding_history",
         "funding_pct",
@@ -12240,6 +12280,7 @@
         "datetime",
         "json",
         "pathlib",
+        "real_times_v176",
         "strategy_pause_v0730",
         "swap_engine_v133",
         "swap_filler_v168",
@@ -12255,13 +12296,14 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/swap_v133.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3f027d4de05c4b3255c63ffd5a9141de4269acd25d502b30694d83f24e2432b9"
+      "sha256": "37ab41a6eeeef7c857aad651b267028cf6d2850aca078af58f5837e0f66c6259"
     },
     {
       "defined_classes": [],
       "defined_functions": [
         "_day",
         "_f",
+        "_kst",
         "_p",
         "from_hub"
       ],
@@ -12279,7 +12321,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/trade_basis_hub_v174.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "80bc57911a9166cb747273d0f9a9b894fb278c2552a508af721b207516ed3dff"
+      "sha256": "cee0514a793efc9c016bf0dff158f77cc9a542864ffa1a976cc353d6fe640c5f"
     },
     {
       "defined_classes": [],
@@ -16833,7 +16875,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 203,
-    "total_nodes": 342
+    "overlay_python_files": 204,
+    "total_nodes": 343
   }
 }

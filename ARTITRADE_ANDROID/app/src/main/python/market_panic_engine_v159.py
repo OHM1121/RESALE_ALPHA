@@ -238,7 +238,7 @@ def _close(state, pos, day, price, kind, ev):
     pnl = net - pos["cost"]
     state["open"] = [p for p in state["open"] if p["id"] != pos["id"]]
     state["realized"] = int(state["realized"] + round(pnl))
-    ev.append({"type": "EXIT", "id": pos["id"], "day": day, "price": price, "kind": kind, "net_pct": 100.0 * (net / pos["cost"] - 1.0), "pnl": int(round(pnl))})
+    ev.append({"type": "EXIT", "id": pos["id"], "market": pos["market"], "day": day, "price": price, "kind": kind, "net_pct": 100.0 * (net / pos["cost"] - 1.0), "pnl": int(round(pnl))})
 
 
 def exit_bar(pos, bar):

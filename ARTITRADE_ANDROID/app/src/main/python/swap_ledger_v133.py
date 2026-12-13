@@ -129,6 +129,15 @@ class Ledger:
                 pass
             return False
 
+    def times_missing(self, limit=6):
+        """1.7.6: non-FILL positions whose real buy / sell instant is not recorded yet (oldest first) - evidence only."""
+        cx = self._connect()
+        try:
+            rows = cx.execute("SELECT * FROM swap_positions WHERE side<>'FILL' AND (COALESCE(entry_at,0)=0 OR (status='CLOSED' AND COALESCE(exit_at,0)=0)) ORDER BY id LIMIT ?", (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
+        except sqlite3.Error:
+            return []
+
     def set_times(self, pid, entry_at=None, exit_at=None):
         """Display only: the epoch second of a FILL entry / exit."""
         cx = self._connect()

@@ -219,6 +219,13 @@ class Source:
         obj = self.B.get_json("/v5/market/funding/history", {"category": "linear", "symbol": symbol, "startTime": int(t_in * 1000), "endTime": int(t_out * 1000), "limit": 200})
         return [{"ts": int(r["fundingRateTimestamp"]) // 1000, "rate": float(r["fundingRate"])} for r in ((obj.get("result") or {}).get("list") or [])]
 
+    def five_min(self, side, market, day):
+        """1.7.6: the 5-minute candles of the UTC day of a LONG / FLUSH (Upbit) or SHORT (Bybit perpetual) leg."""
+        import real_times_v176 as RT
+        if str(side).upper() == "SHORT":
+            return RT.bybit_5m(self.B, perp_symbol(market), day)
+        return RT.upbit_5m(_get, market, day)
+
     def marks(self, longs, shorts):
         out = {}
         if longs:
@@ -359,8 +366,48 @@ def _scan_days(ledger, state, krw, perp, first, last_closed, spreads, funding, o
                     late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused), long_blocked=warned, marks=fill_marks)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
+        _record_times(ledger, ev, src)
         n += 1
     return n
+
+
+def _record_times(ledger, ev, src):
+    """1.7.6: the real instant of every entry / exit of the daily-bar legs (5-minute candles; evidence only). A failed fetch leaves the time empty; the backfill tries again."""
+    import real_times_v176 as RT
+    for e in ev:
+        try:
+            if e.get("type") == "ENTRY" and e.get("side") != E.FILL:
+                ts = RT.first_touch(src.five_min(e["side"], e["market"], e["day"]), e["side"], float(e["limit"]), int(e["day"]))
+                if ts:
+                    ledger.set_times(e["id"], entry_at=ts)
+            elif e.get("type") == "EXIT" and e.get("side") != E.FILL:
+                t = RT.exit_time(e.get("kind"), e["day"])
+                if t:
+                    ledger.set_times(e["id"], exit_at=t)
+        except Exception:
+            continue
+
+
+def backfill_times(ledger, src, tried):
+    """1.7.6: positions that were bought / sold before the real times were kept (at most 3 per call, each tried once per run)."""
+    import real_times_v176 as RT
+    for p in ledger.times_missing(12):
+        if p["id"] in tried:
+            continue
+        tried.add(p["id"])
+        try:
+            if not p.get("entry_at"):
+                ts = RT.first_touch(src.five_min(p["side"], p["market"], p["entry_day"]), p["side"], float(p["limit_price"]), int(p["entry_day"]))
+                if ts:
+                    ledger.set_times(p["id"], entry_at=ts)
+            if p.get("status") == "CLOSED" and not p.get("exit_at"):
+                t = RT.exit_time(p.get("exit_kind"), p["exit_day"])
+                if t:
+                    ledger.set_times(p["id"], exit_at=t)
+        except Exception:
+            pass
+        if len(tried) % 3 == 0:
+            break
 
 
 def _status(root, **kw):
@@ -416,6 +463,9 @@ def _loop(root):
                             if v:
                                 marks[p["id"]] = (v, time.time())
                         ledger.update_marks(marks)
+            if time.time() - _STATE.get("bf_at", 0.0) >= 120.0:                  # 1.7.6: the real instants of the older trades (3 per pass, each once per run)
+                _STATE["bf_at"] = time.time()
+                backfill_times(ledger, src, _STATE.setdefault("bf_tried", set()))
             if time.time() - last_alive >= MARK_EVERY_S:
                 last_alive = time.time()
                 _status(root, alive=True, thread="swap_v133", version=VERSION, pending=len(state.get("pending") or []) if state else 0, last_day=(state or {}).get("last_day"))
