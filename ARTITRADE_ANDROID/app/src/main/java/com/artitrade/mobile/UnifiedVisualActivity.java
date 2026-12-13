@@ -6644,7 +6644,9 @@ public final class UnifiedVisualActivity extends Activity {
             }).show();
     }
 
-    private void runLedgerImport(Uri tree){
+    private void runLedgerImport(Uri tree){runLedgerImport(tree,false);}
+
+    private void runLedgerImport(final Uri tree,final boolean replaceExisting){
         final android.app.ProgressDialog[] wait=new android.app.ProgressDialog[1];
         try{wait[0]=android.app.ProgressDialog.show(this,"원장 가져오기","백업 파트를 복사하고 검증하는 중입니다 (수 분)…",true,false);}catch(Throwable ignored){}
         io.execute(()->{
@@ -6673,7 +6675,7 @@ public final class UnifiedVisualActivity extends Activity {
                     try{Thread.sleep(4000);}catch(InterruptedException ie){Thread.currentThread().interrupt();}
                     if(!Python.isStarted())Python.start(new AndroidPlatform(getApplicationContext()));
                     String json=Python.getInstance().getModule("ledger_import_v183")
-                        .callAttr("restore_json",stage.getAbsolutePath(),getFilesDir().getAbsolutePath()).toString();
+                        .callAttr("restore_json",stage.getAbsolutePath(),getFilesDir().getAbsolutePath(),replaceExisting?"1":"").toString();
                     JSONObject r=new JSONObject(json);
                     ok=r.optBoolean("ok",false);reason=r.optString("reason","");detail=r.optString("detail","");
                     if(ok){
@@ -6691,6 +6693,14 @@ public final class UnifiedVisualActivity extends Activity {
             main.post(()->{
                 try{if(wait[0]!=null)wait[0].dismiss();}catch(Throwable ignored){}
                 if(isFinishing())return;
+                if(!fOk&&"LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN".equals(fReason)){
+                    // 1.8.4: this install already traded (e.g. an emulator that ran for a while): ask, keep the old folder, import
+                    new AlertDialog.Builder(this).setTitle("이 앱에 이미 기록이 있습니다")
+                        .setMessage("이 앱에서 새로 생긴 매매 기록이 있습니다.\n\n기존 기록은 삭제하지 않고 보관 폴더(ARTITRADE_PHONE_MAIN_V070.before_import_…)로 옮긴 뒤, 백업의 원장을 가져옵니다. 계속할까요?")
+                        .setNegativeButton("취소",null)
+                        .setPositiveButton("보관 후 가져오기",(d,w)->runLedgerImport(tree,true)).show();
+                    return;
+                }
                 new AlertDialog.Builder(this).setTitle(fOk?"원장 가져오기 완료":"원장 가져오기 실패")
                     .setMessage(fOk?(fInfo+"\n앱을 다시 시작합니다. 시작 후 키움·업비트 키를 다시 입력하세요."):(fReason+(fDetail.isEmpty()?"":"\n"+fDetail)))
                     .setCancelable(false)

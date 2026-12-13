@@ -569,3 +569,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.8.3
 * Moving the ledger to another device: 설정(우측 위 아이콘) > 관리 > "전체 원장 백업" writes the split ZIP set to a folder you choose; on the NEW install 설정 > 관리 > "원장 가져오기" reads that folder, verifies every fragment (SHA-256), refuses an install that already has trades, keeps its own folder as ARTITRADE_PHONE_MAIN_V070.before_import_<time> and restarts. API keys are not in the backup. Normal after the import: the ledger guards write a new baseline witness at the first start.
+
+## 1.8.4 (2026-12-13) 원장 가져오기: 기록이 있는 앱은 확인 후 보관하고 교체
+- 증상: MuMu 에뮬레이터에 1.8.3을 설치하고 엔진이 돈 뒤 원장 가져오기를 누르면 `LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN`으로 멈춤. 백업 읽기는 통과했고 마지막 안전장치가 막은 것.
+- 원인: 1.8.3은 체결 기록이 하나라도 있으면 무조건 거절. 에뮬레이터는 설치 직후 엔진이 돌아 기록이 생겨 가져오기가 불가능.
+- 수정: 거절 사유가 나오면 확인창을 띄우고, "보관 후 가져오기"를 누르면 기존 폴더를 삭제하지 않고 `.before_import_<시각>`으로 옮긴 뒤 백업 원장을 복원. 기본은 여전히 거절.
+- 정상: 폰에서는 기록이 있으면 확인창이 먼저 뜬다. 에뮬레이터에서 새로 생긴 기록은 보관 폴더에 남는다.

@@ -57,6 +57,18 @@ class Import(unittest.TestCase):
             self.assertEqual((r["ok"], r["reason"]), (False, "LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN"))
             self.assertEqual(LI.executions_in(files + "/ARTITRADE_PHONE_MAIN_V070"), 2)
 
+    def test_a_traded_install_is_replaced_only_when_asked_and_its_folder_is_kept(self):
+        with tempfile.TemporaryDirectory() as base:
+            old = base + "/old/ARTITRADE_PHONE_MAIN_V070"; _ledger(old, executions=5)
+            bundle = base + "/usb"; _backup(old, bundle)
+            files = base + "/files"; _ledger(files + "/ARTITRADE_PHONE_MAIN_V070", executions=2, marker=False)
+            self.assertEqual(LI.restore(bundle, files)["reason"], "LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN")
+            r = LI.restore(bundle, files, now=7, replace_existing=True)
+            self.assertTrue(r["ok"], r)
+            self.assertEqual(LI.executions_in(files + "/ARTITRADE_PHONE_MAIN_V070"), 5)
+            self.assertEqual(LI.executions_in(files + "/ARTITRADE_PHONE_MAIN_V070.before_import_7"), 2)        # the emulator's own records are kept, not deleted
+            self.assertEqual(json.loads(LI.restore_json(bundle, base + "/f2", "1"))["ok"], True)
+
     def test_a_backup_without_a_committed_epoch_marker_or_without_parts_is_refused(self):
         with tempfile.TemporaryDirectory() as base:
             self.assertEqual(LI.restore(base + "/empty", base + "/f")["reason"], "NO_LEDGER_BACKUP_PARTS_IN_FOLDER")
@@ -86,6 +98,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('callAttr("restore_json"', a)
         self.assertIn('"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"', a)
         self.assertIn("REQUEST_IMPORT_LEDGER", a)
+        self.assertIn('"보관 후 가져오기"', a)
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ def executions_in(root):
     return n
 
 
-def restore(folder, files_dir, now=None):
+def restore(folder, files_dir, now=None, replace_existing=False):
     """-> dict(ok, reason|..., counts). Never raises: every refusal is a reason code."""
     now = int(now or time.time())
     try:
@@ -64,8 +64,8 @@ def restore(folder, files_dir, now=None):
             return {"ok": False, "reason": "NO_LEDGER_BACKUP_PARTS_IN_FOLDER"}
         files_dir = Path(files_dir)
         live = files_dir / ROOT_NAME
-        if live.is_dir() and executions_in(live) > 0:
-            return {"ok": False, "reason": "LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN"}
+        if live.is_dir() and executions_in(live) > 0 and not replace_existing:
+            return {"ok": False, "reason": "LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN"}      # the app asks the owner; with replace_existing the old folder is KEPT, never deleted
         tmp = files_dir / "ARTITRADE_IMPORT_TMP"
         if tmp.exists():
             shutil.rmtree(tmp)
@@ -103,5 +103,5 @@ def restore(folder, files_dir, now=None):
         return {"ok": False, "reason": "IMPORT_ERROR", "detail": (type(exc).__name__ + ": " + str(exc))[:160]}
 
 
-def restore_json(folder, files_dir):
-    return json.dumps(restore(folder, files_dir), ensure_ascii=False)
+def restore_json(folder, files_dir, replace_existing=""):
+    return json.dumps(restore(folder, files_dir, replace_existing=bool(str(replace_existing))), ensure_ascii=False)

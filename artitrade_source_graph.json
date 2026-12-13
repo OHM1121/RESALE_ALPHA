@@ -8309,7 +8309,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_import_v183.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "5d267c352442b111a8167a553d242daa2600ccbdb6fcdf30db3bc64e98f1914e"
+      "sha256": "107431b1228ae7eaea8e1c3ee522cc095dcf95080fb9949a1f2c8e9653416c9c"
     },
     {
       "defined_classes": [
@@ -17136,7 +17136,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "b2783900530f7db1535e3fe34d4850e9b96ca913a2b9811d2784e37076ef14f5"
+      "sha256": "fe487e0eb34931a64719b2b543019a4e1493b22f0c6d3aabe037743121bd947e"
     },
     {
       "id": "java:WebTransportV0750",
