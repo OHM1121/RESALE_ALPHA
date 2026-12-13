@@ -94,7 +94,7 @@ class Account(unittest.TestCase):
         ev = E.scan(st, DAY + 1, fill, {}, create_orders=False)
         self.assertEqual([e["type"] for e in ev], ["ENTRY"])
         self.assertEqual(ev[0]["size"], 200_000)
-        self.assertAlmostEqual(ev[0]["price"], 760.0 * 1.005, places=6)
+        self.assertAlmostEqual(ev[0]["price"], 760.0, places=6)    # R35 (1.6.6): a resting limit buy fills AT the limit, no slippage
         entry = ev[0]["price"]
         touch = {"KRW-AAA": [bar(DAY + 2, 780, entry * 1.21, 770, entry * 1.1)]}
         self.assertEqual(E.scan(st, DAY + 2, touch, {}, create_orders=False), [])

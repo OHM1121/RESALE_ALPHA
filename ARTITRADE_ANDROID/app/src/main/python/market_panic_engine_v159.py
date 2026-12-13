@@ -3,7 +3,7 @@
 마켓패닉 = two sleeves of ONE account (daily candles of Upbit KRW markets, a day = 09:00 KST .. 09:00 KST):
 * 패닉 (PANIC): at a daily close, a coin that is "extremely cheap" in at least K=3 of 5 ways (>= 98 % of the last 90 days' volume traded above the close; close <= 0.65 x the 365-day volume-weighted price;
   close <= 0.70 x the 200-day mean; its price zone is in the top 10 % of the 750-day volume profile; volume >= 4 x the 20-day mean AND RSI14 <= 30), whose 5-day return is <= -20 %, with a day value >= 1,000,000,000 won,
-  gets a resting BUY limit 5 % under the NEXT day's open. Filled only when that day's low trades 0.4 % through the limit (fill = limit + 0.5 % slippage). The 10 deepest 5-day falls of a day get an order.
+  gets a resting BUY limit 5 % under the NEXT day's open. Filled only when that day's low trades 0.4 % through the limit (fill = the limit price itself: a resting limit order has no slippage, R35 / 1.6.6; the exits keep 0.5 % slippage). The 10 deepest 5-day falls of a day get an order.
   Exit (checked on the daily bars AFTER the entry day): +20 % touch -> trail 2 % from the peak (no check on the touch day itself); 14 days without a touch -> the close.  No fixed stop.
 * 상대 저평가 (REL): the coin/BTC close ratio's 60-day z-score <= -2, a green day (close > open), close > its 50-day mean, day value >= 1,000,000,000 won -> MARKET buy at the next day's open (+0.3 % slippage); the 5 lowest z per day;
   exit: the close 30 days later (-0.3 % slippage). No stop.
@@ -231,7 +231,7 @@ def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=()):
         if not ok:
             ev.append({"type": "EXPIRED", "id": o["id"], "reason": cost})
             continue
-        _open_position(state, "PANIC", o["market"], day, o["limit"] * (1.0 + PANIC_SLIP), cost, o["id"], o["limit"], ev, o.get("d5"))
+        _open_position(state, "PANIC", o["market"], day, o["limit"], cost, o["id"], o["limit"], ev, o.get("d5"))
     state["last_day"] = day
     if not (create_orders and entries):
         return ev

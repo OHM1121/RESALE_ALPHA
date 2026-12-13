@@ -23,7 +23,7 @@ public final class EngineHangPolicyTest {
         EngineHangPolicy.State s=new EngineHangPolicy.State();
         long t0=UP+3_600_000L;
         run(s,0,t0,0,true,NONE,0);                                  // healthy history
-        String log=run(s,t0+10_000L,t0+600_000L,STALE_AGE,true,NONE,1_000_000_000L);
+        String log=run(s,t0+10_000L,t0+1_200_000L,STALE_AGE,true,NONE,1_000_000_000L);
         check(log.startsWith("DUMP@"),"first a dump: "+log);
         check(log.contains("RESTART@"),"then a restart: "+log);
         check(log.indexOf("DUMP")<log.indexOf("RESTART"),"dump before restart: "+log);
@@ -31,7 +31,7 @@ public final class EngineHangPolicyTest {
         check(log.split("DUMP").length==2,"exactly one dump: "+log);
         long restartAt=Long.parseLong(log.substring(log.indexOf("RESTART@")+8).split(" ")[0]);
         check(restartAt>=EngineHangPolicy.RESTART_AFTER_STALE_MS/1000-10
-            &&restartAt<=EngineHangPolicy.RESTART_AFTER_STALE_MS/1000+10,"restart near 240 s: "+restartAt);
+            &&restartAt<=EngineHangPolicy.RESTART_AFTER_STALE_MS/1000+10,"restart near the threshold: "+restartAt);
 
         // 2. A healthy heartbeat never triggers anything.
         s=new EngineHangPolicy.State();
@@ -76,7 +76,7 @@ public final class EngineHangPolicyTest {
         s=new EngineHangPolicy.State();
         run(s,0,t0,0,true,NONE,0);
         long[] recent={now-1_500_000L,now-1_000_000L,now-700_000L};   // all inside the hour for the whole run
-        String limited=run(s,t0+10_000L,t0+900_000L,STALE_AGE,true,recent,now-t0);   // wall clock ~= now
+        String limited=run(s,t0+10_000L,t0+1_500_000L,STALE_AGE,true,recent,now-t0);   // wall clock ~= now
         check(limited.contains("DUMP")&&!limited.contains("RESTART"),"rate limited: "+limited);
 
         System.out.println("EngineHangPolicyTest OK");

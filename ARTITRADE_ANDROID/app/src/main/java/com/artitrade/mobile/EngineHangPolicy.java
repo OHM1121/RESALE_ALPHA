@@ -28,7 +28,9 @@ final class EngineHangPolicy {
     /** Same freshness bound the UI uses for "background engine running". */
     static final long FRESH_MS=14_000L;
     static final long DUMP_AFTER_STALE_MS=90_000L;
-    static final long RESTART_AFTER_STALE_MS=240_000L;
+    /** 1.6.6 (#296): 900 s (was 240 s). The 12-11 error export shows the heartbeat stale for 104-108 s four times and 258-259 s twice; each 259 s case ended the
+     *  process and the owner found the app closed. A slow-but-alive engine must not be killed; the 2026-11-22 freeze (55 min) is still recovered after 15 min. */
+    static final long RESTART_AFTER_STALE_MS=900_000L;
     static final long ENGINE_MIN_UP_MS=300_000L;
     static final long MIN_RESTART_GAP_MS=600_000L;
     static final int MAX_RESTARTS_PER_HOUR=3;

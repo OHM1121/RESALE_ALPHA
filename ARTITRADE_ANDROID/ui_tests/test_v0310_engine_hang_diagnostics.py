@@ -206,7 +206,7 @@ class SupervisorWiring(unittest.TestCase):
 
     def test_policy_thresholds(self):
         src = read(JAVA / "EngineHangPolicy.java")
-        for needle in ("DUMP_AFTER_STALE_MS=90_000L", "RESTART_AFTER_STALE_MS=240_000L",
+        for needle in ("DUMP_AFTER_STALE_MS=90_000L", "RESTART_AFTER_STALE_MS=900_000L",
                        "ENGINE_MIN_UP_MS=300_000L", "MIN_RESTART_GAP_MS=600_000L",
                        "MAX_RESTARTS_PER_HOUR=3", "CONTINUITY_MS=30_000L"):
             self.assertIn(needle, src)

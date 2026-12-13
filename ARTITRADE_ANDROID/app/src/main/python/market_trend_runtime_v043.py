@@ -1732,6 +1732,11 @@ def install(core):
         return coin_buy(self,c,order,*a,**kw)
     d_upbit.CoinLedger._buy=gated_coin_buy
 
+    try:
+        import stock_ma_scan_fast_v166 as _fast166
+        _fast166.install(stock_ma_engine)   # 1.6.6 (#296): the stock MA scan no longer holds the MA lock for the whole scan
+    except Exception:
+        pass
     ma_scan=stock_ma_engine.StockMAService.scan_completed
     def gated_ma_scan(self,*a,**kw):
         rt=getattr(core,"_RUNTIME",None)

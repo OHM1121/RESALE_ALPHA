@@ -475,6 +475,10 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.6 (the app no longer ends itself on a slow engine)
+* Measured before (export 12-11): `engine_hang_dump_v0310` at 11:20 / 11:23 / 15:03 / 18:15 (104-108 s stale), `engine_hang_restart_v0310` at 15:05:57 and 18:17:32 (258-259 s, process ended; device memory 1,975 / 2,035 MB free, so NOT an Android kill; the `SIGNAL_OR_UNVERIFIED_LOW_MEMORY` exit rows are the app's own kill); 4 of 5 dumps show ARTITRADE_STOCK_MA_SHARED_FEED_SCAN in `stock_ma_engine.scan_completed` line 182.
+* Normal after 1.6.6: `engine_hang_dump_v0310` may still appear (dump at 90 s) but `engine_hang_restart_v0310` only after 900 s of silence; the stock MA scan takes its lock for one short write transaction; a paper panic entry is booked at its limit price (no slippage). If dumps still show other lock holders, send the next export.
+
 ## 1.6.5 (the trend sleeve inside the 마켓패닉 account)
 * Normal after 1.6.5: the 마켓패닉 screen lists the trend sleeve's positions (rule "트렌드") and fills next to 패닉 / 상대 저평가 and sums them in one number; a sleeve candidate can be refused with the observation reasons `MT_V164_CAP` (12 positions open over all sleeves), `MT_V164_HELD` (the coin is held by another sleeve), `MT_V164_CASH`, `MT_V164_TOO_SMALL`; the buy amount is 10 % of the account equity (not seed / max positions). The coin MarketTrend list entry is gone from the dashboard; its older positions stay in the holdings list. DEVICE_VERIFIED=false.
 

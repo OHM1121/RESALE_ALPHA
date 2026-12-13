@@ -991,3 +991,11 @@ a new instruction appears different. Cross-check original
 - **새 지시와 충돌하는 부분:** a sleeve buy first asks the 마켓패닉 account (at most 12 open positions over all three sleeves, one position per coin, open cost + new cost <= equity, size 10 % of the equity = 2,000,000원 + realized profit of all three sleeves) and costs exactly that amount; the sleeve's open positions and realized profit count in the 마켓패닉 numbers and screen; the MarketTrend list entry of the coin is hidden (its trades are in 마켓패닉).
 - **예상 결함:** the position is still filled, watched and sold by the MarketTrend runtime in its wallet table (the frame wallet's own max positions 30m 10 / 60m 8 still apply); old coin MarketTrend positions (bought before 1.6.1) stay in the hidden MarketTrend list and are not in the 마켓패닉 numbers; replay (3 sleeves, shared account) UNVERIFIED on a device.
 - **Decision:** explicit owner supersession of the 1.6.1 limitation; PAPER only (R28).
+
+## 2026-12-13: the app must never end itself because of the program; resting limit buys carry no slippage (issue #296, 1.6.6)
+- **기존 기준 설정일:** 2026-11-22 (#146, 0.3.1) hang supervisor: restart the process after 240 s of a stale engine heartbeat; 2026-12-12 마켓패닉 paper entry = limit + 0.5 % slippage.
+- **기존 기준:** a stale heartbeat of 240 s ends the process (the Activity is gone, the service returns without the screen); the panic paper limit buy was booked 0.5 % above its limit.
+- **새 지시와 충돌하는 부분:** owner 2026-12-13 "a crash caused by the program must not exist" and "a resting limit order has no slippage" (R35). The restart threshold becomes 900 s (a freeze like 2026-11-22 is still recovered; a slow engine is not killed) and the stock MA scan keeps its lock only for one short write transaction (same rows). The paper panic buy is booked AT its limit; exits keep their slippage.
+- **예상 결함:** another lock holder than the stock MA scan may stall the engine (the evidence names it in 4 of 5 dumps, not in all); a true freeze now needs 15 minutes to be recovered instead of 4; paper panic results rise by the removed slippage (about +0.5 % on each entry). Device behaviour UNVERIFIED.
+- **Decision:** explicit owner supersession; PAPER only (R28).
+
