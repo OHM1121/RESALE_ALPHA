@@ -292,3 +292,9 @@ Every coin strategy research / paper engine whose entry or exit can be a resting
 ## R36 (owner 2026-12-13): do not ask the owner for a decision whose answer is already clear
 If a choice is decided by the rules already given (a variant that lowers the net profit is not applied; the strategy that replaced another is the one in use; a plan A / plan B comparison has a clear winner), DECIDE it, apply it, and state it in one line. Ask only when the owner's own money / rules / strategy definition really has two reasonable answers that the standing rules do not settle. Never end a report with a question the previous answers already settled.
 
+
+## R37 - answer quality contract (owner 2026-12-13)
+* Before an answer says "not possible", "needs your approval" or "next time", read `docs/artitrade/ANSWER_CHECKLIST.md` and look for a way inside the standing rules (R16 quiet-hour jobs, R15, R36).
+* A replaced or retired strategy (마켓트렌드, 기준봉, 판단점수) is never listed, recorded or built for. 마켓패닉 is one strategy: no "조각 / sleeve" wording in answers, screens or reasons.
+* Names beside a coin: 스와핑(롱) / 스와핑(숏) / 스와핑(채움), 마켓패닉(롱) / 마켓패닉(채움). Every time shown is a real instant; a hold is real buy to real sell.
+* A reported symptom is fixed for its whole class in one delivery. Token saving without losing quality: read ranges, run the touched tests, copy the last workflow, no recap.

@@ -20,7 +20,7 @@ STATUS_FILE = "panic_status.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 TF = "day"
 TITLE = {"PANIC": "마켓패닉(롱)", "REL": "마켓패닉(롱)", "TREND": "마켓패닉(롱)", "FILL": "마켓패닉(채움)"}   # 1.7.2 (owner): only 롱 / 채움; the sleeve stays in `rule` and in the reason
-TREND_REASON = {"MARKET_TREND_RSI20_BUY": "트렌드 조각 매수", "MT_TP1": "1차 목표 전량 매도", "MT1118_HOLD_DEADLINE": "48시간 만료", "MT1118_STOP_15PCT": "-15% 손절",
+TREND_REASON = {"MARKET_TREND_RSI20_BUY": "마켓패닉 매수 (BTC 하락 + 깊은 눌림)", "MT_TP1": "1차 목표 전량 매도", "MT1118_HOLD_DEADLINE": "48시간 만료", "MT1118_STOP_15PCT": "-15% 손절",
                 "NL1120_LOOKBACK_LOW_CLOSE_STOP": "저점 이탈 종가 손절"}
 BARS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS mp_bars(market TEXT NOT NULL, day INTEGER NOT NULL, o REAL, h REAL, l REAL, c REAL, vol REAL, val REAL, PRIMARY KEY(market, day));
@@ -205,7 +205,7 @@ def _build(cx, root=None):
                           "entry_price": p["entry"], "qty0": "%.8g" % p["qty0"], "qty": "%.8g" % p["qty"], "peak": "%.8g" % p["mark"], "mark": "%.8g" % p["mark"], "last_price": p["mark"],
                           "mark_at": 0, "status": "OPEN", "hold_until": p["entry_at"], "buy_amount": round(p["cost_open"]), "buy_score": None, "rule": "TREND", "rule_title": TITLE["TREND"],
                           "leg_side": "TREND", "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
-                          "entry_reason": "마켓패닉 · 트렌드 조각 · BTC 하락 + 깊은 눌림 + 72시간 급락일 때만 매수 · 1차 목표 전량 매도 · 48시간 (마켓트렌드 지갑에서 체결, 계좌는 마켓패닉 공용, 모의)"})
+                          "entry_reason": "마켓패닉 · BTC 하락 + 깊은 눌림 + 72시간 급락일 때만 매수 · 1차 목표 전량 매도 · 48시간 (마켓트렌드 지갑에서 체결, 계좌는 마켓패닉 공용, 모의)"})
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
@@ -223,7 +223,7 @@ def _build(cx, root=None):
         if p["status"] == "CLOSED":
             ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
                                 price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
+                                reason={"MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
                                     "YIELD": "패닉·상대 저평가·트렌드에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"])))
     for r in tb["rows"]:
         sell = str(r["side"]).upper() == "SELL"

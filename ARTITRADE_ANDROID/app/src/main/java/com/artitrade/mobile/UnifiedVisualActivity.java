@@ -4450,7 +4450,8 @@ public final class UnifiedVisualActivity extends Activity {
         body.addView(lower,lowerLp);
         bindFastVisiblePrice(p,scopeMarket,nowValue,dot,"","");
 
-        if(withActions&&!virtualShort){
+        // 1.8.0 (owner): 스와핑 / 마켓패닉 holdings can be sold by hand (whole position, paper); only the reference-bar / MA virtual shorts cannot
+        if(withActions&&(!virtualShort||"swap".equals(sourceStrategy)||"panic".equals(sourceStrategy))){
             LinearLayout actions=new LinearLayout(this);
             actions.setPadding(0,dp(8),0,0);
             Button sell=button("강제매도",false,()->showManualSellInfo(p,sourceStrategy));
@@ -5972,6 +5973,20 @@ public final class UnifiedVisualActivity extends Activity {
         content.addView(header,new LinearLayout.LayoutParams(-1,dp(45)));
         if(total==0){
             empty(uiSnapshot.totals.isEmpty()?"원장 화면 사전로딩 중":"선택한 목록에 기록 없음");
+            if("coin".equals(market)&&"ma".equals(strategy)&&("pending".equals(kind)||"positions".equals(kind))){
+                // 1.8.0 (owner): why the coin MA has no buy-wait / holding, written where the list is empty
+                try{
+                    JSONObject lr=copyCache().optJSONObject("local_records");
+                    JSONObject ma=lr==null?null:lr.optJSONObject("coin");
+                    ma=ma==null?null:ma.optJSONObject("ma");
+                    JSONObject ws=ma==null?null:ma.optJSONObject("wait_status");
+                    String why=ws==null?"":ws.optString("text","");
+                    if(!why.isEmpty()){
+                        TextView w=text(why,12);w.setTextColor(Color.rgb(181,202,221));w.setPadding(dp(8),0,dp(8),dp(10));
+                        content.addView(w,new LinearLayout.LayoutParams(-1,-2));
+                    }
+                }catch(Exception ignored){}
+            }
             return;
         }
         int first=historyStart(kind,total),last=HistoryPager.end(first,total);
@@ -6285,7 +6300,8 @@ public final class UnifiedVisualActivity extends Activity {
     }
 
     private void showManualSellInfo(JSONObject position,String owner){
-        final String[] quantities={"전량 (100%)","절반 (50%)","25%"};
+        final boolean wholeOnly="swap".equals(owner)||"panic".equals(owner);     // 1.8.0: these accounts hold whole positions
+        final String[] quantities=wholeOnly?new String[]{"전량 (100%)"}:new String[]{"전량 (100%)","절반 (50%)","25%"};
         final int[] selected={0};
         String identity=nameOf(position);
         new AlertDialog.Builder(this).setTitle(identity+" · 가상계좌 강제매도")

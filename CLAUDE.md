@@ -4,6 +4,8 @@
 
 **Token saving (owner 2026-12-11, same quality, least usage): follow `docs/artitrade/TOKEN_SAVING.md` (cut long lines, read only needed ranges, bookkeeping via `tools/artitrade/add_release_entry.py`, no subagents unless asked).**
 
+**R37 (every answer, owner 2026-12-13): before saying 'cannot / needs approval / next time' read `docs/artitrade/ANSWER_CHECKLIST.md` (R16 quiet-hour jobs after the close / weekends solve most 'cannot'; a replaced strategy - 마켓트렌드, 기준봉, 판단점수 - is never listed or built for; 마켓패닉 is ONE strategy, never 'pieces / sleeves'; names 스와핑(롱/숏/채움), 마켓패닉(롱/채움); times are real instants) (USER_STANDING_RULES R37).**
+
 **R36 (every answer): do not ask the owner a question the standing rules already settle (a variant that lowers net profit is not applied, a replaced strategy is not used): decide, apply, state it in one line (USER_STANDING_RULES R36).**
 
 **R35 (every coin strategy / paper engine): a resting limit order fills at its limit price with NO slippage (fee and the trade-through rule only); slippage only on market-type fills (USER_STANDING_RULES R35).**

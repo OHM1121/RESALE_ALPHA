@@ -207,7 +207,10 @@
         "ARTITRADE_ANDROID/app/src/main/python/display_names_v170.py",
         "ARTITRADE_ANDROID/app/src/main/python/trade_basis_hub_v174.py",
         "ARTITRADE_ANDROID/app/src/main/python/real_times_v176.py",
-        "ARTITRADE_ANDROID/app/src/main/python/buy_indicators_v178.py"
+        "ARTITRADE_ANDROID/app/src/main/python/buy_indicators_v178.py",
+        "ARTITRADE_ANDROID/app/src/main/python/hub_manual_sell_v179.py",
+        "ARTITRADE_ANDROID/app/src/main/python/stock_indicators_night_v180.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ma_wait_status_v180.py"
       ],
       "depends_on": [
         "STOCK_FEED",

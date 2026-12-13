@@ -1013,3 +1013,6 @@ a new instruction appears different. Cross-check original
 - **예상 결함:** research (2024-01 .. 2026-12-11, 2,000,000원, 스와핑 compounding, 채움 fixed, no withdrawal): +8,831,677 -> +14,204,820원 (RSI < 20) and +15,686,586 -> +23,865,729원 (RSI <= 10); the upper bound (compounding grows one buy to millions of won, the slippage assumptions do not hold at that size); the 342 dropped signals were still positive on average (+3.18 %) - the gain comes from the 5 slots going to deeper dips; the short leg of the research uses Binance perpetual daily bars; survivorship (20 coins liquid today); the FILL thread and the daily scan write one state (lock + re-read); device behaviour UNVERIFIED.
 - **Decision:** explicit owner order (2026-12-13); PAPER only (R28).
 
+
+## 2026-12-13 R37 answer quality contract (owner)
+Owner: the assistant answered "cannot" where the standing R16 rule already allowed a night job, listed a replaced strategy, and used "pieces" for 마켓패닉. New standing contract R37 (`ANSWER_CHECKLIST.md`). Supersedes nothing; R36 and R16 stay.

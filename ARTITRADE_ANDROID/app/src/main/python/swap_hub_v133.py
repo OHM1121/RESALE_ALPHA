@@ -124,7 +124,7 @@ def _build(cx):
         if p["status"] == "CLOSED":
             ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL" if E.is_upbit(p["side"]) else "BUY",
                                 qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)), price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"]), "NO_DATA": "시세 중단(상장폐지·거래정지): 마지막 종가로 정리", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
+                                reason={"MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"]), "NO_DATA": "시세 중단(상장폐지·거래정지): 마지막 종가로 정리", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
                                          "YIELD": "스와핑 진입에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
                                 funding_pct=p["funding_pct"], late=bool(p["late"])))
     ex_rows.sort(key=lambda e: e["id"], reverse=True)

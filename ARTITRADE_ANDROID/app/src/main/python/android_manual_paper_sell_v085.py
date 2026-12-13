@@ -252,8 +252,9 @@ def perform(raw):
         market=req.get('market');strategy=req.get('strategy')
         code=str(req.get('code') or '')
         if market not in ('stock','coin'):return _fail('INVALID_MARKET')
-        if strategy not in ('at','ma','general','trend','gmo','close'):
+        if strategy not in ('at','ma','general','trend','gmo','close','swap','panic'):
             return _fail('INVALID_STRATEGY')
+        if strategy in ('swap','panic') and market!='coin':return _fail('WRONG_OWNER')
         if market=='stock' and strategy=='general':return _fail('WRONG_OWNER')
         if market=='coin' and strategy in ('at','gmo','close'):return _fail('WRONG_OWNER')
         if market=='stock' and not (code.isdigit() and len(code)==6):
@@ -287,6 +288,10 @@ def perform(raw):
             filled=_stock_close(rt,request)
         elif strategy=='trend':
             filled=_trend(rt,request)
+        elif market=='coin' and strategy in ('swap','panic'):
+            if abs(percent-100.0)>1e-9:raise ValueError('HUB_ONLY_WHOLE_POSITION')   # 1.8.0: these accounts hold whole positions
+            import hub_manual_sell_v179 as _hub
+            filled=_hub.perform(rt.root,strategy,position_id,expected_qty)
         elif market=='coin' and strategy in ('general','ma'):
             filled=_coin(rt,request,strategy)
         else:

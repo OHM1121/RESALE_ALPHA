@@ -2005,6 +2005,15 @@ def hub_records_ui_v104():
                     _bi_err._status(root, alive=False, error='START_FAILED ' + type(_bi_exc).__name__ + ': ' + str(_bi_exc)[:120])
                 except Exception:
                     pass
+            try:
+                import stock_indicators_night_v180 as _sin
+                _sin.start(root)   # 1.8.0: the stock buy / sell bar numbers, written in the quiet hours only (R16)
+            except Exception as _sin_exc:
+                try:
+                    import stock_indicators_night_v180 as _sin_err
+                    _sin_err._status(root, alive=False, error='START_FAILED ' + type(_sin_exc).__name__ + ': ' + str(_sin_exc)[:120])
+                except Exception:
+                    pass
             import swap_v133 as _swap
             _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
             try:
@@ -2207,6 +2216,12 @@ def _hub_records_v078(self,for_ui=False):
             _dn.apply_stock(out,self.root)
         except Exception as exc:
             self._err('display_names_v170',exc)
+        # 1.8.0: why the coin MA has no buy-wait / holding, as one line for the empty lists (read-only)
+        try:
+            import ma_wait_status_v180 as _maw
+            out.setdefault('coin',{}).setdefault('ma',{})['wait_status']=_maw.summary(self.root)
+        except Exception as exc:
+            self._err('ma_wait_status_v180',exc)
         # The dedicated Research screen is removed from v0.0.1. Its full
         # historical SQLite joins/legacy score reconciliation must not run
         # again on every 6.5s UI snapshot; full original ledger/AI export

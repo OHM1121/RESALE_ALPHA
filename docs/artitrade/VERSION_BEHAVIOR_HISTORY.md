@@ -554,3 +554,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.9
 * The indicator recorder (1.7.8) reads the coin MA ledger only; the coin MarketTrend is replaced by 마켓패닉 and is not recorded (R36).
+
+## 1.8.0
+* 강제매도 of a 스와핑 / 마켓패닉 holding: the button is back on the holding card (whole position only); the sale uses the real book (Upbit best bid, Bybit last) with market slippage, is recorded as 강제매도(사용자 확인) with the real instant. No real order exists.
+* Stock numbers (AT, close, stock MA): a night job writes RSI / MA / Bollinger of the buy and sell bar into stock/indicators/buy_indicators.sqlite3, only outside weekdays 07:55-20:05 KST, 40 trades a night, through the shared Kiwoom rate gate. The ledger columns are detected; what cannot be found is listed in stock/indicators/buy_indicators_status.json (report). Normal: a stock trade shows its numbers the morning after its buy.
+* Coin MA empty lists (buy-wait / holdings) show one line: BTC against its 50-day average, BTC 24 h and the rejection reasons of the last hour.
+* R37 answer contract (docs/artitrade/ANSWER_CHECKLIST.md).

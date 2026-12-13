@@ -250,12 +250,21 @@ def lookup_batch(root: str, requests_json: str) -> str:
                     from trade_decision_basis_v095 import from_original
                     output[key].update(from_original(base,market,strategy,frame,
                         symbol,pid,side,execution_id,at=at))
-                except (ImportError,sqlite3.Error,ValueError,TypeError,KeyError):
+                except (ImportError,sqlite3.Error,ValueError,TypeError,KeyError,IndexError):
                     pass
             if market == 'coin' and strategy == 'ma' and execution_id.isdigit():
                 try:                                              # 1.7.8: the indicator numbers of the buy / sell bar (RSI, moving averages ...)
                     from buy_indicators_v178 import basis_text
                     line = basis_text(base, strategy, execution_id)
+                    if line:
+                        old_basis = str(output[key].get('verified_trade_basis') or '')
+                        output[key]['verified_trade_basis'] = (old_basis + ' · ' if old_basis else '') + line
+                except (ImportError, ValueError, TypeError):
+                    pass
+            if market == 'stock' and strategy in ('at', 'ma', 'close') and execution_id.isdigit():
+                try:                                              # 1.8.0: the stock numbers written by the night job
+                    from stock_indicators_night_v180 import basis_text as stock_basis
+                    line = stock_basis(base, strategy, execution_id)
                     if line:
                         old_basis = str(output[key].get('verified_trade_basis') or '')
                         output[key]['verified_trade_basis'] = (old_basis + ' · ' if old_basis else '') + line
