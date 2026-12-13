@@ -10,6 +10,9 @@ NAV = [("home", "홈", None), ("holdings", "보유", None), ("waiting", "매수�
        ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드(주식)", None),
        ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("analysis", "분석", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
 
+# Feature modules (ui/feature_*.py) add pages / nav entries / top-bar buttons without touching this file: FEATURES lists them, each has install(win).
+from . import features
+
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
         super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
@@ -18,11 +21,15 @@ class MainWindow(QtWidgets.QMainWindow):
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
         self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
+        self.nav_sections = {}; self._cur_section = None; self._nav_layout = nl
         for key, title, _ in NAV:
-            if key == "sep": nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); continue
+            if key == "sep":
+                nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); self._cur_section = title; self.nav_sections[title] = nl.count(); continue
             if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)
-            b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k)); nl.addWidget(b); self.btns[key] = b
+            self._add_nav_button(nl, key, title)
+            if self._cur_section: self.nav_sections[self._cur_section] = nl.count()
         for p in self.pages.values(): self.stack.addWidget(p)
+        self.nav_titles = {k: t for k, t, _ in NAV if k != "sep"}
         nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
         bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
@@ -38,10 +45,35 @@ class MainWindow(QtWidgets.QMainWindow):
             if hasattr(pg, "buy_now_requested"): pg.buy_now_requested.connect(self.buy_now)
             if hasattr(pg, "detail_requested"): pg.detail_requested.connect(lambda row, m, title, kind: dialogs.trade_detail(self, row, m, title, kind))
         self.pages["operation"].save_requested.connect(self.save_operation); sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
-        self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot)
+        self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
+        features.install_all(self)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
+    def _add_nav_button(self, layout, key, title, index=None):
+        b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k))
+        layout.insertWidget(index, b) if index is not None else layout.addWidget(b); self.btns[key] = b
+    def add_page(self, key, title, page, section=None):
+        """Register a screen (called by feature modules). section = the nav heading to list it under ('코인 · 업비트', '주식', '기록'), None = '기록'."""
+        self.pages[key] = page; self.stack.addWidget(page); self.nav_titles[key] = title; section = section or "기록"
+        idx = self.nav_sections.get(section); self._add_nav_button(self._nav_layout, key, title, idx)
+        for k, v in list(self.nav_sections.items()):
+            if idx is not None and v >= idx: self.nav_sections[k] = v + 1
+        if hasattr(page, "sell_requested"): page.sell_requested.connect(self.sell)
+        if hasattr(page, "buy_now_requested"): page.buy_now_requested.connect(self.buy_now)
+        if hasattr(page, "detail_requested"): page.detail_requested.connect(lambda row, m, t, kind: dialogs.trade_detail(self, row, m, t, kind))
+        return page
+    def replace_page(self, key, page):
+        """Swap an existing screen for a richer one (feature modules); the nav button and title stay."""
+        old = self.pages[key]; idx = self.stack.indexOf(old); self.stack.removeWidget(old); old.deleteLater(); self.pages[key] = page; self.stack.insertWidget(idx, page)
+        if hasattr(page, "sell_requested"): page.sell_requested.connect(self.sell)
+        if hasattr(page, "buy_now_requested"): page.buy_now_requested.connect(self.buy_now)
+        if hasattr(page, "detail_requested"): page.detail_requested.connect(lambda row, m, t, kind: dialogs.trade_detail(self, row, m, t, kind))
+        if self.current == key: self.stack.setCurrentWidget(page); self.hub.last and page.update_data(self.hub.last)
+        return page
+    def add_topbar_button(self, text, slot):
+        b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot)
+        self.topbar.insertWidget(self.topbar.indexOf(self.topbar_anchor), b); return b
     def go(self, key):
-        self.current = key; self.stack.setCurrentWidget(self.pages[key]); self.title.setText(next((t for k, t, _ in NAV if k == key), key))
+        self.current = key; self.stack.setCurrentWidget(self.pages[key]); self.title.setText(self.nav_titles.get(key, key))
         for k, b in self.btns.items(): b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
         d = self.hub.last
         if d: self.pages[key].update_data(d)
