@@ -189,4 +189,26 @@ class PendingImport(unittest.TestCase):
                 from artitrade_pc import core, shims; shims.install(); import sys as _s; _s.path.insert(0, str(core.prepare_core())); _s.path.insert(0, str(paths.engine_python_dir()))
                 importer.request(empty); r = importer.apply_pending(); self.assertFalse(r["ok"]); self.assertEqual(r["reason"], "NO_LEDGER_BACKUP_PARTS_IN_FOLDER")
             finally: os.environ.pop("ARTITRADE_PC_HOME")
+
+class PeriodicRecheck(unittest.TestCase):
+    def test_periodic_recheck_never_runs_the_file_rewriting_migrations(self):
+        """Regression (found on Windows CI): legacy_purge_v012 rewrites/deletes ledger files while the engine holds them open -> WinError 32 and a false block."""
+        from artitrade_pc import guard
+        called = []
+        import importlib; real = importlib.import_module
+        def spy(name, *a, **k):
+            if name in ("legacy_purge_v012", "cfg_single_paper_cleanup_v015", "ledger_reset_v0130", "ledger_reset_v114", "history_reset_v0140", "candidate_reset_v0150"): called.append(name)
+            return real(name, *a, **k)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+            os.environ["ARTITRADE_PC_HOME"] = t; from artitrade_pc import host as H; h = H.EngineHost()
+            try: h.start()
+            except H.FreshStartRequired: guard.fresh_start(); h.start()
+            try:
+                importlib.import_module = spy
+                try: h.recheck(); h.recheck()
+                finally: importlib.import_module = real
+                self.assertEqual(called, [])
+            finally: h.stop(); os.environ.pop("ARTITRADE_PC_HOME")
+if __name__ == "__main__": unittest.main()
+
 if __name__ == "__main__": unittest.main()

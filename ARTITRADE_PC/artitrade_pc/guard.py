@@ -75,8 +75,9 @@ def fresh_start():
     return phase
 
 _once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False}
-def verify() -> dict:
-    """LedgerAntiRollbackV002.verify: raises GuardBlocked when the ledger cannot be proven monotonic. The one-time historic migrations run in the phone's order, once per process."""
+def verify(migrations=True) -> dict:
+    """LedgerAntiRollbackV002.verify: raises GuardBlocked when the ledger cannot be proven monotonic. The one-time historic migrations run in the phone's order, once per process.
+    migrations=False is the periodic re-proof while the engine runs: the migrations are written to run BEFORE any engine starts (they rewrite / delete ledger files; Android allows that on open files, Windows does not)."""
     epoch = read_marker()
     if epoch is None or epoch.get("state") != "COMMITTED": raise GuardBlocked("PAPER_EPOCH_NOT_COMMITTED_NO_TRADING")
     w = Prefs(GUARD_PREF); remembered = w.get("epoch_id"); eid = epoch["epoch_id"]
@@ -93,13 +94,13 @@ def verify() -> dict:
     independent = _files() / DISK_WITNESS
     if remembered and not independent.is_file(): raise GuardBlocked("LEDGER_GUARD_WITNESS_MISSING_NO_AUTORESET")
     def mod(n): return importlib.import_module(n)
-    if root.is_dir() and independent.is_file(): mod("legacy_purge_v012").run_once(str(root))
-    if not _once["cfg"] and root.is_dir() and independent.is_file():
+    if migrations and root.is_dir() and independent.is_file(): mod("legacy_purge_v012").run_once(str(root))
+    if migrations and not _once["cfg"] and root.is_dir() and independent.is_file():
         try:
             r = json.loads(mod("cfg_single_paper_cleanup_v015").run_json(str(root))); w.put(cfg_single_v015_status=r.get("status", "UNVERIFIED"), cfg_single_v015_reason=r.get("reason", ""))
         finally: _once["cfg"] = True
     for key, name, pref, need_witness in (("r0130", "ledger_reset_v0130", "ledger_reset_v0130_status", True), ("r114", "ledger_reset_v114", "ledger_reset_v114_status", True), ("h0140", "history_reset_v0140", "history_reset_v0140_status", False), ("c0150", "candidate_reset_v0150", "candidate_reset_v0150_status", False)):
-        if _once[key] or not root.is_dir() or (need_witness and not independent.is_file()): continue
+        if not migrations or _once[key] or not root.is_dir() or (need_witness and not independent.is_file()): continue
         _once[key] = True
         try:
             r = json.loads(mod(name).run_json(str(root))); w.put(**{pref: r.get("status", r.get("skipped", "UNVERIFIED"))})

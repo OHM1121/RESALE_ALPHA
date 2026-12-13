@@ -46,7 +46,7 @@ class EngineHost:
     def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
     def recheck(self):
         """Periodic re-proof (every 30 s on the phone). On failure: store the block, stop the engine, raise."""
-        try: guard.verify()
+        try: guard.verify(migrations=False)
         except Exception as e:
             guard.block(e); self.stop(); raise
     def stop(self):
