@@ -192,6 +192,51 @@ class Cycle(unittest.TestCase):
             lg.close()
 
 
+class TwoAccounts(unittest.TestCase):
+    """The 채움 of 스와핑 and the 채움 of 마켓패닉 buy the SAME coin on the same signal: two ledgers, two position lists, two profits; a sale in one never touches the other."""
+    NOW = Cycle.NOW
+
+    def test_same_coin_in_both_accounts_is_independent_and_sold_separately(self):
+        import market_panic_ledger_v159 as PL
+        import json
+        with tempfile.TemporaryDirectory() as root:
+            swap = LG.Ledger(root)
+            panic = PL.Ledger(root)
+            self.assertNotEqual(str(swap.path), str(panic.path))                      # coin/swap/swap_paper.sqlite3 vs coin/panic/panic_paper.sqlite3
+            src = FakeSource(self.NOW, 100.0, 97.0, {"KRW-ETH": -0.08})
+            SF.step(root, swap, src, self.NOW)
+            PF.step(root, panic, src, self.NOW)
+            sw = [p for p in E.Book(state=swap.load_state()["book"]).open if p["market"] == "KRW-ETH"]
+            pn = [p for p in panic.load_state()["open"] if p["market"] == "KRW-ETH"]
+            self.assertEqual((len(sw), len(pn)), (1, 1))
+            self.assertEqual((sw[0]["size"], pn[0]["cost"]), (400_000, 200_000))        # each account sizes its own buy
+            hub_sw = H.ledger_record(root)
+            hub_pn = PL.ledger_record(root)
+            uid_sw = {p["position_uid"] for p in hub_sw["positions"]}
+            uid_pn = {p["position_uid"] for p in hub_pn["positions"]}
+            self.assertTrue(all(u.startswith("SWAP:") for u in uid_sw))
+            self.assertTrue(all(u.startswith("PANIC:") for u in uid_pn))
+            self.assertFalse(uid_sw & uid_pn)                                           # even when the numeric ids are equal the uids differ
+            entry_sw, entry_pn = sw[0]["entry"], pn[0]["entry"]
+            later = self.NOW + 900
+            hit = FakeSource(later, 100.0, 99.5, {}, highs={"KRW-ETH": {src.bar + 600: max(entry_sw, entry_pn) * 1.031}})
+            SF.step(root, swap, hit, later)                                              # only the 스와핑 account is stepped: its ETH sells, the 마켓패닉 ETH stays
+            self.assertEqual([p for p in E.Book(state=swap.load_state()["book"]).open if p["market"] == "KRW-ETH"], [])
+            self.assertEqual(len([p for p in panic.load_state()["open"] if p["market"] == "KRW-ETH"]), 1)
+            sells_pn = [e for e in PL.ledger_record(root)["executions"] if e["side"] == "SELL"]
+            self.assertEqual(sells_pn, [])
+            PF.step(root, panic, hit, later)                                             # now the 마켓패닉 account reaches its own target and sells ITS position only
+            self.assertEqual([p for p in panic.load_state()["open"] if p["market"] == "KRW-ETH"], [])
+            sells_sw = [e for e in H.ledger_record(root)["executions"] if e["side"] == "SELL"]
+            sells_pn = [e for e in PL.ledger_record(root)["executions"] if e["side"] == "SELL"]
+            self.assertEqual((len(sells_sw), len(sells_pn)), (1, 1))
+            self.assertNotEqual(sells_sw[0]["position_uid"], sells_pn[0]["position_uid"])
+            self.assertGreater(E.Book(state=swap.load_state()["book"]).month_pnl, 0)
+            self.assertGreater(panic.load_state()["realized"], 0)
+            swap.close()
+            panic.close()
+
+
 class Wiring(unittest.TestCase):
     def test_runtime_starts_it_next_to_the_swap_thread_and_run_days_rereads_inside_the_lock(self):
         text = (PY / "android_runtime_v078.py").read_text()

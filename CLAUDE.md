@@ -4,6 +4,8 @@
 
 **Token saving (owner 2026-12-11, same quality, least usage): follow `docs/artitrade/TOKEN_SAVING.md` (cut long lines, read only needed ranges, bookkeeping via `tools/artitrade/add_release_entry.py`, no subagents unless asked).**
 
+**R36 (every answer): do not ask the owner a question the standing rules already settle (a variant that lowers net profit is not applied, a replaced strategy is not used): decide, apply, state it in one line (USER_STANDING_RULES R36).**
+
 **R35 (every coin strategy / paper engine): a resting limit order fills at its limit price with NO slippage (fee and the trade-through rule only); slippage only on market-type fills (USER_STANDING_RULES R35).**
 
 **R34 (every research answer): report ONLY a result that beats the previous best value already given to the owner (show old vs new); otherwise answer one line `개선 사항 없음` and nothing else (USER_STANDING_RULES R34).**

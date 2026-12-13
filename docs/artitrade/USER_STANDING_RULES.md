@@ -289,3 +289,6 @@ Owner instruction, applies to EVERY job in EVERY session: keep, on GitHub, a his
 ## R35 (owner 2026-12-13): a resting limit order has NO slippage
 Every coin strategy research / paper engine whose entry or exit can be a resting limit order fills at the limit price (no slippage); the only realism guard is the trade-through rule (price must trade through the limit) and the fee. Slippage is charged only on market-type fills (market buy, stop / trail / time-close sells). Existing replays that charged slippage on a limit fill are corrected when next used (panic limit buy fixed in research 2026-12-13; engine `PANIC_SLIP` on entry changes in the next build).
 
+## R36 (owner 2026-12-13): do not ask the owner for a decision whose answer is already clear
+If a choice is decided by the rules already given (a variant that lowers the net profit is not applied; the strategy that replaced another is the one in use; a plan A / plan B comparison has a clear winner), DECIDE it, apply it, and state it in one line. Ask only when the owner's own money / rules / strategy definition really has two reasonable answers that the standing rules do not settle. Never end a report with a question the previous answers already settled.
+
