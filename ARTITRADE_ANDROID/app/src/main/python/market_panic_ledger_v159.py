@@ -175,7 +175,7 @@ def _build(cx, root=None):
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "PANIC:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
                           "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if fill and p.get("entry_at") else LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
-                          "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + E.FILL_HOURS * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
+                          "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + E.FILL_HOURS * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
                           "entry_reason": ("마켓패닉 · 채움 · %s · 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 패닉·상대 저평가·트렌드가 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % what) if fill else
                                           ("마켓패닉 · %s · %s · 기준가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), what, _f(p["limit_price"])))})

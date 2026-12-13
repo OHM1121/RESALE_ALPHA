@@ -97,7 +97,7 @@ def _build(cx):
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "SWAP:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
                           "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if fill and p.get("entry_at") else LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
-                          "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + 24 * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
+                          "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + 24 * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": p["side"] == "SHORT", "unrealized_pnl": round(u), "net_pnl": round(u),
                           "entry_reason": ("스와핑 · 채움 · BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%) 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 스와핑 진입이 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % (100 * _f(p["rsi"]))) if fill else
                                           ("스와핑 · %s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"])))})

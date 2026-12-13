@@ -42,6 +42,14 @@ class Names(unittest.TestCase):
             DN._SNAMES.clear(); DN._SSTATE["loaded"] = False
 
 
+class MarkAge(unittest.TestCase):
+    def test_hub_mark_at_is_milliseconds_the_screen_formats_as_age(self):
+        # the ledgers store time.time() (seconds); the screen's priceAge() takes milliseconds ("498706시간 전" when seconds were passed)
+        import inspect
+        self.assertIn('int(p.get("mark_at") or 0) * 1000', inspect.getsource(SH))
+        self.assertIn('int(p.get("mark_at") or 0) * 1000', inspect.getsource(MH))
+
+
 class LateScan(unittest.TestCase):
     def _bars(self):
         rows = [[d, 100.0, 101.0, 99.0, 100.0 - (i if d > 5 else 0) * 2.0, 1e9] for i, d in enumerate(range(1, 12))]

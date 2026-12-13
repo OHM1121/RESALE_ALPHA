@@ -525,3 +525,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 * Recovery: the service notification opens the app on tap; after an engine-hang restart a loud notice "엔진이 멈춰 다시 시작했습니다 · 눌러서 화면 열기" is posted once per restart.
 * Link: `LINK_DOWN` carries `upbit_rest=ok:<ms>|err:<kind>` (one public Upbit call) - `ok` while the app feed is down means the app's own live feed stood still, not Upbit.
 * Watch for: names stay English only until the first Upbit name fetch succeeds; DEVICE_VERIFIED=false.
+
+## 1.7.1
+* Fixed: the price age of 스와핑 / 마켓패닉 positions showed "498706시간 전" (the hub passed seconds, the screen takes milliseconds). Normal now: "N초 전" / "N분 전".
