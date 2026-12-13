@@ -27,13 +27,13 @@ jobs:
       PREVIOUS_VERSION_CODE: '305'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
-      SOURCE: f539ff50a9c6aa0dfaa40611f694b18edb22924d
+      SOURCE: f98ebe4ba53ebb5b9269c632a9ea327e4289f0da
       SIGNER_SHA256: 37967ed67598f4137045db4a31b16e156993f6c7c88c9d93d0905b27d5f723c6
       PATCHED_ENGINE_SHA256: 7e2b350e782311083df5e74de1c6fac14a2991af3f7d6637c88b557a327c630c
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f539ff50a9c6aa0dfaa40611f694b18edb22924d
+          ref: f98ebe4ba53ebb5b9269c632a9ea327e4289f0da
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
