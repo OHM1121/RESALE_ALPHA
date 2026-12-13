@@ -22,7 +22,7 @@ class Parity(unittest.TestCase):
                     p = PC / "artitrade_pc" / part.replace("artitrade_pc/", ""); self.assertTrue(p.exists(), f"{name}: {part}")
     def test_every_callattr_name_is_used_by_the_pc_code(self):
         java = "".join(p.read_text(encoding="utf-8") for p in (REPO / "ARTITRADE_ANDROID/app/src/main/java").rglob("*.java"))
-        names = set(re.findall(r'callAttr\(\s*"(\w+)"', java)) - {"insert", "hub_records"}     # insert = sys.path.insert; hub_records = full records for the retired MSERVER sync
+        names = set(re.findall(r'callAttr\(\s*"(\w+)"', java)) - {"insert", "hub_records", "ledger_audit"}     # insert = sys.path.insert; hub_records = full records for the retired MSERVER sync; ledger_audit = bridge method with no caller in the phone UI (checked: only its own definition)
         pc = "".join(p.read_text(encoding="utf-8") for p in (PC / "artitrade_pc").rglob("*.py"))
         missing = sorted(n for n in names if not re.search(r"\b" + n + r"\b", pc)); self.assertEqual(missing, [])
 if __name__ == "__main__": unittest.main()
