@@ -155,7 +155,7 @@ class JavaWiring(unittest.TestCase):
 
     def test_ledger_is_read_from_the_hub_and_never_from_the_general_coin_record(self):
         s = self.src("UnifiedVisualActivity.java")
-        self.assertIn('if("coin".equals(m)&&isShortStrategy(s)){', s)
+        self.assertIn('if("coin".equals(m)&&(isShortStrategy(s)||"swap".equals(s)||"panic".equals(s))){', s)   # 1.7.0: swap/panic own ledger too
         self.assertIn('if("coin".equals(m)&&isShortStrategy(s))return new JSONObject();', s)       # no research of the general strategy under the short tab
 
     def test_the_board_has_the_six_rules_in_the_owner_order_a_curve_and_trade_details(self):
