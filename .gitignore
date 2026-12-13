@@ -46,3 +46,4 @@ __pycache__/
 research_data/
 
 .claude/worktrees/
+.claude/outbox/
