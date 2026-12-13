@@ -84,7 +84,7 @@ jobs:
         with: {name: ARTITRADE_PC_WIN64, path: ARTITRADE_PC/out/*}
       - uses: actions/upload-artifact@v4
         with: {name: ARTITRADE_PC_SCREENSHOTS, path: ARTITRADE_PC/shot_*.png}
-      - name: Release (best effort: the token of this repository may not create releases; the artifact above is the deliverable)
+      - name: "Release (best effort - the token may not create releases; the artifact is the deliverable)"
         continue-on-error: true
         working-directory: ARTITRADE_PC
         env: {GH_TOKEN: '${{ github.token }}'}
