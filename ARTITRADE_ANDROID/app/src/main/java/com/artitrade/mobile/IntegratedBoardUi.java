@@ -42,6 +42,7 @@ final class IntegratedBoardUi {
     static final class Tile {
         String market = "", strategy = "", title = "";
         double total = Double.NaN, realized = Double.NaN, unrealized = Double.NaN, win = Double.NaN;
+        double vault = Double.NaN;                               // 1.7.4: 스와핑 금고 (the 20 % of month profits set aside); NaN = the strategy has none
         int closed = 0, held = 0;
         boolean error = false;
         JSONObject ruleSummary;                                  // short strategies only
@@ -69,7 +70,7 @@ final class IntegratedBoardUi {
     private final LinearLayout root;
     private int riseIndex = 0;
 
-    IntegratedBoardUi(Context context, double total, double realized, double unrealized, boolean complete, String incompleteText, ArrayList<Group> groups,
+    IntegratedBoardUi(Context context, double total, double realized, double unrealized, double vault, boolean complete, String incompleteText, ArrayList<Group> groups,
                       Map<String, Float> memory, Host host, View underHero) {
         this.c = context;
         this.memory = memory;
@@ -92,7 +93,7 @@ final class IntegratedBoardUi {
                 if (s != null) scaleMax = Math.max(scaleMax, Math.abs(s.optDouble("net_krw", 0d)));
             }
         }
-        hero(total, realized, unrealized, complete, incompleteText);
+        hero(total, realized, unrealized, vault, complete, incompleteText);
         if (underHero != null) {                                           // 1.4.2 (owner): the line chart sits directly under the result card
             LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(-1, -2);
             ul.setMargins(0, 0, 0, dp(6));
@@ -153,7 +154,7 @@ final class IntegratedBoardUi {
     }
 
     // ------------------------------------------------------------------ hero
-    private void hero(double total, double realized, double unrealized, boolean complete, String incompleteText) {
+    private void hero(double total, double realized, double unrealized, double vault, boolean complete, String incompleteText) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(12), dp(16), dp(12));
@@ -168,6 +169,11 @@ final class IntegratedBoardUi {
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, dp(30), 1f);
         pl.setMargins(dp(8), 0, 0, 0);
         pills.addView(pill("보유", unrealized, "hero|unrealized"), pl);
+        if (!Double.isNaN(vault)) {                                         // 1.7.4 (owner): 확정 / 보유 / 금고 - the money set aside leaves 확정 and lives in 금고
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(0, dp(30), 1f);
+            vl.setMargins(dp(8), 0, 0, 0);
+            pills.addView(pill("금고", vault, "hero|vault"), vl);
+        }
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, dp(30));
         pp.setMargins(0, dp(6), 0, 0);
         box.addView(pills, pp);
@@ -343,6 +349,11 @@ final class IntegratedBoardUi {
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, dp(22));
         hl.setMargins(0, dp(2), 0, 0);
         right.addView(amountLine("보유", t.unrealized, "hbar|" + t.market + "|" + t.strategy, groupMax), hl);
+        if (!Double.isNaN(t.vault)) {                                       // 1.7.4: the 스와핑 tile carries its 금고 line
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-1, dp(22));
+            vl.setMargins(0, dp(2), 0, 0);
+            right.addView(amountLine("금고", t.vault, "vbar|" + t.market + "|" + t.strategy, groupMax), vl);
+        }
         line.addView(right, new LinearLayout.LayoutParams(0, -2, 0.69f));
         box.addView(line, new LinearLayout.LayoutParams(-1, -2));
         return box;

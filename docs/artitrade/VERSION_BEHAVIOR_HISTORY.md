@@ -535,3 +535,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.7.3
 * Trade detail: the reference-bar/D-day/buy-day cell, the judgement-score cell and the realized-return cell are gone; the buy/sell basis is written out in full (reason + prices) under the strip.
 * 스와핑 / 마켓패닉 sales (Upbit longs and fillers) start a post-sale observation in the existing post-exit store (strategy swap / panic, frame day); the Bybit short is not observed. Normal: the observation shows after the first quotes arrive.
+
+## 1.7.4
+* 금고: the 20 % of a positive month profit that 스와핑 sets aside (a loss month is made good from it) is shown as 금고 on the strategy dashboard and as a third part (확정 / 보유 / 금고) on the integrated dashboard; 확정 no longer contains it, the total (확정 + 보유 + 금고) is unchanged.

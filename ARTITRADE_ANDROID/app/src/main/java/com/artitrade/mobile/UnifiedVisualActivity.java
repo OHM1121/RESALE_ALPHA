@@ -4137,8 +4137,20 @@ public final class UnifiedVisualActivity extends Activity {
     private String integratedBoardKey="";
 
     /** 1.1.8 (#243): the integrated dashboard per strategy in three groups (stock / coin Upbit / coin virtual short Bybit), see IntegratedBoardUi. */
+    /** 1.7.4 (owner 2026-12-13): the savings of 스와핑 (20 % of a positive month profit is set aside, a loss month is made good from it). NaN = no 스와핑 record yet. */
+    private double swapVault(JSONObject snapshot){
+        try{
+            JSONObject led=ledger(snapshot,"coin","swap");
+            JSONObject sw=led==null?null:led.optJSONObject("swap");
+            if(sw==null||!sw.has("withdrawn")||sw.isNull("withdrawn"))return Double.NaN;
+            double v=sw.optDouble("withdrawn",Double.NaN);
+            return finite(v)?v:Double.NaN;
+        }catch(Exception e){return Double.NaN;}
+    }
+
     private void renderIntegratedHome(){
         double realized=0,unrealized=0;
+        final double vault=swapVault(copyCache());
         int knownR=0,knownU=0,totalScopes=0;
         boolean anyError=false;
         for(String m:new String[]{"stock","coin"}){
@@ -4165,6 +4177,7 @@ public final class UnifiedVisualActivity extends Activity {
                 tile.market=m;tile.strategy=def[0];tile.title=def[1];
                 tile.total=v.total;tile.realized=v.realized;tile.unrealized=v.unrealized;tile.win=v.win;
                 tile.closed=v.flowSold;tile.held=v.positions.length();tile.error=v.sourceError;
+                if("coin".equals(m)&&"swap".equals(def[0])&&finite(vault)){tile.vault=vault;if(finite(tile.realized))tile.realized-=vault;}   // 1.7.4: 확정 excludes what sits in the 금고
                 group.tiles.add(tile);
             }
             groups.add(group);
@@ -4173,7 +4186,7 @@ public final class UnifiedVisualActivity extends Activity {
         if(!visit.equals(integratedBoardKey)){integratedBoardMemory.remove("entered");integratedBoardKey=visit;}
         LinearLayout allGraph=integratedTrend(uiSnapshot.trends.get("integrated/all"),
             "전 전략 실현손익 추세 · 주식 + 코인 합산",104);
-        IntegratedBoardUi board=new IntegratedBoardUi(this,realized+unrealized,knownR>0?realized:Double.NaN,knownU>0?unrealized:Double.NaN,
+        IntegratedBoardUi board=new IntegratedBoardUi(this,realized+unrealized,knownR>0?(finite(vault)?realized-vault:realized):Double.NaN,knownU>0?unrealized:Double.NaN,vault,
             complete,anyError?"원장 조회 오류":"원장 확인 중",groups,integratedBoardMemory,new IntegratedBoardUi.Host(){
                 @Override public void open(String m,String s){
                     integratedMode=false;market=m;strategy=s;
@@ -4901,10 +4914,24 @@ public final class UnifiedVisualActivity extends Activity {
         head.addView(foldPill(folded,accent),new LinearLayout.LayoutParams(-2,dp(30)));
         box.addView(head);
         PnlSplitView split=new PnlSplitView(this);
-        split.set(q.realized,q.unrealized,scale);
+        final double vault="coin".equals(market)&&"swap".equals(strategy)?swapVault(copyCache()):Double.NaN;   // 1.7.4
+        split.set(finite(vault)&&finite(q.realized)?q.realized-vault:q.realized,q.unrealized,scale);
         LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,dp(PnlSplitView.HEIGHT_DP));
         sl.setMargins(0,dp(2),0,0);
         box.addView(split,sl);
+        if(finite(vault)){
+            // 스와핑 금고: the 20 % of a positive month profit set aside (a loss month is made good from it); 확정 above excludes it
+            LinearLayout vrow=new LinearLayout(this);
+            vrow.setGravity(Gravity.CENTER_VERTICAL);
+            vrow.setPadding(0,dp(2),0,dp(2));
+            TextView vk=text("금고",12);vk.setTypeface(null,Typeface.BOLD);
+            vrow.addView(vk,new LinearLayout.LayoutParams(dp(52),-2));
+            TextView vh=text("매달 수익의 20% 따로 보관",11);vh.setTextColor(PremiumUi.MUTED);vh.setSingleLine(true);
+            vrow.addView(vh,new LinearLayout.LayoutParams(0,-2,1));
+            TextView vv=text(WonFormat.signed(vault),13);vv.setTypeface(null,Typeface.BOLD);vv.setSingleLine(true);paintProfit(vv,vault);
+            vrow.addView(vv,new LinearLayout.LayoutParams(-2,-2));
+            box.addView(vrow,new LinearLayout.LayoutParams(-1,-2));
+        }
         if(!folded){
             LinearLayout counts=new LinearLayout(this);
             counts.setPadding(0,dp(6),0,dp(2));

@@ -42,7 +42,7 @@ class DashboardLayout(unittest.TestCase):
     # --- curve directly under the result card
     def test_the_line_chart_is_directly_under_the_result_card(self):
         self.assertIn("View underHero", self.ib)
-        self.assertLess(self.ib.index("hero(total, realized, unrealized, complete, incompleteText);"), self.ib.index("root.addView(underHero, ul);"))
+        self.assertLess(self.ib.index("hero(total, realized, unrealized, vault, complete, incompleteText);"), self.ib.index("root.addView(underHero, ul);"))
         self.assertLess(self.ib.index("root.addView(underHero, ul);"), self.ib.index("for (Group g : groups) group(g, scaleMax);"))
         body = home_body(self.act)
         self.assertIn('integratedTrend(uiSnapshot.trends.get("integrated/all")', body)

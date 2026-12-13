@@ -127,5 +127,20 @@ class Detail(unittest.TestCase):
             self.assertEqual(len(PS.scan(root, 20001 * 86400)[0]) >= 4, True)
 
 
+class Vault(unittest.TestCase):
+    def test_the_vault_is_a_third_part_next_to_realized_and_holding(self):
+        a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
+        b = (JAVA / "IntegratedBoardUi.java").read_text("utf8")
+        self.assertIn('pills.addView(pill("금고", vault, "hero|vault"), vl);', b)
+        self.assertIn('amountLine("금고", t.vault', b)
+        self.assertIn("if(\"coin\".equals(m)&&\"swap\".equals(def[0])&&finite(vault)){tile.vault=vault;if(finite(tile.realized))tile.realized-=vault;}", a)
+        self.assertIn("knownR>0?(finite(vault)?realized-vault:realized):Double.NaN", a)        # 확정 excludes the 금고, total = 확정 + 보유 + 금고 unchanged
+        self.assertIn('text("금고",12)', a)                                                    # the strategy dashboard shows it too
+
+    def test_the_hub_record_carries_the_savings(self):
+        import inspect
+        self.assertIn('"withdrawn": round(book.pool)', inspect.getsource(SH))
+
+
 if __name__ == "__main__":
     unittest.main()
