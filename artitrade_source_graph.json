@@ -9479,42 +9479,42 @@
       ],
       "monkeypatches": [
         {
-          "line": 1727,
+          "line": 1733,
           "target": "d_upbit.CoinLedger._buy"
         },
         {
-          "line": 1746,
+          "line": 1752,
           "target": "stock_ma_engine.StockMAService.on_tick"
         },
         {
-          "line": 1816,
+          "line": 1822,
           "target": "d_live.LivePaperRunner._new_tick"
         },
         {
-          "line": 1847,
+          "line": 1853,
           "target": "core.Runtime.start"
         },
         {
-          "line": 1855,
+          "line": 1861,
           "target": "core.Runtime.stop"
         },
         {
-          "line": 1867,
+          "line": 1873,
           "target": "core.Runtime.snapshot"
         },
         {
-          "line": 1874,
+          "line": 1880,
           "target": "core.Runtime.hub_records"
         },
         {
-          "line": 1840,
+          "line": 1846,
           "target": "stock_ma_engine._connect"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_runtime_v043.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "09bd7fab28800a7173818e0f7cf0ee80b0184a11c24bca137cdd9d4ce34afb0c"
+      "sha256": "1decf133308e8bacf5ed90e061853af5f66ba65712cf55e0ccac4c598f5b0f91"
     },
     {
       "defined_classes": [

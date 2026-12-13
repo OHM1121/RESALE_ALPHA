@@ -475,6 +475,10 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.4 (the coin MarketTrend watch loop stops counting the seconds after a candle boundary)
+* The ~3,000 `OPERATIONAL_WATCH_HISTORY_MISSING` rows a day since 11-21 were the few seconds (median 4-9 s, 94-100 % within 60 s) between a candle boundary and the closed candle reaching the history; they were not a month-long block of buys (the MarketTrend bought 13 times 12-04 .. 12-10; the stop since 12-10 19:26 was the missing tick size, 1.6.2).
+* Normal after 1.6.4: that reason is rare (a hole more than 90 s into a bar is still recorded). DEVICE_VERIFIED=false.
+
 ## 1.6.3 (the delisted-market guard reaches the swap / 마켓패닉 readers)
 * Normal after 1.6.3: unchanged behaviour; a held or tracked coin that Upbit delists no longer makes the swap / 마켓패닉 price batches fail (the swap loop used to back off 60 s .. 900 s on such a failure). A market that Upbit still lists is never put on the dead list by a 404; one failing batch costs at most 24 requests. DEVICE_VERIFIED=false.
 

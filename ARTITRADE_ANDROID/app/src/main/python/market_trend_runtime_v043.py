@@ -1216,6 +1216,12 @@ class Coordinator:
                             self.watch.discard(market,code,frame)
                             continue
                         rows=self._closed_series(market,code,frame,finish)
+                        if not rows and market=='coin':
+                            # 1.6.4 (owner 2026-12-13): the candle that just closed reaches the history a few seconds after the boundary
+                            # (export 12-13: median 5 s, 94-100 % within 60 s, ~3,000 a day since 11-21). That gap is not 'history missing':
+                            # nothing is recorded and the watch is kept for the first 90 seconds of a bar; a real hole is still recorded after that.
+                            if (now-(finish-dt.timedelta(seconds=mt.FRAME_SECS[frame]))).total_seconds()<=90:
+                                continue
                         if not rows:
                             identity=(code,frame,barid)
                             if identity not in missing_history_reported:
