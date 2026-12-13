@@ -2,13 +2,13 @@ import json, os, pathlib, sys, time
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
 from .widgets import label
-from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage, WaitingPage, MarketPage, LinkPage, OperationPage
+from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage, WaitingPage, MarketPage, LinkPage, OperationPage, AnalysisPage
 from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
 
 NAV = [("home", "홈", None), ("holdings", "보유", None), ("waiting", "매수대기", None), ("market", "시장 점수", None), ("sep", "코인 · 업비트", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
        ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드(주식)", None),
-       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
+       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("analysis", "분석", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
@@ -17,7 +17,7 @@ class MainWindow(QtWidgets.QMainWindow):
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(196); nl = QtWidgets.QVBoxLayout(nav); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
-        self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["operation"].bridge = None if demo else bridge
+        self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
         for key, title, _ in NAV:
             if key == "sep": nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); continue
             if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)

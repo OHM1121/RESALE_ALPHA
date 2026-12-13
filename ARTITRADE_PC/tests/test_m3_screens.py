@@ -78,4 +78,50 @@ class Daily(unittest.TestCase):
         self.assertEqual(M.monthly(days)[(2026, 12)][0], 140)
     def test_compact_won(self): self.assertEqual((M.compact_won(120000000), M.compact_won(-350000), M.compact_won(12000), M.compact_won(999), M.compact_won(0)), ("+1.2억", "-35만", "+1.2만", "+999", "0"))
 
+
+class Analysis(unittest.TestCase):
+    def _rows(self, n, frame, pnl_of, hour):
+        rows = []
+        for i in range(n):
+            rows.append({"position_id": i + 1 + (1000 if frame == "30m" else 0), "tf": frame, "side": "SELL", "net_profit": pnl_of(i), "buy_amount": 100000, "entry_at": f"2026-11-{1 + i % 25:02d}T{hour:02d}:00:00+09:00", "at": f"2026-11-{2 + i % 25:02d}T{hour:02d}:30:00+09:00"})
+        return rows
+    def test_trades_group_sell_rows_by_position(self):
+        from artitrade_pc import analysis as A
+        ts = A.trades([{"position_id": 5, "side": "SELL", "net_profit": 100, "buy_amount": 1000}, {"position_id": 5, "side": "SELL", "net_profit": -30}, {"side": "BUY", "position_id": 6}])
+        self.assertEqual(len(ts), 1); self.assertAlmostEqual(ts[0].pnl, 70)
+    def test_no_suggestion_below_min_trades_and_one_with_clear_evidence(self):
+        from artitrade_pc import analysis as A
+        self.assertEqual(A.suggestions(A.trades(self._rows(10, "30m", lambda i: -500, 1))), [])
+        rows = self._rows(15, "30m", lambda i: -3000, 2) + self._rows(15, "60m", lambda i: 2500, 14)
+        s = A.suggestions(A.trades(rows)); self.assertTrue(any(x.kind == "FRAME" and x.bucket == "30m" and x.gain == 45000 and x.consistent for x in s)); self.assertLessEqual(len(s), 4)
+    def test_score_band_matches_ledger_bands(self):
+        from artitrade_pc import analysis as A
+        self.assertEqual([A.score_band(x) for x in (-100, -81, -80, 0, 19.9, 20, 100, 101)], ["-100~-81", "-100~-81", "-80~-61", "0~19", "0~19", "20~39", "80~100", ""])
+    def test_analysis_page_renders(self):
+        import demo_records
+        from PySide6 import QtWidgets
+        from artitrade_pc.ui import theme as T
+        from artitrade_pc.ui.pages import AnalysisPage
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([]); app.setStyleSheet(T.QSS); p = AnalysisPage(); p.update_data({"records": demo_records.build()}); p._set("coin"); app.processEvents()
+
+
+class Refresh(unittest.TestCase):
+    def test_pages_survive_repeated_data_changes(self):
+        """Regression: clearing a page twice (data changed) used to raise AttributeError because the layout item forgot its widget after setParent(None)."""
+        import copy, demo_records
+        from PySide6 import QtWidgets
+        from artitrade_pc.ui import theme as T
+        from artitrade_pc.ui.main_window import MainWindow, NAV
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([]); app.setStyleSheet(T.QSS)
+        a = demo_records.build(1); b = demo_records.build(2)
+        class H:
+            last = {"records": a, "snapshot": {"started": True, "errors": []}, "at": 0, "demo": True, "error": ""}
+            class updated: connect = staticmethod(lambda f: None)
+            refresh_now = staticmethod(lambda: None)
+        w = MainWindow(H, demo=True); w.show()
+        for rec in (a, b, a, b):
+            for key, _, _ in NAV:
+                if key == "sep": continue
+                w.go(key); w.pages[key].update_data({"records": rec, "snapshot": {"started": True, "errors": [{"stage": "x"}]}, "demo": True, "error": ""}); app.processEvents()
+
 if __name__ == "__main__": unittest.main()

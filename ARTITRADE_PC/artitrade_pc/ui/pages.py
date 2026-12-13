@@ -4,6 +4,13 @@ from . import theme as T
 from .widgets import label, card, Pill, GlideLabel, PnlSplit, Donut, Spark, PriceLadder, fade_in
 from .. import model as M
 
+def clear_layout(lay):
+    """Remove and delete every widget of a layout (the widget is fetched ONCE: after setParent(None) the layout item no longer knows it)."""
+    while lay.count():
+        it = lay.takeAt(0); w = it.widget()
+        if w is not None: w.setParent(None); w.deleteLater()
+        elif it.layout() is not None: clear_layout(it.layout())
+
 class Flow(QtWidgets.QWidget):
     """Responsive grid: as many columns as fit (min_w each)."""
     def __init__(self, min_w=360, gap=10): super().__init__(); self.min_w, self.gap = min_w, gap; self.g = QtWidgets.QGridLayout(self); self.g.setContentsMargins(0, 0, 0, 0); self.g.setSpacing(gap); self.items = []; self._cols = 0
@@ -23,9 +30,7 @@ class Page(QtWidgets.QScrollArea):
         super().__init__(); self.setWidgetResizable(True); self.setFrameShape(QtWidgets.QFrame.NoFrame); self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         self.body = QtWidgets.QWidget(); self.col = QtWidgets.QVBoxLayout(self.body); self.col.setContentsMargins(18, 14, 18, 24); self.col.setSpacing(10); self.setWidget(self.body); self.entered = False
     def clear(self):
-        while self.col.count():
-            it = self.col.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.col)
     def update_data(self, data): raise NotImplementedError
 
 def heading(text, accent=None, right=None):
@@ -138,9 +143,7 @@ class StrategyPage(Page):
         sig = (len(st.positions), len(st.pending), len(st.executions), tuple(round(M.pos_pnl(p), 2) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions))
         if sig == self._sig: return
         self._sig = sig
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         self.body.addWidget(heading(f"보유 {len(st.positions)}건", self.accent)); fl = Flow(400); fl.set_items([position_card(p, self.m, self.s, self.accent, self.sell_requested.emit, lambda p_, m_, s_: self.detail_requested.emit(p_, m_, self.title, "position")) for p in st.positions]); self.body.addWidget(fl)
         if not st.positions: self.body.addWidget(label("보유 중인 종목이 없습니다.", 10, muted=True))
         self.body.addWidget(heading(f"매수 대기 {len(st.pending)}건", T.WAIT))
@@ -166,14 +169,10 @@ class HoldingsPage(Page):
         first = self._sig is None; self._sig = sig
         pal = ["#82a5ff", "#3fdeb0", "#f5c36c", "#b096ff", "#ff7b8f", "#6fd3ff", "#e6a4ff"]; slices = [(t, pal[i % len(pal)], len(st.positions)) for i, (_, _, t, st) in enumerate(groups)]
         self.donut.set(slices, animate=first)
-        while self.legend.count():
-            it = self.legend.takeAt(0)
-            if it.widget(): it.widget().deleteLater()
+        clear_layout(self.legend)
         for t, c, n in slices: self.legend.addWidget(label(f"● {t}  {n}건", 10.5, color=c))
         if not slices: self.legend.addWidget(label("보유 중인 종목이 없습니다.", 10.5, muted=True))
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         for i, (m, s, title, st) in enumerate(groups):
             self.body.addWidget(heading(f"{title} · {len(st.positions)}건", pal[i % len(pal)])); fl = Flow(400); fl.set_items([position_card(p, m, s, pal[i % len(pal)], self.sell_requested.emit, lambda p_, m_, s_, t=title: self.detail_requested.emit(p_, m_, t, "position")) for p in st.positions]); self.body.addWidget(fl)
 
@@ -188,9 +187,7 @@ class TradesPage(Page):
         rows.sort(key=lambda x: x[0], reverse=True); sig = len(rows)
         if sig == self._sig: return
         self._sig = sig
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         self.body.addWidget(heading(f"전체 체결 이력 {len(rows)}건 (최근 500건 표시)", T.MUTED))
         data = [(M.kst_text(ts), t, M.name_of(r, m), (M.trade_side(r), T.PROFIT if M.trade_side(r) == "매수" else T.LOSS if M.trade_side(r) == "매도" else None), M.price(M.num(r, "price", "fill_price", "avg_price")), (M.signed_won(M.exec_profit(r)) if M.finite(M.exec_profit(r)) else "—", T.tone(M.exec_profit(r), M.finite(M.exec_profit(r))))) for ts, t, m, r in rows[:500]]
         self.body.addWidget(table(["시각", "전략", "종목", "구분", "체결가", "손익"], data, ["l", "l", "l", "l", "r", "r"], on_open=lambda i, rs=rows[:500]: self.detail_requested.emit(rs[i][3], rs[i][2], rs[i][1], "execution"))) if data else self.body.addWidget(label("체결 이력이 없습니다.", 10.5, muted=True))
@@ -241,9 +238,7 @@ class DailyPage(Page):
         self._sig = sig; self.days = days; self.months = sorted({(k.year, k.month) for k in days}); 
         if self.cur not in self.months: self.cur = self.months[-1] if self.months else None
         self._paint()
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         self.body.addWidget(heading("월별 확정 손익", T.PROFIT)); mrows = [(f"{y}-{m:02d}", f"{v[1]}건", f"{v[2]}/{v[3]}", (M.signed_won(v[0]), T.tone(v[0]))) for (y, m), v in reversed(list(M.monthly(days).items()))]
         self.body.addWidget(table(["월", "매도", "수익/손실(건)", "확정 손익"], mrows, ["l", "l", "l", "r"])) if mrows else self.body.addWidget(label("확정된 매도가 아직 없습니다.", 10.5, muted=True))
         self.body.addWidget(heading("요일별 (매수한 요일 기준)", T.MUTED)); tot = [sum(b[0] for b in wk), sum(b[1] for b in wk), sum(b[2] for b in wk)]
@@ -257,9 +252,7 @@ class ErrorsPage(Page):
         sig = (len(errs), d.get("error")); 
         if sig == self._sig: return
         self._sig = sig
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         if d.get("error"): self.body.addWidget(label("화면 데이터 오류: " + d["error"], 10, color=T.LOSS))
         self.body.addWidget(heading(f"엔진 오류 기록 {len(errs)}건", T.LOSS))
         rows = [(str(e.get("at", ""))[:19].replace("T", " "), str(e.get("stage", "")), str(e.get("type", "")), str(e.get("message", ""))[:160]) for e in errs]
@@ -292,9 +285,7 @@ class WaitingPage(Page):
         rows.sort(key=lambda x: x[0], reverse=True); sig = tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
         if sig == self._sig: return
         self._sig = sig
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         self.body.addWidget(heading(f"매수 대기 {len(rows)}건", T.WAIT))
         if not rows: self.body.addWidget(label("대기 중인 주문이 없습니다.", 10.5, muted=True)); return
         data = []
@@ -328,9 +319,7 @@ class MarketPage(Page):
         for m, (st, sc, g, up, body) in self.panels.items():
             r = rec.get(m) or {}; score = M.num(r, "score"); st.setText(str(r.get("status") or "수집 대기")); sc.set(score, suffix="점", signed=False) if M.finite(score) else sc.set(float("nan")); g.set(score)
             asof = M.num(r, "asof"); up.setText("갱신 " + M.kst_text(int(asof * 1000)) if M.finite(asof) else "")
-            while body.count():
-                it = body.takeAt(0)
-                if it.widget(): it.widget().deleteLater()
+            clear_layout(body)
             facs = [f for f in (r.get("factors") or []) if isinstance(f, dict)]
             if facs:
                 body.addWidget(label("점수 요인", 11, bold=True))
@@ -348,9 +337,7 @@ class LinkPage(Page):
         sig = (str(health)[:2000], str((snap.get("private_feeds") or {}))[:500], str(snap.get("stock"))[:200], str(snap.get("coin"))[:200])
         if sig == self._sig: return
         self._sig = sig
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
+        clear_layout(self.body)
         def kv_card(title, data, accent):
             c, cl = card(margins=(14, 10, 14, 10), spacing=3); cl.addWidget(label(title, 12.5, bold=True)); self.body.addWidget(heading("", accent)) if False else None
             for k, v in (data or {}).items():
@@ -374,9 +361,7 @@ class OperationPage(Page):
         if not s: return
         self._loaded = True; self.settings = s; self._build()
     def _build(self):
-        while self.body.count():
-            it = self.body.takeAt(0)
-            if it.widget(): it.widget().deleteLater()
+        clear_layout(self.body)
         self.edits = {}
         for m, mt in (("stock", "주식"), ("coin", "코인 · 업비트")):
             self.body.addWidget(heading(mt + " 계좌", T.STOCK if m == "stock" else T.COIN)); c, cl = card(margins=(14, 10, 14, 10)); g = QtWidgets.QGridLayout(); g.setHorizontalSpacing(10); cl.addLayout(g)
@@ -407,3 +392,54 @@ class OperationPage(Page):
     def show_result(self, res, settings):
         if res.get("ok"): self.settings = settings; self.result.setText("엔진 계좌설정 적용 완료")
         else: self.result.setText(f"적용 실패: {res.get('error', '')} {res.get('detail', '')}")
+
+
+class AnalysisPage(Page):
+    """분석 · 무엇을 바꾸면 손익이 나아지나 (renderAnalysisTab): per strategy suggestions + evidence tables. The virtual-short block is not shown (coin shorts are off the dashboard)."""
+    TF = {"5m": "5분봉", "30m": "30분봉", "60m": "60분봉", "day": "일봉"}
+    def __init__(self):
+        super().__init__(); self.scope = "all"; row = QtWidgets.QHBoxLayout()
+        self.chips = {}
+        for k, t in (("all", "전체"), ("stock", "주식"), ("coin", "코인")):
+            b = QtWidgets.QPushButton(t); b.setCheckable(True); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:12px;padding:5px 16px;}}QPushButton:checked{{background:#1a3d33;border-color:{T.PROFIT};}}"); b.clicked.connect(lambda _=False, kk=k: self._set(kk)); row.addWidget(b); self.chips[k] = b
+        self.chips["all"].setChecked(True); row.addStretch(1); self.col.addLayout(row); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._data = None; self._sig = None
+    def _set(self, k):
+        self.scope = k
+        for kk, b in self.chips.items(): b.setChecked(kk == k)
+        self._sig = None
+        if self._data: self.update_data(self._data)
+    def update_data(self, d):
+        from .. import analysis as A
+        self._data = d; rec = d.get("records") or {}; per = []; allt = []
+        for m in ("stock", "coin"):
+            if self.scope not in ("all", m): continue
+            for s, title in M.strategy_list(m):
+                ts = A.trades(M.calc_stats(rec, m, s).executions); per.append((("주식 " if m == "stock" else "코인 ") + title, ts)); allt += ts
+        sig = (self.scope, sum(len(t) for _, t in per), round(sum(t.pnl for t in allt)))
+        if sig == self._sig: return
+        self._sig = sig
+        clear_layout(self.body)
+        tot = A.analyse(allt); sum_all = sum(t.pnl for t in allt); c, cl = card(margins=(14, 8, 14, 8))
+        cl.addWidget(label("끝난 거래 없음" if not tot.trades else f"끝난 거래 {tot.trades}건 · 승률 {tot.win_rate:.0f}% · 손익 {M.signed_won(sum_all)}", 12.5, bold=True))
+        note = label("아래 금액은 \"그 변경이 과거에 있었다면 같은 거래의 손익이 얼마 달라졌나\"입니다. 같은 자료에서 찾은 규칙이라 앞으로의 성과를 보장하지 않습니다.", 9, muted=True); note.setWordWrap(True); cl.addWidget(note); self.body.addWidget(c)
+        for name, ts in per:
+            c, cl = card(margins=(12, 7, 12, 7), spacing=3); w = sum(t.win() for t in ts); sm = sum(t.pnl for t in ts)
+            cl.addWidget(label(f"{name} · " + ("거래 없음" if not ts else f"{len(ts)}건 · 승률 {w * 100.0 / len(ts):.0f}% · 손익 {M.signed_won(sm)}"), 11, bold=True)); sg = A.suggestions(ts)
+            if not sg: cl.addWidget(label(f"거래가 {A.MIN_N * 2}건 미만이라 세팅 변경을 제안할 수 없음" if len(ts) < A.MIN_N * 2 else "세팅을 바꿀 만큼 뚜렷하고 일관된 근거가 없음", 10, muted=True))
+            for g in sg:
+                if g.kind == "FRAME": what, how = self.TF.get(g.bucket, g.bucket) + " 매수 정지", "‘전략 운영’에서 이 시간봉 정지"
+                elif g.kind == "HOUR": what, how = g.bucket + " 신규매수 제한", "앱에 시간대 제한 기능이 아직 없음(만들어야 함)"
+                elif g.kind == "WEEKDAY": what, how = g.bucket + "요일 신규매수 제한", "앱에 요일 제한 기능이 아직 없음(만들어야 함)"
+                elif g.kind == "SCORE": what, how = f"매수 시점 시장점수 {g.bucket} 구간 신규매수 제한", "앱에 시장점수 구간 제한 기능이 아직 없음(만들어야 함) · 점수는 매수 순간의 값입니다"
+                elif g.kind == "BTC": what, how = g.bucket + " 코인 신규매수 제한", "앱에 BTC 연동 제한 기능이 아직 없음(만들어야 함)"
+                else: what, how = f"손절을 {g.bucket}에 설정", "상한 추정: 중간에 -3%를 찍고 이익으로 끝난 거래는 체결 기록에 없어 실제 효과는 더 작을 수 있음"
+                ln = label(f"▶ {what}  →  과거 손익 {M.signed_won(g.gain)}", 11, bold=True, color=T.PROFIT if g.consistent or g.kind == "STOP" else T.TEXT); cl.addWidget(ln)
+                why = ("-3% 이하로 끝난 " if g.kind == "STOP" else "해당 ") + f"{g.n}건 합계 {M.signed_won(g.pnl_of_those)}" + ("" if g.kind == "STOP" else f" (승률 {g.win_rate:.0f}%)" + (" · 전반·후반 모두 손실" if g.consistent else " · 전반·후반 중 한쪽은 손실 아님(참고만)"))
+                dl = label(why + "\n" + how, 9.5, muted=True); dl.setWordWrap(True); cl.addWidget(dl)
+            self.body.addWidget(c)
+        def tbl(title, buckets):
+            self.body.addWidget(heading(title, T.MUTED)); rows = [(b.label, f"{b.n}건", f"{b.win_rate():.0f}%" if b.n else "—", f"{b.avg_pct():+.2f}%" if b.pct_n else "—", f"{b.big_losses}건") for b in buckets.values()]
+            self.body.addWidget(table(["구분", "거래", "승률", "평균 수익률", "-3% 이하 손실"], rows, ["l", "r", "r", "r", "r"]))
+        tbl("근거 · 매수 시간대별 (한국시간)", tot.by_hour); tbl("근거 · 시간봉별", tot.by_frame); tbl("근거 · 매수 시점 시장점수 구간별 (매수 순간의 점수 기준)", tot.by_buy_score); tbl("근거 · BTC 연동별 (코인)", tot.by_btc)
+        cover = f"시장점수 기록: 매수 시점 {tot.with_buy_score}/{tot.trades}건 · 매도 시점 {tot.with_sell_score}건" + ("" if not M.finite(tot.avg_sell_minus_buy) else f" · 매수→매도 평균 점수 변화 {tot.avg_sell_minus_buy:+.1f}") + " · 기록이 없는 거래(점수 기록 1시간 이상 공백·장외)는 이 표에서 빠집니다. BTC 연동은 0.10.0 이후 기록된 코인만 들어갑니다."
+        cv = label(cover, 9, muted=True); cv.setWordWrap(True); self.body.addWidget(cv)
