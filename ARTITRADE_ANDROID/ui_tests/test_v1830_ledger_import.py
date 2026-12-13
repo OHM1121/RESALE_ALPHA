@@ -98,6 +98,12 @@ class Wiring(unittest.TestCase):
         self.assertIn('callAttr("restore_json"', a)
         self.assertIn('"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"', a)
         self.assertIn("REQUEST_IMPORT_LEDGER", a)
+        # 1.8.8: the process ends right after the swap (before any engine of this process can save its old in-memory ledger)
+        block = a[a.index("final boolean replaceExisting){"):]
+        block = block[:block.index("private static void deleteTree")]
+        self.assertLess(block.index('"artitrade_import_notice"'), block.index("android.os.Process.killProcess"))
+        self.assertLess(block.index("android.os.Process.killProcess"), block.index('"원장 가져오기 완료"'))
+        self.assertIn("showLedgerImportNotice();", a[a.index("protected void onResume(){"):][:200])
         self.assertIn('"보관 후 가져오기"', a)
 
 

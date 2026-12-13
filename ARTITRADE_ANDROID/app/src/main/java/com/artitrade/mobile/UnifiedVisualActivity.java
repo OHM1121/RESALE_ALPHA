@@ -6682,6 +6682,13 @@ public final class UnifiedVisualActivity extends Activity {
                         info="DB "+r.optInt("databases")+"개 · 체결 "+r.optInt("executions")+"건";
                         for(String prefs:new String[]{"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"})
                             getSharedPreferences(prefs,MODE_PRIVATE).edit().clear().commit();
+                        // 1.8.8: the engines of THIS process still hold the old ledger in memory and save it over the imported files
+                        // (found in the 12-14 stock export: the 수급매매 state was back to the emulator's empty seed account).
+                        // So the process ends the moment the folder is swapped; the result is shown at the next start.
+                        getSharedPreferences("artitrade_import_notice",MODE_PRIVATE).edit().putString("info",info).commit();
+                        deleteTree(stage);
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                        return;
                     }
                 }
                 deleteTree(stage);
@@ -10077,8 +10084,22 @@ public final class UnifiedVisualActivity extends Activity {
             pendingTradeEvidence.clear();
         }
     }
+    /** 1.8.8: the whole-ledger import ends the process right after the swap; this shows its result at the next start. */
+    private void showLedgerImportNotice(){
+        try{
+            android.content.SharedPreferences notice=getSharedPreferences("artitrade_import_notice",MODE_PRIVATE);
+            final String info=notice.getString("info",null);
+            if(info==null)return;
+            notice.edit().remove("info").commit();
+            new AlertDialog.Builder(this).setTitle("원장 가져오기 완료")
+                .setMessage(info+"\n앱을 완전히 다시 시작했습니다. 키움·업비트 키는 백업에 없으니 다시 입력하세요.")
+                .setPositiveButton("확인",null).show();
+        }catch(Throwable e){try{new RuntimeCrashStore(this).add("ledger_import_notice",e);}catch(Throwable ignored){}}
+    }
+
     @Override protected void onResume(){
         super.onResume();
+        showLedgerImportNotice();
         markUiVisible(true);
         ensureBackgroundServiceOnResume();
         main.removeCallbacks(periodic);
