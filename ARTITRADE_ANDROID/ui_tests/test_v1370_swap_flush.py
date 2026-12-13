@@ -136,7 +136,7 @@ class FlushInTheLedgerAndTheScreens(unittest.TestCase):
             fl_ids = {e["id"] for e in events if e["type"] == "ENTRY" and e["side"] == "FLUSH"}
             self.assertGreaterEqual(len(fl_ids), 3)
             rows = [r for r in rec["executions"] if r.get("position_id") in fl_ids]
-            self.assertTrue(rows and all(r["rule_title"] == "롱(후보6)" and r["leg_side"] == "FLUSH" for r in rows))
+            self.assertTrue(rows and all(r["rule_title"] == "스와핑(롱)" and r["leg_side"] == "FLUSH" for r in rows))
             self.assertTrue(all(r["side_real"] == ("BUY" if r["side"] == "BUY" else "SELL") for r in rows))      # a long: the entry is a real BUY, the exit a real SELL
             time_rows = [r for r in rows if r["side"] == "SELL" and r["reason"].endswith("일째 종가")]
             self.assertTrue(all(r["reason"] == "3일째 종가" for r in time_rows))

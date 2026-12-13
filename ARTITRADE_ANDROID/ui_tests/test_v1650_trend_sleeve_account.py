@@ -92,11 +92,11 @@ class Account(unittest.TestCase):
             rec = LG.ledger_record(td)
             self.assertEqual(rec["realized_pnl"], 25_000)                                # 20,000원 (패닉) + 5,000원 (sleeve)
             self.assertEqual(rec["positions_count"], 1)
-            self.assertEqual(rec["positions"][0]["rule_title"], "트렌드")
+            self.assertEqual(rec["positions"][0]["rule_title"], "마켓패닉(롱)")
             self.assertEqual(rec["positions"][0]["market"], "KRW-AAA")
             self.assertEqual(rec["panic"]["trend_open"], 1)
             self.assertEqual(rec["panic"]["trend_realized"], 5000)
-            self.assertTrue(any(e["rule_title"] == "트렌드" for e in rec["executions"]))
+            self.assertTrue(any(e["rule_title"] == "마켓패닉(롱)" for e in rec["executions"]))
             self.assertEqual(rec["performance_by_frame"]["day"]["closed_count"], 2)    # one 패닉 trade + one sleeve trade
             self.assertEqual(rec["win_rate"], 100.0)
             lg.close()
