@@ -1,0 +1,56 @@
+import json, os, pathlib, sys, time
+from PySide6 import QtCore, QtGui, QtWidgets
+from . import theme as T
+from .widgets import label
+from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage
+from .. import paths, PC_HOST_VERSION, model as M
+
+NAV = [("home", "홈", None), ("holdings", "보유", None), ("sep", "코인 · 업비트", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
+       ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드(주식)", None),
+       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("errors", "오류", None), ("settings", "설정", None)]
+
+class MainWindow(QtWidgets.QMainWindow):
+    def __init__(self, hub, demo=False, actions=None):
+        super().__init__(); self.hub, self.demo, self.actions = hub, demo, actions or {}; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+        root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
+        nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(196); nl = QtWidgets.QVBoxLayout(nav); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
+        nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
+        self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
+        self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage()
+        for key, title, _ in NAV:
+            if key == "sep": nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); continue
+            if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)
+            b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k)); nl.addWidget(b); self.btns[key] = b
+        for p in self.pages.values(): self.stack.addWidget(p)
+        nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
+        right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
+        bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
+        self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); bl.addLayout(self.chips)
+        paper = label("PAPER · 실주문 꺼짐", 9, color="#f5c36c", bold=True); paper.setStyleSheet("color:#f5c36c;background:#2a2312;border:1px solid #5a4a1c;border-radius:10px;padding:3px 10px;"); bl.addWidget(paper)
+        if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
+        self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar); right.addWidget(self.stack, 1)
+        sp = self.pages["settings"]; sp.import_requested.connect(lambda: self.actions.get("import", lambda: None)()); sp.backup_requested.connect(lambda: self.actions.get("backup", lambda: None)()); sp.open_folder_requested.connect(self.open_folder)
+        self.pages["home"].open_strategy.connect(lambda m, s: self.go(f"{m}/{s}" if f"{m}/{s}" in self.pages else "home"))
+        self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
+    def go(self, key):
+        self.current = key; self.stack.setCurrentWidget(self.pages[key]); self.title.setText(next((t for k, t, _ in NAV if k == key), key))
+        for k, b in self.btns.items(): b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
+        d = self.hub.last
+        if d: self.pages[key].update_data(d)
+    def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
+    def on_data(self, d):
+        self.pages[self.current].update_data(d)
+        snap = d.get("snapshot") or {}; started = snap.get("started")
+        self.engine_lbl.setText("데모 데이터" if d.get("demo") else ("엔진 실행 중" if started else "엔진 확인 중…")); self.engine_lbl.setStyleSheet(f"color:{T.PROFIT if started or d.get('demo') else T.MUTED};background:transparent;")
+        self._chips(snap); self.pages["settings"].set_info(f"버전 {PC_HOST_VERSION} (PC)\n데이터 폴더: {paths.data_root()}\n원장 폴더: {paths.ledger_dir()}\n엔진: {'데모 데이터' if d.get('demo') else ('실행 중' if started else '확인 중')}\n마지막 갱신: {time.strftime('%H:%M:%S')}")
+    def _chips(self, snap):
+        while self.chips.count():
+            it = self.chips.takeAt(0)
+            if it.widget(): it.widget().deleteLater()
+        try:
+            ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
+        except Exception: ls = {}
+        for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움")):
+            v = str(ls.get(k, "")); col = T.PROFIT if v == "ok" else T.WAIT if v in ("closed", "") else T.LOSS
+            self.chips.addWidget(label(f"● {n}", 9, color=col))
+    def open_folder(self): QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(paths.data_root())))
