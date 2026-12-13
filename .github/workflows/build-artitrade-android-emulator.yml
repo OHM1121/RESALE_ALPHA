@@ -60,6 +60,12 @@ jobs:
           cp app/build/outputs/apk/unified/debug/app-unified-debug.apk ../downloaded-apks/ARTITRADE_UNIFIED_EMULATOR_FIXTURE_x86_64.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree ../downloaded-apks/ARTITRADE_UNIFIED_EMULATOR_FIXTURE_x86_64.apk AndroidManifest.xml | grep -A8 'UnifiedTradingService' | head -12
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging ../downloaded-apks/ARTITRADE_UNIFIED_EMULATOR_x86_64.apk | grep -E "package:|launchable-activity:"
+      - name: Upload x86_64 APK for Android Studio AVD (owner 2026-12-13)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARTITRADE_UNIFIED_EMULATOR_x86_64_APK
+          path: downloaded-apks/ARTITRADE_UNIFIED_EMULATOR_x86_64.apk
+          retention-days: 14
       - name: Boot Android 15, install APK and exercise all 6 strategy screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
