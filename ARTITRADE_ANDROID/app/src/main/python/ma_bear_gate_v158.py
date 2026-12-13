@@ -152,6 +152,10 @@ def evaluate(symbol, frame, entry, now, history=None, lookback_low=None):
     if not ENABLED or frame not in GATE_FRAMES:
         out.update(ok=True, reason="GATE_NOT_APPLIED"); return out
     breg, b24, why = btc_context(now)
+    if why == "GATE_DATA_BTC_MISSING":                 # 1.8.2: the feed has not delivered yet (first call after the start): one bounded refresh instead of losing the signal
+        ensure_started()
+        refresh(now)
+        breg, b24, why = btc_context(now)
     if why:
         out["reason"] = why; return out
     out.update(breg=breg, b24h=b24)

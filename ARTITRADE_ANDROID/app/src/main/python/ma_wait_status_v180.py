@@ -43,6 +43,7 @@ def summary(root, now=None, gate=None):
     try:
         if gate is None:
             import ma_bear_gate_v158 as gate
+            gate.ensure_started()
         breg, b24, why = gate.btc_context(__import__("datetime").datetime.fromtimestamp(now, __import__("datetime").timezone.utc))
         if not why:
             out["btc"] = {"vs_50d_pct": round(100 * breg, 2), "h24_pct": round(100 * b24, 2)}

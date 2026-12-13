@@ -1997,6 +1997,11 @@ def hub_records_ui_v104():
             except Exception:
                 pass
             try:
+                import ma_bear_gate_v158 as _g158
+                _g158.ensure_started()   # 1.8.2: the BTC feed of the coin MA gate runs from the app start (it used to start at the first signal, so that first signal met 'GATE_DATA_BTC_MISSING')
+            except Exception:
+                pass
+            try:
                 import buy_indicators_v178 as _bi
                 _bi.start(root)   # 1.7.8: the indicator numbers of the buy / sell bar of coin MA / MarketTrend trades (own store, read-only on the ledgers)
             except Exception as _bi_exc:

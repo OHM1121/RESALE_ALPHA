@@ -2033,6 +2033,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_bear_gate_v158"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:ma_epoch_v062"
     },
     {
@@ -6125,6 +6130,7 @@
         "kiwoom_ws_v067",
         "krx_depth_fallback_v0360",
         "link_status_v0760",
+        "ma_bear_gate_v158",
         "ma_epoch_v062",
         "ma_epoch_v067",
         "ma_fast_held_exit_v018",
@@ -6219,22 +6225,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2650,
+          "line": 2655,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2651,
+          "line": 2656,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2922,
+          "line": 2927,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "8963ce31c4f7a0b6ca2375450d2e288fd28e2f6c18bf339429a6d7097faf48af"
+      "sha256": "0e0dd9b6ed2e51a846332b4d5ca8bb19b34e4db61010359d0c162757de097e37"
     },
     {
       "defined_classes": [],
@@ -8540,7 +8546,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_bear_gate_v158.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "0a0981322329876bca217e358a917bf70c45ec6efe3cdae5ef4acf8945770cd0"
+      "sha256": "199b6bc9d1eaa19fe0de19380c7ae5d9b18054868314759edb770b0f3920d545"
     },
     {
       "defined_classes": [],
@@ -9249,7 +9255,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_wait_status_v180.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "18af6bb2cb2ee3019ed661f7027188857f1306009c6c36cde87bdaec00f14684"
+      "sha256": "348634b54f66217b6bff4161eb1f7d2eca41829fe37e581f41844d59b20f6cd7"
     },
     {
       "defined_classes": [],

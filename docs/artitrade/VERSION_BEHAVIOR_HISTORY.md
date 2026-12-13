@@ -563,3 +563,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.8.1
 * Coin MA signal audit: every 30 min the engine's own base rule is replayed on the last 3 hours of the 50 most traded coins; the empty coin MA lists show "규칙상 MA 신호 봉 N건 · 앱이 판정한 건 M건 · 판정 못 한 건 K건" (the rejection reasons stay). The missed bars are in coin/ma/ma_signal_audit.json. Normal: K = 0 once the tick-size (1.6.2) and lock (1.6.6) fixes hold; K > 0 on liquid coins means the engine did not judge a signal bar and is the next defect to trace.
+
+## 1.8.2
+* The BTC feed of the coin MA gate starts with the app (it started at the first signal and that signal was blocked by GATE_DATA_BTC_MISSING); an empty feed is refreshed once inside the first evaluation. Normal: the coin MA line shows the BTC numbers within a minute of the start. A "0 signal bars in 3 hours" count is a real market state (no MA turn in the 50 top coins).
