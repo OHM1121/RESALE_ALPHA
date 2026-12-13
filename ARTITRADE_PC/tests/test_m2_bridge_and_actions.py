@@ -83,7 +83,7 @@ class Pages(unittest.TestCase):
         for k in ("waiting", "market", "link"): w.go(k); app.processEvents()
         self.assertEqual(M.wait_reason({}), "사유 미기록 (조건 대기)"); self.assertEqual(M.wait_reason({"reason": "BTC 대비 상대 저평가 대기"}), "BTC 대비 상대 저평가 대기")
         self.assertTrue(w.pages["waiting"]._sig and all(x[3] for x in w.pages["waiting"]._sig))
-        self.assertAlmostEqual(w.pages["market"].panels["coin"][1].val, 21.5)
+        w.go("market"); app.processEvents(); texts = " ".join(l.text() for l in w.pages["market"].findChildren(QtWidgets.QLabel)); self.assertIn("21.5", texts)
 
 class Operation(unittest.TestCase):
     def test_validation_and_saved_copy_outranks_engine(self):

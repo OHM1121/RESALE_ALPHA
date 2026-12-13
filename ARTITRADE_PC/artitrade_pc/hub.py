@@ -8,6 +8,7 @@ class Hub(QtCore.QObject):
     def __init__(self, host=None, bridge=None, demo_file=None, records_every=8.0, snap_every=2.5):
         super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None
         self.records_every, self.snap_every = records_every, snap_every; self.last = {}
+        self.overlays = []          # display-only post-processors fn(records, snapshot) (live price overlay); a failing one never stops the feed
     def start(self):
         self._t = threading.Thread(target=self._loop, name="hub-poll", daemon=True); self._t.start()
     def stop(self): self._stop.set()
@@ -30,5 +31,8 @@ class Hub(QtCore.QObject):
                         rec = self.bridge.hub_records_ui() if self.bridge else json.loads(self.host.mod.hub_records_ui()); last_rec = time.time(); self._force = False
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"; traceback.print_exc()
+            for fn in self.overlays:
+                try: fn(rec, snap)
+                except Exception: pass
             self.last = {"records": rec, "snapshot": snap, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err}
             self.updated.emit(self.last); self._stop.wait(self.snap_every)

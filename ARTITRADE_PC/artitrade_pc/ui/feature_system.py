@@ -1,0 +1,139 @@
+"""System feature: live price overlay, 오류 page (renderErrors), start-up progress, broker checks, daily backup, hang supervisor / monitor / process health,
+tray + toasts, auto-start, sleep guard. The logic lives in artitrade_pc/system_*.py (tested without a GUI); this file is the screens and the wiring."""
+import json, time, threading
+from PySide6 import QtCore, QtGui, QtWidgets
+from . import theme as T
+from .widgets import label, card
+from .pages import Page, table, heading, clear_layout
+from .dialogs import run_bg
+from .. import model as M, paths, system_errors as E, system_faults as F, system_price as P, system_boot as BO, system_probe as PR, system_backup as BK, system_service as SV
+
+def _btn(text, slot):
+    b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:6px 14px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot); return b
+
+class ErrorsPage(Page):
+    """renderErrors: market switch, KPI strip (전체 / 인증 / 시세 / 주문), column sort + text filter (ColumnQuery), 오류 ZIP."""
+    COLS = ["stage", "reason", "when", "status"]; NAMES = {"stage": "단계", "reason": "내용", "when": "시각", "status": "상태"}
+    def __init__(self, win):
+        super().__init__(); self.win = win; self.market = "all"; self.q = E.ColumnQuery(*self.COLS); self._sig = None; self._data = None
+        row = QtWidgets.QHBoxLayout(); self.chips = {}
+        for k, t in (("all", "통합"), ("coin", "코인"), ("stock", "주식")):
+            b = QtWidgets.QPushButton(t); b.setCheckable(True); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:12px;padding:5px 16px;}}QPushButton:checked{{background:#1a3d33;border-color:{T.PROFIT};}}"); b.clicked.connect(lambda _=False, kk=k: self._market(kk)); row.addWidget(b); self.chips[k] = b
+        self.chips["all"].setChecked(True); row.addStretch(1); self.filter = QtWidgets.QLineEdit(); self.filter.setPlaceholderText("내용 필터"); self.filter.setFixedWidth(220); self.filter.textChanged.connect(self._filter); row.addWidget(self.filter)
+        row.addWidget(_btn("코인 오류 ZIP", lambda: self._zip("coin"))); row.addWidget(_btn("주식 오류 ZIP", lambda: self._zip("stock"))); self.col.addLayout(row)
+        self.kpi = label("", 10.5, muted=True); self.col.addWidget(self.kpi); self.status = label("", 9.5, color=T.WAIT); self.col.addWidget(self.status); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1)
+    def _market(self, k):
+        self.market = k; [b.setChecked(kk == k) for kk, b in self.chips.items()]; self._sig = None; self._data and self.update_data(self._data)
+    def _filter(self, text): self.q.set_filter("reason", text); self._sig = None; self._data and self.update_data(self._data)
+    def _sort(self, col): self.q.sort(self.COLS[col]); self._sig = None; self._data and self.update_data(self._data)
+    def update_data(self, d):
+        self._data = d; rows = E.market_errors(d.get("records"), d.get("snapshot"), self.market, F.faults().read()); k = E.kpis(rows)
+        sig = (self.market, len(rows), self.filter.text(), self.q.sort_column, self.q.descending, d.get("error"))
+        if sig == self._sig: return
+        self._sig = sig; self.kpi.setText(f"전체 {k['all']}건 · 인증 {k['auth']}건 · 시세 {k['feed']}건 · 주문 {k['order']}건"); vals = {id(r): E.list_values(r) for r in rows}
+        shown = self.q.apply(rows, lambda r: vals[id(r)]); clear_layout(self.body)
+        if d.get("error"): self.body.addWidget(label("화면 데이터 오류: " + d["error"], 10, color=T.LOSS))
+        data = [(vals[id(r)]["when"], vals[id(r)]["stage"], vals[id(r)]["reason"][:200], vals[id(r)]["status"]) for r in shown[:600]]
+        t = table(["시각", "단계", "내용", "상태"], data) if data else label("기록된 오류가 없습니다.", 10.5, muted=True); self.body.addWidget(t)
+        if data: t.horizontalHeader().sectionClicked.connect(lambda i: self._sort({0: 2, 1: 0, 2: 1, 3: 3}[i]))
+    def _zip(self, scope):
+        out = QtWidgets.QFileDialog.getExistingDirectory(self.win, "오류 ZIP 저장 폴더 선택")
+        if not out: return
+        self.status.setText("오류 ZIP 만드는 중…")
+        def job():
+            try:
+                info = E.export_errors(out, scope, F.faults().read(), str(SV.health_prefs().get("last_memory_sample", "")), int(SV.health_prefs().get("last_checked_exit_ms", 0) or 0))
+                return f"오류 ZIP 완료: {info['parts']}개 파트 → {out}"
+            except E.ExportCancelled: return "오류 ZIP 취소됨"
+            except Exception as e: return f"오류 ZIP 실패: {type(e).__name__}: {e}"
+        run_bg(job, lambda msg: self.status.setText(msg))
+
+class Tray(QtCore.QObject):
+    """Tray icon + toasts (the phone's foreground notification): tooltip = engine status text, balloon = fills / recovery / blocks. Close-to-tray when enabled."""
+    def __init__(self, win):
+        super().__init__(win); self.win = win; pm = QtGui.QPixmap(64, 64); pm.fill(QtCore.Qt.transparent); p = QtGui.QPainter(pm); p.setRenderHint(QtGui.QPainter.Antialiasing); p.setBrush(QtGui.QColor(T.PROFIT)); p.setPen(QtCore.Qt.NoPen); p.drawRoundedRect(4, 4, 56, 56, 14, 14); p.setPen(QtGui.QColor("#000")); p.setFont(T.app_font(22, True)); p.drawText(pm.rect(), QtCore.Qt.AlignCenter, "A"); p.end()
+        self.icon = QtGui.QIcon(pm); self.tray = QtWidgets.QSystemTrayIcon(self.icon, win) if QtWidgets.QSystemTrayIcon.isSystemTrayAvailable() else None; self.quitting = False
+        win.setWindowIcon(self.icon)
+        if self.tray:
+            m = QtWidgets.QMenu(); m.addAction("열기", self.show_window); m.addAction("종료", self.quit); self.tray.setContextMenu(m); self.tray.activated.connect(lambda r: self.show_window() if r == QtWidgets.QSystemTrayIcon.Trigger else None); self.tray.setToolTip("ARTITRADE · PAPER"); self.tray.show(); self._menu = m
+    def show_window(self): self.win.showNormal(); self.win.raise_(); self.win.activateWindow()
+    def quit(self): self.quitting = True; QtWidgets.QApplication.quit()
+    def status(self, text):
+        if self.tray: self.tray.setToolTip("ARTITRADE · PAPER\n" + str(text)[:200])
+    def toast(self, title, text):
+        if self.tray and self.tray.supportsMessages(): self.tray.showMessage(title, text, QtWidgets.QSystemTrayIcon.Information, 8000)
+    def close_to_tray(self, event):
+        if SV.settings().get("close_to_tray", True) and self.tray and not self.quitting: event.ignore(); self.win.hide(); self.toast("ARTITRADE", "트레이에서 계속 실행 중입니다. 종료는 트레이 아이콘 우클릭 → 종료."); return True
+        return False
+
+class SystemCard(QtWidgets.QFrame):
+    """Settings blocks: broker check, sell receipts, daily backup, run options."""
+    def __init__(self, win, backup, autostart, sleep_guard, tray):
+        super().__init__(); self.setObjectName("card"); self.win, self.backup, self.autostart, self.sleep_guard, self.tray = win, backup, autostart, sleep_guard, tray
+        lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(18, 14, 18, 14); lay.setSpacing(8); lay.addWidget(label("연결 · 백업 · 실행 옵션", 13, bold=True))
+        self.probe_txt = label("", 10, muted=True); self.probe_txt.setWordWrap(True); self.probe_txt.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+        r = QtWidgets.QHBoxLayout(); r.addWidget(_btn("키움 연결 확인", lambda: self.probe("kiwoom"))); r.addWidget(_btn("업비트 연결 확인", lambda: self.probe("upbit"))); r.addWidget(_btn("키움 미체결 매도 조회(읽기 전용)", self.sells)); r.addStretch(1); lay.addLayout(r); lay.addWidget(self.probe_txt)
+        self.bk_txt = label("", 10, muted=True); self.bk_txt.setWordWrap(True); lay.addWidget(self.bk_txt); r2 = QtWidgets.QHBoxLayout()
+        r2.addWidget(_btn("지금 주식 백업", lambda: self.run_backup("stock"))); r2.addWidget(_btn("지금 코인 백업", lambda: self.run_backup("coin"))); r2.addWidget(_btn("최근 백업 검증(격리 폴더)", self.verify_backup)); r2.addWidget(_btn("백업 폴더 열기", lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(BK.backup_root()))))); r2.addStretch(1); lay.addLayout(r2)
+        self.chk_auto = QtWidgets.QCheckBox("Windows 로그인 때 자동 시작"); self.chk_sleep = QtWidgets.QCheckBox("실행 중 절전 방지"); self.chk_tray = QtWidgets.QCheckBox("창을 닫으면 트레이에서 계속 실행")
+        self.chk_auto.setChecked(autostart.is_enabled()); self.chk_auto.setEnabled(autostart.available); self.chk_sleep.setChecked(bool(SV.settings().get("sleep_guard", True))); self.chk_tray.setChecked(bool(SV.settings().get("close_to_tray", True)))
+        self.chk_auto.toggled.connect(lambda on: self.note("자동 시작 " + ("켬" if autostart.set(on) else "끔"))); self.chk_sleep.toggled.connect(self.toggle_sleep); self.chk_tray.toggled.connect(lambda on: SV.set_setting("close_to_tray", bool(on)))
+        for c in (self.chk_auto, self.chk_sleep, self.chk_tray): lay.addWidget(c)
+        self.note_lbl = label("", 9.5, color=T.WAIT); lay.addWidget(self.note_lbl); self.refresh()
+    def note(self, t): self.note_lbl.setText(t)
+    def toggle_sleep(self, on):
+        SV.set_setting("sleep_guard", bool(on)); (self.sleep_guard.enable if on else self.sleep_guard.disable)()
+    def refresh(self):
+        try: self.bk_txt.setText("\n".join(self.backup.status_lines()))
+        except Exception as e: self.bk_txt.setText(f"백업 상태 읽기 실패: {type(e).__name__}")
+        stored = PR.stored_result()
+        if stored: self.probe_txt.setText(" · ".join(PR.probe_message(k, stored.get(k) or {}) for k in ("kiwoom", "upbit") if stored.get(k)))
+    def probe(self, which):
+        if not self.win.secrets: return self.note("키 저장소를 쓸 수 없습니다.")
+        self.note("연결 확인 중…"); run_bg(lambda: PR.run_probe(which, self.win.secrets), lambda r: (self.refresh(), self.note("확인 완료")))
+    def sells(self):
+        if not self.win.bridge: return
+        self.note("키움 미체결 매도 조회 중…"); run_bg(lambda: PR.read_broker_sells(self.win.bridge), lambda r: self.note(PR.sell_receipt_status_text(r) if isinstance(r, dict) else str(r)))
+    def run_backup(self, market):
+        self.note(f"{market} 백업 중…"); run_bg(lambda: self.backup.run(market), lambda r: (self.refresh(), self.note(f"백업 결과: {r}")))
+    def verify_backup(self):
+        self.note("최근 백업을 격리 폴더에서 검증 중…"); run_bg(lambda: {m: self.backup.verify_latest_in_quarantine(m) for m in ("stock", "coin")}, lambda r: self.note("검증 결과: " + json.dumps(r, ensure_ascii=False, default=str)[:600]))
+
+class BootBanner(QtWidgets.QLabel):
+    """Start-up progress strip (showBoot / renderMeasuredStartupProgress): real measured percent and ETA only; hidden once the preload is complete."""
+    def __init__(self): super().__init__(); self.setStyleSheet("background:#10202a;color:#9fd0ff;border-bottom:1px solid #1f3b4d;padding:7px 16px;"); self.setWordWrap(True); self.hide()
+    def set(self, view):
+        if not view or view.get("complete") or not view.get("text"): self.hide(); return
+        self.setText(view["text"]); self.show()
+
+def install(win):
+    hub, bridge, demo = win.hub, win.bridge, win.demo; tray = Tray(win); win.tray = tray
+    if bridge is not None and not demo and hasattr(hub, "overlays"): hub.overlays.append(P.PriceOverlay(bridge))
+    errs = ErrorsPage(win); win.replace_page("errors", errs)
+    backup = BK.DailyBackup(); autostart = SV.AutoStart(); sleep_guard = SV.SleepGuard(); card_ = SystemCard(win, backup, autostart, sleep_guard, tray); win.pages["settings"].col.insertWidget(1, card_); win.system_card = card_
+    banner = BootBanner(); win.centralWidget().layout().itemAt(1).layout().insertWidget(1, banner) if win.centralWidget().layout() and win.centralWidget().layout().count() > 1 else None
+    tracker = BO.PreloadTracker(); last_exec = {"n": None}
+    def on_data(d):
+        try:
+            banner.set(tracker.tick(d.get("snapshot") or {}, d.get("records") or {}) if not demo else None)
+            n = sum(len(M.calc_stats(d.get("records") or {}, m, s).executions) for m in ("stock", "coin") for s, _ in M.strategy_list(m))
+            if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
+            last_exec["n"] = n; card_.refresh() if win.current == "settings" else None
+        except Exception as e: F.add_fault("system_screen_update", e)
+    hub.updated.connect(on_data)
+    old = win.closeEvent
+    def closeEvent(ev):
+        if tray.close_to_tray(ev): return
+        old(ev)
+    win.closeEvent = closeEvent
+    if demo or bridge is None: return
+    host = hub.host; health = SV.ProcessHealth(); health.install()
+    pending = SV.pending_recovery_notice()
+    if pending: tray.toast("엔진 복구", str(pending))
+    if health.__dict__.get("previous_unclean"): tray.toast("이전 종료", "이전 실행이 정상 종료되지 않았습니다. 오류 화면에서 확인하세요.")
+    if SV.settings().get("sleep_guard", True): sleep_guard.enable()
+    mon = SV.Monitor(bridge, lambda: bool(host and host.started), on_status=tray.status, backup=backup, health=health, sleep_guard_on=lambda: bool(sleep_guard.active), manual_sell=lambda: bridge.sell_outstanding, anti_rollback_ready=lambda: bool(host and host.started))
+    sup = SV.HangSupervisor(bridge, lambda: bool(host and host.started)); mon.start(); sup.start()
+    app = QtWidgets.QApplication.instance(); app.aboutToQuit.connect(lambda: (mon.stop(), sup.stop(), sleep_guard.disable(), health.mark_clean_exit()))
+    if PR.auto_probe_due(win.secrets) if win.secrets else False: QtCore.QTimer.singleShot(8000, lambda: card_.probe("kiwoom") if win.secrets.has_kiwoom() else None)
+

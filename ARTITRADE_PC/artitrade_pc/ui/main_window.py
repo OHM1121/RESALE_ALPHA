@@ -17,7 +17,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
         super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
-        nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(196); nl = QtWidgets.QVBoxLayout(nav); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
+        nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
         self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
@@ -45,7 +45,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if hasattr(pg, "buy_now_requested"): pg.buy_now_requested.connect(self.buy_now)
             if hasattr(pg, "detail_requested"): pg.detail_requested.connect(lambda row, m, title, kind: dialogs.trade_detail(self, row, m, title, kind))
         self.pages["operation"].save_requested.connect(self.save_operation); sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
-        self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
+        self.current = None; self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
         features.install_all(self)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
     def _add_nav_button(self, layout, key, title, index=None):
