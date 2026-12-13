@@ -20,7 +20,10 @@ def install_actions(win, host, hub, actions, bridge=None):
         def job():
             host.stop(); import ledger_import_v183 as li
             r = json.loads(li.restore_json(folder, str(paths.data_root() / "files"), "1"))
-            host.start(); hub.refresh_now()
+            if r.get("ok"):
+                from . import guard; guard.clear_witnesses()          # the restored ledger becomes the baseline (the module already removed the disk witness)
+            try: host.start(); hub.refresh_now()
+            except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}")
             return ("가져오기 완료: " if r.get("ok") else "거절됨(아무것도 바꾸지 않음): ") + json.dumps(r, ensure_ascii=False)[:600]
         run_bg(job, "원장을 가져오는 중… (엔진 정지)")
     def do_backup():

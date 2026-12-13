@@ -77,6 +77,7 @@ class Pages(unittest.TestCase):
         class H:
             last = d
             class updated: connect = staticmethod(lambda f: None)
+            class boot: connect = staticmethod(lambda f: None)
             refresh_now = staticmethod(lambda: None)
         w = MainWindow(H, demo=True); w.resize(1280, 760); w.show()
         for k in ("waiting", "market", "link"): w.go(k); app.processEvents()
@@ -109,7 +110,9 @@ class Export(unittest.TestCase):
         from artitrade_pc import core, paths, shims, host as H
         from artitrade_pc.bridge import Bridge
         with tempfile.TemporaryDirectory() as t:
-            os.environ["ARTITRADE_PC_HOME"] = t; h = H.EngineHost(); h.start()
+            os.environ["ARTITRADE_PC_HOME"] = t; h = H.EngineHost()
+            try: h.start()
+            except H.FreshStartRequired: from artitrade_pc import guard; guard.fresh_start(); h.start()
             try:
                 out = pathlib.Path(t) / "out"; info = Bridge(h).export_bundle(out, "coin", "errors")
                 self.assertTrue(info.get("ok"), info); self.assertGreaterEqual(info["parts"], 1)
@@ -117,4 +120,50 @@ class Export(unittest.TestCase):
                 self.assertEqual(Bridge(h).export_bundle(out, "all", "errors")["error"], "EXPORT_SCOPE_INVALID")
             finally: h.stop(); os.environ.pop("ARTITRADE_PC_HOME")
 
+
+class Guard(unittest.TestCase):
+    def _boot(self, home):
+        from artitrade_pc import host as H, guard
+        os.environ["ARTITRADE_PC_HOME"] = home; h = H.EngineHost()
+        try: h.start(); fresh = False
+        except H.FreshStartRequired: fresh = True; guard.fresh_start(); h.start()
+        return h, fresh
+    def test_new_install_needs_the_explicit_fresh_start_then_runs_and_sets_witnesses(self):
+        from artitrade_pc import guard, paths
+        with tempfile.TemporaryDirectory() as t:
+            h, fresh = self._boot(t)
+            try:
+                self.assertTrue(fresh); self.assertEqual(guard.read_marker()["state"], "COMMITTED")
+                self.assertTrue(guard.Prefs(guard.GUARD_PREF).get("epoch_id")); self.assertTrue(guard.Prefs(guard.CHECKPOINT_PREF).get("applied_epoch_id"))
+                self.assertTrue((paths.data_root() / "files" / guard.DISK_WITNESS).is_file()); h.recheck()          # periodic re-proof passes
+            finally: h.stop(); os.environ.pop("ARTITRADE_PC_HOME")
+    def test_replaced_marker_and_missing_witness_block_the_engine(self):
+        from artitrade_pc import guard, paths
+        with tempfile.TemporaryDirectory() as t:
+            h, _ = self._boot(t); h.stop()
+            try:
+                m = paths.ledger_dir() / guard.MARKER; j = json.loads(m.read_text(encoding="utf-8")); j2 = dict(j, epoch_id="OTHER-EPOCH"); m.write_text(json.dumps(j2), encoding="utf-8")
+                with self.assertRaises(guard.GuardBlocked) as c1: guard.mandatory_fresh_start_pending()
+                self.assertIn("OLD_EPOCH_MARKER_REPLACED", str(c1.exception)); m.write_text(json.dumps(j), encoding="utf-8")
+                (paths.data_root() / "files" / guard.DISK_WITNESS).unlink()
+                with self.assertRaises(guard.GuardBlocked) as c2: guard.verify()
+                self.assertIn("WITNESS_MISSING_NO_AUTORESET", str(c2.exception))
+            finally: os.environ.pop("ARTITRADE_PC_HOME")
+    def test_backup_then_import_into_a_new_install_rehearsal(self):
+        """M6 rehearsal on a synthetic ledger: phone-style full backup -> new PC folder -> ledger_import_v183 (unchanged) -> witnesses cleared -> guards accept the restored ledger as baseline."""
+        from artitrade_pc import guard, paths
+        from artitrade_pc.bridge import Bridge
+        import ledger_import_v183 as li
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b, tempfile.TemporaryDirectory() as out:
+            h, _ = self._boot(a)
+            try:
+                epoch_a = guard.read_marker()["epoch_id"]; info = Bridge(h).export_bundle(out, "all", "ledger"); self.assertTrue(info.get("ok"), info)
+            finally: h.stop()
+            os.environ["ARTITRADE_PC_HOME"] = b
+            res = json.loads(li.restore_json(out, str(paths.data_root() / "files"), "")); self.assertTrue(res.get("ok"), res)
+            guard.clear_witnesses()
+            from artitrade_pc import host as H; h2 = H.EngineHost()
+            try:
+                h2.start(); self.assertEqual(guard.read_marker()["epoch_id"], epoch_a); self.assertEqual(guard.Prefs(guard.GUARD_PREF).get("epoch_id"), epoch_a)
+            finally: h2.stop(); os.environ.pop("ARTITRADE_PC_HOME")
 if __name__ == "__main__": unittest.main()

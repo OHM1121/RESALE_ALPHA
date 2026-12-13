@@ -39,7 +39,7 @@ class M1Host(unittest.TestCase):
 
     def test_host_starts_disarmed_and_second_instance_is_refused(self):
         env = dict(os.environ, ARTITRADE_DISABLE_BREADCRUMB="1", PYTHONDONTWRITEBYTECODE="1", ARTITRADE_PC_HOME=self.tmp.name)
-        cmd = [sys.executable, "-X", "utf8", "-m", "artitrade_pc.host", "--seconds", "12", "--interval", "2"]
+        cmd = [sys.executable, "-X", "utf8", "-m", "artitrade_pc.host", "--seconds", "12", "--interval", "2", "--fresh-start"]
         p1 = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
         import time; time.sleep(6)
         p2 = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)

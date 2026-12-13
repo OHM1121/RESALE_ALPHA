@@ -12,7 +12,12 @@ def _selftest(out):
     res = {"version": PC_HOST_VERSION, "frozen": bool(getattr(sys, "frozen", False)), "utf8_mode": sys.flags.utf8_mode, "ok": False}
     try:
         from .host import EngineHost, SingleInstance
-        lk = SingleInstance(); res["lock"] = lk.acquire(); h = EngineHost(); r = h.start(); time.sleep(8); snap = h.snapshot(); h.stop()
+        from . import guard; lk = SingleInstance(); res["lock"] = lk.acquire(); h = EngineHost()
+        try: r = h.start()
+        except Exception as e:
+            if type(e).__name__ != "FreshStartRequired": raise
+            res["fresh_start"] = guard.fresh_start(); r = h.start()
+        time.sleep(8); snap = h.snapshot(); h.stop()
         res.update(ok=bool(r.get("ok") and r.get("started")), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
     except Exception as e: res["error"] = f"{type(e).__name__}: {e}"; res["trace"] = traceback.format_exc()[-1500:]
     pathlib.Path(out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8"); return 0 if res["ok"] else 1
@@ -35,11 +40,14 @@ def main(argv=None):
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
     if host:
-        err = {}
+        from .host import FreshStartRequired
+        from . import guard
         def boot():
             try: host.start()
-            except Exception as e: err["e"] = e
-            hub.start()
+            except FreshStartRequired: hub.boot.emit("fresh", ""); return
+            except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
+            hub.boot.emit("ready", ""); hub.start()
+        win.boot_fn = boot; win.hub_start = hub.start
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
         from .actions import install_actions; install_actions(win, host, hub, actions, bridge)
     else: hub.start()

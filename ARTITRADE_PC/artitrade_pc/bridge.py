@@ -7,7 +7,7 @@ def _err(code, e=None):
 
 class Bridge:
     def __init__(self, host):
-        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.results = {}    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
+        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.results = {}; self.sell_outstanding = 0    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
     def _mod(self): return self.host.mod if self.host and self.host.started else None
     def _call(self, name, *args, lock=None, module=None):
         m = module or self._mod()
@@ -29,7 +29,9 @@ class Bridge:
         if not request.get("user_confirmed"): res = _err("MANUAL_SELL_CONFIRMATION_REQUIRED")
         elif self._mod() is None: res = _err("PAPER_STRATEGY_NOT_RUNNING")
         else:
-            began = time.time(); res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
+            began = time.time(); self.sell_outstanding += 1
+            try: res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
+            finally: self.sell_outstanding -= 1
             if "ok" not in res: res = _err("MANUAL_SELL_RESULT_INVALID")
             res["elapsed_ms"] = int((time.time() - began) * 1000)
         res["request_id"] = rid; res["completed_at"] = int(time.time() * 1000); self.results[rid] = res; return res

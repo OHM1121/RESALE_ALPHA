@@ -42,6 +42,7 @@ class Screens(unittest.TestCase):
         class H:
             last = d
             class updated: connect = staticmethod(lambda f: None)
+            class boot: connect = staticmethod(lambda f: None)
         w = MainWindow(H, demo=True); w.resize(1280, 760); w.show()
         for key, _, _ in NAV:
             if key == "sep": continue
@@ -117,6 +118,7 @@ class Refresh(unittest.TestCase):
         class H:
             last = {"records": a, "snapshot": {"started": True, "errors": []}, "at": 0, "demo": True, "error": ""}
             class updated: connect = staticmethod(lambda f: None)
+            class boot: connect = staticmethod(lambda f: None)
             refresh_now = staticmethod(lambda: None)
         w = MainWindow(H, demo=True); w.show()
         for rec in (a, b, a, b):

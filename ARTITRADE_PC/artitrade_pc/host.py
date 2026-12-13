@@ -1,6 +1,7 @@
 """Headless PAPER engine host. `python -m artitrade_pc.host [--seconds N]`. Live orders stay disarmed (R28): live flags are always False."""
 import argparse, json, os, signal, sys, threading, time, pathlib
-from . import paths, core, shims, PC_HOST_VERSION
+from . import paths, core, shims, guard, PC_HOST_VERSION
+class FreshStartRequired(Exception): """No committed PAPER epoch and no witness: a new install. The user chooses between the engine's mandatory first reset and importing a ledger."""
 
 def _ensure_utf8():
     """Windows: open() without encoding uses cp949 (plan 3-1). Re-exec once in UTF-8 mode so engine files are read/written as UTF-8."""
@@ -30,6 +31,8 @@ class EngineHost:
         import importlib
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
+        if guard.mandatory_fresh_start_pending(): raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
+        guard.verify()          # raises GuardBlocked when the ledger cannot be proven monotonic: no engine, no orders
         k = self.secrets.get() if self.secrets else {}
         reply = json.loads(self.mod.start(str(root), k.get("kiwoom_key", ""), k.get("kiwoom_secret", ""), k.get("upbit_access", ""), k.get("upbit_secret", ""), False, False))   # live flags always off (R28)
         live = reply.get("live_enabled") or {}
@@ -40,19 +43,28 @@ class EngineHost:
         except Exception as e: print("apply_saved failed:", type(e).__name__, e, file=sys.stderr)
         return reply
     def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
+    def recheck(self):
+        """Periodic re-proof (every 30 s on the phone). On failure: store the block, stop the engine, raise."""
+        try: guard.verify()
+        except Exception as e:
+            guard.block(e); self.stop(); raise
     def stop(self):
         if self.started: self.mod.stop(); self.started = False
 
 def main(argv=None):
     _ensure_utf8()
     ap = argparse.ArgumentParser(); ap.add_argument("--seconds", type=float, default=0, help="stop after N seconds (0 = run until Ctrl-C)")
-    ap.add_argument("--interval", type=float, default=30, help="snapshot log interval seconds"); a = ap.parse_args(argv)
+    ap.add_argument("--interval", type=float, default=30, help="snapshot log interval seconds"); ap.add_argument("--fresh-start", action="store_true", help="new install: run the engine's mandatory first PAPER reset"); a = ap.parse_args(argv)
     lock = SingleInstance()
     if not lock.acquire(): print("ARTITRADE host already running for", paths.data_root(), file=sys.stderr); return 2
     host = EngineHost(); stop = threading.Event()
     for s in (signal.SIGINT, signal.SIGTERM): signal.signal(s, lambda *_: stop.set())
     print(f"artitrade_pc {PC_HOST_VERSION} data={paths.data_root()} python={sys.version.split()[0]} utf8={sys.flags.utf8_mode}", flush=True)
-    r = host.start(); print("started", json.dumps({k: r.get(k) for k in ("ok", "started", "live_enabled")}), flush=True)
+    try: r = host.start()
+    except FreshStartRequired:
+        if not a.fresh_start: print("새 설치입니다: 원장을 가져오거나 --fresh-start 로 새 PAPER 원장을 시작하세요.", file=sys.stderr); return 3
+        print("fresh start:", guard.fresh_start(), flush=True); r = host.start()
+    print("started", json.dumps({k: r.get(k) for k in ("ok", "started", "live_enabled")}), flush=True)
     paths.logs_dir().mkdir(parents=True, exist_ok=True); log = paths.logs_dir() / "snapshots.jsonl"; t0 = time.time()
     try:
         while not stop.wait(a.interval if a.seconds == 0 else min(a.interval, max(0.5, a.seconds))):

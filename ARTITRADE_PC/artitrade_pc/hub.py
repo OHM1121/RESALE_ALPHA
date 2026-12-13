@@ -3,6 +3,7 @@ import json, threading, time, traceback, pathlib
 from PySide6 import QtCore
 
 class Hub(QtCore.QObject):
+    boot = QtCore.Signal(str, str)      # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
     updated = QtCore.Signal(dict)       # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str}
     def __init__(self, host=None, bridge=None, demo_file=None, records_every=8.0, snap_every=2.5):
         super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None
@@ -12,9 +13,14 @@ class Hub(QtCore.QObject):
     def stop(self): self._stop.set()
     def refresh_now(self): self._force = True
     def _loop(self):
-        rec, snap, last_rec = {}, {}, 0.0; self._force = True
+        rec, snap, last_rec, last_guard = {}, {}, 0.0, time.time(); self._force = True
         while not self._stop.is_set():
             err = ""
+            if self.host and not self.demo_file and time.time() - last_guard >= 30 and (self.bridge is None or self.bridge.sell_outstanding == 0):
+                last_guard = time.time()
+                try: self.host.recheck()
+                except Exception as e:
+                    self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return        # engine stopped, block stored; no trading input is left running
             try:
                 if self.demo_file:
                     rec = json.loads(pathlib.Path(self.demo_file).read_text(encoding="utf-8")); snap = rec.get("_snapshot", {})
