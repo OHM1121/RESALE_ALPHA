@@ -211,7 +211,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/hub_manual_sell_v179.py",
         "ARTITRADE_ANDROID/app/src/main/python/stock_indicators_night_v180.py",
         "ARTITRADE_ANDROID/app/src/main/python/ma_wait_status_v180.py",
-        "ARTITRADE_ANDROID/app/src/main/python/ma_signal_audit_v180.py"
+        "ARTITRADE_ANDROID/app/src/main/python/ma_signal_audit_v180.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ledger_import_v183.py"
       ],
       "depends_on": [
         "STOCK_FEED",

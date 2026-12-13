@@ -222,6 +222,7 @@ public final class UnifiedVisualActivity extends Activity {
     private boolean operationDraftLoaded=false;
     private static final int REQUEST_EXPORT_RESEARCH=7711;
     private static final int REQUEST_EXPORT_FULL_LEDGER=7712;
+    private static final int REQUEST_IMPORT_LEDGER=7731;
     private static final int REQUEST_EXPORT_COMBINED_RESEARCH=7713;
     private static final int REQUEST_EXPORT_AI_EVIDENCE=7714;
     private static final int REQUEST_EXPORT_ERRORS=7715;
@@ -1420,6 +1421,15 @@ public final class UnifiedVisualActivity extends Activity {
         TextView pauseRow=text("전략 운영 (중단/실행)   ·   전략·시간봉별 켜기/끄기",12);pauseRow.setTypeface(null,Typeface.BOLD);pauseRow.setPadding(dp(4),dp(7),dp(4),dp(7));
         pauseRow.setOnClickListener(v->{closeSettingsDrawer();main.postDelayed(this::openStrategyPauseDialog,230);});
         manage.addView(pauseRow,new LinearLayout.LayoutParams(-1,dp(44)));
+        manage.addView(divider(),new LinearLayout.LayoutParams(-1,dp(1)));
+        // 1.8.3 (owner: the S21+ battery swells, the ledger moves to a PC emulator without a VPN): the whole-ledger backup and its import are reachable from here
+        TextView backupRow=text("전체 원장 백업   ·   PC·새 기기로 옮길 때 (API 키 제외)",12);backupRow.setTypeface(null,Typeface.BOLD);backupRow.setPadding(dp(4),dp(7),dp(4),dp(7));
+        backupRow.setOnClickListener(v->{closeSettingsDrawer();main.postDelayed(this::requestFullLedgerBackup,230);});
+        manage.addView(backupRow,new LinearLayout.LayoutParams(-1,dp(44)));
+        manage.addView(divider(),new LinearLayout.LayoutParams(-1,dp(1)));
+        TextView importRow=text("원장 가져오기   ·   새로 설치한 앱에서 백업 폴더 선택",12);importRow.setTypeface(null,Typeface.BOLD);importRow.setPadding(dp(4),dp(7),dp(4),dp(7));
+        importRow.setOnClickListener(v->{closeSettingsDrawer();main.postDelayed(this::requestLedgerImport,230);});
+        manage.addView(importRow,new LinearLayout.LayoutParams(-1,dp(44)));
         manage.addView(divider(),new LinearLayout.LayoutParams(-1,dp(1)));
         TextView scoreRow=text("엔진 점수 비교   ·   미선정 후보 포함",12);scoreRow.setTypeface(null,Typeface.BOLD);scoreRow.setPadding(dp(4),dp(7),dp(4),dp(7));scoreRow.setOnClickListener(v->{page="scores";closeSettingsDrawer();main.postDelayed(this::showShell,190);});manage.addView(scoreRow,new LinearLayout.LayoutParams(-1,dp(44)));
         TextView policyRow=text("정책이력   ·   실제 체결과 매도 판단 근거",12);
@@ -6621,6 +6631,86 @@ public final class UnifiedVisualActivity extends Activity {
     }
     private boolean pendingFullLedgerBackup=false;
 
+    // ---- 1.8.3: import of a whole-ledger backup into a FRESH install (the S21+ -> PC emulator move) -------------------------------------------
+    private void requestLedgerImport(){
+        new AlertDialog.Builder(this).setTitle("원장 가져오기")
+            .setMessage("다른 기기에서 만든 '전체 원장 백업' 폴더(…_LEDGER_BACKUP_…_PART_001_OF_…zip 전체)를 고르면 이 앱의 원장으로 가져옵니다.\n\n"+
+                "이 앱에 매매 기록이 이미 있으면 덮어쓰지 않고 중단합니다. 가져온 뒤 앱이 다시 시작되고, 키움·업비트 키는 다시 입력해야 합니다.")
+            .setNegativeButton("취소",null)
+            .setPositiveButton("폴더 선택",(d,w)->{
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(picker,REQUEST_IMPORT_LEDGER);
+            }).show();
+    }
+
+    private void runLedgerImport(Uri tree){
+        final android.app.ProgressDialog[] wait=new android.app.ProgressDialog[1];
+        try{wait[0]=android.app.ProgressDialog.show(this,"원장 가져오기","백업 파트를 복사하고 검증하는 중입니다 (수 분)…",true,false);}catch(Throwable ignored){}
+        io.execute(()->{
+            String reason="IMPORT_ERROR",detail="";boolean ok=false;String info="";
+            try{
+                File stage=new File(getCacheDir(),"ledger_import");
+                deleteTree(stage);stage.mkdirs();
+                Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+                int copied=0;
+                try(android.database.Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+                    while(c!=null&&c.moveToNext()){
+                        String name=c.getString(1);
+                        if(name==null||!name.endsWith(".zip")||!name.contains("_LEDGER_BACKUP_")||name.contains("/")||name.contains(".."))continue;
+                        Uri doc=DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0));
+                        try(InputStream in=getContentResolver().openInputStream(doc);java.io.FileOutputStream out=new java.io.FileOutputStream(new File(stage,name))){
+                            byte[] buf=new byte[1<<16];int n;
+                            while((n=in.read(buf))>0)out.write(buf,0,n);
+                        }
+                        copied++;
+                    }
+                }
+                if(copied==0){reason="NO_LEDGER_BACKUP_PARTS_IN_FOLDER";}
+                else{
+                    // the engines must not hold the ledgers while the folder is swapped
+                    try{stopService(new Intent(this,UnifiedTradingService.class));}catch(Throwable ignored){}
+                    try{Thread.sleep(4000);}catch(InterruptedException ie){Thread.currentThread().interrupt();}
+                    if(!Python.isStarted())Python.start(new AndroidPlatform(getApplicationContext()));
+                    String json=Python.getInstance().getModule("ledger_import_v183")
+                        .callAttr("restore_json",stage.getAbsolutePath(),getFilesDir().getAbsolutePath()).toString();
+                    JSONObject r=new JSONObject(json);
+                    ok=r.optBoolean("ok",false);reason=r.optString("reason","");detail=r.optString("detail","");
+                    if(ok){
+                        info="DB "+r.optInt("databases")+"개 · 체결 "+r.optInt("executions")+"건";
+                        for(String prefs:new String[]{"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"})
+                            getSharedPreferences(prefs,MODE_PRIVATE).edit().clear().commit();
+                    }
+                }
+                deleteTree(stage);
+            }catch(Throwable e){
+                reason="IMPORT_ERROR";detail=e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage());
+                try{new RuntimeCrashStore(this).add("ledger_import_v183",e);}catch(Throwable ignored){}
+            }
+            final boolean fOk=ok;final String fReason=reason,fDetail=detail,fInfo=info;
+            main.post(()->{
+                try{if(wait[0]!=null)wait[0].dismiss();}catch(Throwable ignored){}
+                if(isFinishing())return;
+                new AlertDialog.Builder(this).setTitle(fOk?"원장 가져오기 완료":"원장 가져오기 실패")
+                    .setMessage(fOk?(fInfo+"\n앱을 다시 시작합니다. 시작 후 키움·업비트 키를 다시 입력하세요."):(fReason+(fDetail.isEmpty()?"":"\n"+fDetail)))
+                    .setCancelable(false)
+                    .setPositiveButton("확인",(d,w)->{
+                        if(!fOk)return;
+                        Intent launch=getPackageManager().getLaunchIntentForPackage(getPackageName());
+                        if(launch!=null){launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);startActivity(launch);}
+                        main.postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),700);
+                    }).show();
+            });
+        });
+    }
+
+    private static void deleteTree(File f){
+        if(f==null||!f.exists())return;
+        File[] kids=f.listFiles();
+        if(kids!=null)for(File k:kids)deleteTree(k);
+        f.delete();
+    }
+
     private static String hex(byte[] bytes){
         StringBuilder b=new StringBuilder(bytes.length*2);
         for(byte x:bytes)b.append(String.format(Locale.ROOT,"%02x",x&255));
@@ -7150,6 +7240,10 @@ public final class UnifiedVisualActivity extends Activity {
             if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null
                 &&scope!=null&&report!=null)
                 exportBundleToFolder(data.getData(),"all","ai",report,scope);
+            return;
+        }
+        if(requestCode==REQUEST_IMPORT_LEDGER){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)runLedgerImport(data.getData());
             return;
         }
         if(requestCode==REQUEST_EXPORT_FULL_LEDGER){

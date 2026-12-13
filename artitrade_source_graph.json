@@ -3016,6 +3016,11 @@
       "to": "native:nxt_eligibility"
     },
     {
+      "from": "overlay:ledger_import_v183",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:android_research_bundle"
+    },
+    {
       "from": "overlay:ledger_reset_v0130",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ledger_rollback_guard_v002"
@@ -8277,6 +8282,34 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "d949833a22671003b62a30e74a7a24530a6f044bd4c107bf37a3bd3e7b91c748"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_recover",
+        "executions_in",
+        "find_first_part",
+        "restore",
+        "restore_json"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:ledger_import_v183",
+      "imports": [
+        "__future__",
+        "android_research_bundle",
+        "contextlib",
+        "json",
+        "os",
+        "pathlib",
+        "shutil",
+        "sqlite3",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_import_v183.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "5d267c352442b111a8167a553d242daa2600ccbdb6fcdf30db3bc64e98f1914e"
     },
     {
       "defined_classes": [
@@ -17103,7 +17136,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "0769db2ae3b5e03e1d90d16a0bfb4afe4fb0220b0b1604b8aa6ba82269f86beb"
+      "sha256": "b2783900530f7db1535e3fe34d4850e9b96ca913a2b9811d2784e37076ef14f5"
     },
     {
       "id": "java:WebTransportV0750",
@@ -17160,7 +17193,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 209,
-    "total_nodes": 348
+    "overlay_python_files": 210,
+    "total_nodes": 349
   }
 }

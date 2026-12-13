@@ -566,3 +566,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.8.2
 * The BTC feed of the coin MA gate starts with the app (it started at the first signal and that signal was blocked by GATE_DATA_BTC_MISSING); an empty feed is refreshed once inside the first evaluation. Normal: the coin MA line shows the BTC numbers within a minute of the start. A "0 signal bars in 3 hours" count is a real market state (no MA turn in the 50 top coins).
+
+## 1.8.3
+* Moving the ledger to another device: 설정(우측 위 아이콘) > 관리 > "전체 원장 백업" writes the split ZIP set to a folder you choose; on the NEW install 설정 > 관리 > "원장 가져오기" reads that folder, verifies every fragment (SHA-256), refuses an install that already has trades, keeps its own folder as ARTITRADE_PHONE_MAIN_V070.before_import_<time> and restarts. API keys are not in the backup. Normal after the import: the ledger guards write a new baseline witness at the first start.
