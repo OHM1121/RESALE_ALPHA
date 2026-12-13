@@ -22,7 +22,7 @@ RULES = {
               "FILL": ("채움", "BTC 1시간 수익률 -2% 이하일 때 BTC보다 더 내린 코인", "시장가")},
 }
 EXIT = {"MA5": "종가가 5일 평균 반대편", "TIME": "보유기간 종가", "NO_DATA": "시세 중단으로 마지막 종가 정리", "TP": "+3% 지정가 매도 체결",
-        "TIME_24H": "24시간 경과 시장가 정리", "YIELD": "다른 전략 진입에 자리를 내줌", "TARGET": "목표 도달", "TRAIL": "고점 추적 매도", "CLOSE": "보유기간 종가"}
+        "TIME_24H": "24시간 경과 시장가 정리", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "YIELD": "다른 전략 진입에 자리를 내줌", "TARGET": "목표 도달", "TRAIL": "고점 추적 매도", "CLOSE": "보유기간 종가"}
 
 
 def _f(v):
@@ -71,7 +71,8 @@ def from_hub(root, strategy, pid, side):
         if _f(p.get("funding_pct")):
             parts.append("펀딩 %+.3f%%" % _f(p.get("funding_pct")))
         if p.get("exit_day") and p.get("entry_day"):
-            parts.append("보유 %d일 (%s → %s)" % (max(0, int(p["exit_day"]) - int(p["entry_day"])), _day(p["entry_day"]), _day(p["exit_day"])))
+            late = 1 if ek in ("TIME", "NO_DATA", "TIME_14D", "TIME_30D") else 0          # booked at the close of the exit-day candle = the start of the next day
+            parts.append("보유 %d일 (일봉 기준 %s 09:00 → %s 09:00)" % (max(0, int(p["exit_day"]) + late - int(p["entry_day"])), _day(p["entry_day"]), _day(int(p["exit_day"]) + late)))
     else:
         parts.append("매수 · %s" % cond)
         if rsi is not None and str(p.get("side")).upper() != "FILL":

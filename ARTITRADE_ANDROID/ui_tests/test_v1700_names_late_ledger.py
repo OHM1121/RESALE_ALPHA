@@ -173,5 +173,33 @@ class HubBasis(unittest.TestCase):
             self.assertIn("매수가 5 → 매도가 5.5", out["k1"]["verified_trade_basis"])
 
 
+class Times(unittest.TestCase):
+    def test_a_time_exit_is_labelled_at_the_close_of_the_exit_day_not_at_its_open(self):
+        # candidate 6 holds 3 days: entry day D, exit booked at the close of D+2 = the start of D+3 (72 h), it used to read D+2 = 48 h
+        self.assertEqual(SH._exit_iso({"exit_day": 20002, "exit_kind": "TIME"}), SH.LG.day_iso(20003))
+        self.assertEqual(SH._exit_iso({"exit_day": 20002, "exit_kind": "NO_DATA"}), SH.LG.day_iso(20003))
+        self.assertEqual(SH._exit_iso({"exit_day": 20002, "exit_kind": "MA5"}), SH.LG.day_iso(20002))      # executed at the next open: already that day's start
+        self.assertEqual(MH._exit_iso({"exit_day": 20002, "exit_kind": "TIME_14D"}), MH.LG.day_iso(20003))
+        self.assertEqual(MH._exit_iso({"exit_day": 20002, "exit_kind": "TRAIL"}), MH.LG.day_iso(20002))
+
+    def test_the_basis_text_counts_the_hold_the_same_way(self):
+        import sqlite3, os, trade_basis_hub_v174 as TB
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(root + "/coin/swap")
+            c = sqlite3.connect(root + "/coin/swap/swap_paper.sqlite3")
+            c.execute("CREATE TABLE swap_positions(id INTEGER PRIMARY KEY, side TEXT, market TEXT, signal_day INT, entry_day INT, entry REAL, size INT, limit_price REAL, rsi REAL, spread REAL, status TEXT, exit_day INT, exit_price REAL, exit_kind TEXT, net_pct REAL, net_krw INT, funding_pct REAL)")
+            c.execute("INSERT INTO swap_positions VALUES(1,'FLUSH','KRW-FF',20000,20001,1.0,400000,1.0,5.0,0.003,'CLOSED',20003,1.1,'TIME',9.0,1,0)")
+            c.commit(); c.close()
+            self.assertIn("보유 3일", TB.from_hub(root, "swap", "1", "SELL")["verified_trade_basis"])
+
+    def test_the_pill_has_no_dot_and_the_label_cannot_wrap(self):
+        b = (JAVA / "IntegratedBoardUi.java").read_text("utf8")
+        i = b.index("private View pill(")
+        body = b[i:b.index("return p;", i)]
+        self.assertNotIn("dot", body)
+        self.assertIn("l.setSingleLine(true);", body)
+        self.assertIn("new LinearLayout.LayoutParams(-2, -1);        // the label keeps its own width", body)
+
+
 if __name__ == "__main__":
     unittest.main()

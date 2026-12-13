@@ -541,3 +541,7 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.5
 * The trade detail answers for 스와핑 / 마켓패닉 rows: the buy / sell basis carries the numbers kept in the ledger (RSI(2), limit and fill price, MA5 exit, result %, hold days) and the post-sale observation of 1.7.3 can be read now. Indicator values of the buy bar for the vendor strategies (stock AT/close/GMO, coin MA/trend) are NOT recorded yet.
+
+## 1.7.6
+* Times: a 3-day / 10-day / 14-day / 30-day TIME exit of 스와핑 / 마켓패닉 is labelled with the close of the exit-day candle (+24 h), so candidate 6 reads 72 h instead of 48 h; the MA5 exits are unchanged. Every time of the daily-bar strategies is a 09:00 KST candle boundary - a limit fill inside a day has no intraday time.
+* Integrated card: 확정 / 보유 / 금고 labels on one line, no round icon.

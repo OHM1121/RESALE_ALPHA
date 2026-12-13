@@ -188,20 +188,20 @@ final class IntegratedBoardUi {
         int color = tone(v, known);
         LinearLayout p = new LinearLayout(c);
         p.setGravity(Gravity.CENTER_VERTICAL);
-        p.setPadding(dp(11), 0, dp(11), 0);
+        p.setPadding(dp(9), 0, dp(9), 0);
         p.setBackground(PremiumUi.rounded(c, (color & 0x00FFFFFF) | 0x1C000000, (color & 0x00FFFFFF) | 0x4D000000, 15));
-        View dot = new View(c);
-        dot.setBackground(PremiumUi.rounded(c, color, Color.TRANSPARENT, 4));
-        p.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
+        // 1.7.6 (owner): no round icon in front of the label - with three pills (확정 / 보유 / 금고) the label must stay on ONE line
         TextView l = tv(label, 12, PremiumUi.MUTED, false);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(0, -1, 1f);
-        ll.setMargins(dp(8), 0, 0, 0);
+        l.setSingleLine(true);
+        l.setEllipsize(null);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -1);        // the label keeps its own width: it can never wrap into a column
+        ll.setMargins(0, 0, dp(6), 0);
         p.addView(l, ll);
-        TextView n = tv("—", 14, color, true);
+        TextView n = tv("—", 13, color, true);
         n.setSingleLine(true);
         n.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         if (known) glide(n, key, v, "원");
-        p.addView(n, new LinearLayout.LayoutParams(-2, -1));
+        p.addView(n, new LinearLayout.LayoutParams(0, -1, 1f));
         return p;
     }
 

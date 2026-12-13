@@ -443,7 +443,7 @@ def _hub_closed(root,strategy,relative,problems):
         symbol=str(p.get("market") or "").strip()
         if side=="SHORT" or not symbol.startswith("KRW-"):continue
         try:
-            exit_epoch=int(p.get("exit_at") or 0) or int(p.get("exit_day") or 0)*86400
+            exit_epoch=int(p.get("exit_at") or 0) or (int(p.get("exit_day") or 0)+(1 if str(p.get("exit_kind") or "") in ("TIME","NO_DATA","TIME_14D","TIME_30D") else 0))*86400
             entry=float(p.get("entry") or 0)
         except (TypeError,ValueError):continue
         if exit_epoch<=0 or entry<=0:continue

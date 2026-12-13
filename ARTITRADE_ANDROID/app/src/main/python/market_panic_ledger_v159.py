@@ -131,6 +131,12 @@ def _iso_epoch(ts):
     return dt.datetime.fromtimestamp(int(ts), KST).isoformat(timespec="seconds")
 
 
+def _exit_iso(p):
+    """1.7.6: a 14-day / 30-day exit is booked at the CLOSE of the exit-day candle = the start of the next day (the label used to be the candle's open)."""
+    day = int(p["exit_day"]) + (1 if str(p.get("exit_kind") or "") in ("TIME_14D", "TIME_30D") else 0)
+    return LG.day_iso(day)
+
+
 def _name(market, side):
     # 1.7.0 (owner 2026-12-13): a main-strategy buy carries the MAIN strategy name, a filler buy "채움(메인전략명)"
     return "%s · %s" % (market[4:], TITLE.get(side, "마켓패닉(롱)"))
@@ -206,7 +212,7 @@ def _build(cx, root=None):
                             price="%.8g" % entry, fees=0, tax=0, net_pnl=0, net_profit=0,
                             reason="채움 시장가 매수" if p["side"] == "FILL" else ("패닉 지정가 체결" if p["side"] == "PANIC" else "다음 날 시가 매수"), buy_amount=_f(p["size"])))
         if p["status"] == "CLOSED":
-            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p["side"] == "FILL" and p.get("exit_at") else LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
+            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p["side"] == "FILL" and p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
                                 price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
                                 reason={"TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
                                     "YIELD": "패닉·상대 저평가·트렌드에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"])))
