@@ -28,6 +28,7 @@ class EngineHost:
         src = core.prepare_core()
         for p in (str(src), str(paths.engine_python_dir())): 
             if p not in sys.path: sys.path.insert(0, p)
+        from . import importer; importer.apply_pending()      # a recorded ledger import runs first, in a process that holds no ledger file open
         import importlib
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)

@@ -5,6 +5,8 @@ from . import paths
 
 def install_actions(win, host, hub, actions, bridge=None):
     page = win.pages["settings"]
+    from . import importer; last = importer.last_result()
+    if last: page.set_result(("원장 가져오기 완료: " if last.get("ok") else "원장 가져오기 거절됨(아무것도 바꾸지 않음): ") + json.dumps({k: v for k, v in last.items() if k != "finished_at"}, ensure_ascii=False)[:500])
     def run_bg(fn, busy):
         page.set_result(busy)
         def work():
@@ -15,17 +17,13 @@ def install_actions(win, host, hub, actions, bridge=None):
     def do_import():
         folder = QtWidgets.QFileDialog.getExistingDirectory(win, "전체 원장 백업 파트(ZIP)가 있는 폴더 선택")
         if not folder: return
-        ans = QtWidgets.QMessageBox.question(win, "원장 가져오기", "엔진을 잠시 멈추고 이 백업으로 원장을 가져옵니다.\n기존 원장 폴더는 지우지 않고 .before_import_ 이름으로 보관합니다.\n계속할까요?")
+        ans = QtWidgets.QMessageBox.question(win, "원장 가져오기", "프로그램을 다시 시작하면서 이 백업으로 원장을 가져옵니다(엔진이 열기 전에 처리).\n기존 원장 폴더는 지우지 않고 .before_import_ 이름으로 보관합니다.\n지금 다시 시작할까요?")
         if ans != QtWidgets.QMessageBox.Yes: return
-        def job():
-            host.stop(); import ledger_import_v183 as li
-            r = json.loads(li.restore_json(folder, str(paths.data_root() / "files"), "1"))
-            if r.get("ok"):
-                from . import guard; guard.clear_witnesses()          # the restored ledger becomes the baseline (the module already removed the disk witness)
-            try: host.start(); hub.refresh_now()
-            except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}")
-            return ("가져오기 완료: " if r.get("ok") else "거절됨(아무것도 바꾸지 않음): ") + json.dumps(r, ensure_ascii=False)[:600]
-        run_bg(job, "원장을 가져오는 중… (엔진 정지)")
+        from . import importer; importer.request(folder, True)
+        import sys, subprocess
+        args = [sys.executable] + ([] if getattr(sys, "frozen", False) else ["-X", "utf8", "-m", "artitrade_pc.app"])
+        hub.stop(); host.stop()
+        subprocess.Popen(args, close_fds=True); QtWidgets.QApplication.quit()
     def do_backup():
         out = QtWidgets.QFileDialog.getExistingDirectory(win, "백업 파트를 저장할 폴더 선택")
         if not out: return

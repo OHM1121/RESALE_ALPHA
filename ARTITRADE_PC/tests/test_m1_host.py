@@ -4,7 +4,7 @@ sys.path.insert(0, str(ROOT))
 
 class M1Host(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); os.environ["ARTITRADE_PC_HOME"] = self.tmp.name
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); os.environ["ARTITRADE_PC_HOME"] = self.tmp.name
     def tearDown(self): self.tmp.cleanup(); os.environ.pop("ARTITRADE_PC_HOME", None)
 
     def test_paths_use_override_and_phone_ledger_name(self):
