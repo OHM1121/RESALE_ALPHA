@@ -61,12 +61,12 @@
 ## 4. 단계와 완료 기준 (체크박스는 한 단계가 끝날 때마다 같은 커밋에서 갱신)
 **실시간 코딩 처리 규칙(모든 단계 공통):** 코딩 전에 이번 단계 목표 한 줄 + 위험 한 줄을 기록 → 작은 단위로 코딩 → 바로 시험·비교 → 결과(숫자·이미지 경로)를 이 문서의 해당 칸에 붙임 → 커밋. 통과 못 한 칸은 "미확인/실패"로 남기고 다음 단계로 넘어가지 않는다.
 
-- [ ] **M0 조사·스파이크 (코드 변경 없음)**
-  - [ ] 안드로이드 의존 인벤토리 자동 생성: `import android.*` 목록, `callAttr` 목록, 애니메이션 목록(각 줄 번호)
-  - [ ] PC CPython에서 198개 모듈 `import` 시험 결과표, 벤더 코어 의존 확인
-  - [ ] 렌더 후보 2개로 대표 화면 1개(차트 포함)를 그려 폰 스크린샷과 픽셀 차이 측정 → 기술 선택(이 문서에 결과 기록)
-  - [ ] 폰 글꼴·화면 크기 확인, `dashboard.html` 사용 여부, 키움·업비트 IP 제한 확인
-  - [ ] 오너에게 확인할 결정 목록 확정(서명, 폰 종료 시점, 창 크기 정책)
+- [ ] **M0 조사·스파이크 (코드 변경 없음)** — 상태: **조건부 미완(폰 스크린샷 대기)**. 결과는 §7.
+  - [x] 안드로이드 의존 인벤토리 자동 생성: `tools/artitrade/exe_m0/inventory.py` → `docs/artitrade/exe/M0_INVENTORY_20261213.md`
+  - [x] PC CPython 198개(전체 210개) `import` 시험: 3.13 / 3.11 모두 210/210 통과, 벤더 코어 해시 일치 상태에서 확인
+  - [ ] 렌더 후보 2개 측정: 후보끼리는 측정 완료, **폰 스크린샷 대비는 미확인**(저장소에 폰/에뮬레이터 앱 화면 이미지 0장) → 기술 선택은 **잠정**
+  - [ ] 폰 글꼴·화면 크기: **미확인**(앱은 글꼴 파일 0개, 시스템 글꼴 사용). 쉬운 항목은 확인: `dashboard.html` 미사용, IP 제한(키움·업비트) 문서 확인(제3자 자료, 공식 확인 필요)
+  - [x] 오너에게 확인할 결정 목록 확정(§7.5)
 - [ ] **M1 엔진 PC 구동(화면 없이)**: 폰에서 복사한 원장으로 PAPER 엔진을 N시간 돌려, 같은 시각 폰의 결정·체결 기록과 비교(일치율 표)
 - [ ] **M2 경계 계층**: `callAttr` 약 40종을 PC 호출 계층(같은 이름·같은 입출력)으로 제공, 시그니처 시험
 - [ ] **M3 화면 이식**: 공통 부품(색·카드·필·표) → 통합 대시보드 → 전략별 화면(스와핑, 마켓패닉, 코인 MA, 주식) → 보유·체결이력·매수대기 → 설정·백업·가져오기. 화면마다 골든 이미지 비교 통과
@@ -83,3 +83,66 @@
 - 세션명: `apk to exe`. 이 문서가 기준이고, 단계가 끝나면 이 문서의 체크박스와 측정값을 갱신한다(같은 커밋).
 - 버전 번호는 숫자만(`next_version.py`). exe 산출물은 폰 APK 버전과 구분해 기록한다.
 - 오너에게 보고할 때는 단계, 통과한 비교 숫자, 못 한 것을 짧게. 확인하지 못한 것은 확인하지 못했다고 쓴다.
+
+## 7. M0 결과 (2026-12-13, 이 저장소에서 직접 측정; 도구는 `tools/artitrade/exe_m0/`)
+### 7.1 §1 수치 정정 (자동 인벤토리 기준, 문자열 검색값 대체)
+| 항목 | 계획서 §1 | M0 측정 |
+|---|---|---|
+| `android.*`·`com.chaquo.python`·`okhttp3` import | (없음) | 고유 88종, 사용 파일 40개 (`android.graphics` 10, `android.widget` 10, `android.app` 9, `android.os` 9, `android.view` 7 ...) |
+| `callAttr` | "약 40종" | **고유 31종, 호출 39곳**(이름 고정 문자열, 변수 이름 호출 0곳). 파일별: `StrategyRuntimeBridge` 21, `LedgerAntiRollbackV002` 8, `UnifiedVisualActivity` 7, `UnifiedTradingService` 2, `DailyRecoveryV003` 1 |
+| `View` 상속 클래스 | 29개 | 29개(일치). **`onDraw`가 있는 파일은 10개가 아니라 14개** |
+| 애니메이션 | `ValueAnimator` 4, Decelerate 5 ... | 줄 단위 재측정: `ValueAnimator` 12, `animate()`(ViewPropertyAnimator) 11, `DecelerateInterpolator` 17, `PathInterpolator` 4, `TranslateAnimation` 2, `RippleDrawable` 1, `setDuration` 24. `OvershootInterpolator`는 **import만 있고 사용 0곳**. 파일: `UnifiedVisualActivity` 41, `ShortBoardUi` 23, `IntegratedBoardUi` 18, `HoldingsOverviewUi` 10, `StrategyBoardUi` 10, `PremiumUi` 5, `MainActivity` 5 |
+| 타이머(`postDelayed`) | (없음) | 38곳(애니메이션이 아닌 지연 실행, M5에서 다룸) |
+| Java 소스 | 21,572줄 | 67개 파일 21,572줄(일치) |
+- **새로 확인한 경계: Python → Java 역호출 4개 모듈.** `ma_wait_v0770`, `link_status_v0760`, `web_transport_v0750`(`from java import jclass` + `Python.getPlatform().getApplication()`), `net_diag_v0720`(`java.net.URL` 직접 사용). 함수 안에서 import하므로 시험에서는 통과하지만 **실행하면 PC에서 실패**한다. → M2 경계 계층에 "역방향(Python→UI/네트워크)" 항목을 추가한다.
+- Python이 `getModule`로 직접 부르는 모듈은 19개(`android_runtime_v078`, `ledger_import_v183`, `ledger_rollback_guard_v002`, `android_ledger_backup` ...).
+
+### 7.2 Python 엔진 import 시험 (`import_test.py`, 모듈마다 새 인터프리터)
+| 환경 | 결과 |
+|---|---|
+| CPython 3.13.18 + `requests 2.32.5`, `websockets 15.0.1`, `holidays` | 코어 경로 **없이**: 206/210 (실패 4개는 모두 "벤더 코어 모듈 없음": `android_live_bridge`, `at_close_store`, `projectgmo`) |
+| 같은 환경, **벤더 코어 추출 후 경로 추가** | **210/210** (버전 접미사 198개 모두 통과) |
+| CPython 3.11.18 (Chaquopy와 같은 버전) | **210/210** |
+- 벤더 코어는 `extract_core.py`가 `StrategyRuntimeBridge.prepareCore`와 똑같이 풀어 해시를 확인: 코어 zip SHA-256 `b014a00f...` 일치, `android_live_bridge.py` SHA-256 `e9b35b0f...` 일치 → 코어는 수정하지 않았다. 파일 81개. 알아둘 점: `assets/live_bridge_v071/part_08.txt`는 자바가 읽는 8조각(00~07) 밖의 파일이라 **쓰이지 않음**(내용도 gzip이 아님).
+- 벤더 코어 외부 의존: `requests`, `websockets`, `holidays` 3개뿐(Chaquopy `pip` 목록과 같음). `android`·`jnius` 모듈은 없음.
+- **import 통과 ≠ 실행 통과.** PC에서 깨질 지점으로 따로 센 값: 인코딩 없이 쓰는 텍스트 파일 접근 39곳/25개 파일(`encoding_scan.py`; 벤더 코어 쪽 2곳), `os.replace` 50곳, `/proc` 읽기 7곳(`runtime_diag_v104`, `runtime_breadcrumb_v097`: 리눅스 전용, PC 대체 필요), `fcntl`·`msvcrt`·`os.fork` 0곳.
+- 선택: **PC 엔진 Python은 3.11로 고정**(폰과 같은 버전, R36으로 결정). 3.13도 통과했으므로 추후 올릴 수 있음.
+
+### 7.3 렌더 스파이크 (`render_spike.py`)
+- 대상: 실제 그리기 코드 3개를 같은 수치로 이식 — `ShortBoardUi.SparkView`(Path·PathMeasure 구간·그라디언트 면·점선·둥근 선 끝), `ShortBoardUi.BarView`(둥근 사각형·가로 그라디언트), `HoldingsOverviewUi.Donut`(호·끝 모양 BUTT·가운데 숫자). 보간기는 안드로이드 `DecelerateInterpolator` 수식 `1-(1-t)^(2f)`로 4개 시점(0%, 25%, 50%, 100%).
+- 후보 A = `skia-python 144.1`, 후보 B = `Qt 6.12.1 QPainter`. 캔버스 892×787 px, 밀도 2.625 **(가정, 폰 값 미확인)**, 글꼴은 이 컨테이너에 있는 DejaVu Sans(폰 글꼴 아님).
+| 시점 | 진행값 | 평균 절대 차이(0~255) | 8 초과 픽셀 | 32 초과 픽셀 | 최대 차이 |
+|---|---|---|---|---|---|
+| 0% | 0.000 | 0.050 | 0.10 % | 0.03 % | 219 |
+| 25% | 0.553 | 0.107 | 0.28 % | 0.09 % | 219 |
+| 50% | 0.856 | 0.136 | 0.36 % | 0.11 % | 219 |
+| 100% | 1.000 | 0.150 | 0.41 % | 0.12 % | 219 |
+- 큰 차이(32 초과)의 위치(100% 시점 826픽셀): 도넛 가운데 숫자 글자 모양 221픽셀(글꼴 래스터화 차이), 도넛 호 가장자리 576픽셀(호 끝·틈의 안티앨리어싱). 선·면 그라디언트·막대는 사실상 일치(막대 구역 평균 차이 0.25, 선 그래프 구역 0.29).
+- 프레임 시간(892×787, CPU 래스터, numpy 변환 포함): Skia 8.67 ms/프레임, Qt 2.88 ms/프레임. 60Hz 예산 16.7 ms 안이지만 144Hz 예산 6.9 ms는 **Skia CPU 방식이 초과** → GPU 또는 변경 영역만 다시 그리기 필요(미확인).
+- 용량(Linux 휠 기준): `skia-python` 14.7 MB, `PySide6` 245 MB(Essentials, 패키징 때 불필요한 모듈 제외 필요, 미측정).
+- 결과 이미지: `docs/artitrade/exe/m0_spike/side_skia_left_qt_right.png`(왼쪽 Skia, 오른쪽 Qt), `diff_x4_t100.png`(차이 4배 확대).
+- **결론(잠정): 후보 A(Skia)를 1순위로 둔다 — 근거는 "안드로이드 그리기 엔진도 Skia"라는 구조뿐이고, 폰 화면과의 픽셀 차이는 측정하지 못했다.** 후보 간 평균 차이가 0.15/255 수준이라 "어느 쪽이 폰에 더 가까운가"는 후보끼리 비교로는 가를 수 없다. **폰 스크린샷(기준 이미지)이 와야 통과/폐기 판정이 된다.** 기준 이미지가 없는 채로 M3로 가지 않는다.
+- 기준 이미지를 얻는 다른 길(미착수, 선택지): ① 오너 폰 스크린샷(가장 확실), ② Robolectric 네이티브 그래픽 모드로 JVM에서 실제 안드로이드 `Canvas` 코드를 돌려 PNG 생성(의존성 받기 필요, 이 환경에서 미시험). 에뮬레이터 CI 산출물(`ARTITRADE_EMULATOR_SCREEN_DATA_AUDIT`)은 앱이 안 떠서 런처 화면만 있어 **쓸 수 없음**.
+
+### 7.4 확인 항목
+| 항목 | 결과 | 상태 |
+|---|---|---|
+| 폰이 실제 쓰는 앱 | `unified` 플레이버(`com.artitrade.unified.s21dex`)의 런처는 `UnifiedVisualActivity` | 확인(소스) |
+| `dashboard.html` | `MainActivity`만 `WebView`로 읽음. `unified` 플레이버의 런처가 아니므로 **지금 화면이 아님** → exe 이식 대상 아님(기본 플레이버 잔재) | 확인(소스). 폰 실사용은 미확인 |
+| 글꼴 | 번들 글꼴 파일 0개. 코드는 `Typeface.create("sans-serif-medium", BOLD)` 28곳, `Typeface.BOLD` 105곳 등 **시스템 글꼴** | 폰 기종의 실제 글꼴 이름은 **미확인**(One UI는 기본 글꼴을 바꿀 수 있음) |
+| 화면 크기·밀도 | 코드는 `density`, `dp`로만 계산. S21+ 값은 가정(2.625)일 뿐 | **미확인** |
+| 키움 IP 제한 | 제3자 가이드: API 사용 PC의 IP를 포털(openapi.kiwoom.com)에 미리 등록, 한도 10개, IP가 바뀌면 토큰 발급 오류. 엔진은 `https://api.kiwoom.com` 사용 | **공식 문서 미확인** → 오너 포털 화면 확인 필요 |
+| 업비트 IP 제한 | 제3자 자료: 주문·출금 API만 허용 IP 등록 필요, 시세 조회는 키 불필요. 엔진은 시세 조회 주소(`/v1/ticker`, `/orderbook`, `/candles`)만 사용 | 공식 문서 미확인. PAPER 시세 전용이면 영향 가능성 낮음(추정) |
+| Bybit | `api.bybit.com` 호출 있음(숏 레그, R28) | 접속 제한은 미확인 |
+| `HubServer` | 포트 8765, `127.0.0.1`에만 바인딩 | 확인(소스) → PC에서 외부 노출 없음 |
+
+### 7.5 오너에게 확인할 결정 (규칙이 정하지 않은 것만)
+1. **폰 스크린샷 + 글꼴·화면 정보**: 통합 대시보드 1장(+ 차트가 있는 전략 화면 1장), 설정 > 디스플레이의 글꼴 이름·화면 크기·해상도. 이게 있어야 M0의 렌더 판정이 끝남.
+2. **키움 허용 IP**: 키움 포털에서 PC 공인 IP를 등록해야 하는지, 등록된 IP 목록이 있는지(미확인). PC의 인터넷 회선이 고정 IP인지.
+3. **코드 서명**: 서명 없이 배포(SmartScreen 경고 감수) vs 서명서 구입.
+4. **폰을 끌 시점**: M7(병행 운영) 결과를 본 뒤 결정(지금은 폰 유지).
+5. **창 크기 정책**: 폰 비율 고정 창(정수 배율) vs 자유 크기. 권장은 폰 비율 고정(골든 비교가 가능).
+- R36으로 내가 정한 것: PC 엔진 Python 3.11 고정, `dashboard.html` 제외, Python→Java 역호출 4개 모듈은 M2 범위에 추가.
+
+### 7.6 M1 진입 판정
+- M0 통과 못 한 칸: 폰 대비 픽셀 차이(기준 이미지 없음), 폰 글꼴·화면 크기. 계획서 규칙대로 **M1로 넘어가지 않는다.** 엔진(M1)은 화면 기술과 독립이라 기술적으로는 먼저 가능하지만, 오너 지시("기준 미통과 시 다음 단계 금지")를 따른다.
