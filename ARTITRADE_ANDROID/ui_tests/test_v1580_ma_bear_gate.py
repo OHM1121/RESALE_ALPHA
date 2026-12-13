@@ -70,7 +70,12 @@ class GateTest(unittest.TestCase):
         feed(stale_hour=True)
         self.assertEqual(g.evaluate("K", "60m", 100.0, NOW, history=bars60(), lookback_low=95.0)["reason"], "GATE_DATA_BTC_HOUR_STALE")
         g._FEED["day"] = None
-        self.assertEqual(g.evaluate("K", "60m", 100.0, NOW, history=bars60(), lookback_low=95.0)["reason"], "GATE_DATA_BTC_MISSING")
+        real_get = g._get
+        g._get = lambda *a, **k: (_ for _ in ()).throw(OSError("down"))         # 1.8.2: the first evaluation refreshes once; with the network down it stays blocked
+        try:
+            self.assertEqual(g.evaluate("K", "60m", 100.0, NOW, history=bars60(), lookback_low=95.0)["reason"], "GATE_DATA_BTC_MISSING")
+        finally:
+            g._get = real_get
 
     def test_other_frames_and_switch_off_are_not_gated(self):
         g._FEED["day"] = None
