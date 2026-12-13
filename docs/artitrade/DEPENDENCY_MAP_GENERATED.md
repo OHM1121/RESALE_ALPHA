@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 275 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 276 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -381,7 +381,7 @@ flowchart LR
 | POST_EXIT | 4 | COIN_FEED, EXECUTION, STOCK_FEED | AI_RESEARCH, HUB_DECORATORS | #60, #69, #70, #213 |
 | PRELOAD_STOCK_SYMBOLS_V017 | 5 | ACTIVITY_UI, PRELOAD_VERIFIED_V016, STOCK_FEED | - | #106 |
 | PRELOAD_VERIFIED_V016 | 5 | COIN_FEED, SERVICE, STOCK_FEED, TREND_SHARED_OWNERSHIP, UI_RECORDS | PRELOAD_STOCK_SYMBOLS_V017 | #102, #104, #106 |
-| PYTHON_RUNTIME | 22 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, HUB_DECORATORS, MARKET_SCORE, SHORT_SHADOW_V108, STOCK_AT, STOCK_CLOSE, STOCK_FEED, STOCK_GMO, STOCK_MA, STOCK_TREND | GMO_D1_RECOVERY_V008, GMO_RECONNECT_RECORD_HOOK_V010, HUB_DECORATORS, POSITION_UID_V015, STRATEGY_BRIDGE | #232, #268, #275, #278 |
+| PYTHON_RUNTIME | 23 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, HUB_DECORATORS, MARKET_SCORE, SHORT_SHADOW_V108, STOCK_AT, STOCK_CLOSE, STOCK_FEED, STOCK_GMO, STOCK_MA, STOCK_TREND | GMO_D1_RECOVERY_V008, GMO_RECONNECT_RECORD_HOOK_V010, HUB_DECORATORS, POSITION_UID_V015, STRATEGY_BRIDGE | #232, #268, #275, #278 |
 | RR_SIZE_AND_GEN_RTE_V0340 | 11 | COIN_GENERAL, COIN_MA, COIN_TREND, MARKET_SCORE_SIZE_V0200, STOCK_AT, STOCK_MA, STOCK_TREND | - | #149, #150 |
 | RUNTIME_BREADCRUMB_V097 | 1 | - | - | #220 |
 | SERVICE | 6 | ANTI_ROLLBACK, BACKUP, COIN_FEED, FRESH_EPOCH, SERVICE_MONITOR_LOOP_V0182, STOCK_FEED, STRATEGY_BRIDGE, UI_RECORDS | ACTIVITY_UI, BROKER_SELL_READONLY_V008, DAILY_REMOTE_BACKUP_PROTOCOL_V009, PRELOAD_VERIFIED_V016, TREND_SHARED_OWNERSHIP | #111, #209, #274, #275 |
@@ -443,7 +443,7 @@ flowchart LR
 | cohort_positions | android_research_bundle.py, market_research_v033.py | ai_strategy_analysis_v040.py |
 | cohort_segments | market_research_v033.py | ai_strategy_analysis_v040.py, android_research_bundle.py |
 | coin_shadow_trials | ma_v067_coin_runtime.py | android_runtime_v078.py |
-| decisions | execution_evidence_v074.py | ma_wait_status_v180.py |
+| decisions | execution_evidence_v074.py | ma_signal_audit_v180.py, ma_wait_status_v180.py |
 | errors | history_reset_v0140.py, post_exit_high_v053.py, post_exit_store_v092.py | - |
 | events | market_trend_v043.py | ai_approved_collect_v048.py, android_ai_evidence_export_v046.py, market_trend_wallet_v043.py |
 | executions | blind_stage_fix_v0850.py, cfg_single_paper_cleanup_v015.py, coin_ledger_repair_v0840.py, ledger_reset_v0130.py, ledger_reset_v114.py, legacy_purge_v012.py, ma_v067_stock_runtime.py, market_trend_wallet_v043.py, market_trend_wallet_v054.py, short_ledger_v120.py, trend_partial_entry_v094.py | ai_approved_collect_v048.py, ai_trend_analysis_v047.py, android_manual_paper_sell_v085.py, android_runtime_v078.py, buy_indicators_v178.py, coin_partial_entry_v094.py, coin_target_recovery_v0830.py, ma_v061_stock_runtime.py, ma_v067_coin_runtime.py, new_legacy_1118_resting.py, panic_account_v164.py, phone_buy_evidence_v035.py, position_uid_v015.py, reference_1118_runtime.py, short_hub_v115.py, stock_at_catchup_v086.py, stock_at_policy_reconcile_v091.py, stock_indicators_night_v180.py, stock_manual_v086.py, stock_remainder_guard_v104.py, trade_decision_basis_v095.py, ui_ledger_ro_v0460.py |

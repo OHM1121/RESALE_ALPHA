@@ -560,3 +560,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 * Stock numbers (AT, close, stock MA): a night job writes RSI / MA / Bollinger of the buy and sell bar into stock/indicators/buy_indicators.sqlite3, only outside weekdays 07:55-20:05 KST, 40 trades a night, through the shared Kiwoom rate gate. The ledger columns are detected; what cannot be found is listed in stock/indicators/buy_indicators_status.json (report). Normal: a stock trade shows its numbers the morning after its buy.
 * Coin MA empty lists (buy-wait / holdings) show one line: BTC against its 50-day average, BTC 24 h and the rejection reasons of the last hour.
 * R37 answer contract (docs/artitrade/ANSWER_CHECKLIST.md).
+
+## 1.8.1
+* Coin MA signal audit: every 30 min the engine's own base rule is replayed on the last 3 hours of the 50 most traded coins; the empty coin MA lists show "규칙상 MA 신호 봉 N건 · 앱이 판정한 건 M건 · 판정 못 한 건 K건" (the rejection reasons stay). The missed bars are in coin/ma/ma_signal_audit.json. Normal: K = 0 once the tick-size (1.6.2) and lock (1.6.6) fixes hold; K > 0 on liquid coins means the engine did not judge a signal bar and is the next defect to trace.

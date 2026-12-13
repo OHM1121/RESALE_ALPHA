@@ -2014,6 +2014,15 @@ def hub_records_ui_v104():
                     _sin_err._status(root, alive=False, error='START_FAILED ' + type(_sin_exc).__name__ + ': ' + str(_sin_exc)[:120])
                 except Exception:
                     pass
+            try:
+                import ma_signal_audit_v180 as _mau
+                _mau.start(root)   # 1.8.1: replays the base MA rule on the last 3 hours and counts the signal bars the engine did not judge
+            except Exception as _mau_exc:
+                try:
+                    import ma_signal_audit_v180 as _mau_err
+                    _mau_err._write(root, {'at': int(__import__('time').time()), 'error': 'START_FAILED ' + type(_mau_exc).__name__})
+                except Exception:
+                    pass
             import swap_v133 as _swap
             _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
             try:

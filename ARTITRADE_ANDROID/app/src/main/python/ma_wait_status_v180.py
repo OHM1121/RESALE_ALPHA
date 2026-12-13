@@ -67,4 +67,11 @@ def summary(root, now=None, gate=None):
         head = "BTC 게이트 자료 확인 불가 (%s)" % b.get("error", "-")
     body = " / ".join("%s %d건" % (k, n) for k, n in out["reasons"]) or "최근 1시간 판정 기록 없음"
     out["text"] = "코인 MA 신규매수 상태 · %s · 최근 1시간 거절 사유: %s" % (head, body)
+    try:
+        import ma_signal_audit_v180 as _au
+        line = _au.text(_au.last(root))
+        if line:
+            out["text"] += " · " + line
+    except Exception:
+        pass
     return out
