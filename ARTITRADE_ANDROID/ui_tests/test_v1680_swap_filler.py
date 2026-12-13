@@ -253,3 +253,33 @@ class Wiring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LedgerOpenRace(unittest.TestCase):
+    """12-13 export: panic_status.json 'OperationalError: duplicate column name: entry_at' - the scan thread and the filler thread open the same ledger at the start."""
+
+    def _race(self, make):
+        import threading
+        with tempfile.TemporaryDirectory() as root:
+            errors, start = [], threading.Barrier(8)
+
+            def run():
+                try:
+                    start.wait()
+                    make(root).close()
+                except Exception as exc:                                                # noqa: BLE001
+                    errors.append(repr(exc))
+
+            ts = [threading.Thread(target=run) for _ in range(8)]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+            return errors
+
+    def test_eight_threads_open_the_swap_ledger_without_error(self):
+        for _ in range(6):
+            self.assertEqual(self._race(LG.Ledger), [])
+
+    def test_eight_threads_open_the_panic_ledger_without_error(self):
+        import market_panic_ledger_v159 as PL
+        for _ in range(6):
+            self.assertEqual(self._race(PL.Ledger), [])

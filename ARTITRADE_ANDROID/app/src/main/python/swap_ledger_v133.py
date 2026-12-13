@@ -58,7 +58,11 @@ class Ledger:
         have = {r[1] for r in cx.execute("PRAGMA table_info(swap_positions)")}
         for col in ("entry_at", "exit_at"):                                                  # 1.6.8: the FILL positions trade inside a day: the epoch second of their entry / exit (old rows NULL)
             if col not in have:
-                cx.execute("ALTER TABLE swap_positions ADD COLUMN %s INTEGER" % col)
+                try:
+                    cx.execute("ALTER TABLE swap_positions ADD COLUMN %s INTEGER" % col)
+                except sqlite3.OperationalError as exc:               # 1.6.9: the scan thread and the filler thread open the ledger at the same time (see market_panic_ledger_v159)
+                    if "duplicate column" not in str(exc).lower():
+                        raise
         if "refilled" not in {r[1] for r in cx.execute("PRAGMA table_info(swap_months)")}:      # a ledger made by 1.3.3 .. 1.3.7: the month rows get the new column (old rows 0)
             cx.execute("ALTER TABLE swap_months ADD COLUMN refilled INTEGER NOT NULL DEFAULT 0")
 

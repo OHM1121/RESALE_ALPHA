@@ -53,7 +53,11 @@ class Ledger(LG.Ledger):
         have = {r[1] for r in cx.execute("PRAGMA table_info(swap_positions)")}
         for col in ("entry_at", "exit_at"):                                        # 1.6.7: the FILL sleeve trades inside a day: the exact second of its entry / exit (epoch)
             if col not in have:
-                cx.execute("ALTER TABLE swap_positions ADD COLUMN %s INTEGER" % col)
+                try:
+                    cx.execute("ALTER TABLE swap_positions ADD COLUMN %s INTEGER" % col)
+                except sqlite3.OperationalError as exc:               # 1.6.9: two threads open the ledger at the start (scan + filler): the loser of the race meets "duplicate column name"
+                    if "duplicate column" not in str(exc).lower():
+                        raise
 
     def set_times(self, pid, entry_at=None, exit_at=None):
         """Display only: the epoch second of a FILL entry / exit (the day columns keep the UTC day)."""
