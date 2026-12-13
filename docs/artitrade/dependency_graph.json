@@ -206,7 +206,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/swap_filler_v168.py",
         "ARTITRADE_ANDROID/app/src/main/python/display_names_v170.py",
         "ARTITRADE_ANDROID/app/src/main/python/trade_basis_hub_v174.py",
-        "ARTITRADE_ANDROID/app/src/main/python/real_times_v176.py"
+        "ARTITRADE_ANDROID/app/src/main/python/real_times_v176.py",
+        "ARTITRADE_ANDROID/app/src/main/python/buy_indicators_v178.py"
       ],
       "depends_on": [
         "STOCK_FEED",

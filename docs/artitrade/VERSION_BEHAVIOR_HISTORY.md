@@ -548,3 +548,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.7
 * Real times: the buy and sell instants of every 스와핑 / 마켓패닉 leg are recorded (swap_positions.entry_at / exit_at). A limit buy = the first 5-minute candle of the fill day that traded 0.4 % through the limit; a market buy (REL) = the moment of the scan; exits decided on a close = the next open, close exits = the close, a trailing exit = the first 5-minute candle that reached the trail level. The hold on the screen and in the basis text is from the real buy to the real sell, in hours. Older trades are filled in 3 per pass; until then the row says "실제 시각 확인 중".
+
+## 1.7.8
+* Indicator numbers: a thread of its own (`buy_indicators_v178`) reads the new executions of the coin MA and coin MarketTrend ledgers and stores RSI(14), RSI(2), MA5/10/20/60/120 (+ slope), Bollinger(20,1.5) and the signal bar OHLC from the public Upbit candles ending at the signal bar (coin/indicators/buy_indicators.sqlite3). The trade detail appends the line "지표 수치 · ..." to the basis. Normal: rows of trades made before the update are filled in 4 per pass (2 min); stocks (AT, close, GMO, stock MA) have NO such numbers yet.

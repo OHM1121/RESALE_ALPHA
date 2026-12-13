@@ -252,6 +252,15 @@ def lookup_batch(root: str, requests_json: str) -> str:
                         symbol,pid,side,execution_id,at=at))
                 except (ImportError,sqlite3.Error,ValueError,TypeError,KeyError):
                     pass
+            if market == 'coin' and strategy in ('ma', 'trend') and execution_id.isdigit():
+                try:                                              # 1.7.8: the indicator numbers of the buy / sell bar (RSI, moving averages ...)
+                    from buy_indicators_v178 import basis_text
+                    line = basis_text(base, strategy, execution_id)
+                    if line:
+                        old_basis = str(output[key].get('verified_trade_basis') or '')
+                        output[key]['verified_trade_basis'] = (old_basis + ' · ' if old_basis else '') + line
+                except (ImportError, ValueError, TypeError):
+                    pass
             if side in ('SELL', '매도'):
                 output[key].update(_post_sale_for(post, market, strategy, frame,
                                                  symbol, pid, at, execution_id))

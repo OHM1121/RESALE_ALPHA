@@ -1868,6 +1868,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:buy_indicators_v178"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:close_feed_coalesce_v0270"
     },
     {
@@ -4903,6 +4908,11 @@
     {
       "from": "overlay:trade_history_evidence_v057",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:buy_indicators_v178"
+    },
+    {
+      "from": "overlay:trade_history_evidence_v057",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:trade_basis_hub_v174"
     },
     {
@@ -5980,6 +5990,7 @@
         "blind_stage_fix_v0850",
         "bottom_record_v159",
         "broker_sell_receipt_v008",
+        "buy_indicators_v178",
         "close_feed_coalesce_v0270",
         "close_followup_integrity_v008",
         "coin_btc_context_v0100",
@@ -6113,22 +6124,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2617,
+          "line": 2626,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2618,
+          "line": 2627,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2889,
+          "line": 2898,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "46032a32bc1078b8f4a77a19002f02b3c8845a82697db904e3f57cebc4c38036"
+      "sha256": "a39508df7f16b7e66a3951f0074c63cbc04afb30702e5a0343e5467d985028d8"
     },
     {
       "defined_classes": [],
@@ -6510,6 +6521,47 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "111f0d0c1f34224490669fcfbf9cc97324abbea68cbe1402a39b3678daed04df"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_epoch",
+        "_get",
+        "_loop",
+        "_num",
+        "_open_store",
+        "_pending",
+        "_status",
+        "basis_text",
+        "compute",
+        "f",
+        "fetch_bars",
+        "rsi",
+        "sma",
+        "start",
+        "step",
+        "text"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:buy_indicators_v178",
+      "imports": [
+        "__future__",
+        "contextlib",
+        "datetime",
+        "json",
+        "math",
+        "os",
+        "pathlib",
+        "sqlite3",
+        "threading",
+        "time",
+        "urllib.request"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/buy_indicators_v178.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "4df7e00a61ac5c69d44e4b5801dc594d40d5cc8d119198063cfc2b66799b9b58"
     },
     {
       "defined_classes": [],
@@ -12369,6 +12421,7 @@
       "id": "overlay:trade_history_evidence_v057",
       "imports": [
         "__future__",
+        "buy_indicators_v178",
         "contextlib",
         "json",
         "math",
@@ -12381,7 +12434,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/trade_history_evidence_v057.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "1062334535529bea53b7b6b1841ef67d13e6c1dc84fe126c3f00a4a988c1e24f"
+      "sha256": "71af3fa78ea8af74be1673e8956b875cbfcb2ae41e7044c832337d8ed32ed81d"
     },
     {
       "defined_classes": [],
@@ -16875,7 +16928,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 204,
-    "total_nodes": 343
+    "overlay_python_files": 205,
+    "total_nodes": 344
   }
 }

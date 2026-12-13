@@ -1996,6 +1996,15 @@ def hub_records_ui_v104():
                 _sp133.configure(root);_sp133.retire_discarded()   # 1.3.3: the reference-bar strategy of coins and stocks takes no new entry any more (held positions keep their exits)
             except Exception:
                 pass
+            try:
+                import buy_indicators_v178 as _bi
+                _bi.start(root)   # 1.7.8: the indicator numbers of the buy / sell bar of coin MA / MarketTrend trades (own store, read-only on the ledgers)
+            except Exception as _bi_exc:
+                try:
+                    import buy_indicators_v178 as _bi_err
+                    _bi_err._status(root, alive=False, error='START_FAILED ' + type(_bi_exc).__name__ + ': ' + str(_bi_exc)[:120])
+                except Exception:
+                    pass
             import swap_v133 as _swap
             _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
             try:
