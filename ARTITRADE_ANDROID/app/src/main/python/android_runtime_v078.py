@@ -1216,8 +1216,9 @@ def _stock_ma_full(self):
     ma_positions=snap.get('positions') or []
     buy_records=attach_buy_evidence(ma_positions,full_exec,ma_candidates,
                                     market='stock',strategy='ma')
-    queue_phone_buy_evidence(self.root,buy_records)
-    _position_facts('ma',ma_positions,db)
+    if not getattr(self,'restored_readonly_v186',False):   # 1.8.6: a restored (engine-off) view never writes
+        queue_phone_buy_evidence(self.root,buy_records)
+        _position_facts('ma',ma_positions,db)
     out=dict(snap)
     out['executions']=full_exec
     out['performance_by_frame']=perf
@@ -2153,6 +2154,55 @@ def score_snapshot_v005():
             ensure_ascii=False)
 
 
+def _restored_epoch_ok_v186(root):
+    try:
+        marker=json.loads((Path(root)/'ARTITRADE_FRESH_EPOCH_V106.json').read_text('utf-8'))
+    except Exception:
+        return False
+    return isinstance(marker,dict) and marker.get('state')=='COMMITTED'
+
+
+def _stock_at_restored_v186(self):
+    """1.8.6: the stock AT (frame wallets) records of a restored ledger when the Kiwoom engine is off.
+
+    Runs the SAME builder the live screen uses against the restored ARTITRADE_D.sqlite3 (read-only
+    connection, vendor wallet_snapshot logic), so the screen is identical; nothing is written.
+    """
+    from types import SimpleNamespace
+    root=Path(self.root)
+    db=root/'stock'/'ARTITRADE_D.sqlite3'
+    if not _restored_epoch_ok_v186(root) or not db.is_file():
+        return None
+    from d_v19_portfolio import D19PaperEngine
+    fake=SimpleNamespace(root=self.root,_err=self._err,
+        stock_runner=SimpleNamespace(store=SimpleNamespace(db=str(db)),
+                                     engine=D19PaperEngine.__new__(D19PaperEngine)))
+    ledger=_stock_at_v19_full(fake,{})
+    if not (ledger.get('positions') or ledger.get('executions') or ledger.get('pending')):
+        return None
+    ledger['origin']='RESTORED_LEDGER_ENGINE_OFF'
+    return ledger
+
+
+def _stock_ma_restored_v186(self):
+    """1.8.6: the stock MA records of a restored ledger when the Kiwoom engine is off (vendor snapshot logic, read-only)."""
+    from types import SimpleNamespace
+    from ma_epoch_v062 import stock_active
+    root=Path(self.root)
+    db=stock_active(root)
+    if not _restored_epoch_ok_v186(root) or not db.is_file():
+        return None
+    from stock_ma_engine import StockMAService
+    service=SimpleNamespace(db=db,lock=threading.RLock())
+    fake=SimpleNamespace(root=self.root,_err=self._err,restored_readonly_v186=True,
+        stock_runner=SimpleNamespace(ma=SimpleNamespace(snapshot=lambda:StockMAService.snapshot(service))))
+    ledger=_stock_ma_full(fake)
+    if not (ledger.get('positions') or ledger.get('executions') or ledger.get('pending')):
+        return None
+    ledger['origin']='RESTORED_LEDGER_ENGINE_OFF'
+    return ledger
+
+
 def _gmo_restored_ledger_v185(root):
     """1.8.5: the 수급매매 records of a restored ledger when the Kiwoom engine is not running.
 
@@ -2219,6 +2269,21 @@ def _hub_records_v078(self,for_ui=False):
             stock_at['ledger']['ma']=ma
         except Exception as exc:
             self._err('stock_ma_history_v078',exc)
+        if not self.stock_runner:
+            # 1.8.6: a restored ledger on a device whose Kiwoom engine is off still shows its AT / MA records
+            try:
+                restored_at=_stock_at_restored_v186(self)
+                if restored_at is not None:
+                    stock_at['ledger']=restored_at
+            except Exception as exc:
+                self._err('stock_at_restored_v186',exc)
+            try:
+                restored_ma=_stock_ma_restored_v186(self)
+                if restored_ma is not None:
+                    stock_at.setdefault('ledger',{})['ma_subledger']=restored_ma
+                    stock_at['ledger']['ma']=restored_ma
+            except Exception as exc:
+                self._err('stock_ma_restored_v186',exc)
         try:
             out.setdefault('stock',{}).setdefault('cw',{})['ledger']=_close_full(self)
         except Exception as exc:

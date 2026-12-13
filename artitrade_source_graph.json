@@ -6033,14 +6033,17 @@
         "_research_record",
         "_research_scope",
         "_research_source_audit",
+        "_restored_epoch_ok_v186",
         "_sell_net_stock",
         "_serialize_hub_v104",
         "_start_with_signed_score_publisher",
         "_stock_at_ledger_v19",
         "_stock_at_research",
+        "_stock_at_restored_v186",
         "_stock_at_v19_full",
         "_stock_ma_full",
         "_stock_ma_research",
+        "_stock_ma_restored_v186",
         "_target_summary",
         "_ui_read_ctx",
         "_ui_view_only_v104",
@@ -6215,6 +6218,7 @@
         "time",
         "trade_score_v104",
         "trend_partial_entry_v094",
+        "types",
         "ui_exec_window_v0210",
         "ui_ledger_ro_v0460",
         "unified_recovery_v092",
@@ -6231,22 +6235,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2692,
+          "line": 2757,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2693,
+          "line": 2758,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2964,
+          "line": 3029,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "5b2fa47aa93fb25bcb862157bb81c4a48e8d4cb67c1eff0bf026044d975f5e64"
+      "sha256": "00d50ad1fc21b8a7e425ac9411f0e26b1f2632cf7518481c13d7161ba4fbb5d2"
     },
     {
       "defined_classes": [],
