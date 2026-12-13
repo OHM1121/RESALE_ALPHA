@@ -1,0 +1,270 @@
+{
+ "AiAnalysisVisualV040.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "AiEvidenceVisualV046.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "AnalysisV0990.java": [
+  "done",
+  "artitrade_pc/analysis.py"
+ ],
+ "ArtitradeVisualViews.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "BrokerApiProbe.java": [
+  "system",
+  "system_*"
+ ],
+ "BrokerSecretStore.java": [
+  "done",
+  "artitrade_pc/secrets_store.py"
+ ],
+ "ChartStyle.java": [
+  "done",
+  "ui/theme.py"
+ ],
+ "ColumnQueryV036.java": [
+  "history",
+  "ui/history_*"
+ ],
+ "DailyBackupStoreV003.java": [
+  "system",
+  "system_*"
+ ],
+ "DailyProfitV0990.java": [
+  "done",
+  "artitrade_pc/model.py"
+ ],
+ "DailyRecoveryV003.java": [
+  "system",
+  "system_*"
+ ],
+ "DashboardCountPolicyV0570.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "DashboardCountPolicyV0980.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "EngineHangPolicy.java": [
+  "system",
+  "system_*"
+ ],
+ "FaultLogPolicy.java": [
+  "system",
+  "system_*"
+ ],
+ "FreshEpochGateV106.java": [
+  "done",
+  "artitrade_pc/guard.py"
+ ],
+ "HistoryPager.java": [
+  "history",
+  "ui/history_*"
+ ],
+ "HistorySelection.java": [
+  "history",
+  "ui/history_*"
+ ],
+ "HoldSessions.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "HoldingsOverviewUi.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "HubServer.java": [
+  "n/a",
+  "phone<->PC sync server (MSERVER/Tailscale); the PC is the main device, nothing to sync; loopback-only by design (plan 3-18)"
+ ],
+ "HubService.java": [
+  "n/a",
+  "Android foreground service wrapper of HubServer; no PC equivalent needed"
+ ],
+ "IntegratedBoardUi.java": [
+  "done",
+  "ui/pages.py HomePage/Tile (+ strategy_board refinements)"
+ ],
+ "IntegratedVisualViews.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "LargeRecordStoreV087.java": [
+  "n/a",
+  "Android SharedPreferences-size workaround; PC holds the records in memory (Hub)"
+ ],
+ "LedgerAntiRollbackV002.java": [
+  "done",
+  "artitrade_pc/guard.py"
+ ],
+ "LinkStatusBridgeV0760.java": [
+  "done",
+  "artitrade_pc/shims.py"
+ ],
+ "LocalHubClient.java": [
+  "n/a",
+  "client of the separate MSERVER; the PC build has no MSERVER role"
+ ],
+ "MaWaitBridgeV0770.java": [
+  "done",
+  "artitrade_pc/shims.py (+ shorts fork reads it)"
+ ],
+ "MainActivity.java": [
+  "n/a",
+  "legacy WebView dashboard of the default flavor (not the unified phone app, M0 7.4)"
+ ],
+ "MarketRegimeGraphicView.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "MarketResearchScoreLookup.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "MigrationJournalIO.java": [
+  "n/a",
+  "PC->phone migration journal of retired flows"
+ ],
+ "NetworkEnvironmentV0330.java": [
+  "system",
+  "system_*"
+ ],
+ "PcLiveSyncPolicy.java": [
+  "n/a",
+  "phone-to-PC publishing switch; the PC is the main device"
+ ],
+ "PolicyHistoryScope.java": [
+  "history",
+  "ui/history_*"
+ ],
+ "PremiumUi.java": [
+  "done",
+  "ui/theme.py + ui/widgets.py"
+ ],
+ "ProbeBackoff.java": [
+  "system",
+  "system_*"
+ ],
+ "ProcessHealthV087.java": [
+  "system",
+  "system_*"
+ ],
+ "RealizedTrend.java": [
+  "history",
+  "ui/history_* (+ model.cumulative_realized)"
+ ],
+ "RealtimeState.java": [
+  "n/a",
+  "tiny Android prefs snapshot; PC uses the Hub"
+ ],
+ "ResearchBandSelection.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "ResearchScoreGrid.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "ResearchScoreMatrixView.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "RuntimeCrashStore.java": [
+  "system",
+  "system_*"
+ ],
+ "SecureBox.java": [
+  "done",
+  "artitrade_pc/secrets_store.py (DPAPI instead of Android Keystore)"
+ ],
+ "ShadowShortSummary.java": [
+  "shorts",
+  "ui/shorts_*"
+ ],
+ "ShortBoardUi.java": [
+  "shorts",
+  "ui/shorts_*"
+ ],
+ "ShortControl.java": [
+  "shorts",
+  "ui/shorts_*"
+ ],
+ "SignedMarketScore.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "StrategyBoardUi.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "StrategyDashboardScope.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "StrategyInsights.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "StrategyPattern.java": [
+  "strategy_board",
+  "ui/strategy_board_*"
+ ],
+ "StrategyRuntimeBridge.java": [
+  "done",
+  "artitrade_pc/bridge.py + host.py + core.py"
+ ],
+ "StrategySwipeThreshold.java": [
+  "n/a",
+  "touch swipe threshold; mouse/keyboard navigation on PC"
+ ],
+ "SyncStatusV036.java": [
+  "n/a",
+  "MSERVER sync label"
+ ],
+ "SyncStore.java": [
+  "n/a",
+  "encrypted phone-side store / single-writer coordinator for MSERVER sync; the PC is the single writer"
+ ],
+ "TradeExplanation.java": [
+  "done",
+  "artitrade_pc/reasons.py + model.py"
+ ],
+ "TradeGeometryView.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "TradeRangeView.java": [
+  "research",
+  "ui/research_*"
+ ],
+ "UiRecordPacingV0330.java": [
+  "n/a",
+  "pacing of the Android view builder; the PC reads hub_records_ui on its own thread"
+ ],
+ "UnifiedTradingService.java": [
+  "system",
+  "artitrade_pc/host.py + hub.py + system_*"
+ ],
+ "UnifiedVisualActivity.java": [
+  "split",
+  "all feature modules"
+ ],
+ "WebTransportV0750.java": [
+  "n/a",
+  "WebView fallback for the public Upbit feed; shim reports 'no webview' (direct path stays)"
+ ],
+ "WeekdayProfitV1590.java": [
+  "done",
+  "artitrade_pc/model.py"
+ ],
+ "WonFormat.java": [
+  "done",
+  "artitrade_pc/model.py"
+ ]
+}

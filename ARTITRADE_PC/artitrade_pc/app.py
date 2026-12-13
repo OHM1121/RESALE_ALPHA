@@ -17,8 +17,15 @@ def _selftest(out):
         except Exception as e:
             if type(e).__name__ != "FreshStartRequired": raise
             res["fresh_start"] = guard.fresh_start(); r = h.start()
-        time.sleep(8); snap = h.snapshot(); h.stop()
-        res.update(ok=bool(r.get("ok") and r.get("started")), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
+        time.sleep(8); snap = h.snapshot()
+        import importlib; bad = {}                         # every engine + vendor-core module must import inside the frozen exe too (lazy imports would otherwise fail only when a feature is used)
+        for d in (paths.engine_python_dir(), paths.core_dir()):
+            for f in sorted(d.glob("*.py")):
+                try: importlib.import_module(f.stem)
+                except Exception as e: bad[f.stem] = f"{type(e).__name__}: {str(e)[:100]}"
+        res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py"))
+        h.stop()
+        res.update(ok=bool(r.get("ok") and r.get("started")) and not res.get("modules_failed"), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
     except Exception as e: res["error"] = f"{type(e).__name__}: {e}"; res["trace"] = traceback.format_exc()[-1500:]
     pathlib.Path(out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8"); return 0 if res["ok"] else 1
 
