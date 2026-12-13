@@ -142,5 +142,36 @@ class Vault(unittest.TestCase):
         self.assertIn('"withdrawn": round(book.pool)', inspect.getsource(SH))
 
 
+class HubBasis(unittest.TestCase):
+    def _root(self, root):
+        import os, sqlite3
+        os.makedirs(root + "/coin/swap", exist_ok=True)
+        c = sqlite3.connect(root + "/coin/swap/swap_paper.sqlite3")
+        c.execute("CREATE TABLE swap_positions(id INTEGER PRIMARY KEY, side TEXT, market TEXT, signal_day INT, entry_day INT, entry REAL, size INT, limit_price REAL, rsi REAL, spread REAL, status TEXT, exit_day INT, exit_price REAL, exit_kind TEXT, net_pct REAL, net_krw INT, funding_pct REAL)")
+        c.execute("INSERT INTO swap_positions VALUES(1,'LONG','KRW-NEAR',20000,20001,5.0,400000,5.0,4.2,0.003,'CLOSED',20004,5.5,'MA5',9.1,36000,0)")
+        c.execute("INSERT INTO swap_positions VALUES(2,'SHORT','KRW-ETH',20000,20001,0.0042,400000,0.0043,96.5,0.003,'OPEN',NULL,NULL,'',NULL,NULL,0)")
+        c.commit(); c.close()
+
+    def test_numbers_of_the_buy_and_the_sell_are_written_out(self):
+        import trade_basis_hub_v174 as TB
+        with tempfile.TemporaryDirectory() as root:
+            self._root(root)
+            b = TB.from_hub(root, "swap", "1", "BUY")["verified_trade_basis"]
+            self.assertIn("RSI(2) 4.2", b); self.assertIn("체결가 5", b); self.assertIn("후보4", b)
+            s = TB.from_hub(root, "swap", "1", "SELL")["verified_trade_basis"]
+            self.assertIn("매수가 5 → 매도가 5.5", s); self.assertIn("+9.10%", s); self.assertIn("보유 3일", s)
+            sh = TB.from_hub(root, "swap", "2", "BUY")["verified_trade_basis"]
+            self.assertIn("RSI(2) 96.5", sh); self.assertIn("후보1", sh)
+            self.assertEqual(TB.from_hub(root, "swap", "99", "BUY"), {})
+
+    def test_the_evidence_lookup_answers_for_swap_and_panic_rows(self):
+        import json, trade_history_evidence_v057 as TE
+        with tempfile.TemporaryDirectory() as root:
+            self._root(root)
+            req = json.dumps([{"key": "k1", "market": "coin", "strategy": "swap", "frame": "day", "symbol": "KRW-NEAR", "position_id": "1", "side": "SELL", "at": "2026-12-12T09:00:00+09:00"}])
+            out = json.loads(TE.lookup_batch(root, req))
+            self.assertIn("매수가 5 → 매도가 5.5", out["k1"]["verified_trade_basis"])
+
+
 if __name__ == "__main__":
     unittest.main()

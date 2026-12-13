@@ -215,7 +215,7 @@ def lookup_batch(root: str, requests_json: str) -> str:
             side = str(item.get('side') or '').upper()
             at = _utc_second(item.get('at'))
             if market not in ('stock', 'coin') or strategy not in (
-                'at', 'ma', 'general', 'trend', 'close', 'gmo'):
+                'at', 'ma', 'general', 'trend', 'close', 'gmo', 'swap', 'panic'):
                 continue
             if frame not in ('5m', '30m', '60m', 'day', 'gmo', 'close') or not symbol or not pid:
                 continue
@@ -227,6 +227,12 @@ def lookup_batch(root: str, requests_json: str) -> str:
                 except (sqlite3.Error, OSError):
                     opened[path_key] = None
             output[key].update(_ai_for(opened[path_key], path_key, frame, symbol, pid))
+            if strategy in ('swap', 'panic') and market == 'coin':          # 1.7.4: the numbers of the buy / sell of 스와핑 / 마켓패닉
+                try:
+                    from trade_basis_hub_v174 import from_hub
+                    output[key].update(from_hub(base, strategy, pid, side))
+                except (ImportError, ValueError, TypeError):
+                    pass
             if (market,strategy)==('coin','ma') and side in ('BUY','매수'):
                 # Only explicit user-opened rows access the original native
                 # MA candidate DB. No HTTP, REST, ticker or extra WS here.

@@ -538,3 +538,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.4
 * 금고: the 20 % of a positive month profit that 스와핑 sets aside (a loss month is made good from it) is shown as 금고 on the strategy dashboard and as a third part (확정 / 보유 / 금고) on the integrated dashboard; 확정 no longer contains it, the total (확정 + 보유 + 금고) is unchanged.
+
+## 1.7.5
+* The trade detail answers for 스와핑 / 마켓패닉 rows: the buy / sell basis carries the numbers kept in the ledger (RSI(2), limit and fill price, MA5 exit, result %, hold days) and the post-sale observation of 1.7.3 can be read now. Indicator values of the buy bar for the vendor strategies (stock AT/close/GMO, coin MA/trend) are NOT recorded yet.

@@ -4893,6 +4893,11 @@
     {
       "from": "overlay:trade_history_evidence_v057",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:trade_basis_hub_v174"
+    },
+    {
+      "from": "overlay:trade_history_evidence_v057",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:trade_decision_basis_v095"
     },
     {
@@ -12253,6 +12258,30 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_day",
+        "_f",
+        "_p",
+        "from_hub"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:trade_basis_hub_v174",
+      "imports": [
+        "__future__",
+        "contextlib",
+        "datetime",
+        "math",
+        "pathlib",
+        "sqlite3"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/trade_basis_hub_v174.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "47975720910a41a4598688b9aae2969a5ec07c578fec0b1f12420fe520d1fc12"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_db",
         "_ma_entry",
         "_ma_exit",
@@ -12301,13 +12330,14 @@
         "math",
         "pathlib",
         "sqlite3",
+        "trade_basis_hub_v174",
         "trade_decision_basis_v095"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/trade_history_evidence_v057.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "5027d6726e810572eabbb6d3baddca9c33e0e9780c81da5b93428182751514ea"
+      "sha256": "1062334535529bea53b7b6b1841ef67d13e6c1dc84fe126c3f00a4a988c1e24f"
     },
     {
       "defined_classes": [],
@@ -16801,7 +16831,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 202,
-    "total_nodes": 341
+    "overlay_python_files": 203,
+    "total_nodes": 342
   }
 }

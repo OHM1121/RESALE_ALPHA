@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 269 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 270 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -470,7 +470,7 @@ flowchart LR
 | stop_reentry_blocks | market_trend_v043.py | android_ai_evidence_export_v046.py |
 | swap_months | swap_ledger_v133.py | swap_hub_v133.py |
 | swap_orders | swap_ledger_v133.py | market_panic_ledger_v159.py, swap_hub_v133.py |
-| swap_positions | market_panic_ledger_v159.py, swap_ledger_v133.py | swap_hub_v133.py |
+| swap_positions | market_panic_ledger_v159.py, swap_ledger_v133.py | swap_hub_v133.py, trade_basis_hub_v174.py |
 | swap_state | swap_ledger_v133.py | market_panic_ledger_v159.py, panic_account_v164.py, swap_hub_v133.py |
 | trade_cases | ai_comprehensive_v052.py | trade_history_evidence_v057.py |
 | v19_accounts | android_operation_bridge.py, market_trend_wallet_v043.py | android_runtime_v078.py |
@@ -484,4 +484,4 @@ Modules that walk a whole data folder (they see every file another module create
 
 ## 3. Code files without an owning node
 
-none
+trade_basis_hub_v174.py
