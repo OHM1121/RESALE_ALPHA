@@ -3,7 +3,7 @@ import json, pathlib, threading, time
 from PySide6 import QtWidgets, QtCore
 from . import paths
 
-def install_actions(win, host, hub, actions):
+def install_actions(win, host, hub, actions, bridge=None):
     page = win.pages["settings"]
     def run_bg(fn, busy):
         page.set_result(busy)
@@ -31,6 +31,17 @@ def install_actions(win, host, hub, actions):
             path = lb.make_backup(str(paths.ledger_dir()), str(pathlib.Path(out) / f"ARTITRADE_LEDGER_BACKUP_{time.strftime('%Y%m%d_%H%M%S')}.zip"))
             return f"백업 완료: {path}"
         run_bg(job, "원장 백업 중…")
+    def make_export(kind, scope, title):
+        def go():
+            out = QtWidgets.QFileDialog.getExistingDirectory(win, f"{title} 저장 폴더 선택")
+            if not out: return
+            def job():
+                info = bridge.export_bundle(out, scope, kind)
+                if not info.get("parts"): return f"{title} 실패: {info.get('error', '')} {info.get('detail', '')}"
+                return f"{title} 완료: {info['parts']}개 파트 → {out}\n" + "\n".join(f"{f.get('name')} ({f.get('bytes', 0):,}바이트)" for f in info.get("files", [])[:8])
+            run_bg(job, f"{title} 만드는 중…")
+        return go
+    actions["export_errors_coin"], actions["export_errors_stock"], actions["export_research"] = make_export("errors", "coin", "코인 오류 ZIP"), make_export("errors", "stock", "주식 오류 ZIP"), make_export("research", "all", "연구 자료 ZIP")
     def do_restart():
         def job():
             host.stop(); host.start(); hub.refresh_now(); return "키를 저장하고 엔진을 다시 시작했습니다."

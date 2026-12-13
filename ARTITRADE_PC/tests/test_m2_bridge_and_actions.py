@@ -102,4 +102,19 @@ class Operation(unittest.TestCase):
             self.assertEqual(b.operation_settings()["coin"]["ma"]["frames"]["5m"]["seed"], 2000000)     # saved copy now outranks the snapshot
             os.environ.pop("ARTITRADE_PC_HOME")
 
+
+class Export(unittest.TestCase):
+    def test_error_zip_on_a_fresh_ledger_produces_verified_parts(self):
+        """Runs the engine's own make_bundle on a real (empty) ledger folder: the PC path of '오류 ZIP' must produce a verified part."""
+        from artitrade_pc import core, paths, shims, host as H
+        from artitrade_pc.bridge import Bridge
+        with tempfile.TemporaryDirectory() as t:
+            os.environ["ARTITRADE_PC_HOME"] = t; h = H.EngineHost(); h.start()
+            try:
+                out = pathlib.Path(t) / "out"; info = Bridge(h).export_bundle(out, "coin", "errors")
+                self.assertTrue(info.get("ok"), info); self.assertGreaterEqual(info["parts"], 1)
+                for f in info["files"]: self.assertTrue((out / f["name"]).is_file()); self.assertLessEqual((out / f["name"]).stat().st_size, 29 * 1024 * 1024)
+                self.assertEqual(Bridge(h).export_bundle(out, "all", "errors")["error"], "EXPORT_SCOPE_INVALID")
+            finally: h.stop(); os.environ.pop("ARTITRADE_PC_HOME")
+
 if __name__ == "__main__": unittest.main()

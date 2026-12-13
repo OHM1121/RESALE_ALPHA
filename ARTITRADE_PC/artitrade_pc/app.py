@@ -41,7 +41,7 @@ def main(argv=None):
             except Exception as e: err["e"] = e
             hub.start()
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
-        from .actions import install_actions; install_actions(win, host, hub, actions)
+        from .actions import install_actions; install_actions(win, host, hub, actions, bridge)
     else: hub.start()
     win.show(); win.go(a.page)
     if a.shot:

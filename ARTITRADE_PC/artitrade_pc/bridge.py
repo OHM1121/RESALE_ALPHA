@@ -65,3 +65,20 @@ class Bridge:
         except ValueError as e: return _err("OPERATION_VALUE_INVALID", e)
         f = self._op_file(); f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(settings, ensure_ascii=False), encoding="utf-8"); import os; os.replace(tmp, f)
         return self._call("apply", json.dumps(settings, ensure_ascii=False), module=getattr(self.host, "ops", None))
+
+    # --- exports: the engine's own bundler writes the split ZIP parts (<= 29 MB each, SHA-256 listed); the PC needs no SAF copy step ---
+    PART_BYTES = 29 * 1024 * 1024
+    def export_bundle(self, out_dir, scope="all", kind="research"):
+        """kind: 'research' | 'errors' (scope 'stock' | 'coin', carries only what is new, R31) | 'ledger' (전체 원장 백업). Returns the make_bundle info dict."""
+        import importlib, pathlib
+        from . import paths
+        if kind not in ("research", "errors", "ledger"): return _err("EXPORT_KIND_INVALID")
+        if kind == "errors" and scope not in ("stock", "coin"): return _err("EXPORT_SCOPE_INVALID")
+        out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True); prog = paths.state_dir() / f"export_progress_{kind}.json"; prog.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            mod = importlib.import_module("android_research_bundle")
+            raw = mod.make_bundle(str(paths.ledger_dir()), str(out), scope, self.PART_BYTES, str(prog), kind, None, None, None)
+            info = json.loads(raw) if isinstance(raw, str) else raw
+            if not info.get("ok") or int(info.get("parts", 0)) <= 0: return _err("EXPORT_VERIFY_FAILED") | {"info": info}
+            return info
+        except Exception as e: traceback.print_exc(); return _err("EXPORT_FAILED", e)
