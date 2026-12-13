@@ -23,8 +23,8 @@ jobs:
       # ONLY. No v-prefix, date, FIX/TEST or any other text.
       VERSION: 1.7.0
       VERSION_CODE: '304'
-      PREVIOUS_VERSION: 1.6.8
-      PREVIOUS_VERSION_CODE: '302'
+      PREVIOUS_VERSION: 1.6.9
+      PREVIOUS_VERSION_CODE: '303'
       # Pinned source commit (the signing key cache is only visible on the trusted
       # branch, so this workflow lives there and checks out this exact commit).
       SOURCE: 3ad6d84817390720630dd37c4ecbd3b92f1fdb5e
