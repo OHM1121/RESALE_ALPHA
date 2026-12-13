@@ -4,7 +4,7 @@ Pure rules, no I/O (the ledger and the daily scan live in swap_v133.py). Everyth
 capproof.engine / World.run, capproof1.eng, capcompound.raw, capwithdraw.simulate; ENTRY_EDGE §25, §44, §48, CANDIDATES.md), so a test can replay the same candles through both.
 
 REGIME  BTC (Upbit KRW-BTC) daily close above its 50-day average -> the LONG sleeve (candidate 4) may place orders; at or below it -> the SHORT sleeve (candidate 1) may.
-LONG    signal at the daily close (UTC day = 09:00 KST): RSI(2) < 20, close > 150-day average, >= 6 coins of the universe closed down >= 5 % that day, regime up.
+LONG    signal at the daily close (UTC day = 09:00 KST): RSI(2) < 10 (1.6.8; < 20 until 1.6.7), close > 150-day average, >= 6 coins of the universe closed down >= 5 % that day, regime up.
         Order for the NEXT day: resting BUY limit 4 % below the signal close; filled only if that day's low traded 0.4 % THROUGH it, at min(limit, open).
         Exit: a daily close above the coin's 5-day average -> sold at the next day's open; otherwise the close of the 10th day (the entry day is day 1). No stop.
 SHORT   signal: RSI(2) > 95, regime NOT up, >= 6 coins closed up >= 5 % that day. Order: resting SELL limit 1 % above the signal close, filled only if the day's high traded 0.4 % through it,
@@ -45,7 +45,7 @@ THROUGH = 0.4
 BREADTH = 6
 BREADTH_MOVE = 0.05
 REGIME_DAYS = 50
-LONG_RSI = 20.0
+LONG_RSI = 10.0                   # 1.6.8 (owner 2026-12-13, research SHORT_TERM_SEARCH 'loss months'): candidate 4 buys only deep dips, RSI(2) <= 10 (was < 20); 3 years: 842 -> 500 signals, +4.38 % -> +5.20 % per trade
 LONG_TREND_DAYS = 150
 LONG_LIMIT_PCT = 4.0
 SHORT_RSI = 95.0
@@ -141,6 +141,21 @@ def short_signal(rows, i, up, up_breadth):
     if r is None or not (r > SHORT_RSI):
         return None
     return closes[i] * (1.0 + SHORT_LIMIT_PCT / 100.0), r
+
+
+FILL = "FILL"                     # 1.6.8: the idle-seed filler (채움) of the 스와핑 account, a 4th kind of position (swap_filler_v168): fixed size, its own exits, never decided by the daily scan
+FILL_FEE = 0.0005
+FILL_SLIP = 0.001                 # a market buy / market sale; the +3 % target is a resting limit sale (no slippage, R35)
+
+
+def fill_net_pct(entry, price):
+    """Net percent of a FILL position after the 0.05 % fee of the buy and of the sale (the slippage is already inside `entry` and `price`)."""
+    return 100.0 * (price * (1.0 - FILL_FEE) / entry * (1.0 - FILL_FEE) - 1.0)
+
+
+def is_upbit(side):
+    """The position lives on Upbit KRW (LONG, FLUSH and FILL)."""
+    return side in ("LONG", "FLUSH", FILL)
 
 
 def is_long(side):
@@ -305,7 +320,7 @@ def _next_month(day):
     return dt.datetime.fromtimestamp(_ts(day + 1), UTC).day == 1
 
 
-def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None, late_at=None, partial=None, entries=True, long_blocked=None):
+def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, caps=True, order=None, opens=None, late_at=None, partial=None, entries=True, long_blocked=None, marks=None):
     """Process the closed UTC day `day`.
     krw   {'KRW-BTC': [(day, o, h, l, c), ...]} ascending daily bars of the universe (BTC must be inside), the last bar being `day` or older
     perp  {'KRW-BTC': [(day, o, h, l, c), ...]} the Bybit perpetual of the SAME coin (the short leg); a coin without a perpetual is simply missing
@@ -347,6 +362,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
 
     # 1. exits decided on the previous close are executed at the open of this day
     for pos in list(book.open):
+        if pos["side"] == FILL:
+            continue
         if state["decided"].get(str(pos["id"])) != "NEXT_OPEN":
             continue
         rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
@@ -358,6 +375,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
 
     # 2. positions that reach the 10th day are closed at that close (the research books them at the start of the day, before the entries of the day)
     for pos in list(book.open):
+        if pos["side"] == FILL:
+            continue
         rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
         b = _bar(rows, day)
         if b is None:
@@ -370,6 +389,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
 
     # 2b. 1.4.0: a position whose coin has had no daily bar for hold + 2 days (delisted / halted / a perpetual taken off) is closed at its last close: it must not keep one of the 5 slots for ever
     for pos in list(book.open):
+        if pos["side"] == FILL:
+            continue
         seen = pos.get("last_seen_day", pos["entry_day"])
         rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
         b = _bar(rows, day) if rows else None
@@ -412,6 +433,7 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
             book.cash = max(book.cash, 1e18); book.base = max(book.base, 1e12)
             fits = not any(p["market"] == o["market"] and p["side"] == o["side"] for p in book.open)
         else:
+            _yield_fill(book, o["market"], day, day_key, marks, ev)         # 1.6.8: a FILL position gives its slot / cash / coin to a 스와핑 entry
             fits = book.can_enter(day_key, o["market"])
         if not fits:
             ev.append({"type": "SKIPPED", "id": o["id"], "side": o["side"], "market": o["market"], "day": day, "reason": "slots / entries of the day / cash"})
@@ -427,6 +449,8 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     # 4. close-based exit decision for every open position
     decided_now = []
     for pos in list(book.open):
+        if pos["side"] == FILL:
+            continue
         rows = (perp if pos["side"] == "SHORT" else krw).get(pos["market"]) or []
         b = _bar(rows, day)
         if b is None:
@@ -500,6 +524,27 @@ def scan(state, day, krw, perp, spreads=None, funding=None, create_orders=True, 
     state["book"] = book.to_dict()
     state["last_day"] = day
     return ev
+
+
+def _yield_fill(book, market, day, day_key, marks, ev):
+    """Sells the worst-marked FILL positions at the market (mark minus FILL_SLIP; the entry price when no mark) until a 스와핑 entry of `market` has its slot, its coin and its full size
+    (20 % of the equity) - or no FILL position is left. Research: the filler without yielding blocks 스와핑 longs (2025 -152,053원), with yielding it adds."""
+    marks = marks or {}
+    while True:
+        fills = [p for p in book.open if p["side"] == FILL]
+        if not fills:
+            return
+        need = len(book.open) >= SLOTS or any(p["market"] == market for p in book.open) or book.cash < FRACTION * (book.cash + book.invested) - 1e-6
+        if not need or book.per_day.get(day_key, 0) >= PER_DAY:
+            return
+        same = [p for p in fills if p["market"] == market]
+        victims = same if same else fills
+        victim = min(victims, key=lambda p: (marks.get(p["market"]) or p["entry"]) / p["entry"])
+        px = (marks.get(victim["market"]) or victim["entry"]) * (1.0 - FILL_SLIP)
+        pct = fill_net_pct(victim["entry"], px)
+        pnl = book.close(victim["id"], pct)
+        ev.append({"type": "EXIT", "id": victim["id"], "side": FILL, "market": victim["market"], "day": day, "price": px, "kind": "YIELD", "net_pct": round(pct, 4), "pnl": round(pnl),
+                   "funding_pct": 0.0, "late": False, "cash": round(book.cash)})
 
 
 def _queue(state, ev, side, market, day, sig, spread, late_at=None):

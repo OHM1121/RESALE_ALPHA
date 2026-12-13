@@ -45,10 +45,13 @@ def trades_of(events):
 class EngineParity(unittest.TestCase):
     def setUp(self):
         self._flush = E.ENABLE_FLUSH
+        self._long_rsi = E.LONG_RSI
+        E.LONG_RSI = 20.0                                                   # 1.6.8 moved candidate 4 to <= 10; the golden replays of the 1.3.x research use the old rule
         E.ENABLE_FLUSH = False                                              # the 1.3.3 research has no candidate 6; test_v1370_swap_flush.py replays it
 
     def tearDown(self):
         E.ENABLE_FLUSH = self._flush
+        E.LONG_RSI = self._long_rsi
 
     def test_the_uncapped_trades_equal_the_research_trades(self):
         st, ev = replay(caps=False)

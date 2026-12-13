@@ -1998,6 +1998,15 @@ def hub_records_ui_v104():
                 pass
             import swap_v133 as _swap
             _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
+            try:
+                import swap_filler_v168 as _sfill
+                _sfill.start(root)   # 1.6.8: the idle-seed filler (채움) of the 스와핑 account: its own thread, the same account
+            except Exception as _sf_exc:
+                try:
+                    import swap_filler_v168 as _sf_err
+                    _sf_err._status(root, ok=False, alive=False, error='START_FAILED ' + type(_sf_exc).__name__ + ': ' + str(_sf_exc)[:120])
+                except Exception:
+                    pass
     except Exception as _swap_exc:
         try:
             import swap_v133 as _swap_err

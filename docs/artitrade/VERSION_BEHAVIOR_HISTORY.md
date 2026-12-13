@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.8 (후보4 RSI(2) < 10 and 채움 in the 스와핑 account)
+* Normal after 1.6.8: 후보4 (long, BTC above its 50-day mean) places about 40 % fewer resting orders (only RSI(2) < 10); the 스와핑 screen lists positions named "채움" (fixed 400,000원, they take one of the 5 slots); `coin/swap/swap_filler_status.json` shows `alive`, `last_signal`, `entries`, `exits` (`START_FAILED` = the thread did not start); a 스와핑 entry may be preceded by a FILL SELL with the reason "스와핑 진입에 자리를 내주려고 시장가 정리"; a SKIPPED order with "slots / entries of the day / cash" no longer means a FILL position blocked it (FILL positions yield first). 마켓패닉 keeps its own 채움 (1.6.7) in its own account. PAPER only. DEVICE_VERIFIED=false.
+
 ## 1.6.7 (채움: the idle-seed filler of 마켓패닉)
 * Normal after 1.6.7: the 마켓패닉 screen lists positions named "채움" (market buy when BTC fell 2 % in an hour, +3 % limit sale, sold after 24 h or earlier to give room to 패닉 / 상대 저평가 / 트렌드); most hours there is nothing to do; `coin/panic/panic_filler_status.json` shows `alive`, `last_signal`, `entries`, `exits`; `START_FAILED` there means the thread did not start. A 패닉 / 상대 저평가 entry may show a FILL SELL with reason "자리를 내주려고 시장가 정리". PAPER only. DEVICE_VERIFIED=false.
 

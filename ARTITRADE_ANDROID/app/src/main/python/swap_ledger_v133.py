@@ -55,6 +55,10 @@ class Ledger:
         self._cx = None
         cx = self._connect()
         cx.executescript(SCHEMA)
+        have = {r[1] for r in cx.execute("PRAGMA table_info(swap_positions)")}
+        for col in ("entry_at", "exit_at"):                                                  # 1.6.8: the FILL positions trade inside a day: the epoch second of their entry / exit (old rows NULL)
+            if col not in have:
+                cx.execute("ALTER TABLE swap_positions ADD COLUMN %s INTEGER" % col)
         if "refilled" not in {r[1] for r in cx.execute("PRAGMA table_info(swap_months)")}:      # a ledger made by 1.3.3 .. 1.3.7: the month rows get the new column (old rows 0)
             cx.execute("ALTER TABLE swap_months ADD COLUMN refilled INTEGER NOT NULL DEFAULT 0")
 
@@ -120,6 +124,18 @@ class Ledger:
             except sqlite3.Error:
                 pass
             return False
+
+    def set_times(self, pid, entry_at=None, exit_at=None):
+        """Display only: the epoch second of a FILL entry / exit."""
+        cx = self._connect()
+        try:
+            if entry_at is not None:
+                cx.execute("UPDATE swap_positions SET entry_at=? WHERE id=?", (int(entry_at), pid))
+            if exit_at is not None:
+                cx.execute("UPDATE swap_positions SET exit_at=? WHERE id=?", (int(exit_at), pid))
+        except sqlite3.Error as exc:
+            self.errors += 1
+            self.last_error = type(exc).__name__ + ": " + str(exc)[:100]
 
     def update_marks(self, marks):
         """The latest price of every open position (display only, never part of any decision)."""

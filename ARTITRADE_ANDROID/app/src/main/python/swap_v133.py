@@ -313,6 +313,22 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
                 hist_cache[key] = 0.0
         return hist_cache[key]
 
+    import swap_filler_v168 as SF
+    fill_marks = {}
+    try:                                                                    # 1.6.8: the market price a yielding FILL position is sold at
+        fill_mk = [p["market"] for p in book.open if p["side"] == E.FILL]
+        fill_marks = {m: v for m, v in src.marks(fill_mk, []).items() if v} if fill_mk else {}
+    except Exception:
+        fill_marks = {}
+    with SF.LOCK:                                                           # the FILL thread writes the same account state: re-read it inside the lock, then scan and write
+        fresh = ledger.load_state()
+        if fresh:
+            state.clear()
+            state.update(fresh)
+        return _scan_days(ledger, state, krw, perp, first, last_closed, spreads, funding, order, live_opens, paused, warned, late_at, in_window, hours_cache, src, fill_marks)
+
+
+def _scan_days(ledger, state, krw, perp, first, last_closed, spreads, funding, order, live_opens, paused, warned, late_at, in_window, hours_cache, src, fill_marks):
     n = 0
     for day in range(first, last_closed + 1):
         k = {m: [r for r in rows if r[0] <= day] for m, rows in krw.items()}
@@ -340,7 +356,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, perp=None, order=None
                 if pb:
                     partial[o["id"]] = pb
         ev = E.scan(state, day, k, p, spreads=spreads, funding=funding, create_orders=(day == last_closed and not paused), order=order, opens=opens,
-                    late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused), long_blocked=warned)
+                    late_at=(late_at if day == last_closed else None), partial=partial, entries=(not paused), long_blocked=warned, marks=fill_marks)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1
@@ -390,13 +406,13 @@ def _loop(root):
                 state = ledger.load_state()
                 if state:
                     book = E.Book(state=state["book"])
-                    longs = [p["market"] for p in book.open if E.is_long(p["side"])]
+                    longs = [p["market"] for p in book.open if E.is_upbit(p["side"])]
                     shorts = [perp_symbol(p["market"]) for p in book.open if p["side"] == "SHORT"]
                     if longs or shorts:
                         px = src.marks(longs, shorts)
                         marks = {}
                         for p in book.open:
-                            v = px.get(p["market"]) if E.is_long(p["side"]) else px.get("BYBIT:" + perp_symbol(p["market"]))
+                            v = px.get(p["market"]) if E.is_upbit(p["side"]) else px.get("BYBIT:" + perp_symbol(p["market"]))
                             if v:
                                 marks[p["id"]] = (v, time.time())
                         ledger.update_marks(marks)

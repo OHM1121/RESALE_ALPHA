@@ -7,6 +7,7 @@ Every failure returns an empty record with `load_diagnostic`, never an exception
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import swap_ledger_v133 as LG
 
 VERSION = "SWAP_HUB_V133"
 TF = "day"
-TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)"}
+TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)", "FILL": "채움"}
 
 
 def _f(x, d=0.0):
@@ -37,7 +38,13 @@ def unrealized(row):
     entry, mark = _f(row["entry"]), _f(row["mark"]) or _f(row["entry"])
     if entry <= 0:
         return 0.0
+    if row["side"] == E.FILL:
+        return _f(row["size"]) * E.fill_net_pct(entry, mark * (1.0 - E.FILL_SLIP)) / 100.0
     return _f(row["size"]) * E.net_percent(row["side"], entry, mark, _f(row["spread"], E.DEFAULT_SPREAD)) / 100.0
+
+
+def _iso_epoch(ts):
+    return dt.datetime.fromtimestamp(int(ts), LG.KST).isoformat(timespec="seconds")
 
 
 def _name(market, side):
@@ -85,12 +92,14 @@ def _build(cx):
         entry, mark = _f(p["entry"]), _f(p["mark"]) or _f(p["entry"])
         qty = _f(p["size"]) / entry if entry > 0 else 0.0
         hold_day = int(p["entry_day"]) + E.hold_of(p["side"]) - 1
+        fill = p["side"] == E.FILL
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "SWAP:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
-                          "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": LG.day_iso(p["entry_day"]),
+                          "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if fill and p.get("entry_at") else LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
-                          "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
+                          "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + 24 * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": p["side"] == "SHORT", "unrealized_pnl": round(u), "net_pnl": round(u),
-                          "entry_reason": "스와핑 · %s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"]))})
+                          "entry_reason": ("스와핑 · 채움 · BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%) 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 스와핑 진입이 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % (100 * _f(p["rsi"]))) if fill else
+                                          ("스와핑 · %s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"])))})
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
@@ -102,12 +111,13 @@ def _build(cx):
     for p in pos:
         base = {"position_id": p["id"], "tf": TF, "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "market": p["market"], "code": p["market"], "strategy": TF,
                 "name": _name(p["market"], p["side"]), "position_uid": "SWAP:%d" % p["id"], "leg_side": p["side"], "buy_score": None}
-        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY" if E.is_long(p["side"]) else "SELL", qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)),
-                            price="%.8g" % _f(p["entry"]), fees=0, tax=0, net_pnl=0, net_profit=0, reason="지정가 체결", buy_amount=_f(p["size"])))
+        ex_rows.append(dict(base, id=2 * p["id"], event_key="OPEN:%d" % p["id"], at=_iso_epoch(p["entry_at"]) if p["side"] == E.FILL and p.get("entry_at") else LG.day_iso(p["entry_day"]), side="BUY", side_real="BUY" if E.is_upbit(p["side"]) and p["side"] != "SHORT" else "SELL", qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)),
+                            price="%.8g" % _f(p["entry"]), fees=0, tax=0, net_pnl=0, net_profit=0, reason="채움 시장가 매수" if p["side"] == E.FILL else "지정가 체결", buy_amount=_f(p["size"])))
         if p["status"] == "CLOSED":
-            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL" if E.is_long(p["side"]) else "BUY",
+            ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p["side"] == E.FILL and p.get("exit_at") else LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL" if E.is_upbit(p["side"]) else "BUY",
                                 qty="%.8g" % (_f(p["size"]) / _f(p["entry"], 1.0)), price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"]), "NO_DATA": "시세 중단(상장폐지·거래정지): 마지막 종가로 정리"}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
+                                reason={"MA5": "종가가 5일선 반대편 (다음 시가)", "TIME": "%d일째 종가" % E.hold_of(p["side"]), "NO_DATA": "시세 중단(상장폐지·거래정지): 마지막 종가로 정리", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
+                                         "YIELD": "스와핑 진입에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"]), buy_amount=_f(p["size"]), realized_pct=p["net_pct"],
                                 funding_pct=p["funding_pct"], late=bool(p["late"])))
     ex_rows.sort(key=lambda e: e["id"], reverse=True)
     closed = [p for p in pos if p["status"] == "CLOSED"]
