@@ -2153,6 +2153,34 @@ def score_snapshot_v005():
             ensure_ascii=False)
 
 
+def _gmo_restored_ledger_v185(root):
+    """1.8.5: the 수급매매 records of a restored ledger when the Kiwoom engine is not running.
+
+    The 수급매매 screens come from the live GMO engine, which exists only while the Kiwoom stock
+    runner runs (it needs the API keys). A freshly imported ledger on a new device (PC / emulator)
+    has the files but no engine, so every holding / fill / pending row was empty although
+    PROJECTGMO_V1.0_account_state.json held them. Read-only, current-epoch ledgers only (a COMMITTED
+    epoch marker); the engine, when it runs, stays the only source and this is never used then.
+    """
+    root=Path(root)
+    try:
+        marker=json.loads((root/'ARTITRADE_FRESH_EPOCH_V106.json').read_text('utf-8'))
+    except Exception:
+        return None
+    if not isinstance(marker,dict) or marker.get('state')!='COMMITTED':
+        return None
+    got=_gmo_original_record(root)
+    if got is None:
+        return None
+    ledger,research=got
+    if not (ledger.get('positions') or ledger.get('executions') or ledger.get('pending')):
+        return None
+    ledger['origin']='RESTORED_LEDGER_ENGINE_OFF'
+    ledger['load_diagnostic']=dict(ledger.get('load_diagnostic') or {},stage='ENGINE_OFF_RESTORED_FILES',
+        message='키움 엔진이 꺼져 있어 복원된 원장 파일의 수급매매 기록을 읽기 전용으로 표시합니다')
+    return ledger,research
+
+
 def _hub_records_v078(self,for_ui=False):
     # Start/revive genuine market-score collection independently of the
     # potentially heavy original wallet snapshot. A newly reset PAPER ledger
@@ -2392,6 +2420,15 @@ def _hub_records_v078(self,for_ui=False):
             stock.setdefault('research',{})['gmo']={
                 'items':[],'load_status':'ENGINE_NOT_READY',
                 'source':'FRESH_NATIVE_GMO_ONLY'}
+            # 1.8.5: a restored ledger on a device whose Kiwoom engine is off still shows its own 수급매매 records
+            try:
+                restored=_gmo_restored_ledger_v185(self.root)
+                if restored is not None:
+                    stock['ledger']['gmo']=restored[0]
+                    if (restored[1] or {}).get('load_status')=='OK':
+                        stock['research']['gmo']=restored[1]
+            except Exception as restore_error:
+                self._err('gmo_restored_ledger_v185',restore_error)
     except Exception as exc:
         self._err('hub_records_v078',exc)
         # Never read an old imported PC GMO database to fill holes in a

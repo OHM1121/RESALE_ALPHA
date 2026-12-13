@@ -6016,6 +6016,7 @@
         "_gmo_fill_evidence",
         "_gmo_fill_identity",
         "_gmo_original_record",
+        "_gmo_restored_ledger_v185",
         "_guard_live_position_from_paper_exit",
         "_hub_records_v078",
         "_ma_pending_diagnostics",
@@ -6230,22 +6231,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2655,
+          "line": 2692,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2656,
+          "line": 2693,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2927,
+          "line": 2964,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "0e0dd9b6ed2e51a846332b4d5ca8bb19b34e4db61010359d0c162757de097e37"
+      "sha256": "5b2fa47aa93fb25bcb862157bb81c4a48e8d4cb67c1eff0bf026044d975f5e64"
     },
     {
       "defined_classes": [],
