@@ -6561,7 +6561,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/buy_indicators_v178.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "4df7e00a61ac5c69d44e4b5801dc594d40d5cc8d119198063cfc2b66799b9b58"
+      "sha256": "71047dfb9b51499ff88b77fb5382996f26860b0bc5caa6c11bbab0bd41792eb0"
     },
     {
       "defined_classes": [],
@@ -12434,7 +12434,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/trade_history_evidence_v057.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "71af3fa78ea8af74be1673e8956b875cbfcb2ae41e7044c832337d8ed32ed81d"
+      "sha256": "0f4d4cf500e3bccc77a698150917d28f8e1d2d08bf78d24d9373946a2c362d12"
     },
     {
       "defined_classes": [],

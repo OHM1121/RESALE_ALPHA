@@ -252,7 +252,7 @@ def lookup_batch(root: str, requests_json: str) -> str:
                         symbol,pid,side,execution_id,at=at))
                 except (ImportError,sqlite3.Error,ValueError,TypeError,KeyError):
                     pass
-            if market == 'coin' and strategy in ('ma', 'trend') and execution_id.isdigit():
+            if market == 'coin' and strategy == 'ma' and execution_id.isdigit():
                 try:                                              # 1.7.8: the indicator numbers of the buy / sell bar (RSI, moving averages ...)
                     from buy_indicators_v178 import basis_text
                     line = basis_text(base, strategy, execution_id)

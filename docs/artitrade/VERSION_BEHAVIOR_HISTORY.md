@@ -551,3 +551,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.8
 * Indicator numbers: a thread of its own (`buy_indicators_v178`) reads the new executions of the coin MA and coin MarketTrend ledgers and stores RSI(14), RSI(2), MA5/10/20/60/120 (+ slope), Bollinger(20,1.5) and the signal bar OHLC from the public Upbit candles ending at the signal bar (coin/indicators/buy_indicators.sqlite3). The trade detail appends the line "지표 수치 · ..." to the basis. Normal: rows of trades made before the update are filled in 4 per pass (2 min); stocks (AT, close, GMO, stock MA) have NO such numbers yet.
+
+## 1.7.9
+* The indicator recorder (1.7.8) reads the coin MA ledger only; the coin MarketTrend is replaced by 마켓패닉 and is not recorded (R36).

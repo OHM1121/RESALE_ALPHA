@@ -1,6 +1,6 @@
-"""1.7.8 (owner 2026-12-13): the indicator numbers of the buy / sell bar of the coin MA and coin MarketTrend trades (RSI, moving averages ...), kept in a store of their own.
+"""1.7.8 (owner 2026-12-13): the indicator numbers of the buy / sell bar of the coin MA trades (RSI, moving averages ...), kept in a store of their own.
 
-The vendor engines keep only a reason code; the numbers the decision rested on were not written anywhere. This thread reads each NEW execution of the two ledgers, fetches the public Upbit candles of
+The vendor engines keep only a reason code; the numbers the decision rested on were not written anywhere. This thread reads each NEW execution of the coin MA ledger, fetches the public Upbit candles of
 that coin and time frame ending at the signal bar, computes the numbers from the CLOSED bars up to the signal bar and stores them (read-only on the ledgers; no order, rule or price reads them).
 A fetch that fails leaves the row 'ok=0' and is tried again later (at most 3 times); a number that cannot be computed is not written.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 UTC = dt.timezone.utc
 STORE = "coin/indicators/buy_indicators.sqlite3"
 STATUS = "coin/indicators/buy_indicators_status.json"
-SOURCES = (("ma", "coin/ma_epoch_v067/upbit_paper.sqlite3"), ("trend", "coin/trend/market_trend_wallet_v054.sqlite3"))
+SOURCES = (("ma", "coin/ma_epoch_v067/upbit_paper.sqlite3"),)   # 1.7.9: coin MA only - the coin MarketTrend is replaced by 마켓패닉 and is not recorded
 UNIT = {"5m": 5, "30m": 30, "60m": 60}
 FRAME_S = {"5m": 300, "30m": 1800, "60m": 3600, "day": 86400}
 PER_PASS = 4
@@ -152,7 +152,7 @@ def _open_store(root):
 
 
 def _pending(root, cx):
-    """New executions of the two ledgers that have no finished row yet (oldest first)."""
+    """New executions of the coin MA ledger that have no finished row yet (oldest first)."""
     done = {(r[0], r[1]) for r in cx.execute("SELECT strategy, exec_id FROM ind WHERE ok=1 OR tries>=?", (MAX_TRIES,))}
     out = []
     for strategy, rel in SOURCES:
