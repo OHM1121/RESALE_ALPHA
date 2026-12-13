@@ -528,3 +528,6 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 
 ## 1.7.1
 * Fixed: the price age of 스와핑 / 마켓패닉 positions showed "498706시간 전" (the hub passed seconds, the screen takes milliseconds). Normal now: "N초 전" / "N분 전".
+
+## 1.7.2
+* Names beside the coin: 스와핑(롱) / 스와핑(숏) / 스와핑(채움), 마켓패닉(롱) / 마켓패닉(채움) in holdings, history and buy-wait, also for trades closed before (the name is derived from the stored side). Candidate numbers and the sleeve names stay only in the entry reason.

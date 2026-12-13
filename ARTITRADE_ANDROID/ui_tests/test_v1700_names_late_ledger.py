@@ -11,17 +11,23 @@ import display_names_v170 as DN
 
 class Names(unittest.TestCase):
     def test_main_strategy_and_filler_names(self):
-        self.assertEqual(SH._name("KRW-NEAR", "LONG"), "NEAR · 스와핑")
-        self.assertEqual(SH._name("KRW-NEAR", "FILL"), "NEAR · 채움(스와핑)")
-        self.assertEqual(MH._name("KRW-NEAR", "PANIC"), "NEAR · 마켓패닉")
-        self.assertEqual(MH._name("KRW-NEAR", "FILL"), "NEAR · 채움(마켓패닉)")
+        # 1.7.2 (owner): 스와핑(롱) / 스와핑(숏) / 스와핑(채움), 마켓패닉(롱) / 마켓패닉(채움); no candidate numbers, no sleeve names
+        self.assertEqual(SH._name("KRW-NEAR", "LONG"), "NEAR · 스와핑(롱)")
+        self.assertEqual(SH._name("KRW-NEAR", "FLUSH"), "NEAR · 스와핑(롱)")
+        self.assertEqual(SH._name("KRW-NEAR", "SHORT"), "NEAR · 스와핑(숏)")
+        self.assertEqual(SH._name("KRW-NEAR", "FILL"), "NEAR · 스와핑(채움)")
+        for side in ("PANIC", "REL", "TREND"):
+            self.assertEqual(MH._name("KRW-NEAR", side), "NEAR · 마켓패닉(롱)")
+        self.assertEqual(MH._name("KRW-NEAR", "FILL"), "NEAR · 마켓패닉(채움)")
+        for t in (SH.TITLE, MH.TITLE):
+            self.assertFalse(any("후보" in v for v in t.values()))
 
     def test_korean_coin_names_replace_the_symbol_in_every_coin_row(self):
         DN._NAMES.clear(); DN._NAMES["KRW-NEAR"] = "니어프로토콜"; DN._STATE.update(loaded=True, last_try=10 ** 12)
-        out = {"coin": {"swap": {"ledger": {"positions": [{"market": "KRW-NEAR", "name": "NEAR · 채움(스와핑)"}], "executions": [{"market": "KRW-NEAR"}, {"code": "KRW-NEAR", "name": "KRW-NEAR"}]}}}}
+        out = {"coin": {"swap": {"ledger": {"positions": [{"market": "KRW-NEAR", "name": "NEAR · 스와핑(채움)"}], "executions": [{"market": "KRW-NEAR"}, {"code": "KRW-NEAR", "name": "KRW-NEAR"}]}}}}
         DN.apply(out, tempfile.gettempdir())
         led = out["coin"]["swap"]["ledger"]
-        self.assertEqual(led["positions"][0]["name"], "니어프로토콜 · 채움(스와핑)")
+        self.assertEqual(led["positions"][0]["name"], "니어프로토콜 · 스와핑(채움)")
         self.assertEqual([r["name"] for r in led["executions"]], ["니어프로토콜", "니어프로토콜"])
         DN._NAMES.clear()
 

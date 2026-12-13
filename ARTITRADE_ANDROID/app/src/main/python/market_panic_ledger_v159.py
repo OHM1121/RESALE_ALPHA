@@ -19,7 +19,7 @@ DB_NAME = "panic_paper.sqlite3"
 STATUS_FILE = "panic_status.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 TF = "day"
-TITLE = {"PANIC": "패닉", "REL": "상대 저평가", "TREND": "트렌드", "FILL": "채움(마켓패닉)"}
+TITLE = {"PANIC": "마켓패닉(롱)", "REL": "마켓패닉(롱)", "TREND": "마켓패닉(롱)", "FILL": "마켓패닉(채움)"}   # 1.7.2 (owner): only 롱 / 채움; the sleeve stays in `rule` and in the reason
 TREND_REASON = {"MARKET_TREND_RSI20_BUY": "트렌드 조각 매수", "MT_TP1": "1차 목표 전량 매도", "MT1118_HOLD_DEADLINE": "48시간 만료", "MT1118_STOP_15PCT": "-15% 손절",
                 "NL1120_LOOKBACK_LOW_CLOSE_STOP": "저점 이탈 종가 손절"}
 BARS_SCHEMA = """
@@ -133,7 +133,7 @@ def _iso_epoch(ts):
 
 def _name(market, side):
     # 1.7.0 (owner 2026-12-13): a main-strategy buy carries the MAIN strategy name, a filler buy "채움(메인전략명)"
-    return "%s · %s" % (market[4:], TITLE["FILL"] if side == "FILL" else "마켓패닉")
+    return "%s · %s" % (market[4:], TITLE.get(side, "마켓패닉(롱)"))
 
 
 def ledger_record(root):
@@ -168,7 +168,7 @@ def _build(cx, root=None):
         entry, mark = _f(p["entry"]), _f(p["mark"]) or _f(p["entry"])
         qty = _f(p["size"]) * (1.0 - E.FEE) / entry if entry > 0 else 0.0
         hold_day = int(p["entry_day"]) + (E.PANIC_DAYS if p["side"] == "PANIC" else E.REL_DAYS)
-        what = ("5일 수익률 %.1f%%" % (100 * _f(p["rsi"]))) if p["side"] == "PANIC" else ("BTC 대비 z %.2f" % _f(p["rsi"]))
+        what = ("패닉 지정가 · 5일 수익률 %.1f%%" % (100 * _f(p["rsi"]))) if p["side"] == "PANIC" else ("상대 저평가 · BTC 대비 z %.2f" % _f(p["rsi"]))
         fill = p["side"] == "FILL"
         if fill:
             what = "BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%)" % (100 * _f(p["rsi"]))
@@ -178,7 +178,7 @@ def _build(cx, root=None):
                           "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + E.FILL_HOURS * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
                           "entry_reason": ("마켓패닉 · 채움 · %s · 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 패닉·상대 저평가·트렌드가 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % what) if fill else
-                                          ("마켓패닉 · %s · %s · 기준가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), what, _f(p["limit_price"])))})
+                                          ("%s · %s · 기준가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), what, _f(p["limit_price"])))})
     import panic_account_v164 as PA                                    # 1.6.5: sleeve 3 lives in the MarketTrend wallet, its book is read back here
     tb = PA.trend_book(root) if root is not None else {"open": [], "closed": [], "rows": [], "realized": 0}
     for p in tb["open"]:

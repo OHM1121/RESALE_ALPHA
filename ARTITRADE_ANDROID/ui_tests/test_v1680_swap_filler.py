@@ -148,7 +148,7 @@ class Cycle(unittest.TestCase):
             rec = H.ledger_record(td)
             rows = [p for p in rec["positions"] if p["rule"] == "FILL"]
             self.assertEqual(len(rows), 3)
-            self.assertTrue(all(p["rule_title"] == "채움(스와핑)" and p["entry_at"].endswith("+09:00") for p in rows))
+            self.assertTrue(all(p["rule_title"] == "스와핑(채움)" and p["entry_at"].endswith("+09:00") for p in rows))
             lg.close()
 
     def test_the_five_slots_are_shared(self):

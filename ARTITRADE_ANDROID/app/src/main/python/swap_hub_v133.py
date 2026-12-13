@@ -16,7 +16,7 @@ import swap_ledger_v133 as LG
 
 VERSION = "SWAP_HUB_V133"
 TF = "day"
-TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)", "FILL": "채움(스와핑)"}
+TITLE = {"LONG": "스와핑(롱)", "SHORT": "스와핑(숏)", "FLUSH": "스와핑(롱)", "FILL": "스와핑(채움)"}   # 1.7.2 (owner): no candidate numbers, only 롱 / 숏 / 채움
 
 
 def _f(x, d=0.0):
@@ -49,7 +49,7 @@ def _iso_epoch(ts):
 
 def _name(market, side):
     # 1.7.0 (owner 2026-12-13): a main-strategy buy carries the MAIN strategy name, a filler buy "채움(메인전략명)"
-    return "%s · %s" % (market[4:], TITLE["FILL"] if side == "FILL" else "스와핑")
+    return "%s · %s" % (market[4:], TITLE.get(side, "스와핑(롱)"))
 
 
 def _runtime_status(root):
@@ -100,7 +100,7 @@ def _build(cx):
                           "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + 24 * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": p["side"] == "SHORT", "unrealized_pnl": round(u), "net_pnl": round(u),
                           "entry_reason": ("스와핑 · 채움 · BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%) 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 스와핑 진입이 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % (100 * _f(p["rsi"]))) if fill else
-                                          ("스와핑 · %s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"])))})
+                                          ("%s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"])))})
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
