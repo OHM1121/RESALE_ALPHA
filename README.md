@@ -1,3 +1,7 @@
+> **주의: 이 저장소의 실제 프로젝트는 ARTITRADE(자동매매 앱, `ARTITRADE_ANDROID/`)입니다.**
+> 아래 "RESALE ALPHA V0.4"(중고거래 앱) 내용은 오래전에 만든 다른 프로그램의 설명이며, 현재 작업과 무관합니다.
+> 현재 상태·규칙은 `AGENTS.md`, `CLAUDE.md`, `docs/artitrade/HANDOFF_APK_TO_EXE_20261213.md`를 보세요.
+
 # RESALE ALPHA V0.4
 
 Galaxy S25 Ultra용 중고거래 ALPHA 분석 + 수요확정 앱.
