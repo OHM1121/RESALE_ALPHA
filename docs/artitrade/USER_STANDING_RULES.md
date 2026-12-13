@@ -285,3 +285,7 @@ Owner instruction, applies to EVERY job in EVERY session: keep, on GitHub, a his
 ## R34 — A research answer must beat the previous extracted value, else one line (owner 2026-12-12)
 - Owner: "이전에 결과로 추출한 값보다 더 개선된걸 가져와. 더 개선된게 아니라면 '개선 사항 없음'으로 한줄로 답변하고, 토큰 소모 줄여." The comparison base is the best value already reported to the owner for the same question (same window, costs, guards; R26 net won). Only a result that beats it is reported (with the old value next to it, same unit). Anything else is answered with the single line "개선 사항 없음" - no tables, no list of tried variants (they stay in the research file).
 - Keeps R33 (improvements only, walk-forward guarded) and TOKEN_SAVING.md: short answer, no recap, no repeated limits unless they changed.
+
+## R35 (owner 2026-12-13): a resting limit order has NO slippage
+Every coin strategy research / paper engine whose entry or exit can be a resting limit order fills at the limit price (no slippage); the only realism guard is the trade-through rule (price must trade through the limit) and the fee. Slippage is charged only on market-type fills (market buy, stop / trail / time-close sells). Existing replays that charged slippage on a limit fill are corrected when next used (panic limit buy fixed in research 2026-12-13; engine `PANIC_SLIP` on entry changes in the next build).
+

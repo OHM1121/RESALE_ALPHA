@@ -118,3 +118,7 @@ Engine of the app (`market_panic_engine_v159`, signals verified identical to the
 | 2025 | +407,938원 (+20.4 %), 46 entries | +630,408원 (+31.5 %), 52 entries |
 | 2026 (to 12-10) | +965,996원 (+48.3 %), 50 entries, 60.0 % win | +680,428원 (+34.0 %), 53 entries, 60.9 % win |
 Monthly 2026 table: see the chat answer of 2026-12-12 (script `tools/artitrade/analysis/market_panic_two_sleeves.py`). Realized only (5 / 7 open positions at the end). Reading: 2025 compounding < fixed because the larger orders hit the cash limit.
+
+## 19. Limit fills carry no slippage (owner 2026-12-13: "a resting limit order has no slippage")
+Before: the panic limit buy was filled at limit +0.5 % (research and `market_panic_engine_v159.PANIC_SLIP` on entry). A resting limit fills at the limit price; the only guard kept is the 0.4 % trade-through rule. Market-type exits (trail, time) keep their slippage.
+`cheap_limslip.py` (seed 2,000,000원, 2024-01 .. 2026-11): best earlier setting (+20 % / trail 2 % / 14 d / limit 5 % under the open) +1,454,881원 (+72.7 %, max fall -8.5 %) -> +1,562,055원 (+78.1 %, -8.2 %; 2024 +356,663 / 2025 +892,059 / 2026 +277,768원). Grid 320: best +1,673,326원 (+83.7 %, -8.4 %, 4 losing months; target +25 % is the grid edge, neighbours +1.60 .. 1.67 millions). UNVERIFIED: survivorship, daily bars.
