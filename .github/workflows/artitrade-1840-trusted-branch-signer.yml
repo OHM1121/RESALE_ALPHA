@@ -350,7 +350,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/artitrade-jvm /tmp/jars
-          curl -fsSL -o /tmp/jars/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 -o /tmp/jars/json.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
           M=ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile
           javac -d /tmp/artitrade-jvm -cp /tmp/jars/json.jar $M/FaultLogPolicy.java $M/ProbeBackoff.java $M/EngineHangPolicy.java $M/UiRecordPacingV0330.java $M/DashboardCountPolicyV0570.java $M/DashboardCountPolicyV0980.java $M/RealizedTrend.java $M/DailyProfitV0990.java $M/AnalysisV0990.java $M/StrategyPattern.java $M/HoldSessions.java $M/ShadowShortSummary.java $M/WeekdayProfitV1590.java \
             ARTITRADE_ANDROID/ui_tests/FaultLogPolicyTest.java ARTITRADE_ANDROID/ui_tests/ProbeBackoffTest.java \
