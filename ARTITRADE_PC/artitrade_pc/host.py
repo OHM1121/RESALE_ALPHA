@@ -1,0 +1,65 @@
+"""Headless PAPER engine host. `python -m artitrade_pc.host [--seconds N]`. Live orders stay disarmed (R28): live flags are always False."""
+import argparse, json, os, signal, sys, threading, time, pathlib
+from . import paths, core, shims, PC_HOST_VERSION
+
+def _ensure_utf8():
+    """Windows: open() without encoding uses cp949 (plan 3-1). Re-exec once in UTF-8 mode so engine files are read/written as UTF-8."""
+    if not sys.flags.utf8_mode and os.environ.get("ARTITRADE_PC_NO_REEXEC") != "1":
+        os.environ["ARTITRADE_PC_NO_REEXEC"] = "1"; os.execv(sys.executable, [sys.executable, "-X", "utf8", "-m", "artitrade_pc.host"] + sys.argv[1:])
+
+class SingleInstance:
+    """One host per data folder (plan 3-2 / 3-7): an OS file lock that dies with the process."""
+    def __init__(self): self.fh = None
+    def acquire(self) -> bool:
+        paths.data_root().mkdir(parents=True, exist_ok=True); self.fh = open(paths.data_root() / "host.lock", "a+")
+        try:
+            if sys.platform == "win32":
+                import msvcrt; self.fh.seek(0); msvcrt.locking(self.fh.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl; fcntl.flock(self.fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError: return False
+
+class EngineHost:
+    def __init__(self): self.mod = None; self.ops = None; self.started = False
+    def start(self) -> dict:
+        shims.install()
+        src = core.prepare_core()
+        for p in (str(src), str(paths.engine_python_dir())): 
+            if p not in sys.path: sys.path.insert(0, p)
+        import importlib
+        self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
+        root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
+        reply = json.loads(self.mod.start(str(root), "", "", "", "", False, False))   # keys: DPAPI store in M5; live flags always off
+        live = reply.get("live_enabled") or {}
+        if not (reply.get("ok") and reply.get("started")) or live.get("stock", True) or live.get("coin", True):
+            raise RuntimeError("engine refused startup / did not confirm disarmed: " + json.dumps(reply, ensure_ascii=False)[:300])
+        self.started = True
+        try: self.ops.apply_saved()
+        except Exception as e: print("apply_saved failed:", type(e).__name__, e, file=sys.stderr)
+        return reply
+    def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
+    def stop(self):
+        if self.started: self.mod.stop(); self.started = False
+
+def main(argv=None):
+    _ensure_utf8()
+    ap = argparse.ArgumentParser(); ap.add_argument("--seconds", type=float, default=0, help="stop after N seconds (0 = run until Ctrl-C)")
+    ap.add_argument("--interval", type=float, default=30, help="snapshot log interval seconds"); a = ap.parse_args(argv)
+    lock = SingleInstance()
+    if not lock.acquire(): print("ARTITRADE host already running for", paths.data_root(), file=sys.stderr); return 2
+    host = EngineHost(); stop = threading.Event()
+    for s in (signal.SIGINT, signal.SIGTERM): signal.signal(s, lambda *_: stop.set())
+    print(f"artitrade_pc {PC_HOST_VERSION} data={paths.data_root()} python={sys.version.split()[0]} utf8={sys.flags.utf8_mode}", flush=True)
+    r = host.start(); print("started", json.dumps({k: r.get(k) for k in ("ok", "started", "live_enabled")}), flush=True)
+    paths.logs_dir().mkdir(parents=True, exist_ok=True); log = paths.logs_dir() / "snapshots.jsonl"; t0 = time.time()
+    try:
+        while not stop.wait(a.interval if a.seconds == 0 else min(a.interval, max(0.5, a.seconds))):
+            snap = host.snapshot()
+            with open(log, "a", encoding="utf-8") as f: f.write(json.dumps({"t": int(time.time() * 1000), "snap": snap}, ensure_ascii=False) + "\n")
+            if a.seconds and time.time() - t0 >= a.seconds: break
+    finally:
+        host.stop(); print("stopped", round(time.time() - t0, 1), "s", flush=True)
+    return 0
+
+if __name__ == "__main__": sys.exit(main())

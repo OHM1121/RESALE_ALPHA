@@ -1,0 +1,20 @@
+name: artitrade-pc-host
+on:
+  push:
+    paths: ['ARTITRADE_PC/**', '.github/workflows/artitrade-pc-host.yml']
+  workflow_dispatch:
+jobs:
+  host:
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, ubuntu-latest]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install requests==2.32.5 websockets==15.0.1 holidays
+      - name: PC host tests (engine unchanged, PAPER only, live disarmed)
+        working-directory: ARTITRADE_PC
+        env: {ARTITRADE_DISABLE_BREADCRUMB: '1', PYTHONDONTWRITEBYTECODE: '1'}
+        run: python -m unittest discover -s tests -v
