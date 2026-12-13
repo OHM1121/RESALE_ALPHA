@@ -6,9 +6,21 @@ def _ensure_utf8():
     if not sys.flags.utf8_mode and os.environ.get("ARTITRADE_PC_NO_REEXEC") != "1" and not getattr(sys, "frozen", False):
         os.environ["ARTITRADE_PC_NO_REEXEC"] = "1"; os.execv(sys.executable, [sys.executable, "-X", "utf8", "-m", "artitrade_pc.app"] + sys.argv[1:])
 
+def _selftest(out):
+    """Used by CI on the frozen exe: proves the bundled engine starts disarmed, writes a snapshot, and stops. No window."""
+    import traceback
+    res = {"version": PC_HOST_VERSION, "frozen": bool(getattr(sys, "frozen", False)), "utf8_mode": sys.flags.utf8_mode, "ok": False}
+    try:
+        from .host import EngineHost, SingleInstance
+        lk = SingleInstance(); res["lock"] = lk.acquire(); h = EngineHost(); r = h.start(); time.sleep(8); snap = h.snapshot(); h.stop()
+        res.update(ok=bool(r.get("ok") and r.get("started")), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
+    except Exception as e: res["error"] = f"{type(e).__name__}: {e}"; res["trace"] = traceback.format_exc()[-1500:]
+    pathlib.Path(out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8"); return 0 if res["ok"] else 1
+
 def main(argv=None):
     _ensure_utf8()
-    ap = argparse.ArgumentParser(); ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)"); ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760"); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(); ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)"); ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760"); ap.add_argument("--selftest", help="headless: start the engine, wait, write a JSON result to this path, exit"); a = ap.parse_args(argv)
+    if a.selftest: return _selftest(a.selftest)
     from PySide6 import QtWidgets, QtCore, QtGui
     from .ui import theme as T
     from .ui.main_window import MainWindow

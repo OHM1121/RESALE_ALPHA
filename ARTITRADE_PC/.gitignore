@@ -1,0 +1,7 @@
+engine/
+assets/
+build/hidden_imports.txt
+dist/
+build_out/
+*.spec.bak
+__pycache__/

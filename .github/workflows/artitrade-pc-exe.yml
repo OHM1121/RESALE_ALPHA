@@ -1,0 +1,94 @@
+name: artitrade-pc-exe
+on:
+  push:
+    branches: [claude/exe-m0-spike]
+    paths: ['ARTITRADE_PC/**', '.github/workflows/artitrade-pc-exe.yml', 'ARTITRADE_ANDROID/app/src/main/python/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install requests==2.32.5 websockets==15.0.1 holidays certifi PySide6-Essentials pyinstaller
+      - name: Tests (engine host, model, screens, motion)
+        working-directory: ARTITRADE_PC
+        env: {ARTITRADE_DISABLE_BREADCRUMB: '1', PYTHONDONTWRITEBYTECODE: '1'}
+        run: python -m unittest discover -s tests -v
+      - name: Stage engine and vendor core (unchanged files)
+        working-directory: ARTITRADE_PC
+        run: python build/prepare.py
+      - name: PyInstaller
+        working-directory: ARTITRADE_PC
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build_out ARTITRADE.spec
+      - name: Frozen exe self-test (engine starts disarmed, no window)
+        working-directory: ARTITRADE_PC
+        env: {ARTITRADE_DISABLE_BREADCRUMB: '1'}
+        shell: pwsh
+        run: |
+          $env:ARTITRADE_PC_HOME = "$PWD\selftest_home"
+          $p = Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "selftest exit $($p.ExitCode)" }
+      - name: Frozen exe screen capture (demo data, offscreen)
+        working-directory: ARTITRADE_PC
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"; $env:ARTITRADE_PC_HOME = "$PWD\shot_home"
+          python tests/demo_records.py demo.json
+          foreach ($pg in "home","coin/swap","holdings") {
+            $n = $pg.Replace("/","_"); Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_$n.png","--page",$pg -Wait
+            if (-not (Test-Path "shot_$n.png")) { throw "no screenshot for $pg" }
+          }
+      - name: Signing certificate (kept in the Actions cache so the signer stays the same)
+        uses: actions/cache@v4
+        with: {path: ARTITRADE_PC/sign, key: artitrade-pc-signer-v1}
+      - name: Create the certificate when the cache is empty
+        working-directory: ARTITRADE_PC
+        shell: pwsh
+        run: |
+          if (-not (Test-Path sign\artitrade_pc_sign.pfx)) {
+            New-Item sign -ItemType Directory -Force | Out-Null
+            $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=ARTITRADE PC (self-made)" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(10) -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 3072
+            $pw = ConvertTo-SecureString -String "artitrade-self-signed" -AsPlainText -Force
+            Export-PfxCertificate -Cert $c -FilePath sign\artitrade_pc_sign.pfx -Password $pw | Out-Null
+            Export-Certificate -Cert $c -FilePath sign\ARTITRADE_PC_signer.cer | Out-Null
+            "created new certificate" | Write-Host
+          } else { "reusing cached certificate" | Write-Host }
+      - name: Sign the exe
+        working-directory: ARTITRADE_PC
+        shell: pwsh
+        run: |
+          $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+          & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE\ARTITRADE.exe
+          $sig = Get-AuthenticodeSignature dist\ARTITRADE\ARTITRADE.exe
+          "signature status: $($sig.Status); thumbprint: $($sig.SignerCertificate.Thumbprint)"
+          if ($null -eq $sig.SignerCertificate -or $sig.Status -eq 'HashMismatch') { throw "signing failed" }
+          Set-Content -Path sign\thumbprint.txt -Value $sig.SignerCertificate.Thumbprint
+      - name: Package
+        working-directory: ARTITRADE_PC
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path artitrade_pc\__init__.py -Pattern 'PC_HOST_VERSION = "([\d.]+)"').Matches[0].Groups[1].Value
+          $name = "ARTITRADE_PC_${v}_win64"; New-Item out -ItemType Directory -Force | Out-Null
+          Compress-Archive -Path dist\ARTITRADE -DestinationPath "out\$name.zip"
+          Copy-Item sign\ARTITRADE_PC_signer.cer out\; Copy-Item build\Trust-ARTITRADE-Signer.ps1 out\
+          (Get-FileHash "out\$name.zip" -Algorithm SHA256).Hash.ToLower() + "  $name.zip" | Set-Content "out\$name.zip.sha256"
+          $tp = Get-Content sign\thumbprint.txt
+          @("version=$v","signer_thumbprint=$tp","signed=self-made certificate (not a public CA)","real_broker_enabled=false","device_verified=false","paper_only=true","engine=unchanged phone engine + hash-locked vendor core") | Set-Content "out\ARTITRADE_PC_$v.txt"
+          echo "PC_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with: {name: ARTITRADE_PC_WIN64, path: ARTITRADE_PC/out/*}
+      - uses: actions/upload-artifact@v4
+        with: {name: ARTITRADE_PC_SCREENSHOTS, path: ARTITRADE_PC/shot_*.png}
+      - name: Release
+        working-directory: ARTITRADE_PC
+        env: {GH_TOKEN: '${{ github.token }}'}
+        shell: pwsh
+        run: |
+          $tag = "pc-$env:PC_VERSION"
+          gh release view $tag 2>$null; if ($LASTEXITCODE -ne 0) { gh release create $tag --prerelease --title "ARTITRADE PC $env:PC_VERSION" --notes "ARTITRADE PC (PAPER only, live orders off). Self-made signing certificate: run Trust-ARTITRADE-Signer.ps1 once." --target ${{ github.sha }} }
+          gh release upload $tag (Get-ChildItem out\*).FullName --clobber
