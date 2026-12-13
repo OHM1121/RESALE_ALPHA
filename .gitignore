@@ -44,3 +44,5 @@ __pycache__/
 
 # third-party video captions fetched by tools/research/yt_ingest.py (never commit)
 research_data/
+
+.claude/worktrees/
