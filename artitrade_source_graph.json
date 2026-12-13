@@ -8293,9 +8293,12 @@
       "defined_classes": [],
       "defined_functions": [
         "_recover",
+        "_write_done_markers",
         "executions_in",
         "find_first_part",
         "restore",
+        "restore_gmo_json",
+        "restore_gmo_only",
         "restore_json"
       ],
       "dynamic_imports": [],
@@ -8315,7 +8318,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_import_v183.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "107431b1228ae7eaea8e1c3ee522cc095dcf95080fb9949a1f2c8e9653416c9c"
+      "sha256": "8f8023dafdda658d5f05c9df1ef56c983bb99ff24db1d04b84c5a8b98dc2bd4e"
     },
     {
       "defined_classes": [
@@ -17142,7 +17145,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "a976708d886c4635145bb309d9648248c5799186aadd4952287b244860bfba8c"
+      "sha256": "f43dc7a5cc29446a4d43ff3c03fd94fd73f2536185a3806103a98f1ec9777f83"
     },
     {
       "id": "java:WebTransportV0750",

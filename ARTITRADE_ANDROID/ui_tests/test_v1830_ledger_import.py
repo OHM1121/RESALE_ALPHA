@@ -69,6 +69,41 @@ class Import(unittest.TestCase):
             self.assertEqual(LI.executions_in(files + "/ARTITRADE_PHONE_MAIN_V070.before_import_7"), 2)        # the emulator's own records are kept, not deleted
             self.assertEqual(json.loads(LI.restore_json(bundle, base + "/f2", "1"))["ok"], True)
 
+    def test_a_full_import_writes_the_one_time_reset_markers_and_gmo_only_keeps_everything_else(self):
+        with tempfile.TemporaryDirectory() as base:
+            old = base + "/old/ARTITRADE_PHONE_MAIN_V070"; _ledger(old, executions=5)
+            os.makedirs(old + "/stock", exist_ok=True)
+            json.dump({"cash": 1500000.0, "positions": {"005930": {"qty": 3}}, "orders": {}, "fills": [], "buy_fills": [{"code": "005930"}]},
+                      open(old + "/stock/PROJECTGMO_V1.0_account_state.json", "w"))
+            bundle = base + "/usb"; _backup(old, bundle)
+            files = base + "/files"; os.makedirs(files + "/ARTITRADE_PHONE_MAIN_V070")
+            _ledger(files + "/ARTITRADE_PHONE_MAIN_V070", executions=0, marker=False)
+            r = LI.restore(bundle, files, now=1000)
+            self.assertTrue(r["ok"], r)
+            self.assertIn("ARTITRADE_GMO_LEDGER_RESET_V116_DONE.json", r["done_markers_written"])
+            for name in LI.DONE_FILES:
+                self.assertTrue(os.path.isfile(files + "/" + name), name)
+            # an install that already trades: only the 수급매매 account is replaced, the rest stays
+            files2 = base + "/files2"; live2 = files2 + "/ARTITRADE_PHONE_MAIN_V070"
+            _ledger(live2, executions=7)
+            os.makedirs(live2 + "/stock", exist_ok=True)
+            json.dump({"cash": 2000000.0, "positions": {}, "orders": {}, "fills": [], "buy_fills": []},
+                      open(live2 + "/stock/PROJECTGMO_V1.0_account_state.json", "w"))
+            g = LI.restore_gmo_only(bundle, files2, now=2000)
+            self.assertTrue(g["ok"], g)
+            self.assertEqual((g["positions"], g["buy_fills"]), (1, 1))
+            self.assertEqual(LI.executions_in(live2), 7)                                       # the other records are untouched
+            self.assertEqual(json.load(open(live2 + "/stock/PROJECTGMO_V1.0_account_state.json"))["cash"], 1500000.0)
+            self.assertEqual(json.load(open(files2 + "/ARTITRADE_GMO_BEFORE_IMPORT_2000/stock/PROJECTGMO_V1.0_account_state.json"))["cash"], 2000000.0)
+            self.assertFalse(os.path.exists(files2 + "/ARTITRADE_IMPORT_TMP"))
+
+    def test_a_backup_without_a_gmo_account_state_is_refused_for_the_gmo_only_import(self):
+        with tempfile.TemporaryDirectory() as base:
+            old = base + "/old/ARTITRADE_PHONE_MAIN_V070"; _ledger(old, executions=5)
+            bundle = base + "/usb"; _backup(old, bundle)
+            files = base + "/files"; _ledger(files + "/ARTITRADE_PHONE_MAIN_V070", executions=2)
+            self.assertEqual(LI.restore_gmo_only(bundle, files)["reason"], "BACKUP_HAS_NO_GMO_ACCOUNT_STATE")
+
     def test_a_backup_without_a_committed_epoch_marker_or_without_parts_is_refused(self):
         with tempfile.TemporaryDirectory() as base:
             self.assertEqual(LI.restore(base + "/empty", base + "/f")["reason"], "NO_LEDGER_BACKUP_PARTS_IN_FOLDER")
@@ -103,6 +138,7 @@ class Wiring(unittest.TestCase):
         block = block[:block.index("private static void deleteTree")]
         self.assertLess(block.index('"artitrade_import_notice"'), block.index("android.os.Process.killProcess"))
         self.assertLess(block.index("android.os.Process.killProcess"), block.index('"원장 가져오기 완료"'))
+        self.assertIn("수급매매만 복원", a)
         self.assertIn("showLedgerImportNotice();", a[a.index("protected void onResume(){"):][:200])
         self.assertIn('"보관 후 가져오기"', a)
 
