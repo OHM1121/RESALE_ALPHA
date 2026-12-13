@@ -33,11 +33,11 @@ jobs:
           $p = Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru
           Get-Content selftest.json
           if ($p.ExitCode -ne 0) { throw "selftest exit $($p.ExitCode)" }
-      - name: Frozen exe screen capture (demo data, offscreen)
+      - name: Frozen exe screen capture (demo data, real Windows platform plugin)
         working-directory: ARTITRADE_PC
         shell: pwsh
         run: |
-          $env:QT_QPA_PLATFORM = "offscreen"; $env:ARTITRADE_PC_HOME = "$PWD\shot_home"
+          $env:ARTITRADE_PC_HOME = "$PWD\shot_home"
           python tests/demo_records.py demo.json
           foreach ($pg in "home","coin/swap","holdings") {
             $n = $pg.Replace("/","_"); Start-Process -FilePath dist\ARTITRADE\ARTITRADE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_$n.png","--page",$pg -Wait
@@ -84,7 +84,8 @@ jobs:
         with: {name: ARTITRADE_PC_WIN64, path: ARTITRADE_PC/out/*}
       - uses: actions/upload-artifact@v4
         with: {name: ARTITRADE_PC_SCREENSHOTS, path: ARTITRADE_PC/shot_*.png}
-      - name: Release
+      - name: Release (best effort: the token of this repository may not create releases; the artifact above is the deliverable)
+        continue-on-error: true
         working-directory: ARTITRADE_PC
         env: {GH_TOKEN: '${{ github.token }}'}
         shell: pwsh

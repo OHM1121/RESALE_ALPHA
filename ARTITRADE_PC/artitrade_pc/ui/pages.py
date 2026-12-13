@@ -20,7 +20,7 @@ class Flow(QtWidgets.QWidget):
 
 class Page(QtWidgets.QScrollArea):
     def __init__(self):
-        super().__init__(); self.setWidgetResizable(True); self.setFrameShape(QtWidgets.QFrame.NoFrame)
+        super().__init__(); self.setWidgetResizable(True); self.setFrameShape(QtWidgets.QFrame.NoFrame); self.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         self.body = QtWidgets.QWidget(); self.col = QtWidgets.QVBoxLayout(self.body); self.col.setContentsMargins(18, 14, 18, 24); self.col.setSpacing(10); self.setWidget(self.body); self.entered = False
     def clear(self):
         while self.col.count():
