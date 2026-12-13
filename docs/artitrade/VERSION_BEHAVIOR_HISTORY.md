@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.7 (채움: the idle-seed filler of 마켓패닉)
+* Normal after 1.6.7: the 마켓패닉 screen lists positions named "채움" (market buy when BTC fell 2 % in an hour, +3 % limit sale, sold after 24 h or earlier to give room to 패닉 / 상대 저평가 / 트렌드); most hours there is nothing to do; `coin/panic/panic_filler_status.json` shows `alive`, `last_signal`, `entries`, `exits`; `START_FAILED` there means the thread did not start. A 패닉 / 상대 저평가 entry may show a FILL SELL with reason "자리를 내주려고 시장가 정리". PAPER only. DEVICE_VERIFIED=false.
+
 ## 1.6.6 (the app no longer ends itself on a slow engine)
 * Measured before (export 12-11): `engine_hang_dump_v0310` at 11:20 / 11:23 / 15:03 / 18:15 (104-108 s stale), `engine_hang_restart_v0310` at 15:05:57 and 18:17:32 (258-259 s, process ended; device memory 1,975 / 2,035 MB free, so NOT an Android kill; the `SIGNAL_OR_UNVERIFIED_LOW_MEMORY` exit rows are the app's own kill); 4 of 5 dumps show ARTITRADE_STOCK_MA_SHARED_FEED_SCAN in `stock_ma_engine.scan_completed` line 182.
 * Normal after 1.6.6: `engine_hang_dump_v0310` may still appear (dump at 90 s) but `engine_hang_restart_v0310` only after 900 s of silence; the stock MA scan takes its lock for one short write transaction; a paper panic entry is booked at its limit price (no slippage). If dumps still show other lock holders, send the next export.

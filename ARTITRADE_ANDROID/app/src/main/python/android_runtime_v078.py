@@ -2011,6 +2011,15 @@ def hub_records_ui_v104():
             import market_panic_v159 as _mpanic
             _mpanic.start(root)
             try:
+                import panic_filler_v167 as _pfill
+                _pfill.start(root)   # 1.6.7: the idle-seed filler (채움) of 마켓패닉: its own thread, the same account
+            except Exception as _pf_exc:
+                try:
+                    import panic_filler_v167 as _pf_err
+                    _pf_err._status(root, ok=False, alive=False, error='START_FAILED ' + type(_pf_exc).__name__ + ': ' + str(_pf_exc)[:120])
+                except Exception:
+                    pass
+            try:
                 import upbit_dead_market_v162 as _ud_cfg
                 _ud_cfg.configure(root)   # 1.6.2: coin/upbit_dead_markets.json for the export
             except Exception:

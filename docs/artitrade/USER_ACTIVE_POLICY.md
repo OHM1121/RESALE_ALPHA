@@ -999,3 +999,10 @@ a new instruction appears different. Cross-check original
 - **예상 결함:** another lock holder than the stock MA scan may stall the engine (the evidence names it in 4 of 5 dumps, not in all); a true freeze now needs 15 minutes to be recovered instead of 4; paper panic results rise by the removed slippage (about +0.5 % on each entry). Device behaviour UNVERIFIED.
 - **Decision:** explicit owner supersession; PAPER only (R28).
 
+## 2026-12-13: 채움 (idle-seed filler) joins the 마켓패닉 account (issue #297, 1.6.7; owner "write the plan and give the APK")
+- **기존 기준 설정일:** 2026-12-12 마켓패닉 = sleeves 패닉 + 상대 저평가 (+ the gated MarketTrend sleeve, 1.6.1 / 1.6.5).
+- **기존 기준:** the seed of 마켓패닉 idles between 패닉 / 상대 저평가 entries; no sleeve trades inside a day.
+- **새 지시와 충돌하는 부분:** a FOURTH sleeve buys inside the day (5-minute bars) with 10 % of the equity per buy, shares the 12-position cap, the one-coin rule and the cash, and is sold first (market, -0.1 %) when another sleeve needs the room. PAPER only.
+- **예상 결함:** research gain +939,609원 / 3 years assumed fixed 200,000원 buys and the fill time of a 패닉 order at the start of its day; survivorship (20 coins liquid today); the live price replaces the next bar's open; two threads write the account state (lock + re-read). Device behaviour UNVERIFIED.
+- **Decision:** explicit owner order; plan `PANIC_FILLER_PLAN_20261213.md`; PAPER only (R28).
+

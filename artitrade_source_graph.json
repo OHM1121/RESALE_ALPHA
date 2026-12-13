@@ -2158,6 +2158,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:panic_filler_v167"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:phone_buy_evidence_v035"
     },
     {
@@ -3508,6 +3513,11 @@
     {
       "from": "overlay:market_panic_v159",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:panic_filler_v167"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:strategy_pause_v0730"
     },
     {
@@ -4084,6 +4094,36 @@
       "from": "overlay:panic_account_v164",
       "kind": "import_or_dynamic_import",
       "to": "overlay:market_panic_ledger_v159"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:coin_warning_v141"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_engine_v159"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_ledger_v159"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_v159"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:strategy_pause_v0730"
+    },
+    {
+      "from": "overlay:panic_filler_v167",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:upbit_dead_market_v162"
     },
     {
       "from": "overlay:phone_buy_evidence_v035",
@@ -5946,6 +5986,7 @@
         "nl1118_strict_entry_v012",
         "offhours_prework_v0530",
         "os",
+        "panic_filler_v167",
         "pathlib",
         "phone_buy_evidence_v035",
         "phone_policy_reference_v059",
@@ -6005,22 +6046,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2592,
+          "line": 2601,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2593,
+          "line": 2602,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2864,
+          "line": 2873,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "fe38ac8e258744aa285c85690bc730c34c5e064cb29a4b03ed86d0b89606c1ad"
+      "sha256": "130833a798083355a0341d7be1a67ff1ccc2d1af226bded6a112abb519f08451"
     },
     {
       "defined_classes": [],
@@ -8977,10 +9018,13 @@
         "_trend_open",
         "equity",
         "exit_bar",
+        "fill_exit",
+        "fill_signals",
         "new_state",
         "panic_features",
         "panic_score",
         "panic_signal",
+        "preempt",
         "rel_features",
         "rel_signal",
         "room",
@@ -8996,7 +9040,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "d955258f48065c65a4f6bffb8a4a82d52c628e73ed3d7ddcde637349da8119e1"
+      "sha256": "08b79b91e2a213b6ecd60ca2c11bdd5c12a11720ebc0656035c971abc241412f"
     },
     {
       "defined_classes": [
@@ -9007,6 +9051,7 @@
         "_build",
         "_empty",
         "_f",
+        "_iso_epoch",
         "_name",
         "_runtime_status",
         "add_to_hub",
@@ -9015,6 +9060,7 @@
         "path_for",
         "read_only",
         "save_bars",
+        "set_times",
         "unrealized"
       ],
       "dynamic_imports": [],
@@ -9033,7 +9079,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "f2d625fc5dc02ac2338682e024c3bfdcdac0c3432c952bb97b88cfe66038050d"
+      "sha256": "5de9930fd7d70a3be3e386686122a85bf70484c9635482296b5c6591c436850f"
     },
     {
       "defined_classes": [
@@ -9044,6 +9090,7 @@
         "_f",
         "_get",
         "_loop",
+        "_scan_days",
         "_status",
         "days",
         "gather",
@@ -9066,6 +9113,7 @@
         "market_panic_engine_v159",
         "market_panic_ledger_v159",
         "panic_account_v164",
+        "panic_filler_v167",
         "pathlib",
         "strategy_pause_v0730",
         "threading",
@@ -9079,7 +9127,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "e3f17062f05004f05f365f383eca81df2938181fa23ffa39ff731fbd0462f0cb"
+      "sha256": "a153fabe31b6cc7dbbcb6deef8c400bd7abf645360bf0c206b188a8974f8adae"
     },
     {
       "defined_classes": [],
@@ -10200,6 +10248,44 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "c831c9e744c46a55057931751222236c11e31d1e1dd00dc98a4516e4c1b47a8b"
+    },
+    {
+      "defined_classes": [
+        "Source"
+      ],
+      "defined_functions": [
+        "_f",
+        "_loop",
+        "_status",
+        "_warn_due",
+        "candles",
+        "parse_candles",
+        "prices",
+        "start",
+        "step"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:panic_filler_v167",
+      "imports": [
+        "__future__",
+        "coin_warning_v141",
+        "datetime",
+        "json",
+        "market_panic_engine_v159",
+        "market_panic_ledger_v159",
+        "market_panic_v159",
+        "pathlib",
+        "strategy_pause_v0730",
+        "threading",
+        "time",
+        "upbit_dead_market_v162",
+        "urllib.parse"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/panic_filler_v167.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "f251036b445d581ad01030efd4a10062bf47baa601d69709cae0cc33c7205492"
     },
     {
       "defined_classes": [],
@@ -16583,7 +16669,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 199,
-    "total_nodes": 338
+    "overlay_python_files": 200,
+    "total_nodes": 339
   }
 }

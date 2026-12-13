@@ -199,6 +199,29 @@ def run_days(root, ledger, state, src, now=None, krw=None, live=None):
     except Exception:
         warned, warn_ok = set(), False                                          # an unreadable list blocks the new orders (fail closed)
     in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
+    import panic_filler_v167 as PF
+    fill_marks = {}
+    try:                                                                        # 1.6.7: the market price a yielding FILL position is sold at
+        fill_mk = [p["market"] for p in state["open"] if p.get("sleeve") == "FILL"]
+        fill_marks = {m: v for m, v in src.marks(fill_mk).items() if v} if fill_mk else {}
+    except Exception:
+        fill_marks = {}
+    n = 0
+    with PF.LOCK:                                                               # the FILL thread writes the same account state: re-read it inside the lock, then scan and write
+        fresh = ledger.load_state()
+        if fresh:
+            state.clear()
+            state.update(fresh)
+        try:
+            import panic_account_v164 as _pa2
+            state["trend"] = _pa2.trend_summary(root)
+        except Exception:
+            state.setdefault("trend", {"open": [], "realized": 0})
+        n = _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks)
+    return n
+
+
+def _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks):
     n = 0
     for day in range(first, last_closed + 1):
         bars, opens = {}, {}
@@ -212,7 +235,7 @@ def run_days(root, ledger, state, src, now=None, krw=None, live=None):
         if day == last_closed:
             opens.update(live or {})
         create = (day == last_closed) and in_window and warn_ok and not paused
-        ev = E.scan(state, day, bars, opens, create_orders=create, entries=not paused, blocked=warned)
+        ev = E.scan(state, day, bars, opens, create_orders=create, entries=not paused, blocked=warned, marks=fill_marks)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1

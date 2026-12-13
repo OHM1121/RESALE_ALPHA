@@ -17,7 +17,7 @@ import math
 
 VERSION = "MARKET_PANIC_V159"
 SEED = 2_000_000
-SIZE = {"PANIC": 0.10, "REL": 0.15, "TREND": 0.10}      # TREND = sleeve 3 (the gated coin MarketTrend, panic_account_v164): its positions live in the MarketTrend wallet but count in THIS account
+SIZE = {"PANIC": 0.10, "REL": 0.15, "TREND": 0.10, "FILL": 0.10}      # TREND = sleeve 3 (the gated coin MarketTrend, panic_account_v164): its positions live in the MarketTrend wallet but count in THIS account
 CAP = 12
 FEE = 0.0005
 LIQ = 1_000_000_000.0
@@ -41,6 +41,15 @@ REL_SLIP = 0.003
 REL_DAYS = 30
 REL_NEWD = 5
 MIN_ROWS_REL = 70
+# FILL (채움, 1.6.7): the idle-seed filler. BTC 1 h return <= FILL_BTC and the coins that fell at least as much as BTC (3 deepest) are bought at the market (+FILL_SLIP) at the close of a 5-minute bar; the
+# +FILL_TARGET sale is a resting LIMIT order (no slippage, R35); no stop; FILL_HOURS later the position is sold at the market (-FILL_SLIP). A FILL position yields its room to a 패닉 / 상대 저평가 /
+# trend entry that finds no room (cap, cash or the same coin): it is sold at the market mark (-FILL_SLIP), the worst-marked one first.
+FILL_BTC = -0.02
+FILL_BARS = 12
+FILL_N = 3
+FILL_TARGET = 0.03
+FILL_HOURS = 24
+FILL_SLIP = 0.001
 HISTORY_DAYS = 800                        # the daily candles the program keeps per coin (>= 750 for the volume profile)
 
 
@@ -170,6 +179,59 @@ def _open_position(state, sleeve, market, day, entry, cost, order_id, limit, ev,
     return pos
 
 
+def fill_signals(closes):
+    """closes: {market: {bar_start_ts: close}} of the CLOSED 5-minute bars; 'KRW-BTC' must be inside. Returns (btc_ret, [(ret, market)] the FILL_N deepest) for the newest closed BTC bar, or (None, [])."""
+    btc = closes.get("KRW-BTC") or {}
+    if not btc:
+        return None, [], None
+    t = max(btc)
+    t0 = t - FILL_BARS * 300
+    if t0 not in btc or btc[t0] <= 0:
+        return None, [], t
+    bret = btc[t] / btc[t0] - 1.0
+    if bret > FILL_BTC:
+        return bret, [], t
+    out = []
+    for m, rows in closes.items():
+        if m == "KRW-BTC" or t not in rows or t0 not in rows or rows[t0] <= 0:
+            continue
+        r = rows[t] / rows[t0] - 1.0
+        if r <= bret:
+            out.append((r, m))
+    out.sort()
+    return bret, out[:FILL_N], t
+
+
+def fill_exit(pos, highs, now_ts, mark):
+    """One open FILL position. highs: [(bar_start_ts, high)] of the CLOSED 5-minute bars (any order). Returns (price, kind) or None.
+    The target is a resting limit sell (fills AT the target, no slippage, R35); bars that started at or before the entry bar are not counted (the order of events inside the bar is unknown)."""
+    target = pos["entry"] * (1.0 + FILL_TARGET)
+    first = (int(pos["entry_at"]) // 300 + 1) * 300
+    for ts, h in sorted(highs):
+        if ts >= first and h >= target:
+            return target, "TP"
+    if now_ts - int(pos["entry_at"]) >= FILL_HOURS * 3600 and mark:
+        return mark * (1.0 - FILL_SLIP), "TIME_24H"
+    return None
+
+
+def preempt(state, sleeve, market, day, marks, ev):
+    """(ok, cost) of room(state, sleeve, market) after FILL positions have yielded when that is what blocks the entry (cap / cash / the same coin held by a FILL position)."""
+    marks = marks or {}
+    while True:
+        ok, cost = room(state, sleeve, market)
+        if ok or cost not in ("CAP", "CASH", "HELD"):
+            return ok, cost
+        fills = [p for p in state["open"] if p.get("sleeve") == "FILL"]
+        if cost == "HELD":
+            fills = [p for p in fills if p["market"] == market]
+        if not fills:
+            return ok, cost
+        victim = min(fills, key=lambda p: (marks.get(p["market"]) or p["entry"]) / p["entry"])
+        px = (marks.get(victim["market"]) or victim["entry"]) * (1.0 - FILL_SLIP)
+        _close(state, victim, day, px, "YIELD", ev)
+
+
 def _close(state, pos, day, price, kind, ev):
     gross = pos["qty"] * price
     net = gross * (1.0 - FEE)
@@ -200,12 +262,12 @@ def exit_bar(pos, bar):
 
 
 # ------------------------------------------------------------------ the scan of ONE closed day
-def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=()):
+def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=(), marks=None):
     """Process the closed day `day`: exits of the open positions, the fill of the resting PANIC orders of this day, then the new signals. Mutates state, returns the events.
     bars: {market: ascending rows up to and including `day`}; opens: {market: the open of day+1 (live ticker)}; blocked: markets that must not be bought (delisting warning)."""
     ev = []
     for pos in list(state["open"]):
-        if pos["entry_day"] >= day:
+        if pos["entry_day"] >= day or pos.get("sleeve") == "FILL":
             continue
         b = _bar(bars.get(pos["market"], []), day)
         if b is None:
@@ -227,7 +289,7 @@ def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=()):
         if not entries:
             ev.append({"type": "EXPIRED", "id": o["id"], "reason": "STRATEGY_STOPPED"})
             continue
-        ok, cost = room(state, "PANIC", o["market"])
+        ok, cost = preempt(state, "PANIC", o["market"], day, marks, ev)
         if not ok:
             ev.append({"type": "EXPIRED", "id": o["id"], "reason": cost})
             continue
@@ -261,7 +323,7 @@ def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=()):
                 rel.append((f["z"], m, f))
     rel.sort()
     for z, m, f in rel[:REL_NEWD]:
-        ok, cost = room(state, "REL", m)
+        ok, cost = preempt(state, "REL", m, day, marks, ev)
         if not ok:
             continue
         oid = state["next_id"]

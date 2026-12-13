@@ -200,7 +200,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/mt_sleeve_gate_v161.py",
         "ARTITRADE_ANDROID/app/src/main/python/upbit_dead_market_v162.py",
         "ARTITRADE_ANDROID/app/src/main/python/panic_account_v164.py",
-        "ARTITRADE_ANDROID/app/src/main/python/stock_ma_scan_fast_v166.py"
+        "ARTITRADE_ANDROID/app/src/main/python/stock_ma_scan_fast_v166.py",
+        "ARTITRADE_ANDROID/app/src/main/python/panic_filler_v167.py"
       ],
       "depends_on": [
         "STOCK_FEED",
