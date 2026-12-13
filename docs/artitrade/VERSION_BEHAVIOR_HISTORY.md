@@ -588,3 +588,8 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - 수정: 엔진이 없고 에폭 마커가 COMMITTED이면 실제 화면 빌더(`_stock_at_v19_full`, `_stock_ma_full`)를 복원된 DB 위에서 읽기 전용으로 돌린다. MA는 읽기 전용 스위치로 증거 행 기록을 하지 않는다.
 - 현재가: 주식 시세는 키움 연결(키)이 있어야 갱신된다. 복원 화면의 현재가는 저장된 마지막 값이거나 비어 있다.
 - 미수정: 주식 마켓트렌드 지갑(별도 저장소).
+
+## 1.8.7 (2026-12-14) 수급매매 복원 읽기를 가볍게 + 결과 기록
+- 증상: 1.8.6로 가져온 뒤에도 수급매매가 안 보인다는 오너 보고. 같이 받은 코인 오류이력 1214(1.8.6, 18개 파트)에는 주식 파일이 없어 수급매매 원인은 그 자료로 볼 수 없었다.
+- 수정: 복원 읽기는 계좌 JSON(`PROJECTGMO_V1.0_account_state.json`)만 읽는다(연구 DB·3000행 조인 생략). 복원 화면(수급매매, 주식 AT, 주식 MA)마다 `stock/restored_view_status_v187.json`에 `SHOWN`(건수)/`NOT_SHOWN`/`ERROR`(예외)를 남긴다. 다음 주식 오류이력에서 원인을 바로 읽는다.
+- 1214 코인 오류이력에서 확인한 것: (1) 12-13 23:18~23:21 `OperationalError: unable to open database file` 95건 = 원장 교체(가져오기) 순간 서비스 감시 루프가 돌던 일시 오류, 이후 없음. (2) `mserver_monitor` 127.0.0.1:8765 26건 = 알려진 정상(MSERVER 미설치). (3) `LINK_DOWN cause=upbit` 업비트 REST는 정상이고 시세 수신이 끊김 12회(모두 복구). (4) 12-14 00:00 엔진 하트비트 150초 정지 후 복구. (5) 앱 종료 2회 `USER_REQUESTED_OR_BATTERY_MANAGER`(배터리=OPTIMIZED 상태).

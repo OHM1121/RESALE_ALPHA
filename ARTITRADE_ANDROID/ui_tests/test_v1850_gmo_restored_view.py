@@ -43,6 +43,17 @@ class GmoRestoredView(unittest.TestCase):
             self.assertEqual([p["code"] for p in ledger["pending"]], ["035420"])
             self.assertEqual(ledger["origin"], "RESTORED_LEDGER_ENGINE_OFF")
 
+    def test_the_restored_view_needs_no_research_database_and_records_its_outcome(self):
+        with tempfile.TemporaryDirectory() as b:
+            root = _root(b)
+            (root / "stock" / "PROJECTGMO_V1.0_research.sqlite3").write_bytes(b"not a database")        # a broken research DB must not hide the holdings
+            got = RT._gmo_restored_ledger_v185(root)
+            self.assertIsNotNone(got)
+            self.assertEqual([p["code"] for p in got[0]["positions"]], ["005930"])
+            RT._restored_status_v187(root, "gmo", "SHOWN positions=1")
+            status = json.loads((root / "stock" / "restored_view_status_v187.json").read_text("utf-8"))
+            self.assertEqual(status["gmo"]["outcome"], "SHOWN positions=1")
+
     def test_a_ledger_without_a_committed_epoch_marker_is_not_read(self):
         with tempfile.TemporaryDirectory() as b:
             self.assertIsNone(RT._gmo_restored_ledger_v185(_root(b, marker=False)))

@@ -1618,7 +1618,7 @@ def _v086_enrich_gmo_executions(rows):
     return rows
 
 
-def _gmo_original_record(root):
+def _gmo_original_record(root,ledger_only=False):
     """Read the unmodified PC GMO SQLite + full JSON state without an engine restart.
 
     This is the same PC archive as the other strategies, not a second import.
@@ -1635,7 +1635,7 @@ def _gmo_original_record(root):
     # hide stored, verified PC PAPER holdings, fills and realized cash.
     state=json.loads(state_file.read_text(encoding='utf-8')) if state_present else {}
     candidates=[];candles=[];full_count=0
-    if db_present:
+    if db_present and not ledger_only:     # 1.8.7: the engine-off restored view needs only the account JSON, not the 3000-row research join
         with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4) as conn:
             conn.row_factory=sqlite3.Row
             tables={r[0] for r in conn.execute(
@@ -1717,6 +1717,15 @@ def _gmo_original_record(root):
             _attach_fill_cost(e)
     _v086_enrich_gmo_executions(executions)
     executions.sort(key=lambda x:str(x.get('ts') or ''),reverse=True)
+    if ledger_only:
+        return ({'schema':'phone-v078','origin':'IMPORTED_PC_GMO_ORIGINAL',
+                 'accounts':[{'tf':'gmo','strategy':'gmo','seed':(state.get('cfg') or {}).get('seed'),
+                              'cash':state.get('cash'),'realized_pnl':state.get('realized'),'unrealized_pnl':None}],
+                 'positions':active,'pending':pending,'executions':executions,
+                 'realized_pnl':state.get('realized'),'unrealized_pnl':None,
+                 'positions_count':len(active),'pending_count':len(pending),'candidate_count':0,
+                 'load_diagnostic':{'stage':'LEDGER_ONLY','files_present':[x.name for x in (state_file,db) if x.is_file()],
+                                    'files_expected':2}},{})
     # Use exactly the EXE's original 15-session evidence and paper-fill
     # attribution. A candle HIGH is not a broker/paper SELL execution.
     from d_gmo_score_research_paper import research_rows
@@ -2154,6 +2163,27 @@ def score_snapshot_v005():
             ensure_ascii=False)
 
 
+def _restored_status_v187(root,name,outcome):
+    """1.8.7: one small JSON that says, per restored stock view, whether it showed rows or why not (read in the next export)."""
+    try:
+        import os as _os
+        path=Path(root)/'stock'/'restored_view_status_v187.json'
+        try:
+            cur=json.loads(path.read_text('utf-8'))
+        except Exception:
+            cur={}
+        old=cur.get(name) or {}
+        now=time.time()
+        if old.get('outcome')==outcome and now-float(old.get('at') or 0)<600:
+            return
+        cur[name]={'outcome':outcome,'at':int(now)}
+        tmp=path.with_name(path.name+'.tmp')
+        tmp.write_text(json.dumps(cur,ensure_ascii=False),'utf-8')
+        _os.replace(tmp,path)
+    except Exception:
+        pass
+
+
 def _restored_epoch_ok_v186(root):
     try:
         marker=json.loads((Path(root)/'ARTITRADE_FRESH_EPOCH_V106.json').read_text('utf-8'))
@@ -2219,7 +2249,7 @@ def _gmo_restored_ledger_v185(root):
         return None
     if not isinstance(marker,dict) or marker.get('state')!='COMMITTED':
         return None
-    got=_gmo_original_record(root)
+    got=_gmo_original_record(root,ledger_only=True)
     if got is None:
         return None
     ledger,research=got
@@ -2275,14 +2305,18 @@ def _hub_records_v078(self,for_ui=False):
                 restored_at=_stock_at_restored_v186(self)
                 if restored_at is not None:
                     stock_at['ledger']=restored_at
+                _restored_status_v187(self.root,'at','SHOWN positions=%d executions=%d'%(len((restored_at or {}).get('positions') or []),len((restored_at or {}).get('executions') or [])) if restored_at is not None else 'NOT_SHOWN (no committed epoch marker, no database, or no rows)')
             except Exception as exc:
+                _restored_status_v187(self.root,'at','ERROR %s: %s'%(type(exc).__name__,str(exc)[:160]))
                 self._err('stock_at_restored_v186',exc)
             try:
                 restored_ma=_stock_ma_restored_v186(self)
                 if restored_ma is not None:
                     stock_at.setdefault('ledger',{})['ma_subledger']=restored_ma
                     stock_at['ledger']['ma']=restored_ma
+                _restored_status_v187(self.root,'ma','SHOWN positions=%d executions=%d'%(len((restored_ma or {}).get('positions') or []),len((restored_ma or {}).get('executions') or [])) if restored_ma is not None else 'NOT_SHOWN (no committed epoch marker, no database, or no rows)')
             except Exception as exc:
+                _restored_status_v187(self.root,'ma','ERROR %s: %s'%(type(exc).__name__,str(exc)[:160]))
                 self._err('stock_ma_restored_v186',exc)
         try:
             out.setdefault('stock',{}).setdefault('cw',{})['ledger']=_close_full(self)
@@ -2492,7 +2526,13 @@ def _hub_records_v078(self,for_ui=False):
                     stock['ledger']['gmo']=restored[0]
                     if (restored[1] or {}).get('load_status')=='OK':
                         stock['research']['gmo']=restored[1]
+                    _restored_status_v187(self.root,'gmo','SHOWN positions=%d executions=%d pending=%d stock_runner=%s'%(
+                        len(restored[0].get('positions') or []),len(restored[0].get('executions') or []),
+                        len(restored[0].get('pending') or []),bool(self.stock_runner)))
+                else:
+                    _restored_status_v187(self.root,'gmo','NOT_SHOWN (no committed epoch marker, no account state file, or no rows) stock_runner=%s'%bool(self.stock_runner))
             except Exception as restore_error:
+                _restored_status_v187(self.root,'gmo','ERROR %s: %s'%(type(restore_error).__name__,str(restore_error)[:160]))
                 self._err('gmo_restored_ledger_v185',restore_error)
     except Exception as exc:
         self._err('hub_records_v078',exc)

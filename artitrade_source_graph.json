@@ -6034,6 +6034,7 @@
         "_research_scope",
         "_research_source_audit",
         "_restored_epoch_ok_v186",
+        "_restored_status_v187",
         "_sell_net_stock",
         "_serialize_hub_v104",
         "_start_with_signed_score_publisher",
@@ -6235,22 +6236,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2757,
+          "line": 2797,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2758,
+          "line": 2798,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3029,
+          "line": 3069,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "00d50ad1fc21b8a7e425ac9411f0e26b1f2632cf7518481c13d7161ba4fbb5d2"
+      "sha256": "7715d3be049055f9e2eed88d349109318de42c5a783312b28b439b5de7c5820c"
     },
     {
       "defined_classes": [],
