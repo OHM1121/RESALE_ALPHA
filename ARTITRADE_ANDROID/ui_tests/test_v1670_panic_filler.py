@@ -139,7 +139,7 @@ class Cycle(unittest.TestCase):
             rec = LG.ledger_record(td)
             self.assertEqual(len(rec["positions"]), 3)
             self.assertTrue(all(p["rule"] == "FILL" and p["entry_at"].endswith("+09:00") and p["hold_until"] > p["entry_at"] for p in rec["positions"]))
-            self.assertEqual(rec["positions"][0]["name"].split(" · ")[1], "채움")
+            self.assertEqual(rec["positions"][0]["name"].split(" · ")[1], "채움(마켓패닉)")
             lg.close()
 
     def test_old_signal_paused_strategy_and_warned_coin_buy_nothing(self):

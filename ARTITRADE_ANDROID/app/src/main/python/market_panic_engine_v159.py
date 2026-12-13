@@ -262,9 +262,11 @@ def exit_bar(pos, bar):
 
 
 # ------------------------------------------------------------------ the scan of ONE closed day
-def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=(), marks=None):
+def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=(), marks=None, late=False, limit_open=None):
     """Process the closed day `day`: exits of the open positions, the fill of the resting PANIC orders of this day, then the new signals. Mutates state, returns the events.
-    bars: {market: ascending rows up to and including `day`}; opens: {market: the open of day+1 (live ticker)}; blocked: markets that must not be bought (delisting warning)."""
+    bars: {market: ascending rows up to and including `day`}; opens: {market: the open of day+1 (live ticker)}; blocked: markets that must not be bought (delisting warning).
+    1.7.0 `late`: the scan ran after the 2-hour window; a PANIC limit order is then valid for the WHOLE NEXT day (valid_day = day+2, no fill from hours before it existed) and its limit is
+    5 % under `limit_open` (the real open of day+1) instead of the live price; REL is a market buy at the live price and is unchanged."""
     ev = []
     for pos in list(state["open"]):
         if pos["entry_day"] >= day or pos.get("sleeve") == "FILL":
@@ -308,10 +310,14 @@ def scan(state, day, bars, opens, create_orders=True, entries=True, blocked=(), 
     for d5, m, f in cands[:PANIC_NEWD]:
         oid = state["next_id"]
         state["next_id"] += 1
-        limit = opens[m] * (1.0 - LIMIT_BELOW)
-        order = {"id": oid, "sleeve": "PANIC", "market": m, "signal_day": day, "valid_day": day + 1, "limit": limit, "d5": d5}
+        base = (limit_open or {}).get(m) if late else None
+        limit = (base or opens[m]) * (1.0 - LIMIT_BELOW)
+        vday = day + 2 if late else day + 1
+        order = {"id": oid, "sleeve": "PANIC", "market": m, "signal_day": day, "valid_day": vday, "limit": limit, "d5": d5}
+        if late:
+            order["late"] = True
         state["pending"].append(order)
-        ev.append({"type": "ORDER", "id": oid, "side": "PANIC", "market": m, "signal_day": day, "valid_day": day + 1, "limit": limit, "rsi": d5})
+        ev.append({"type": "ORDER", "id": oid, "side": "PANIC", "market": m, "signal_day": day, "valid_day": vday, "limit": limit, "rsi": d5})
     btc = bars.get("KRW-BTC")
     rel = []
     if btc and btc[-1][0] == day:

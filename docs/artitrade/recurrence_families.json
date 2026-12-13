@@ -624,7 +624,8 @@
     "1.2.7 #253 (owner 12-05): coin MarketTrend bought KRW-MEME2 at 12-05 02:00, three days after its listing (12-02 20:00); its lookback stop then read the listing candle (0.355) and only the -15 % cap acted. Fix: the listing block is in the shared coin decision of MA / MarketTrend and in the coin reference-bar gate; the Bybit virtual shorts skip perpetuals launched < 90 days ago.",
     "1.4.5 #274 (owner 12-07): Bybit (swap short leg, virtual shorts) had no mark in the header link row although it is a data source. Fix: fourth mark from a 30 s public probe; rule R29 (k).",
     "1.4.6 #277 (owner 12-08): the 즉시매수 button of 1.4.5 only appeared on rows that already had a plan; a rule for 'the buy-wait row' must be tested on a row WITHOUT a plan too.",
-    "1.6.5 #295 / 1.6.7 #297 / 1.6.8 #298 (12-13): the third 마켓패닉 sleeve first lived in the MarketTrend wallets without the account's cap / coin / cash rules (owner: 'the wallet is the 3-sleeve account'); the 채움 filler was first proposed as a separate wallet and later put inside the accounts (마켓패닉, 스와핑) with yielding, because a separate wallet cannot give room back (2025 research +6,253원 without yielding vs +159,108원 with)."
+    "1.6.5 #295 / 1.6.7 #297 / 1.6.8 #298 (12-13): the third 마켓패닉 sleeve first lived in the MarketTrend wallets without the account's cap / coin / cash rules (owner: 'the wallet is the 3-sleeve account'); the 채움 filler was first proposed as a separate wallet and later put inside the accounts (마켓패닉, 스와핑) with yielding, because a separate wallet cannot give room back (2025 research +6,253원 without yielding vs +159,108원 with).",
+    "1.7.0: swap/panic Java ledger() fell through to the reference-bar ledger (pending rows invisible); names by symbol; late panic scan created no order"
    ],
    "why_recurred": "Rules were attached to the strategy named in the sheet, not to the shared buy path; nothing checked whether the other strategies of the same market obey the same owner rule.",
    "root_fix": "Market-wide owner rules live in ONE shared function on the common buy path of that market (buy_record_v0430.coin_listing_block via market_regime_v0290.ma_trend_decision and at_market_score_gate_v107.buy_allowed); a test asks every coin strategy (MA, MarketTrend, reference bar) the same question (test_v1270_listing_age).",
@@ -635,7 +636,8 @@
     "coin reference bar: 1.2.7",
     "Bybit virtual shorts: 1.2.7 (universe)",
     "stock: not covered (the rule was given for coins)",
-    "header link marks incl. Bybit (1.4.5)"
+    "header link marks incl. Bybit (1.4.5)",
+    "1.7.0 swap/panic own ledger, main/filler names, Korean coin + stock names, late panic scan"
    ],
    "check_first": "When the owner states a buy / sell rule, ask: which markets and which strategies does it cover? Put it in the shared path and test every strategy of that market."
   },

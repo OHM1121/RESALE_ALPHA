@@ -29,6 +29,7 @@ UPBIT = "https://api.upbit.com"
 UNIVERSE_N = 100
 SCAN_DELAY_S = 180
 ORDER_WINDOW_S = 7200
+LATE_MAX_S = 20 * 3600                                                          # 1.7.0: a scan up to 20 h after the close still places the PANIC orders (valid the whole next day)
 POLL_S = 30.0
 MARK_EVERY_S = 60.0
 REQUEST_GAP = 0.165
@@ -198,7 +199,9 @@ def run_days(root, ledger, state, src, now=None, krw=None, live=None):
         warn_ok = True
     except Exception:
         warned, warn_ok = set(), False                                          # an unreadable list blocks the new orders (fail closed)
-    in_window = (now.timestamp() - today * 86400) <= ORDER_WINDOW_S
+    age = now.timestamp() - today * 86400
+    in_window = age <= LATE_MAX_S
+    late = age > ORDER_WINDOW_S
     import panic_filler_v167 as PF
     fill_marks = {}
     try:                                                                        # 1.6.7: the market price a yielding FILL position is sold at
@@ -217,11 +220,11 @@ def run_days(root, ledger, state, src, now=None, krw=None, live=None):
             state["trend"] = _pa2.trend_summary(root)
         except Exception:
             state.setdefault("trend", {"open": [], "realized": 0})
-        n = _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks)
+        n = _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks, late)
     return n
 
 
-def _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks):
+def _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, warn_ok, paused, warned, fill_marks, late):
     n = 0
     for day in range(first, last_closed + 1):
         bars, opens = {}, {}
@@ -232,10 +235,11 @@ def _scan_days(root, ledger, state, krw, live, first, last_closed, in_window, wa
             nxt = [r for r in rows if r[0] == day + 1]
             if nxt:
                 opens[m] = nxt[0][1]
+        real_open = dict(opens)
         if day == last_closed:
             opens.update(live or {})
         create = (day == last_closed) and in_window and warn_ok and not paused
-        ev = E.scan(state, day, bars, opens, create_orders=create, entries=not paused, blocked=warned, marks=fill_marks)
+        ev = E.scan(state, day, bars, opens, create_orders=create, entries=not paused, blocked=warned, marks=fill_marks, late=(late and day == last_closed), limit_open=real_open)
         if not ledger.apply(state, ev):
             raise FetchError("ledger write failed: " + ledger.last_error)
         n += 1

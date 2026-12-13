@@ -2191,6 +2191,13 @@ def _hub_records_v078(self,for_ui=False):
             _mphub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('market_panic_ledger_v159',exc)
+        # 1.7.0: Korean coin names on the coin rows (display only, cached; never blocks the snapshot)
+        try:
+            import display_names_v170 as _dn
+            _dn.apply(out,self.root)
+            _dn.apply_stock(out,self.root)
+        except Exception as exc:
+            self._err('display_names_v170',exc)
         # The dedicated Research screen is removed from v0.0.1. Its full
         # historical SQLite joins/legacy score reconciliation must not run
         # again on every 6.5s UI snapshot; full original ledger/AI export

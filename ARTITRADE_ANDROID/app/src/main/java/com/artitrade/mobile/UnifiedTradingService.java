@@ -133,6 +133,7 @@ public final class UnifiedTradingService extends Service {
             }
             ensureChannel();
             startForeground(NOTIFY_ID,notification("안전 시작 · 최신 EXE 전략엔진 준비"));
+            notifyRecoveredAfterHang();
             if(intent!=null&&MANUAL_PAPER_SELL.equals(intent.getAction())){
                 final String payload=intent.getStringExtra("request");
                 JSONObject manualRequest=new JSONObject(payload==null?"{}":payload);
@@ -1462,9 +1463,44 @@ public final class UnifiedTradingService extends Service {
 
     private Notification notification(String text){
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
+        try{
+            android.app.PendingIntent open=openAppIntent();
+            if(open!=null)b.setContentIntent(open);                  // 1.7.0: tapping the service notification opens the app screen
+        }catch(Throwable ignored){}
         return b.setContentTitle("ARTITRADE")
             .setContentText(text).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
+    }
+
+    /** 1.7.0 (owner 2026-12-13): the screen is not reopened after the watchdog ends the process (Android forbids a background activity start), so the way back is one tap on a notification. */
+    private android.app.PendingIntent openAppIntent(){
+        Intent launch=getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if(launch==null)return null;
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return android.app.PendingIntent.getActivity(this,3102,launch,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT|android.app.PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static final String RECOVER_CHANNEL="artitrade_recover";
+    /** After an engine-hang restart the new process posts a loud, tappable notice (once per restart) so the owner can reopen the screen. */
+    private void notifyRecoveredAfterHang(){
+        try{
+            android.content.SharedPreferences sp=getSharedPreferences(HANG_PREFS,MODE_PRIVATE);
+            long[] past=pastHangRestarts();
+            if(past.length==0)return;
+            long last=past[past.length-1];
+            if(last<=sp.getLong("recover_notified",0L)||System.currentTimeMillis()-last>30L*60L*1000L)return;
+            NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if(nm==null)return;
+            if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(RECOVER_CHANNEL,"ARTITRADE 복구",NotificationManager.IMPORTANCE_HIGH));
+            Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,RECOVER_CHANNEL):new Notification.Builder(this);
+            android.app.PendingIntent open=openAppIntent();
+            if(open!=null)b.setContentIntent(open);
+            nm.notify(NOTIFY_ID+7,b.setContentTitle("ARTITRADE 엔진이 멈춰 다시 시작했습니다")
+                .setContentText("엔진은 정상 재시작됨 · 눌러서 화면 열기").setSmallIcon(android.R.drawable.stat_notify_sync)
+                .setAutoCancel(true).build());
+            sp.edit().putLong("recover_notified",last).commit();
+        }catch(Throwable ignored){}
     }
     private void ensureChannel(){
         if(Build.VERSION.SDK_INT>=26){

@@ -16,7 +16,7 @@ import swap_ledger_v133 as LG
 
 VERSION = "SWAP_HUB_V133"
 TF = "day"
-TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)", "FILL": "채움"}
+TITLE = {"LONG": "롱(후보4)", "SHORT": "숏(후보1)", "FLUSH": "롱(후보6)", "FILL": "채움(스와핑)"}
 
 
 def _f(x, d=0.0):
@@ -48,7 +48,8 @@ def _iso_epoch(ts):
 
 
 def _name(market, side):
-    return "%s · %s" % (market[4:], TITLE.get(side, side))
+    # 1.7.0 (owner 2026-12-13): a main-strategy buy carries the MAIN strategy name, a filler buy "채움(메인전략명)"
+    return "%s · %s" % (market[4:], TITLE["FILL"] if side == "FILL" else "스와핑")
 
 
 def _runtime_status(root):

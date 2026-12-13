@@ -1,0 +1,85 @@
+"""1.7.0: main/filler names, Korean coin + stock names, late 마켓패닉 scan, swap/panic own ledger in the screens."""
+import pathlib, sys, tempfile, unittest, json
+
+HERE = pathlib.Path(__file__).resolve().parent
+JAVA = HERE.parent / "app" / "src" / "main" / "java" / "com" / "artitrade" / "mobile"
+import swap_hub_v133 as SH
+import market_panic_ledger_v159 as MH
+import market_panic_engine_v159 as E
+import display_names_v170 as DN
+
+
+class Names(unittest.TestCase):
+    def test_main_strategy_and_filler_names(self):
+        self.assertEqual(SH._name("KRW-NEAR", "LONG"), "NEAR · 스와핑")
+        self.assertEqual(SH._name("KRW-NEAR", "FILL"), "NEAR · 채움(스와핑)")
+        self.assertEqual(MH._name("KRW-NEAR", "PANIC"), "NEAR · 마켓패닉")
+        self.assertEqual(MH._name("KRW-NEAR", "FILL"), "NEAR · 채움(마켓패닉)")
+
+    def test_korean_coin_names_replace_the_symbol_in_every_coin_row(self):
+        DN._NAMES.clear(); DN._NAMES["KRW-NEAR"] = "니어프로토콜"; DN._STATE.update(loaded=True, last_try=10 ** 12)
+        out = {"coin": {"swap": {"ledger": {"positions": [{"market": "KRW-NEAR", "name": "NEAR · 채움(스와핑)"}], "executions": [{"market": "KRW-NEAR"}, {"code": "KRW-NEAR", "name": "KRW-NEAR"}]}}}}
+        DN.apply(out, tempfile.gettempdir())
+        led = out["coin"]["swap"]["ledger"]
+        self.assertEqual(led["positions"][0]["name"], "니어프로토콜 · 채움(스와핑)")
+        self.assertEqual([r["name"] for r in led["executions"]], ["니어프로토콜", "니어프로토콜"])
+        DN._NAMES.clear()
+
+    def test_unknown_coin_row_is_left_alone(self):
+        DN._NAMES.clear(); DN._STATE.update(loaded=True, last_try=10 ** 12)
+        out = {"coin": {"x": {"ledger": [{"market": "KRW-ZZZ", "name": "ZZZ"}]}}}
+        DN.apply(out, tempfile.gettempdir())
+        self.assertEqual(out["coin"]["x"]["ledger"][0]["name"], "ZZZ")
+
+    def test_stock_code_rows_get_the_name_learned_from_other_rows(self):
+        with tempfile.TemporaryDirectory() as root:
+            DN._SNAMES.clear(); DN._SSTATE["loaded"] = False
+            out = {"stock": {"ma": {"ledger": {"positions": [{"code": "005930", "name": "삼성전자"}], "executions": [{"code": "005930"}, {"code": "005930", "name": "005930"}, {"code": "000660", "name": "000660"}]}}}}
+            DN.apply_stock(out, root)
+            ex = out["stock"]["ma"]["ledger"]["executions"]
+            self.assertEqual([x.get("name") for x in ex], ["삼성전자", "삼성전자", "000660"])
+            self.assertEqual(json.load(open(root + "/stock/stock_names.json", encoding="utf8")), {"005930": "삼성전자"})
+            DN._SNAMES.clear(); DN._SSTATE["loaded"] = False
+
+
+class LateScan(unittest.TestCase):
+    def _bars(self):
+        rows = [[d, 100.0, 101.0, 99.0, 100.0 - (i if d > 5 else 0) * 2.0, 1e9] for i, d in enumerate(range(1, 12))]
+        return rows
+
+    def test_late_panic_order_is_valid_the_whole_next_day_and_uses_the_real_open(self):
+        state = {"open": [], "pending": [], "next_id": 1, "cash": 2e6, "realized": 0, "last_day": 0}
+        orig = E.panic_signal
+        E.panic_signal = lambda rows: (True, {"d5": 3.0})
+        try:
+            bars = {"KRW-AAA": [[11, 100, 101, 99, 100, 1e9]], "KRW-BTC": [[11, 1, 1, 1, 1, 1]]}
+            ev = E.scan(state, 11, bars, {"KRW-AAA": 90.0}, create_orders=True, late=True, limit_open={"KRW-AAA": 100.0})
+        finally:
+            E.panic_signal = orig
+        o = state["pending"][0]
+        self.assertEqual(o["valid_day"], 13)                      # day + 2: no fill from hours before the order existed
+        self.assertAlmostEqual(o["limit"], 100.0 * (1 - E.LIMIT_BELOW))
+        self.assertTrue(o.get("late"))
+        self.assertEqual(ev[0]["valid_day"], 13)
+
+    def test_in_window_order_is_unchanged(self):
+        state = {"open": [], "pending": [], "next_id": 1, "cash": 2e6, "realized": 0, "last_day": 0}
+        orig = E.panic_signal
+        E.panic_signal = lambda rows: (True, {"d5": 3.0})
+        try:
+            E.scan(state, 11, {"KRW-AAA": [[11, 100, 101, 99, 100, 1e9]], "KRW-BTC": [[11, 1, 1, 1, 1, 1]]}, {"KRW-AAA": 100.0}, create_orders=True)
+        finally:
+            E.panic_signal = orig
+        self.assertEqual(state["pending"][0]["valid_day"], 12)
+        self.assertFalse(state["pending"][0].get("late"))
+
+
+class Screens(unittest.TestCase):
+    def test_swap_and_panic_screens_read_their_own_ledger_not_the_reference_bar_ledger(self):
+        a = (JAVA / "UnifiedVisualActivity.java").read_text("utf8")
+        self.assertIn('if("coin".equals(m)&&(isShortStrategy(s)||"swap".equals(s)||"panic".equals(s))){', a)
+        self.assertIn('private static boolean isShortStrategy(String s){return "sref".equals(s)||"sma".equals(s);}', a)
+
+
+if __name__ == "__main__":
+    unittest.main()

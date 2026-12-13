@@ -66,6 +66,22 @@ def classify_bybit(elapsed):
     return "ok" if elapsed < BYBIT_OK_SECONDS else "slow"
 
 
+def probe_upbit_rest(get=None, clock=time.monotonic):
+    """1.7.0: ONE public Upbit REST call - tells a server/network fault ('rest=ok') from the app's own live feed standing still while the server answers ('rest=ok' + upbit down).
+    Returns 'ok:<ms>' / 'err:<kind>'; evidence only, it never changes the shown state."""
+    try:
+        t0 = clock()
+        if get is None:
+            import urllib.request
+            def get(url):
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "artitrade"}), timeout=4) as r:
+                    return r.status
+        code = get("https://api.upbit.com/v1/ticker?markets=KRW-BTC")
+        return ("ok:%d" % int((clock() - t0) * 1000)) if int(code) == 200 else "err:http%s" % code
+    except Exception as exc:
+        return "err:%s" % type(exc).__name__
+
+
 def probe_bybit(get=None, clock=time.monotonic):
     """ok / slow / down by one tiny public Bybit request (server time); never raises, never sends an order or a key."""
     try:
@@ -96,7 +112,7 @@ def event_for(prev_cause, state, down_for_s=0):
     if cause == prev_cause:
         return ""
     if prev_cause in (None, "none") and cause != "none":
-        return "LINK_DOWN cause=%s internet=%s upbit=%s kiwoom=%s upbit_age_s=%s" % (cause, state["internet"], state["upbit"], state["kiwoom"], state.get("upbit_age_s"))
+        return "LINK_DOWN cause=%s internet=%s upbit=%s kiwoom=%s upbit_age_s=%s upbit_rest=%s" % (cause, state["internet"], state["upbit"], state["kiwoom"], state.get("upbit_age_s"), state.get("upbit_rest", "-"))
     if cause == "none":
         return "LINK_RECOVERED was=%s down_min=%d" % (prev_cause, int(down_for_s // 60))
     return "LINK_CAUSE_CHANGED %s->%s internet=%s upbit=%s kiwoom=%s" % (prev_cause, cause, state["internet"], state["upbit"], state["kiwoom"])
@@ -151,6 +167,14 @@ def step(clock, sampler, probe, session_open, publish, report, publish_pause=lam
         _STATE["bybit_at"] = now
         _STATE["bybit"] = bybit_probe()
     state = build_state(age, connected, opened, cached_probe, bybit=_STATE["bybit"])
+    if state.get("upbit") in ("slow", "down") and now - _STATE.get("upbit_rest_at", -1e9) >= 60.0:
+        _STATE["upbit_rest_at"] = now
+        try:
+            _STATE["upbit_rest"] = probe_upbit_rest()
+        except Exception:
+            _STATE["upbit_rest"] = "err:probe"
+    if state.get("upbit") in ("slow", "down"):
+        state["upbit_rest"] = _STATE.get("upbit_rest", "-")
     prev = _STATE["last"]
     if prev in (None, "none") and state["cause"] != "none":
         _STATE["since"] = now

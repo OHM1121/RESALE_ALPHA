@@ -2244,7 +2244,9 @@ public final class UnifiedVisualActivity extends Activity {
             JSONObject data=trend==null?null:trend.optJSONObject("ledger");
             return data==null?new JSONObject():data;
         }
-        if("coin".equals(m)&&isShortStrategy(s)){
+        // 1.7.0: 스와핑 / 마켓패닉 also have their own hub ledger (coin.swap / coin.panic);
+        // before this they fell through to the 기준봉 ledger and their pending rows never showed.
+        if("coin".equals(m)&&(isShortStrategy(s)||"swap".equals(s)||"panic".equals(s))){
             JSONObject local=snapshot.optJSONObject("local_records");
             JSONObject tree=local==null?null:local.optJSONObject("coin");
             JSONObject node=tree==null?null:tree.optJSONObject(s);
@@ -2300,6 +2302,7 @@ public final class UnifiedVisualActivity extends Activity {
             }catch(org.json.JSONException ignored){}
             return scoped;
         }
+        if("coin".equals(m)&&("swap".equals(s)||"panic".equals(s)))return new JSONObject();   // 1.7.0: own ledger only
         if("coin".equals(m)&&isShortStrategy(s))return new JSONObject();      // the virtual short has no signal research of its own (its trades are the ledger)
         if("coin".equals(m))return record(snapshot,"ma".equals(s)?"coinMaResearch":"coinGeneralResearch");
         if("close".equals(s))return record(snapshot,"stockCwResearch");

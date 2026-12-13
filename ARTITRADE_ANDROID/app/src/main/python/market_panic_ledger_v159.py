@@ -19,7 +19,7 @@ DB_NAME = "panic_paper.sqlite3"
 STATUS_FILE = "panic_status.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 TF = "day"
-TITLE = {"PANIC": "패닉", "REL": "상대 저평가", "TREND": "트렌드", "FILL": "채움"}
+TITLE = {"PANIC": "패닉", "REL": "상대 저평가", "TREND": "트렌드", "FILL": "채움(마켓패닉)"}
 TREND_REASON = {"MARKET_TREND_RSI20_BUY": "트렌드 조각 매수", "MT_TP1": "1차 목표 전량 매도", "MT1118_HOLD_DEADLINE": "48시간 만료", "MT1118_STOP_15PCT": "-15% 손절",
                 "NL1120_LOOKBACK_LOW_CLOSE_STOP": "저점 이탈 종가 손절"}
 BARS_SCHEMA = """
@@ -132,7 +132,8 @@ def _iso_epoch(ts):
 
 
 def _name(market, side):
-    return "%s · %s" % (market[4:], TITLE.get(side, side))
+    # 1.7.0 (owner 2026-12-13): a main-strategy buy carries the MAIN strategy name, a filler buy "채움(메인전략명)"
+    return "%s · %s" % (market[4:], TITLE["FILL"] if side == "FILL" else "마켓패닉")
 
 
 def ledger_record(root):

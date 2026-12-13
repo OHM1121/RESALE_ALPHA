@@ -517,3 +517,11 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.5.8 (coin MA bear gate)
 * Normal after 1.5.8: coin MA 30m / 60m candidates are often refused with the observation reasons `MA_V158_GATE_BTC_REGIME`, `MA_V158_GATE_BTC_24H`, `MA_V158_GATE_COIN_RANGE`, `MA_V158_GATE_STOP_DISTANCE` (only a deeply bearish BTC lets them through); `MA_V158_GATE_DATA_*` means BTC or the coin history was missing / stale (the entry is blocked, not delayed); a gated position can end with `MA_V158_NO_FIRST_TARGET_24H` or `MA_V158_UP_AFTER_FIRST_ENTRY_PLUS_3`.
 * 5m and day coin MA, stock MA and every other strategy are unchanged. DEVICE_VERIFIED=false.
+
+## 1.7.0 (screens, names, late scan, recovery)
+* Fixed: the 스와핑 / 마켓패닉 screens read the reference-bar (기준봉) ledger because `ledger(coin, swap|panic)` only special-cased the virtual shorts; they now read `coin.swap` / `coin.panic` (own hub ledgers). The 마켓패닉 buy-wait (KITE) and the 스와핑 buy-waits appear.
+* Names: a main-strategy buy is named by the MAIN strategy (`스와핑`, `마켓패닉`), a filler buy `채움(스와핑)` / `채움(마켓패닉)`. Coin rows show the Korean name (Upbit `korean_name`, cached in `coin/upbit_korean_names.json`); stock rows with only the ticker code get the stock name learned from other rows (`stock/stock_names.json`).
+* 마켓패닉 late scan: a scan up to 20 h after the daily close still places the PANIC limit order, valid the whole NEXT day (no fill from hours before it existed), 5 % under the real open.
+* Recovery: the service notification opens the app on tap; after an engine-hang restart a loud notice "엔진이 멈춰 다시 시작했습니다 · 눌러서 화면 열기" is posted once per restart.
+* Link: `LINK_DOWN` carries `upbit_rest=ok:<ms>|err:<kind>` (one public Upbit call) - `ok` while the app feed is down means the app's own live feed stood still, not Upbit.
+* Watch for: names stay English only until the first Upbit name fetch succeeds; DEVICE_VERIFIED=false.
