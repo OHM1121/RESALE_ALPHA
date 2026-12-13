@@ -42,3 +42,26 @@ class Bridge:
         if enabled: return _err("SIMULATED_ACCOUNT_ONLY_NO_BROKER_ORDERS")      # same refusal as StrategyRuntimeBridge.setLive
         return self._call("set_live", market, False)
     def operation_snapshot(self): return self._call("snapshot", module=getattr(self.host, "ops", None))
+
+    # --- account (operation) settings: latest explicitly saved values outrank the engine snapshot, like unified_operation_v076 on the phone ---
+    def _op_file(self):
+        from . import paths; return paths.state_dir() / "operation_settings_v076.json"
+    def operation_settings(self):
+        f = self._op_file()
+        try:
+            if f.is_file(): return json.loads(f.read_text(encoding="utf-8"))
+        except Exception: pass
+        snap = self.operation_snapshot(); return snap.get("settings") or {}
+    def apply_operation(self, settings: dict):
+        """Validate (positive whole seed, max_positions >= 1), keep the saved copy, then hand the same JSON string to android_operation_bridge.apply."""
+        def walk(d, path=""):
+            for k, v in d.items():
+                if isinstance(v, dict):
+                    if "seed" in v or "max_positions" in v:
+                        for key, lo in (("seed", 1), ("max_positions", 1)):
+                            if key in v and (not isinstance(v[key], int) or isinstance(v[key], bool) or v[key] < lo): raise ValueError(f"{path}{k}.{key} 값 확인: {v[key]!r}")
+                    walk(v, f"{path}{k}.")
+        try: walk(settings)
+        except ValueError as e: return _err("OPERATION_VALUE_INVALID", e)
+        f = self._op_file(); f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(settings, ensure_ascii=False), encoding="utf-8"); import os; os.replace(tmp, f)
+        return self._call("apply", json.dumps(settings, ensure_ascii=False), module=getattr(self.host, "ops", None))

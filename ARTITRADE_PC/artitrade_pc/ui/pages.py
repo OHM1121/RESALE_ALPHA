@@ -87,8 +87,10 @@ class HomePage(Page):
             for t in fl.items: t.set(stats[(t.m, t.s)][1], scale, vault if (t.m, t.s) == ("coin", "swap") else float("nan"))
         self.entered = True
 
-def position_card(p, m, s, accent, on_sell=None):
-    f, lay = card(margins=(12, 8, 12, 8), spacing=4); pnl, rate = M.pos_pnl(p), M.pos_rate(p); col = T.tone(pnl if M.finite(pnl) else rate, M.finite(pnl) or M.finite(rate))
+def position_card(p, m, s, accent, on_sell=None, on_detail=None):
+    f, lay = card(margins=(12, 8, 12, 8), spacing=4)
+    if on_detail: f.setCursor(QtCore.Qt.PointingHandCursor); f.setToolTip("더블클릭: 거래 상세 · 사유"); f.mouseDoubleClickEvent = lambda e: on_detail(p, m, s)
+    pnl, rate = M.pos_pnl(p), M.pos_rate(p); col = T.tone(pnl if M.finite(pnl) else rate, M.finite(pnl) or M.finite(rate))
     top = QtWidgets.QHBoxLayout(); b = label(M.frame_badge(p, s), 9, color="#9ac7ff", bold=True); b.setStyleSheet("color:#9ac7ff;background:#253758;border-radius:6px;padding:3px 8px;"); top.addWidget(b)
     top.addWidget(label(M.name_of(p, m), 12.5, bold=True), 1); pill = label(M.signed_pct(rate), 12, color=col, bold=True); pill.setStyleSheet(f"color:{col};background:{T.qc(col, 34).name(QtGui.QColor.HexArgb)};border:1px solid {T.qc(col, 90).name(QtGui.QColor.HexArgb)};border-radius:11px;padding:3px 10px;"); top.addWidget(pill); lay.addLayout(top)
     row = QtWidgets.QHBoxLayout()
@@ -106,7 +108,7 @@ def position_card(p, m, s, accent, on_sell=None):
         row = QtWidgets.QHBoxLayout(); b = QtWidgets.QPushButton("강제매도"); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;padding:5px 14px;}}QPushButton:hover{{background:#2a1a20;border-color:{T.LOSS};}}"); b.clicked.connect(lambda _=False: on_sell(p, m, s)); row.addStretch(1); row.addWidget(b); lay.addLayout(row)
     stripe = QtWidgets.QFrame(); stripe.setFixedHeight(3); stripe.setStyleSheet(f"background:{accent};border-radius:1px;"); lay.addWidget(stripe); return f
 
-def table(headers, rows, aligns=None):
+def table(headers, rows, aligns=None, on_open=None):
     t = QtWidgets.QTableWidget(len(rows), len(headers)); t.setHorizontalHeaderLabels(headers); t.verticalHeader().hide(); t.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers); t.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
     t.setFont(T.app_font(9.5)); t.horizontalHeader().setStretchLastSection(True); t.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeToContents); t.setAlternatingRowColors(False)
     for i, r in enumerate(rows):
@@ -117,10 +119,11 @@ def table(headers, rows, aligns=None):
             if col: it.setForeground(QtGui.QColor(col))
             if aligns and aligns[j] == "r": it.setTextAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
             t.setItem(i, j, it)
+    if on_open: t.cellDoubleClicked.connect(lambda r, c: on_open(r)); t.setToolTip("더블클릭: 거래 상세 · 사유")
     t.setMinimumHeight(min(420, 34 + 28 * max(1, len(rows)))); return t
 
 class StrategyPage(Page):
-    sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str)
+    sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str)
     def __init__(self, m, s, title):
         super().__init__(); self.m, self.s, self.title = m, s, title; self.accent = T.STOCK if m == "stock" else T.COIN
         hero, hl = card(margins=(18, 12, 18, 12)); self.col.addWidget(hero); hl.addWidget(label(title, 13, bold=True)); self.total = GlideLabel(28); hl.addWidget(self.total)
@@ -138,18 +141,18 @@ class StrategyPage(Page):
         while self.body.count():
             it = self.body.takeAt(0)
             if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
-        self.body.addWidget(heading(f"보유 {len(st.positions)}건", self.accent)); fl = Flow(400); fl.set_items([position_card(p, self.m, self.s, self.accent, self.sell_requested.emit) for p in st.positions]); self.body.addWidget(fl)
+        self.body.addWidget(heading(f"보유 {len(st.positions)}건", self.accent)); fl = Flow(400); fl.set_items([position_card(p, self.m, self.s, self.accent, self.sell_requested.emit, lambda p_, m_, s_: self.detail_requested.emit(p_, m_, self.title, "position")) for p in st.positions]); self.body.addWidget(fl)
         if not st.positions: self.body.addWidget(label("보유 중인 종목이 없습니다.", 10, muted=True))
         self.body.addWidget(heading(f"매수 대기 {len(st.pending)}건", T.WAIT))
         gmo = (self.m, self.s) == ("stock", "gmo")
         rows = [(M.name_of(c, self.m), M.frame_badge(c, self.s), M.kst_text(M.row_ts(c)), M.wait_reason(c)) + ((("__btn__", "즉시매수", (lambda _=False, code=str(c.get("code", "")): self.buy_now_requested.emit(code))),) if gmo else ()) for c in st.pending]
-        self.body.addWidget(table(["종목", "구분", "시각", "상태 / 사유"] + (["즉시매수"] if gmo else []), rows)) if rows else self.body.addWidget(label("대기 중인 주문이 없습니다.", 10, muted=True))
+        self.body.addWidget(table(["종목", "구분", "시각", "상태 / 사유"] + (["즉시매수"] if gmo else []), rows, on_open=lambda i, pend=st.pending: self.detail_requested.emit(pend[i], self.m, self.title, "pending"))) if rows else self.body.addWidget(label("대기 중인 주문이 없습니다.", 10, muted=True))
         ex = sorted(st.executions, key=M.row_ts, reverse=True)[:300]; self.body.addWidget(heading(f"체결 이력 {len(st.executions)}건", T.MUTED))
         rows = [(M.kst_text(M.row_ts(r)), M.name_of(r, self.m), (M.trade_side(r), T.PROFIT if M.trade_side(r) == "매수" else T.LOSS if M.trade_side(r) == "매도" else None), M.price(M.num(r, "price", "fill_price", "avg_price")), (M.signed_won(M.exec_profit(r)) if M.finite(M.exec_profit(r)) else "—", T.tone(M.exec_profit(r), M.finite(M.exec_profit(r))))) for r in ex]
-        self.body.addWidget(table(["시각", "종목", "구분", "체결가", "손익"], rows, ["l", "l", "l", "r", "r"])) if rows else self.body.addWidget(label("체결 이력이 없습니다.", 10, muted=True))
+        self.body.addWidget(table(["시각", "종목", "구분", "체결가", "손익"], rows, ["l", "l", "l", "r", "r"], on_open=lambda i, exs=ex: self.detail_requested.emit(exs[i], self.m, self.title, "execution"))) if rows else self.body.addWidget(label("체결 이력이 없습니다.", 10, muted=True))
 
 class HoldingsPage(Page):
-    sell_requested = QtCore.Signal(object, str, str)
+    sell_requested = QtCore.Signal(object, str, str); detail_requested = QtCore.Signal(object, str, str, str)
     def __init__(self):
         super().__init__(); top, tl = card(QtWidgets.QHBoxLayout, margins=(18, 10, 18, 10)); self.donut = Donut(size=120); tl.addWidget(self.donut); self.legend = QtWidgets.QVBoxLayout(); tl.addLayout(self.legend, 1); self.col.addWidget(top); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
     def update_data(self, d):
@@ -172,9 +175,10 @@ class HoldingsPage(Page):
             it = self.body.takeAt(0)
             if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
         for i, (m, s, title, st) in enumerate(groups):
-            self.body.addWidget(heading(f"{title} · {len(st.positions)}건", pal[i % len(pal)])); fl = Flow(400); fl.set_items([position_card(p, m, s, pal[i % len(pal)], self.sell_requested.emit) for p in st.positions]); self.body.addWidget(fl)
+            self.body.addWidget(heading(f"{title} · {len(st.positions)}건", pal[i % len(pal)])); fl = Flow(400); fl.set_items([position_card(p, m, s, pal[i % len(pal)], self.sell_requested.emit, lambda p_, m_, s_, t=title: self.detail_requested.emit(p_, m_, t, "position")) for p in st.positions]); self.body.addWidget(fl)
 
 class TradesPage(Page):
+    detail_requested = QtCore.Signal(object, str, str, str)
     def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
     def update_data(self, d):
         rec = d.get("records") or {}; rows = []
@@ -189,7 +193,7 @@ class TradesPage(Page):
             if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
         self.body.addWidget(heading(f"전체 체결 이력 {len(rows)}건 (최근 500건 표시)", T.MUTED))
         data = [(M.kst_text(ts), t, M.name_of(r, m), (M.trade_side(r), T.PROFIT if M.trade_side(r) == "매수" else T.LOSS if M.trade_side(r) == "매도" else None), M.price(M.num(r, "price", "fill_price", "avg_price")), (M.signed_won(M.exec_profit(r)) if M.finite(M.exec_profit(r)) else "—", T.tone(M.exec_profit(r), M.finite(M.exec_profit(r))))) for ts, t, m, r in rows[:500]]
-        self.body.addWidget(table(["시각", "전략", "종목", "구분", "체결가", "손익"], data, ["l", "l", "l", "l", "r", "r"])) if data else self.body.addWidget(label("체결 이력이 없습니다.", 10.5, muted=True))
+        self.body.addWidget(table(["시각", "전략", "종목", "구분", "체결가", "손익"], data, ["l", "l", "l", "l", "r", "r"], on_open=lambda i, rs=rows[:500]: self.detail_requested.emit(rs[i][3], rs[i][2], rs[i][1], "execution"))) if data else self.body.addWidget(label("체결 이력이 없습니다.", 10.5, muted=True))
 
 class DailyPage(Page):
     def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
@@ -321,3 +325,51 @@ class LinkPage(Page):
             self.body.addWidget(c)
         kv_card("업비트 시세", health.get("coin"), T.COIN); kv_card("주식 시세", health.get("stock"), T.STOCK)
         kv_card("엔진 상태 · 주식", snap.get("stock"), T.STOCK); kv_card("엔진 상태 · 코인", snap.get("coin"), T.COIN); kv_card("개인 피드", {k: (v.get("connected") if isinstance(v, dict) else v) for k, v in (snap.get("private_feeds") or {}).items()}, T.MUTED)
+
+
+class OperationPage(Page):
+    """계좌 설정: per strategy / time frame seed (원) and max positions (renderOperation, saveOperationAll). The replaced strategies (기준봉 / 코인 마켓트렌드) are not shown."""
+    save_requested = QtCore.Signal(dict)
+    FRAMES = ["5m", "30m", "60m", "day"]; FR_KO = {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉"}
+    ROWS = {"stock": [("ma", "MA"), ("trend", "마켓트렌드"), ("close", "종가베팅"), ("gmo", "수급매매")], "coin": [("ma", "MA")]}
+    def __init__(self):
+        super().__init__(); self.settings = {}; self.edits = {}; self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._loaded = False; self.bridge = None
+    def update_data(self, d):
+        if self._loaded or not self.bridge: return
+        s = self.bridge.operation_settings()
+        if not s: return
+        self._loaded = True; self.settings = s; self._build()
+    def _build(self):
+        while self.body.count():
+            it = self.body.takeAt(0)
+            if it.widget(): it.widget().deleteLater()
+        self.edits = {}
+        for m, mt in (("stock", "주식"), ("coin", "코인 · 업비트")):
+            self.body.addWidget(heading(mt + " 계좌", T.STOCK if m == "stock" else T.COIN)); c, cl = card(margins=(14, 10, 14, 10)); g = QtWidgets.QGridLayout(); g.setHorizontalSpacing(10); cl.addLayout(g)
+            for j, h in enumerate(("전략 / 시간봉", "시드 (원)", "최대 보유 (건)")): g.addWidget(label(h, 9.5, muted=True), 0, j)
+            r = 1
+            for sid, title in self.ROWS[m]:
+                node = (self.settings.get(m) or {}).get(sid)
+                if not isinstance(node, dict): continue                                    # a strategy the engine does not report is not shown
+                if "frames" in node: items = [(f"{title} · {self.FR_KO[f]}", ("frames", f), node["frames"][f]) for f in self.FRAMES if isinstance(node["frames"].get(f), dict)]
+                else: items = [(title, None, node)]
+                for text, sub, vals in items:
+                    g.addWidget(label(text, 10.5), r, 0); es = []
+                    for j, key in enumerate(("seed", "max_positions")):
+                        e = QtWidgets.QLineEdit(str(vals.get(key, ""))); e.setAlignment(QtCore.Qt.AlignRight); e.setValidator(QtGui.QIntValidator(0, 2_000_000_000)); e.setFixedWidth(150); g.addWidget(e, r, 1 + j); es.append(e)
+                    self.edits[(m, sid, sub[1] if sub else None)] = es; r += 1
+            g.setColumnStretch(0, 1); self.body.addWidget(c)
+        row = QtWidgets.QHBoxLayout(); b = QtWidgets.QPushButton("계좌 설정 저장"); b.setStyleSheet(f"QPushButton{{background:#1a3d33;border:1px solid {T.PROFIT};border-radius:9px;padding:9px 22px;font-weight:bold;}}QPushButton:hover{{background:#21503f;}}"); b.clicked.connect(self._save); row.addStretch(1); row.addWidget(b); self.body.addLayout(row)
+        self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); self.body.addWidget(self.result)
+    def _save(self):
+        import copy
+        s = copy.deepcopy(self.settings)
+        try:
+            for (m, sid, fr), (se, mp) in self.edits.items():
+                node = s.setdefault(m, {}).setdefault(sid, {}); tgt = node.setdefault("frames", {}).setdefault(fr, {}) if fr else node
+                tgt["seed"], tgt["max_positions"] = int(se.text()), int(mp.text())
+        except ValueError: self.result.setText("시드와 최대 보유에는 정수를 입력하세요."); return
+        self.save_requested.emit(s)
+    def show_result(self, res, settings):
+        if res.get("ok"): self.settings = settings; self.result.setText("엔진 계좌설정 적용 완료")
+        else: self.result.setText(f"적용 실패: {res.get('error', '')} {res.get('detail', '')}")

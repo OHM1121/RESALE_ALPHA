@@ -89,3 +89,18 @@ def keys_dialog(parent, secrets, on_saved):
     try: secrets.set(**new)
     except Exception as ex: QtWidgets.QMessageBox.warning(parent, "키 저장 실패", f"{type(ex).__name__}: {ex}"); return
     on_saved()
+
+
+def trade_detail(parent, row, market, strategy_title, kind):
+    """거래 상세: when, price, quantity, result and WHY (explained reason + the original code kept verbatim). kind: 'position' | 'execution' | 'pending'."""
+    side = {"position": "매수", "pending": "매수"}.get(kind) or M.trade_side(row); d = QtWidgets.QDialog(parent); d.setWindowTitle(f"{M.name_of(row, market)} · {strategy_title} · {side}"); d.resize(560, 560); lay = QtWidgets.QVBoxLayout(d)
+    rows = [("시각", M.kst_full(next((row[k] for k in M._TS_KEYS if row.get(k) not in (None, "")), None))), ("구분", side)]
+    price = M.num(row, "price", "fill_price", "avg_price", "entry_price", "buy_price")
+    qty = M.num(row, "qty", "quantity", "filled_qty", "holding_qty"); pnl = M.exec_profit(row) if kind == "execution" else M.pos_pnl(row) if kind == "position" else float("nan")
+    rows += [("가격", M.price(price)), ("수량", f"{qty:,.8g}" if M.finite(qty) else "—"), ("손익", M.signed_won(pnl)), ("사유", M.trade_reason(row, side)), ("원본 판단코드", M.raw_reason(row, side) or "기록 없음")]
+    form = QtWidgets.QFormLayout()
+    for k, v in rows:
+        l = QtWidgets.QLabel(str(v)); l.setWordWrap(True); l.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); form.addRow(k, l)
+    lay.addLayout(form); import json
+    raw = QtWidgets.QPlainTextEdit(json.dumps(row, ensure_ascii=False, indent=1, default=str)); raw.setReadOnly(True); raw.setFont(T.app_font(8.5)); lay.addWidget(QtWidgets.QLabel("원장 원본 행")); lay.addWidget(raw, 1)
+    b = QtWidgets.QPushButton("닫기"); b.clicked.connect(d.accept); lay.addWidget(b); d.exec()

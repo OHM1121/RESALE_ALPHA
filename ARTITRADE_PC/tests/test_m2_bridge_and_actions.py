@@ -83,4 +83,23 @@ class Pages(unittest.TestCase):
         self.assertEqual(M.wait_reason({}), "사유 미기록 (조건 대기)"); self.assertEqual(M.wait_reason({"reason": "BTC 대비 상대 저평가 대기"}), "BTC 대비 상대 저평가 대기")
         self.assertTrue(w.pages["waiting"]._sig and all(x[3] for x in w.pages["waiting"]._sig))
         self.assertAlmostEqual(w.pages["market"].panels["coin"][1].val, 21.5)
+
+class Operation(unittest.TestCase):
+    def test_validation_and_saved_copy_outranks_engine(self):
+        from artitrade_pc.bridge import Bridge
+        applied = []
+        class H(FakeHost):
+            class ops:
+                @staticmethod
+                def apply(raw): applied.append(raw); return json.dumps({"ok": True})
+                @staticmethod
+                def snapshot(): return json.dumps({"ok": True, "settings": {"coin": {"ma": {"frames": {"5m": {"seed": 1, "max_positions": 1}}}}}})
+        with tempfile.TemporaryDirectory() as t:
+            os.environ["ARTITRADE_PC_HOME"] = t; b = Bridge(H())
+            self.assertEqual(b.operation_settings()["coin"]["ma"]["frames"]["5m"]["seed"], 1)          # from the engine snapshot
+            bad = b.apply_operation({"coin": {"ma": {"frames": {"5m": {"seed": 0, "max_positions": 4}}}}}); self.assertEqual(bad["error"], "OPERATION_VALUE_INVALID"); self.assertEqual(applied, [])
+            good = {"coin": {"ma": {"frames": {"5m": {"seed": 2000000, "max_positions": 4}}}}}; self.assertTrue(b.apply_operation(good)["ok"]); self.assertEqual(json.loads(applied[0]), good)
+            self.assertEqual(b.operation_settings()["coin"]["ma"]["frames"]["5m"]["seed"], 2000000)     # saved copy now outranks the snapshot
+            os.environ.pop("ARTITRADE_PC_HOME")
+
 if __name__ == "__main__": unittest.main()

@@ -191,3 +191,27 @@ def wait_reason(c):
         v = str(c.get(k) or "").strip()
         if v and v.lower() != "null": return v
     return "사유 미기록 (조건 대기)"
+
+from .reasons import short_reason
+_SELL_KEYS = ("sell_reason", "exit_reason", "sell_cause", "exit_cause", "fill_reason", "execution_reason", "order_reason", "reason", "purpose", "exit_signal", "decision", "cause")
+_BUY_KEYS = ("buy_reason", "entry_reason", "buy_cause", "entry_cause", "fill_reason", "execution_reason", "order_reason", "reason", "purpose", "signal_reason", "decision", "cause")
+_ANY_KEYS = ("reason", "decision", "cause", "signal_reason", "purpose")
+def trade_reason(row, action):
+    """tradeReasonOf: first non-empty reason field, explained in Korean; a bare BUY signal never explains a SELL."""
+    for k in (_SELL_KEYS if action == "매도" else _BUY_KEYS if action == "매수" else _ANY_KEYS):
+        v = row.get(k)
+        if v is None: continue
+        raw = str(v).strip()
+        if not raw or raw.lower() == "null": continue
+        n = short_reason(raw, action)
+        if action == "매도" and "매수 기준 충족" in n: continue
+        return n
+    return short_reason("", action)
+def raw_reason(row, action):
+    for k in (_SELL_KEYS if action == "매도" else _BUY_KEYS if action == "매수" else _ANY_KEYS):
+        v = str(row.get(k) or "").strip()
+        if v and v.lower() != "null": return f"{k} = {v}"
+    return ""
+def kst_full(raw):
+    ms = to_ms(raw)
+    return "체결시각 미기록" if not ms else _dt.datetime.fromtimestamp(ms / 1000, KST).strftime("%Y-%m-%d %H:%M:%S") + " KST"

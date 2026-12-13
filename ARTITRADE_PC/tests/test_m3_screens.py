@@ -49,4 +49,22 @@ class Screens(unittest.TestCase):
         w.go("coin/swap"); sp = w.pages["coin/swap"]; self.assertIn("보유 3건", sp.strip.text())
         self.assertAlmostEqual(w.pages["home"].total.val, sum(M.calc_stats(d["records"], m, s).total for m in ("stock", "coin") for s, _ in M.dashboard_list(m)))
         w.resize(900, 600); app.processEvents(); w.resize(1920, 1080); app.processEvents()   # responsive grid must relayout without errors
+
+class Reasons(unittest.TestCase):
+    def test_reason_table_matches_phone_rules(self):
+        self.assertEqual(M.short_reason("MA_SECOND_3PCT_HALF_REMAINING", "매도"), "2차 매도 · 1차 매도가보다 3% 상승, 잔량 절반")
+        self.assertEqual(M.short_reason("FIRST_TARGET_40PCT", "매도"), "1차 목표가 도달 · 40% 분할"); self.assertEqual(M.short_reason("", "매수"), "원장에 매수 사유가 기록되지 않음")
+        self.assertEqual(M.short_reason("알수없음XYZ", "매도"), "원본 판단코드 확인 필요 · 연구자료에 원문 보존")
+    def test_bare_buy_signal_never_explains_a_sell(self):
+        row = {"reason": "ENTRY_SIGNAL", "exit_reason": "STOP_LOSS"}; self.assertEqual(M.trade_reason(row, "매도"), "손절 기준 도달")
+        self.assertEqual(M.trade_reason({"reason": "ENTRY_SIGNAL"}, "매도"), "원장에 매도 사유가 기록되지 않음")
+    def test_kst_full(self): self.assertEqual(M.kst_full("2026-12-13T12:00:00+00:00"), "2026-12-13 21:00:00 KST"); self.assertEqual(M.kst_full(None), "체결시각 미기록")
+    def test_detail_dialog_builds(self):
+        from PySide6 import QtWidgets
+        from artitrade_pc.ui import dialogs
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        orig = QtWidgets.QDialog.exec; QtWidgets.QDialog.exec = lambda self: 0
+        try: dialogs.trade_detail(None, {"code": "KRW-BTC", "side": "SELL", "exit_reason": "STOP_LOSS", "price": 100, "qty": 2, "net_profit": -500, "at": "2026-12-13T12:00:00+09:00"}, "coin", "스와핑", "execution")
+        finally: QtWidgets.QDialog.exec = orig
+
 if __name__ == "__main__": unittest.main()
