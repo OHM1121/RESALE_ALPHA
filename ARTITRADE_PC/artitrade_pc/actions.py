@@ -31,4 +31,8 @@ def install_actions(win, host, hub, actions):
             path = lb.make_backup(str(paths.ledger_dir()), str(pathlib.Path(out) / f"ARTITRADE_LEDGER_BACKUP_{time.strftime('%Y%m%d_%H%M%S')}.zip"))
             return f"백업 완료: {path}"
         run_bg(job, "원장 백업 중…")
-    actions["import"], actions["backup"] = do_import, do_backup
+    def do_restart():
+        def job():
+            host.stop(); host.start(); hub.refresh_now(); return "키를 저장하고 엔진을 다시 시작했습니다."
+        run_bg(job, "엔진을 다시 시작하는 중…")
+    actions["import"], actions["backup"], actions["restart"] = do_import, do_backup, do_restart

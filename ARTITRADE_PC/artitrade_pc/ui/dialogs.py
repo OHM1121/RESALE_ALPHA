@@ -1,0 +1,91 @@
+"""Dialogs of the phone: 강제매도 (showManualSellInfo / showManualPaperResult), 전략 운영 정지·재개 (showStrategyPauseDialog), API 키 입력."""
+import threading, uuid
+from PySide6 import QtCore, QtWidgets
+from . import theme as T
+from .. import model as M
+
+class _Bg(QtCore.QObject):
+    done = QtCore.Signal(object)
+def run_bg(fn, on_done):
+    """Run fn off the GUI thread, deliver the result on the GUI thread."""
+    b = _Bg(); b.done.connect(on_done); b._keep = b
+    def work():
+        try: r = fn()
+        except Exception as e: r = {"ok": False, "error": type(e).__name__, "detail": str(e)}
+        b.done.emit(r)
+    threading.Thread(target=work, daemon=True).start()
+
+def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: None):
+    whole_only = owner in ("swap", "panic")
+    d = QtWidgets.QDialog(parent); d.setWindowTitle(f"{M.name_of(position, market)} · 가상계좌 강제매도"); lay = QtWidgets.QVBoxLayout(d)
+    note = QtWidgets.QLabel("실제 수신 시세·호가로만 처리하며 원장에 기록합니다. 실계좌 주문은 실행하지 않습니다."); note.setWordWrap(True); lay.addWidget(note)
+    opts = [("전량 (100%)", 100)] if whole_only else [("전량 (100%)", 100), ("절반 (50%)", 50), ("25%", 25)]; grp = QtWidgets.QButtonGroup(d); rbs = []
+    for i, (t, pct) in enumerate(opts):
+        rb = QtWidgets.QRadioButton(t); rb.setChecked(i == 0); grp.addButton(rb); lay.addWidget(rb); rbs.append((rb, pct))
+    bb = QtWidgets.QDialogButtonBox(); ok = bb.addButton("매도 실행", QtWidgets.QDialogButtonBox.AcceptRole); bb.addButton("취소", QtWidgets.QDialogButtonBox.RejectRole); lay.addWidget(bb); bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
+    if d.exec() != QtWidgets.QDialog.Accepted: return
+    pct = next(p for rb, p in rbs if rb.isChecked()); code = str(position.get("code") or position.get("market") or ""); qty = str(position.get("qty", position.get("quantity", ""))); pid = position.get("id", -1)
+    if not code or not qty or (owner != "gmo" and (not isinstance(pid, int) or pid < 0)):
+        QtWidgets.QMessageBox.information(parent, "강제매도 확인 불가", "종목·보유수량·원장 ID를 확인할 수 없습니다."); return
+    rid = str(uuid.uuid4()); req = {"market": market, "strategy": owner, "code": code, "position_id": pid, "expected_qty": qty, "percent": pct, "request_id": rid, "user_confirmed": True}
+    def done(res):
+        ok = bool(res.get("ok")); state = str(res.get("status", ""))
+        awaiting, partial = ok and state.startswith("PENDING"), ok and state.startswith("PARTIAL")
+        title = "강제매도 실패" if not ok else "강제매도 접수" if awaiting else "강제매도 부분체결" if partial else "강제매도 체결 확인"
+        if not ok: msg = f"원인: {res.get('error', 'UNKNOWN')}\n상세: {res.get('detail', res.get('message', ''))}\n요청 ID: {rid}"
+        elif awaiting: msg = f"매도 의도만 접수되었습니다. 체결 근거가 아직 기록되지 않아 실현손익에 반영하지 않습니다.\n주문 ID: {res.get('order_id', '미기록')}\n요청 ID: {rid}"
+        elif partial: msg = f"가상계좌 원장에 확인된 수량만 부분매도 기록되었습니다.\n체결수량: {res.get('qty', '조회 필요')}\n체결가격: {res.get('price', '조회 필요')}\n미체결 수량은 원장과 대조 후 확인하십시오. 이 요청 ID로 자동 재주문하지 않습니다.\n요청 ID: {rid}"
+        else: msg = f"가상계좌 원장에 매도 체결이 기록되었습니다.\n체결수량: {res.get('qty', '조회 필요')}\n체결가격: {res.get('price', '조회 필요')}\n요청 ID: {rid}"
+        QtWidgets.QMessageBox.information(parent, title, msg); on_finished()
+    run_bg(lambda: bridge.manual_paper_sell(req), done)
+
+def pause_dialog(parent, bridge):
+    d = QtWidgets.QDialog(parent); d.setWindowTitle("전략 운영 (정지 · 재개)"); d.resize(520, 620); lay = QtWidgets.QVBoxLayout(d)
+    note = QtWidgets.QLabel("체크 = 운영 중. 체크를 끄면 그 전략(또는 시간봉)은 새 매수대기·신규매수를 하지 않고, 이미 매수대기 중인 주문은 취소됩니다. 보유 종목의 매도는 계속 유지됩니다. 한 시간봉만 끄면 같은 전략의 다른 시간봉은 그 종목을 정상적으로 매수합니다."); note.setWordWrap(True); lay.addWidget(note)
+    area = QtWidgets.QScrollArea(); area.setWidgetResizable(True); host = QtWidgets.QWidget(); body = QtWidgets.QVBoxLayout(host); area.setWidget(host); lay.addWidget(area, 1); boxes = {}; syncing = [False]; status = QtWidgets.QLabel(""); lay.addWidget(status)
+    def sync(state):
+        syncing[0] = True
+        try:
+            for market in ("coin", "stock"):
+                for row in (state.get("markets") or {}).get(market, []):
+                    sid, whole = row.get("id"), bool(row.get("paused")); b = boxes.get((market, sid, None))
+                    if b: b.setChecked(not whole)
+                    for f in row.get("frames") or []:
+                        fb = boxes.get((market, sid, f))
+                        if fb: fb.setChecked(not whole and f not in (row.get("paused_frames") or [])); fb.setEnabled(not whole)
+        finally: syncing[0] = False
+    def send(market, sid, frame, running):
+        if syncing[0]: return
+        def done(res):
+            if res.get("ok") and res.get("state"): sync(res["state"]); status.setText("")
+            else: status.setText(f"변경 실패: {res.get('error', '')} {res.get('detail', '')}")
+        run_bg(lambda: bridge.strategy_pause({"op": "set", "market": market, "strategy": sid, "frame": frame or "*", "paused": not running}), done)
+    def build(state):
+        for market, title in (("coin", "코인 · 업비트"), ("stock", "주식")):
+            h = QtWidgets.QLabel(title); h.setStyleSheet("font-weight:bold;font-size:13pt;padding-top:8px;"); body.addWidget(h)
+            for row in (state.get("markets") or {}).get(market, []):
+                if market == "coin" and row.get("id") in ("general", "trend", "sref", "sma"): continue          # replaced / virtual strategies are never listed
+                cb = QtWidgets.QCheckBox(str(row.get("label", row.get("id")))); cb.setChecked(not row.get("paused")); boxes[(market, row["id"], None)] = cb
+                cb.toggled.connect(lambda on, m=market, s=row["id"]: send(m, s, None, on)); body.addWidget(cb)
+                for f in row.get("frames") or []:
+                    fb = QtWidgets.QCheckBox("    " + {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉"}.get(f, f)); fb.setChecked(not row.get("paused") and f not in (row.get("paused_frames") or [])); fb.setEnabled(not row.get("paused"))
+                    boxes[(market, row["id"], f)] = fb; fb.toggled.connect(lambda on, m=market, s=row["id"], fr=f: send(m, s, fr, on)); body.addWidget(fb)
+        body.addStretch(1)
+    def loaded(res):
+        if res.get("ok") and res.get("state"): build(res["state"])
+        else: body.addWidget(QtWidgets.QLabel("\n전략 운영 상태를 아직 읽지 못했습니다. 엔진이 시작된 뒤 다시 열어 주세요."))
+    run_bg(lambda: bridge.strategy_pause({"op": "get"}), loaded); close = QtWidgets.QPushButton("닫기"); close.clicked.connect(d.accept); lay.addWidget(close); d.exec()
+
+def keys_dialog(parent, secrets, on_saved):
+    d = QtWidgets.QDialog(parent); d.setWindowTitle("증권사 · 거래소 API 키"); d.resize(480, 0); lay = QtWidgets.QVBoxLayout(d)
+    n = QtWidgets.QLabel("키는 이 PC의 Windows 계정에 암호화(DPAPI)되어 저장되며 평문 파일로 저장하지 않습니다. 폰의 키는 옮겨지지 않으므로 다시 입력합니다. 이 프로그램은 PAPER(모의) 전용이며 실주문을 보내지 않습니다. 저장하면 엔진을 다시 시작합니다."); n.setWordWrap(True); lay.addWidget(n)
+    form = QtWidgets.QFormLayout(); cur = secrets.get(); edits = {}
+    for k, title in (("kiwoom_key", "키움 앱키"), ("kiwoom_secret", "키움 시크릿키"), ("upbit_access", "업비트 Access Key"), ("upbit_secret", "업비트 Secret Key")):
+        e = QtWidgets.QLineEdit(); e.setEchoMode(QtWidgets.QLineEdit.Password); e.setPlaceholderText("저장됨 (바꾸려면 새로 입력)" if cur.get(k) else "미입력"); form.addRow(title, e); edits[k] = e
+    lay.addLayout(form); bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel); lay.addWidget(bb); bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
+    if d.exec() != QtWidgets.QDialog.Accepted: return
+    new = {k: e.text().strip() for k, e in edits.items() if e.text().strip()}
+    if not new: return
+    try: secrets.set(**new)
+    except Exception as ex: QtWidgets.QMessageBox.warning(parent, "키 저장 실패", f"{type(ex).__name__}: {ex}"); return
+    on_saved()

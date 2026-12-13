@@ -27,12 +27,13 @@ def main(argv=None):
     from .hub import Hub
     from .host import EngineHost, SingleInstance
     app = QtWidgets.QApplication(sys.argv[:1]); app.setStyleSheet(T.QSS); app.setFont(T.app_font(10.5)); app.setApplicationName("ARTITRADE")
-    host = None; lock = SingleInstance()
+    host = None; bridge = None; secrets = None; lock = SingleInstance()
     if not a.demo:
         if not lock.acquire(): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
-        host = EngineHost()
-    hub = Hub(host=host, demo_file=a.demo); actions = {}
-    win = MainWindow(hub, demo=bool(a.demo), actions=actions); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
+        from .secrets_store import Secrets; from .bridge import Bridge
+        secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
+    hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
+    win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
     if host:
         err = {}
         def boot():

@@ -1,0 +1,86 @@
+import json, os, pathlib, sys, tempfile, unittest, importlib
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen"); os.environ.setdefault("ARTITRADE_DISABLE_BREADCRUMB", "1")
+ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tests"))
+JAVA_CALLATTR = "run_json make_bundle set_live snapshot analyze apply apply_saved broker_sells_v008 build_reports due_json dump_threads_v0310 gmo_immediate_buy_v145 hub_records hub_records_ui ledger_audit lookup_batch manual_paper_sell prepare price_snapshot_v089 reset_once_json restore_json run_once score_snapshot_v005 set_network_v092 set_trend_manual start stop strategy_pause_v0730 validate_backup_json verify_json".split()
+MODULES = "android_runtime_v078 android_operation_bridge ledger_rollback_guard_v002 ledger_unblock_v0850 ledger_import_v183 android_research_bundle android_ledger_backup android_daily_paper_backup_v003 android_ai_evidence_export_v046 ai_strategy_analysis_v040 trade_history_evidence_v057 legacy_purge_v012 ledger_reset_v114 ledger_reset_v0130 history_reset_v0140 fresh_epoch_reset_v106 cfg_single_paper_cleanup_v015 candidate_reset_v0150".split()
+
+class M2Signatures(unittest.TestCase):
+    def test_every_callattr_name_of_the_phone_exists_in_the_engine(self):
+        """30 of the 31 names Java calls (the 31st, `insert`, is sys.path.insert) must resolve to a callable in the engine modules the phone loads."""
+        from artitrade_pc import core, paths, shims
+        with tempfile.TemporaryDirectory() as t:
+            os.environ["ARTITRADE_PC_HOME"] = t; shims.install(); src = core.prepare_core()
+            for p in (str(src), str(paths.engine_python_dir())):
+                if p not in sys.path: sys.path.insert(0, p)
+            mods = {m: importlib.import_module(m) for m in MODULES}
+            missing = [n for n in JAVA_CALLATTR if not any(callable(getattr(m, n, None)) for m in mods.values())]
+            self.assertEqual(missing, [])
+
+class FakeHost:
+    started = True
+    class mod:
+        @staticmethod
+        def manual_paper_sell(req): return json.dumps({"ok": True, "status": "FILLED", "qty": "1", "price": "100"})
+        @staticmethod
+        def strategy_pause_v0730(req): return json.dumps({"ok": True, "state": {"markets": {}}})
+        @staticmethod
+        def snapshot(): return json.dumps({"ok": True, "started": True})
+        @staticmethod
+        def hub_records_ui(): return json.dumps({"stock": {}, "coin": {}})
+        @staticmethod
+        def set_live(m, e): return json.dumps({"ok": True, "live_enabled": {m: e}})
+
+class BridgeTests(unittest.TestCase):
+    def setUp(self):
+        from artitrade_pc.bridge import Bridge; self.b = Bridge(FakeHost())
+    def test_manual_sell_requires_confirmation(self):
+        r = self.b.manual_paper_sell({"request_id": "x"}); self.assertFalse(r["ok"]); self.assertEqual(r["error"], "MANUAL_SELL_CONFIRMATION_REQUIRED")
+    def test_manual_sell_result_kept_by_request_id(self):
+        r = self.b.manual_paper_sell({"request_id": "r1", "user_confirmed": True}); self.assertTrue(r["ok"]); self.assertEqual(self.b.results["r1"]["request_id"], "r1")
+    def test_live_orders_cannot_be_enabled(self):
+        self.assertEqual(self.b.set_live("coin", True)["error"], "SIMULATED_ACCOUNT_ONLY_NO_BROKER_ORDERS")
+    def test_engine_failure_is_a_result_not_an_exception(self):
+        class Bad(FakeHost):
+            class mod:
+                @staticmethod
+                def snapshot(): raise RuntimeError("boom")
+        from artitrade_pc.bridge import Bridge; r = Bridge(Bad()).snapshot(); self.assertFalse(r["ok"]); self.assertIn("boom", r["detail"])
+    def test_engine_not_ready(self):
+        from artitrade_pc.bridge import Bridge
+        class H: started = False; mod = None
+        self.assertEqual(Bridge(H()).snapshot()["error"], "ENGINE_NOT_READY")
+
+class Secrets(unittest.TestCase):
+    def test_roundtrip_and_no_plaintext_fallback(self):
+        from artitrade_pc.secrets_store import Secrets, MemoryBackend, DpapiBackend, SecretsUnavailable
+        s = Secrets(MemoryBackend()); s.set(kiwoom_key="a", kiwoom_secret="b"); self.assertTrue(s.has_kiwoom()); self.assertFalse(s.has_upbit())
+        if sys.platform != "win32":
+            with tempfile.TemporaryDirectory() as t:
+                d = DpapiBackend(pathlib.Path(t) / "x"); 
+                with self.assertRaises(SecretsUnavailable): d.save({"a": "b"})
+                self.assertFalse((pathlib.Path(t) / "x").exists())           # nothing written in clear text
+        else:
+            with tempfile.TemporaryDirectory() as t:
+                d = Secrets(DpapiBackend(pathlib.Path(t) / "s.dpapi")); d.set(kiwoom_key="KEYVALUE123", kiwoom_secret="x"); raw = (pathlib.Path(t) / "s.dpapi").read_bytes()
+                self.assertNotIn(b"KEYVALUE123", raw); self.assertEqual(d.get()["kiwoom_key"], "KEYVALUE123")
+
+class Pages(unittest.TestCase):
+    def test_new_pages_render_and_wait_reasons_shown(self):
+        import demo_records
+        from PySide6 import QtWidgets
+        from artitrade_pc.ui import theme as T
+        from artitrade_pc.ui.main_window import MainWindow
+        from artitrade_pc import model as M
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([]); app.setStyleSheet(T.QSS)
+        rec = demo_records.build(); rec["market_research"] = {"coin": {"score": 21.5, "status": "관측 완료", "active_band": "20~39", "asof": 1797172795, "factors": [{"name": "BTC 추세", "value": 30.9, "weight": 0.15, "impact": -38.2}], "bands": [{"band": "20~39", "avg_change_pp": 0.4, "observed_minutes": 12.0}]}, "stock": {"status": "휴장 · 주말"}}
+        d = {"records": rec, "snapshot": {"started": True, "errors": []}, "at": 0, "demo": True, "error": ""}
+        class H:
+            last = d
+            class updated: connect = staticmethod(lambda f: None)
+            refresh_now = staticmethod(lambda: None)
+        w = MainWindow(H, demo=True); w.resize(1280, 760); w.show()
+        for k in ("waiting", "market", "link"): w.go(k); app.processEvents()
+        self.assertEqual(M.wait_reason({}), "사유 미기록 (조건 대기)"); self.assertEqual(M.wait_reason({"reason": "BTC 대비 상대 저평가 대기"}), "BTC 대비 상대 저평가 대기")
+        self.assertTrue(w.pages["waiting"]._sig and all(x[3] for x in w.pages["waiting"]._sig))
+        self.assertAlmostEqual(w.pages["market"].panels["coin"][1].val, 21.5)
+if __name__ == "__main__": unittest.main()

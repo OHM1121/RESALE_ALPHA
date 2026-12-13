@@ -1,0 +1,44 @@
+"""PC replacement of StrategyRuntimeBridge / UnifiedTradingService action handlers (plan M2). Same names, same JSON in / out; every call is serialised
+by a lock like Java's `synchronized`. Never raises into the GUI: failures come back as {"ok": false, "error": ...}. PAPER only: setLive(True) is refused (R28)."""
+import json, threading, time, traceback
+
+def _err(code, e=None):
+    return {"ok": False, "error": code, "detail": (f"{type(e).__name__}: {e}" if e else "")}
+
+class Bridge:
+    def __init__(self, host):
+        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.results = {}    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
+    def _mod(self): return self.host.mod if self.host and self.host.started else None
+    def _call(self, name, *args, lock=None, module=None):
+        m = module or self._mod()
+        if m is None: return _err("ENGINE_NOT_READY")
+        try:
+            with (lock or self.lock): r = getattr(m, name)(*args)
+            return json.loads(r) if isinstance(r, str) else (r if isinstance(r, dict) else {"ok": True, "value": r})
+        except Exception as e:
+            traceback.print_exc(); return _err("ENGINE_CALL_FAILED:" + name, e)
+    # --- reads (hub_records_ui has its own lock in Java: it must not wait behind an order) ---
+    def snapshot(self): return self._call("snapshot")
+    def hub_records_ui(self): return self._call("hub_records_ui", lock=self.ui_lock)
+    def price_snapshot(self): return self._call("price_snapshot_v089", lock=self.ui_lock)
+    def score_snapshot(self): return self._call("score_snapshot_v005", lock=self.ui_lock)
+    # --- actions ---
+    def manual_paper_sell(self, request: dict):
+        """Paper wallet only; requires user_confirmed (the dialog sets it). The result is kept under its request id like the phone did."""
+        rid = str(request.get("request_id") or "")
+        if not request.get("user_confirmed"): res = _err("MANUAL_SELL_CONFIRMATION_REQUIRED")
+        elif self._mod() is None: res = _err("PAPER_STRATEGY_NOT_RUNNING")
+        else:
+            began = time.time(); res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
+            if "ok" not in res: res = _err("MANUAL_SELL_RESULT_INVALID")
+            res["elapsed_ms"] = int((time.time() - began) * 1000)
+        res["request_id"] = rid; res["completed_at"] = int(time.time() * 1000); self.results[rid] = res; return res
+    def strategy_pause(self, request: dict): return self._call("strategy_pause_v0730", json.dumps(request))
+    def gmo_immediate_buy(self, code: str): return self._call("gmo_immediate_buy_v145", json.dumps({"code": code}))
+    def set_trend_manual(self, market, enabled):
+        if market not in ("stock", "coin"): return _err("INVALID_TREND_MARKET")
+        return self._call("set_trend_manual", market, bool(enabled))
+    def set_live(self, market, enabled):
+        if enabled: return _err("SIMULATED_ACCOUNT_ONLY_NO_BROKER_ORDERS")      # same refusal as StrategyRuntimeBridge.setLive
+        return self._call("set_live", market, False)
+    def operation_snapshot(self): return self._call("snapshot", module=getattr(self.host, "ops", None))

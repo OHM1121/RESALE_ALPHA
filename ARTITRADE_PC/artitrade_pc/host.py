@@ -21,7 +21,7 @@ class SingleInstance:
         except OSError: return False
 
 class EngineHost:
-    def __init__(self): self.mod = None; self.ops = None; self.started = False
+    def __init__(self, secrets=None): self.mod = None; self.ops = None; self.started = False; self.secrets = secrets
     def start(self) -> dict:
         shims.install()
         src = core.prepare_core()
@@ -30,7 +30,8 @@ class EngineHost:
         import importlib
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
-        reply = json.loads(self.mod.start(str(root), "", "", "", "", False, False))   # keys: DPAPI store in M5; live flags always off
+        k = self.secrets.get() if self.secrets else {}
+        reply = json.loads(self.mod.start(str(root), k.get("kiwoom_key", ""), k.get("kiwoom_secret", ""), k.get("upbit_access", ""), k.get("upbit_secret", ""), False, False))   # live flags always off (R28)
         live = reply.get("live_enabled") or {}
         if not (reply.get("ok") and reply.get("started")) or live.get("stock", True) or live.get("coin", True):
             raise RuntimeError("engine refused startup / did not confirm disarmed: " + json.dumps(reply, ensure_ascii=False)[:300])

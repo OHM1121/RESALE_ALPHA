@@ -2,21 +2,22 @@ import json, os, pathlib, sys, time
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
 from .widgets import label
-from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage
+from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage, WaitingPage, MarketPage, LinkPage
+from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
 
-NAV = [("home", "홈", None), ("holdings", "보유", None), ("sep", "코인 · 업비트", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
+NAV = [("home", "홈", None), ("holdings", "보유", None), ("waiting", "매수대기", None), ("market", "시장 점수", None), ("sep", "코인 · 업비트", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
        ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드(주식)", None),
-       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("errors", "오류", None), ("settings", "설정", None)]
+       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("link", "연결·시세", None), ("errors", "오류", None), ("settings", "설정", None)]
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self, hub, demo=False, actions=None):
-        super().__init__(); self.hub, self.demo, self.actions = hub, demo, actions or {}; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+    def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
+        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(196); nl = QtWidgets.QVBoxLayout(nav); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
-        self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage()
+        self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage()
         for key, title, _ in NAV:
             if key == "sep": nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); continue
             if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)
@@ -28,9 +29,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); bl.addLayout(self.chips)
         paper = label("PAPER · 실주문 꺼짐", 9, color="#f5c36c", bold=True); paper.setStyleSheet("color:#f5c36c;background:#2a2312;border:1px solid #5a4a1c;border-radius:10px;padding:3px 10px;"); bl.addWidget(paper)
         if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
+        pb = QtWidgets.QPushButton("전략 운영"); pb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.pause); bl.addWidget(pb)
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar); right.addWidget(self.stack, 1)
         sp = self.pages["settings"]; sp.import_requested.connect(lambda: self.actions.get("import", lambda: None)()); sp.backup_requested.connect(lambda: self.actions.get("backup", lambda: None)()); sp.open_folder_requested.connect(self.open_folder)
         self.pages["home"].open_strategy.connect(lambda m, s: self.go(f"{m}/{s}" if f"{m}/{s}" in self.pages else "home"))
+        for k, pg in self.pages.items():
+            if hasattr(pg, "sell_requested"): pg.sell_requested.connect(self.sell)
+            if hasattr(pg, "buy_now_requested"): pg.buy_now_requested.connect(self.buy_now)
+        sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
     def go(self, key):
         self.current = key; self.stack.setCurrentWidget(self.pages[key]); self.title.setText(next((t for k, t, _ in NAV if k == key), key))
@@ -54,3 +60,18 @@ class MainWindow(QtWidgets.QMainWindow):
             v = str(ls.get(k, "")); col = T.PROFIT if v == "ok" else T.WAIT if v in ("closed", "") else T.LOSS
             self.chips.addWidget(label(f"● {n}", 9, color=col))
     def open_folder(self): QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(paths.data_root())))
+
+    def _need_bridge(self):
+        if self.bridge is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 엔진 동작을 쓸 수 없습니다."); return False
+        return True
+    def sell(self, position, market, owner):
+        if self._need_bridge(): dialogs.manual_sell(self, self.bridge, position, market, owner, on_finished=self.hub.refresh_now)
+    def pause(self):
+        if self._need_bridge(): dialogs.pause_dialog(self, self.bridge)
+    def buy_now(self, code):
+        if not self._need_bridge() or not code: return
+        if QtWidgets.QMessageBox.question(self, "즉시매수", f"{code} 종목을 가상계좌(PAPER)로 지금 매수 시도합니다. 실주문은 나가지 않습니다. 계속할까요?") != QtWidgets.QMessageBox.Yes: return
+        dialogs.run_bg(lambda: self.bridge.gmo_immediate_buy(code), lambda r: (QtWidgets.QMessageBox.information(self, "즉시매수 결과", ("접수: " if r.get("ok") else "거절: ") + str({k: v for k, v in r.items() if k != "ok"})[:600]), self.hub.refresh_now()))
+    def keys(self):
+        if self.secrets is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 키를 저장할 수 없습니다."); return
+        dialogs.keys_dialog(self, self.secrets, lambda: self.actions.get("restart", lambda: None)())

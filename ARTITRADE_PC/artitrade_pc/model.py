@@ -183,3 +183,11 @@ def cumulative_realized(rows):
     out, acc = [], 0.0
     for _, v in pts: acc += v; out.append(acc)
     return out
+
+def is_short(s): return s in ("sref", "sma")
+def wait_reason(c):
+    """R30: a waiting row always carries WHY it waits."""
+    for k in ("wait_reason", "reason", "status", "state", "block_reason", "gate_reason"):
+        v = str(c.get(k) or "").strip()
+        if v and v.lower() != "null": return v
+    return "사유 미기록 (조건 대기)"
