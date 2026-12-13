@@ -3,12 +3,12 @@ on:
   push:
     branches: [artitrade-phone-main-v070-live-orders-20261112]
     paths:
-      - .github/workflows/artitrade-1830-trusted-branch-signer.yml
+      - .github/workflows/artitrade-1840-trusted-branch-signer.yml
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: artitrade-1830-trusted-original-signer
+  group: artitrade-1840-trusted-original-signer
   cancel-in-progress: false
 jobs:
   build-and-release:
