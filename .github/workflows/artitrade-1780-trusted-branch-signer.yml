@@ -327,6 +327,8 @@ jobs:
             test_v1660_stock_ma_scan_fast.py \
             test_v1670_panic_filler.py \
             test_v1680_swap_filler.py \
+            test_v1700_names_late_ledger.py \
+            test_v1780_buy_indicators.py \
             test_v1780_names_late_ledger.py \
             test_v0460_gmo_book_trigger.py \
             test_v0760_link_status.py \
