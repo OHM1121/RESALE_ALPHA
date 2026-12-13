@@ -2363,6 +2363,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:upbit_dead_market_v162"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:web_transport_v0750"
     },
     {
@@ -4836,6 +4841,11 @@
       "to": "overlay:kiwoom_rate_gate_v148"
     },
     {
+      "from": "overlay:upbit_dead_market_v162",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_upbit"
+    },
+    {
       "from": "overlay:web_transport_v0750",
       "kind": "import_or_dynamic_import",
       "to": "overlay:net_diag_v0720"
@@ -5933,6 +5943,7 @@
         "ui_ledger_ro_v0460",
         "unified_recovery_v092",
         "universe_widen_v153",
+        "upbit_dead_market_v162",
         "urllib.parse",
         "uuid",
         "web_transport_v0750",
@@ -5944,22 +5955,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2587,
+          "line": 2592,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2588,
+          "line": 2593,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2859,
+          "line": 2864,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9cc585a6cd0821635bef6b957ec4b8b95b216899d90959ad402e9d09bf181186"
+      "sha256": "fe38ac8e258744aa285c85690bc730c34c5e064cb29a4b03ed86d0b89606c1ad"
     },
     {
       "defined_classes": [],
@@ -12197,6 +12208,37 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_write",
+        "both_watched_codes",
+        "configure",
+        "dead_markets",
+        "get",
+        "install",
+        "is_404",
+        "market_list",
+        "reset_for_test",
+        "split_get",
+        "usable"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:upbit_dead_market_v162",
+      "imports": [
+        "__future__",
+        "d_upbit",
+        "json",
+        "pathlib",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/upbit_dead_market_v162.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "dfac784691197a097c76cd2be848a83e3251782f87d3feef60d115fd92114020"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_path",
         "base_of",
         "effective_seed",
@@ -16431,7 +16473,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 196,
-    "total_nodes": 335
+    "overlay_python_files": 197,
+    "total_nodes": 336
   }
 }

@@ -2010,6 +2010,11 @@ def hub_records_ui_v104():
         if root is not None and _os_mp.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
             import market_panic_v159 as _mpanic
             _mpanic.start(root)
+            try:
+                import upbit_dead_market_v162 as _ud_cfg
+                _ud_cfg.configure(root)   # 1.6.2: coin/upbit_dead_markets.json for the export
+            except Exception:
+                pass
     except Exception as _mp_exc:
         try:
             import market_panic_v159 as _mp_err
@@ -3008,6 +3013,17 @@ try:
 except Exception as _uw_exc:
     try:
         _core.__dict__.setdefault('_v153_universe_widen_error',repr(_uw_exc)[:200])
+    except Exception:
+        pass
+
+# 1.6.2 (owner 2026-12-13): ONE market that Upbit no longer lists (KRW-CPOOL, delisted 12-09) made every batched public request answer 404 -> no tick size for any coin -> no coin MA entry since 12-10 19:26.
+# A 404 now splits the batch until the missing market stands alone (skipped from then on); a market that Upbit does not list leaves the tracked list. Public read-only requests only.
+try:
+    import upbit_dead_market_v162 as _upbit_dead_v162
+    _upbit_dead_v162.install()
+except Exception as _ud_exc:
+    try:
+        _core.__dict__.setdefault('_v162_upbit_dead_error',repr(_ud_exc)[:200])
     except Exception:
         pass
 

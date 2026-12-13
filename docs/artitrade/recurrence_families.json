@@ -991,6 +991,37 @@
         "종가베팅": "100 symbols max",
         "stock MA / trend / AT universes": "unchanged"
       }
+    },
+    {
+      "id": "DELISTED_MARKET_IN_BATCH",
+      "title": "One market that the exchange no longer lists poisons a batched public request, so a whole feature (tick sizes, order books) goes blind",
+      "keywords": [
+        "404",
+        "delist",
+        "상장폐지",
+        "호가단위",
+        "tick",
+        "instruments",
+        "orderbook",
+        "batch",
+        "묶음",
+        "universe",
+        "미수신",
+        "not found",
+        "CPOOL"
+      ],
+      "history": [
+        "1.6.2 #292 (coin, 12-09 .. 12-13): KRW-CPOOL delisted, still tracked for 7 days after a sale; orderbook/instruments (40 per batch) and orderbook (10 per batch) answered 404 for the whole batch; no tick size for any coin; coin MA inspected 0 of 69 for 3 days; found only from the owner's question 'no new buy since 12-10'."
+      ],
+      "why_it_came_back": "The vendor client treats every batch as all-or-nothing and the tracked list keeps a market for 7 days after a sale without checking that the exchange still lists it; the failure had no visible symptom except 'tick size not received' in the scan text.",
+      "root_fix": "upbit_dead_market_v162: a 404 splits the batch until the missing market stands alone (remembered, skipped), and a market that Upbit does not list leaves the tracked list; coin/upbit_dead_markets.json shows what was found.",
+      "coverage": {
+        "orderbook/instruments": "1.6.2",
+        "orderbook": "1.6.2",
+        "ticker (batched)": "1.6.2",
+        "candles (one market per request)": "not affected",
+        "stock": "not affected (other broker)"
+      }
     }
   ]
 }
