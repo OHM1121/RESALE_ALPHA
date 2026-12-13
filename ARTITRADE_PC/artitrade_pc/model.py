@@ -215,3 +215,76 @@ def raw_reason(row, action):
 def kst_full(raw):
     ms = to_ms(raw)
     return "체결시각 미기록" if not ms else _dt.datetime.fromtimestamp(ms / 1000, KST).strftime("%Y-%m-%d %H:%M:%S") + " KST"
+
+# ---- DailyProfitV0990 / WeekdayProfitV1590 ----
+_D_TS = ("filled_at", "executed_at", "fill_time", "trade_time", "exit_at", "sold_at", "closed_at", "ts", "time", "at", "timestamp", "created_at")
+_D_PNL = ("net_profit", "net_realized", "net_pnl", "pnl", "profit")
+def _first_num(r, keys):
+    for k in keys:
+        v = r.get(k)
+        if v is None or isinstance(v, bool): continue
+        try:
+            f = float(str(v).replace(",", "")) if not isinstance(v, (int, float)) else float(v)
+            if math.isfinite(f): return f
+        except ValueError: pass
+    return NAN
+def _first_ts(r, keys):
+    for k in keys:
+        if r.get(k) not in (None, ""):
+            t = to_ms(r[k])
+            if t: return t
+    return 0
+def _is_sell(r): s = str(r.get("side", r.get("type", ""))).upper(); return "SELL" in s or "매도" in s
+def kst_day(ms): return _dt.datetime.fromtimestamp(ms / 1000, KST).date()
+def daily_add(days, executions):
+    """days: {date: [sum, sells, wins, losses]}; a SELL counts on its fill day with the row's own net result (never recomputed)."""
+    n = 0
+    for r in executions:
+        if not isinstance(r, dict) or not _is_sell(r): continue
+        v, at = _first_num(r, _D_PNL), _first_ts(r, _D_TS)
+        if not finite(v) or at <= 0: continue
+        d = days.setdefault(kst_day(at), [0, 0, 0, 0]); d[0] += round(v); d[1] += 1; d[2] += v > 0; d[3] += v < 0; n += 1
+    return n
+def monthly(days):
+    out = {}
+    for d, (s, n, w, l) in days.items():
+        m = out.setdefault((d.year, d.month), [0, 0, 0, 0]); m[0] += s; m[1] += n; m[2] += w; m[3] += l
+    return dict(sorted(out.items()))
+def compact_won(won):
+    if won == 0: return "0"
+    a = abs(won); sign = "+" if won > 0 else "-"
+    def trim(v): t = f"{v:.0f}" if v >= 100 else f"{v:.1f}"; return t[:-2] if t.endswith(".0") else t
+    if a >= 100_000_000: return sign + trim(a / 1e8) + "억"
+    if a >= 10_000: return sign + trim(a / 1e4) + "만"
+    return sign + str(a)
+WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
+def weekday_add(buckets, rows):
+    """buckets: 7 x [trades, profit, cost]. A trade counts on the weekday (KST) of its FIRST BUY; positions without loaded BUY rows are skipped, not guessed."""
+    pos = {}
+    for r in rows:
+        if not isinstance(r, dict): continue
+        pid = next((str(r[k]) for k in ("position_uid", "position_id", "source_position_id", "pos_id") if r.get(k) not in (None, "", "null")), None)
+        if pid is None: continue
+        key = str(r.get("tf") or r.get("frame") or "") + "|" + pid; side = str(r.get("side", r.get("type", ""))).upper()
+        sell = "SELL" in side or "매도" in side; buy = not sell and ("BUY" in side or "매수" in side)
+        if not sell and not buy: continue
+        p = pos.setdefault(key, {"first": None, "bq": 0.0, "bc": 0.0, "sq": 0.0, "profit": 0.0, "sold": False})
+        if buy:
+            at = _first_ts(r, ("filled_at", "executed_at", "fill_time", "trade_time", "ts", "time", "at", "timestamp", "created_at"))
+            q, pr, am = _first_num(r, ("qty", "filled_qty", "quantity")), _first_num(r, ("price", "fill_price", "avg_price")), _first_num(r, ("buy_amount", "gross", "amount"))
+            cost = q * pr if finite(q) and finite(pr) else am
+            if at > 0 and (p["first"] is None or at < p["first"]): p["first"] = at
+            if finite(cost) and cost > 0:
+                p["bc"] += cost
+                if finite(q) and q > 0: p["bq"] += q
+        else:
+            v = _first_num(r, _D_PNL)
+            if not finite(v): continue
+            p["profit"] += v; p["sold"] = True; q = _first_num(r, ("qty", "filled_qty", "quantity"))
+            if finite(q) and q > 0: p["sq"] += q
+    n = 0
+    for p in pos.values():
+        if not p["sold"] or p["first"] is None or p["bc"] <= 0: continue
+        basis = min(p["bc"], p["bc"] / p["bq"] * p["sq"]) if p["sq"] > 0 and p["bq"] > 0 else p["bc"]
+        b = buckets[kst_day(p["first"]).weekday()]; b[0] += 1; b[1] += round(p["profit"]); b[2] += basis; n += 1
+    return n

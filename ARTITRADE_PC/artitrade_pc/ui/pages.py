@@ -195,26 +195,60 @@ class TradesPage(Page):
         data = [(M.kst_text(ts), t, M.name_of(r, m), (M.trade_side(r), T.PROFIT if M.trade_side(r) == "매수" else T.LOSS if M.trade_side(r) == "매도" else None), M.price(M.num(r, "price", "fill_price", "avg_price")), (M.signed_won(M.exec_profit(r)) if M.finite(M.exec_profit(r)) else "—", T.tone(M.exec_profit(r), M.finite(M.exec_profit(r))))) for ts, t, m, r in rows[:500]]
         self.body.addWidget(table(["시각", "전략", "종목", "구분", "체결가", "손익"], data, ["l", "l", "l", "l", "r", "r"], on_open=lambda i, rs=rows[:500]: self.detail_requested.emit(rs[i][3], rs[i][2], rs[i][1], "execution"))) if data else self.body.addWidget(label("체결 이력이 없습니다.", 10.5, muted=True))
 
+class CalendarGrid(QtWidgets.QWidget):
+    """Month calendar: each day shows the realized result of the SELLs of that KST day (DailyProfitV0990.compact)."""
+    def __init__(self): super().__init__(); self.year = self.month = 0; self.days = {}; self.setMinimumHeight(300)
+    def set(self, year, month, days): self.year, self.month, self.days = year, month, days; self.update()
+    def paintEvent(self, e):
+        import calendar
+        if not self.year: return
+        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h = self.width(), self.height(); cw = w / 7; weeks = calendar.Calendar(6).monthdayscalendar(self.year, self.month); rh = (h - 22) / max(1, len(weeks))
+        p.setFont(T.app_font(8.5)); p.setPen(T.qc(T.MUTED))
+        for i, n in enumerate(["일", "월", "화", "수", "목", "금", "토"]): p.drawText(QtCore.QRectF(i * cw, 0, cw, 20), QtCore.Qt.AlignCenter, n)
+        import datetime
+        for r, wk in enumerate(weeks):
+            for c, day in enumerate(wk):
+                if not day: continue
+                rect = QtCore.QRectF(c * cw + 2, 22 + r * rh + 2, cw - 4, rh - 4); v = self.days.get(datetime.date(self.year, self.month, day)); col = QtGui.QColor(T.MUTED if not v else (T.PROFIT if v[0] > 0 else T.LOSS if v[0] < 0 else T.TEXT))
+                bg = QtGui.QColor(col); bg.setAlpha(34 if v else 0); p.setPen(QtGui.QPen(T.qc(T.LINE), 1)); p.setBrush(bg); p.drawRoundedRect(rect, 8, 8)
+                p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8)); p.drawText(rect.adjusted(6, 3, 0, 0), QtCore.Qt.AlignTop | QtCore.Qt.AlignLeft, str(day))
+                if v: p.setPen(col); p.setFont(T.app_font(10, True)); p.drawText(rect.adjusted(0, 8, 0, 0), QtCore.Qt.AlignCenter, M.compact_won(v[0]) + "원"); p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(7.5)); p.drawText(rect.adjusted(0, 0, -6, -3), QtCore.Qt.AlignBottom | QtCore.Qt.AlignRight, f"{v[1]}건")
+
 class DailyPage(Page):
-    def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
+    """일별수익: calendar of the selected month, monthly summary, per-weekday result of the BUY day (1.5.9)."""
+    def __init__(self):
+        super().__init__(); self.cur = None; self.days = {}; self.months = []
+        nav = QtWidgets.QHBoxLayout(); self.prev = QtWidgets.QPushButton("◀"); self.nextb = QtWidgets.QPushButton("▶"); self.mt = label("", 14, bold=True, align=QtCore.Qt.AlignCenter)
+        for b in (self.prev, self.nextb): b.setFixedWidth(46); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;padding:4px;}}")
+        self.prev.clicked.connect(lambda: self._shift(-1)); self.nextb.clicked.connect(lambda: self._shift(1)); nav.addWidget(self.prev); nav.addWidget(self.mt, 1); nav.addWidget(self.nextb); self.col.addLayout(nav)
+        c, cl = card(margins=(10, 8, 10, 8)); self.cal = CalendarGrid(); cl.addWidget(self.cal); self.summary = label("", 10, muted=True); cl.addWidget(self.summary); self.col.addWidget(c)
+        self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
+    def _shift(self, d):
+        if not self.months or self.cur not in self.months: return
+        i = max(0, min(len(self.months) - 1, self.months.index(self.cur) + d)); self.cur = self.months[i]; self._paint()
+    def _paint(self):
+        if not self.cur: self.mt.setText("확정된 매도가 아직 없습니다"); self.cal.set(0, 0, {}); self.summary.setText(""); return
+        y, m = self.cur; self.mt.setText(f"{y}년 {m}월"); self.cal.set(y, m, self.days); mo = M.monthly(self.days).get(self.cur, [0, 0, 0, 0])
+        self.summary.setText(f"이 달 확정 {M.signed_won(mo[0])} · 매도 {mo[1]}건 · 수익 {mo[2]}건 · 손실 {mo[3]}건")
+        self.summary.setStyleSheet(f"color:{T.tone(mo[0])};background:transparent;")
     def update_data(self, d):
-        import collections
-        rec = d.get("records") or {}; days = collections.defaultdict(float); cnt = collections.Counter()
+        rec = d.get("records") or {}; days = {}; wk = [[0, 0, 0.0] for _ in range(7)]
         for m in ("stock", "coin"):
             for s, _ in M.strategy_list(m):
-                for r in M.calc_stats(rec, m, s).executions:
-                    v = M.exec_profit(r); ts = M.row_ts(r)
-                    if M.finite(v) and ts: k = M.kst_text(ts)[:5]; day = __import__("datetime").datetime.fromtimestamp(ts / 1000, M.KST).strftime("%Y-%m-%d"); days[day] += v; cnt[day] += 1
-        sig = tuple(sorted(days.items()))
+                ex = M.calc_stats(rec, m, s).executions; M.daily_add(days, ex); M.weekday_add(wk, ex)
+        sig = (tuple(sorted((str(k), tuple(v)) for k, v in days.items())), tuple(map(tuple, wk)))
         if sig == self._sig: return
-        self._sig = sig
+        self._sig = sig; self.days = days; self.months = sorted({(k.year, k.month) for k in days}); 
+        if self.cur not in self.months: self.cur = self.months[-1] if self.months else None
+        self._paint()
         while self.body.count():
             it = self.body.takeAt(0)
             if it.widget(): it.widget().setParent(None); it.widget().deleteLater()
-        self.body.addWidget(heading("일별 확정 손익", T.PROFIT)); ks = sorted(days)
-        c, cl = card(); sp = Spark(120); sp.set([sum(days[k] for k in ks[:i + 1]) for i in range(len(ks))], animate=True); cl.addWidget(label("누적 확정 손익", 9.5, muted=True)); cl.addWidget(sp); self.body.addWidget(c)
-        rows = [(k, f"{cnt[k]}건", (M.signed_won(days[k]), T.tone(days[k]))) for k in reversed(ks)]
-        self.body.addWidget(table(["날짜", "매도", "확정 손익"], rows, ["l", "l", "r"])) if rows else self.body.addWidget(label("확정된 매도가 아직 없습니다.", 10.5, muted=True))
+        self.body.addWidget(heading("월별 확정 손익", T.PROFIT)); mrows = [(f"{y}-{m:02d}", f"{v[1]}건", f"{v[2]}/{v[3]}", (M.signed_won(v[0]), T.tone(v[0]))) for (y, m), v in reversed(list(M.monthly(days).items()))]
+        self.body.addWidget(table(["월", "매도", "수익/손실(건)", "확정 손익"], mrows, ["l", "l", "l", "r"])) if mrows else self.body.addWidget(label("확정된 매도가 아직 없습니다.", 10.5, muted=True))
+        self.body.addWidget(heading("요일별 (매수한 요일 기준)", T.MUTED)); tot = [sum(b[0] for b in wk), sum(b[1] for b in wk), sum(b[2] for b in wk)]
+        wrows = [(M.WEEKDAYS[i], f"{b[0]}건", (M.signed_won(b[1]), T.tone(b[1], b[0] > 0)), (f"{100.0 * b[1] / b[2]:+.2f}%" if b[2] > 0 else "—")) for i, b in enumerate(wk)] + [("합계", f"{tot[0]}건", (M.signed_won(tot[1]), T.tone(tot[1], tot[0] > 0)), (f"{100.0 * tot[1] / tot[2]:+.2f}%" if tot[2] > 0 else "—"))]
+        self.body.addWidget(table(["요일", "거래", "손익", "수익률"], wrows, ["l", "l", "r", "r"]))
 
 class ErrorsPage(Page):
     def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None

@@ -67,4 +67,15 @@ class Reasons(unittest.TestCase):
         try: dialogs.trade_detail(None, {"code": "KRW-BTC", "side": "SELL", "exit_reason": "STOP_LOSS", "price": 100, "qty": 2, "net_profit": -500, "at": "2026-12-13T12:00:00+09:00"}, "coin", "스와핑", "execution")
         finally: QtWidgets.QDialog.exec = orig
 
+
+class Daily(unittest.TestCase):
+    def test_daily_and_weekday_rules(self):
+        rows = [{"position_id": 1, "tf": "60m", "side": "BUY", "price": 100, "qty": 10, "at": "2026-12-07T10:00:00+09:00"},      # Monday buy
+                {"position_id": 1, "tf": "60m", "side": "SELL", "price": 110, "qty": 10, "net_profit": 90, "at": "2026-12-09T10:00:00+09:00"},   # Wednesday sell -> counts on MONDAY
+                {"position_id": 2, "tf": "60m", "side": "SELL", "net_profit": 50, "at": "2026-12-09T11:00:00+09:00"}]                                # no BUY row loaded -> skipped
+        wk = [[0, 0, 0.0] for _ in range(7)]; n = M.weekday_add(wk, rows); self.assertEqual(n, 1); self.assertEqual(wk[0], [1, 90, 1000.0]); self.assertEqual(wk[2][0], 0)
+        days = {}; self.assertEqual(M.daily_add(days, rows), 2); import datetime; self.assertEqual(days[datetime.date(2026, 12, 9)][:2], [140, 2])
+        self.assertEqual(M.monthly(days)[(2026, 12)][0], 140)
+    def test_compact_won(self): self.assertEqual((M.compact_won(120000000), M.compact_won(-350000), M.compact_won(12000), M.compact_won(999), M.compact_won(0)), ("+1.2억", "-35만", "+1.2만", "+999", "0"))
+
 if __name__ == "__main__": unittest.main()
