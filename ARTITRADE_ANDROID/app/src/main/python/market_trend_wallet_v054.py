@@ -240,6 +240,12 @@ class TrendWalletV054:
                             int(r['seed'])//int(r['max_positions']),size_factor),rr['factor']))
                     except Exception:
                         rr=None
+                    try:                                                              # 1.6.5: a 마켓패닉 sleeve-3 buy costs exactly what the 마켓패닉 account allows
+                        import mt_sleeve_gate_v161 as _g161
+                        _ov=_g161.peek_budget(market,frame,symbol)
+                        if _ov:budget=min(int(r['cash']),int(_ov))
+                    except Exception:
+                        pass
                     amount=self._price_qty(market,ask,ask_size,budget)
                     if amount is None:return None,'INSUFFICIENT_DEPTH_OR_CASH'
                     price,qty,fee=amount

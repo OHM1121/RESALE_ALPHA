@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.5 (the trend sleeve inside the 마켓패닉 account)
+* Normal after 1.6.5: the 마켓패닉 screen lists the trend sleeve's positions (rule "트렌드") and fills next to 패닉 / 상대 저평가 and sums them in one number; a sleeve candidate can be refused with the observation reasons `MT_V164_CAP` (12 positions open over all sleeves), `MT_V164_HELD` (the coin is held by another sleeve), `MT_V164_CASH`, `MT_V164_TOO_SMALL`; the buy amount is 10 % of the account equity (not seed / max positions). The coin MarketTrend list entry is gone from the dashboard; its older positions stay in the holdings list. DEVICE_VERIFIED=false.
+
 ## 1.6.4 (the coin MarketTrend watch loop stops counting the seconds after a candle boundary)
 * The ~3,000 `OPERATIONAL_WATCH_HISTORY_MISSING` rows a day since 11-21 were the few seconds (median 4-9 s, 94-100 % within 60 s) between a candle boundary and the closed candle reaching the history; they were not a month-long block of buys (the MarketTrend bought 13 times 12-04 .. 12-10; the stop since 12-10 19:26 was the missing tick size, 1.6.2).
 * Normal after 1.6.4: that reason is rare (a hole more than 90 s into a bar is still recorded). DEVICE_VERIFIED=false.

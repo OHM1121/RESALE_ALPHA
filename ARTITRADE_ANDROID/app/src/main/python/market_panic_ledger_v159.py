@@ -19,7 +19,9 @@ DB_NAME = "panic_paper.sqlite3"
 STATUS_FILE = "panic_status.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 TF = "day"
-TITLE = {"PANIC": "패닉", "REL": "상대 저평가"}
+TITLE = {"PANIC": "패닉", "REL": "상대 저평가", "TREND": "트렌드"}
+TREND_REASON = {"MARKET_TREND_RSI20_BUY": "트렌드 조각 매수", "MT_TP1": "1차 목표 전량 매도", "MT1118_HOLD_DEADLINE": "48시간 만료", "MT1118_STOP_15PCT": "-15% 손절",
+                "NL1120_LOOKBACK_LOW_CLOSE_STOP": "저점 이탈 종가 손절"}
 BARS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS mp_bars(market TEXT NOT NULL, day INTEGER NOT NULL, o REAL, h REAL, l REAL, c REAL, vol REAL, val REAL, PRIMARY KEY(market, day));
 """
@@ -117,7 +119,7 @@ def ledger_record(root):
             rec["panic"]["status"] = _runtime_status(root)
             return rec
         try:
-            rec = _build(cx)
+            rec = _build(cx, root)
         finally:
             cx.close()
         rec["panic"]["status"] = _runtime_status(root)
@@ -126,7 +128,7 @@ def ledger_record(root):
         return _empty(type(exc).__name__ + ": " + str(exc)[:120])
 
 
-def _build(cx):
+def _build(cx, root=None):
     pos = [dict(r) for r in cx.execute("SELECT * FROM swap_positions ORDER BY id DESC LIMIT 5000")]
     orders = [dict(r) for r in cx.execute("SELECT * FROM swap_orders WHERE status='PENDING' ORDER BY id")]
     st = cx.execute("SELECT value FROM swap_state WHERE key='engine'").fetchone()
@@ -148,6 +150,18 @@ def _build(cx):
                           "mark_at": int(p.get("mark_at") or 0), "status": "OPEN", "hold_until": LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
                           "entry_reason": "마켓패닉 · %s · %s · 기준가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), what, _f(p["limit_price"]))})
+    import panic_account_v164 as PA                                    # 1.6.5: sleeve 3 lives in the MarketTrend wallet, its book is read back here
+    tb = PA.trend_book(root) if root is not None else {"open": [], "closed": [], "rows": [], "realized": 0}
+    for p in tb["open"]:
+        u = p["qty"] * p["mark"] * (1.0 - E.FEE) - p["cost_open"]
+        unreal += u
+        invested += p["cost_open"]
+        open_rows.append({"id": 10_000_000 + p["id"], "position_id": 10_000_000 + p["id"], "position_uid": "TREND:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
+                          "market": p["market"], "code": p["market"], "name": _name(p["market"], "TREND"), "ref_at": p["entry_at"], "entry_at": p["entry_at"], "entry": "%.8g" % p["entry"],
+                          "entry_price": p["entry"], "qty0": "%.8g" % p["qty0"], "qty": "%.8g" % p["qty"], "peak": "%.8g" % p["mark"], "mark": "%.8g" % p["mark"], "last_price": p["mark"],
+                          "mark_at": 0, "status": "OPEN", "hold_until": p["entry_at"], "buy_amount": round(p["cost_open"]), "buy_score": None, "rule": "TREND", "rule_title": TITLE["TREND"],
+                          "leg_side": "TREND", "short": False, "unrealized_pnl": round(u), "net_pnl": round(u),
+                          "entry_reason": "마켓패닉 · 트렌드 조각 · BTC 하락 + 깊은 눌림 + 72시간 급락일 때만 매수 · 1차 목표 전량 매도 · 48시간 (마켓트렌드 지갑에서 체결, 계좌는 마켓패닉 공용, 모의)"})
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",
@@ -165,11 +179,19 @@ def _build(cx):
             ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=LG.day_iso(p["exit_day"]), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
                                 price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
                                 reason={"TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가"}.get(p["exit_kind"], p["exit_kind"])))
+    for r in tb["rows"]:
+        sell = str(r["side"]).upper() == "SELL"
+        ex_rows.append({"id": 20_000_000 + int(r["id"]), "event_key": "TREND:%d" % int(r["id"]), "position_id": 10_000_000 + int(r["position_id"]), "tf": TF, "rule": "TREND", "rule_title": TITLE["TREND"],
+                        "market": r["symbol"], "code": r["symbol"], "strategy": TF, "name": _name(r["symbol"], "TREND"), "position_uid": "TREND:%d" % int(r["position_id"]), "leg_side": "TREND",
+                        "buy_score": None, "at": r["at"], "side": "SELL" if sell else "BUY", "side_real": "SELL" if sell else "BUY", "qty": "%.8g" % _f(r["qty"]), "price": "%.8g" % _f(r["price"]),
+                        "fees": _f(r["fees"]), "tax": _f(r["tax"]), "net_pnl": int(_f(r["net_pnl"])), "net_profit": int(_f(r["net_pnl"])),
+                        "reason": TREND_REASON.get(str(r["reason"]), str(r["reason"])), "buy_amount": round(_f(r["qty"]) * _f(r["price"])) if not sell else 0})
     ex_rows.sort(key=lambda e: e["id"], reverse=True)
     closed = [p for p in pos if p["status"] == "CLOSED"]
-    wins = sum(1 for p in closed if (p["net_krw"] or 0) > 0)
-    realized = sum(int(p["net_krw"] or 0) for p in closed)
-    bought = len(pos)
+    wins = sum(1 for p in closed if (p["net_krw"] or 0) > 0) + sum(1 for p in tb["closed"] if p["pnl"] > 0)
+    realized = sum(int(p["net_krw"] or 0) for p in closed) + int(tb["realized"])
+    bought = len(pos) + len(tb["open"]) + len(tb["closed"])
+    closed = list(closed) + list(tb["closed"])
     seed = int(state.get("seed", E.SEED))
     equity = seed + realized
     acct = {"tf": TF, "cash": round(equity - invested), "seed": seed, "realized_pnl": realized, "unrealized_pnl": round(unreal), "max_positions": E.CAP}
@@ -179,6 +201,7 @@ def _build(cx):
             "realized_pnl": realized, "unrealized_pnl": round(unreal), "total_pnl": realized + round(unreal), "win_rate": (100.0 * wins / len(closed)) if closed else None,
             "positions_count": len(open_rows), "pending_count": len(pend_rows),
             "panic": {"seed": seed, "equity": round(equity + unreal), "cash": round(equity - invested), "invested": round(invested), "max_positions": E.CAP,
+                      "trend_open": len(tb["open"]), "trend_realized": int(tb["realized"]),
                       "sizes": dict(E.SIZE), "last_day": state.get("last_day")}}
 
 

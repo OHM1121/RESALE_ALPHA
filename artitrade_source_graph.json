@@ -3478,6 +3478,11 @@
     {
       "from": "overlay:market_panic_ledger_v159",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:panic_account_v164"
+    },
+    {
+      "from": "overlay:market_panic_ledger_v159",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:swap_ledger_v133"
     },
     {
@@ -3494,6 +3499,11 @@
       "from": "overlay:market_panic_v159",
       "kind": "import_or_dynamic_import",
       "to": "overlay:market_panic_ledger_v159"
+    },
+    {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:panic_account_v164"
     },
     {
       "from": "overlay:market_panic_v159",
@@ -3594,6 +3604,11 @@
       "from": "overlay:market_trend_1118_runtime",
       "kind": "import_or_dynamic_import",
       "to": "overlay:new_legacy_rev1_low_close"
+    },
+    {
+      "from": "overlay:market_trend_1118_runtime",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:panic_account_v164"
     },
     {
       "from": "overlay:market_trend_1118_runtime",
@@ -3868,6 +3883,11 @@
     {
       "from": "overlay:market_trend_wallet_v054",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:mt_sleeve_gate_v161"
+    },
+    {
+      "from": "overlay:market_trend_wallet_v054",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:new_legacy_1118_resting"
     },
     {
@@ -4049,6 +4069,16 @@
       "from": "overlay:offhours_weekend_v0590",
       "kind": "import_or_dynamic_import",
       "to": "overlay:offhours_prework_v0530"
+    },
+    {
+      "from": "overlay:panic_account_v164",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_engine_v159"
+    },
+    {
+      "from": "overlay:panic_account_v164",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:market_panic_ledger_v159"
     },
     {
       "from": "overlay:phone_buy_evidence_v035",
@@ -8934,6 +8964,7 @@
         "_bar",
         "_close",
         "_open_position",
+        "_trend_open",
         "equity",
         "exit_bar",
         "new_state",
@@ -8955,7 +8986,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_engine_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3a4ca2684b926c8841f38cffae02de56f82f7cbb7aeb70e598f5b33660ae4444"
+      "sha256": "a2335a57ea3bf80cbd01493982791b1fb56425f3b694ef1df217130271295831"
     },
     {
       "defined_classes": [
@@ -8983,6 +9014,7 @@
         "datetime",
         "json",
         "market_panic_engine_v159",
+        "panic_account_v164",
         "pathlib",
         "sqlite3",
         "swap_ledger_v133"
@@ -8991,7 +9023,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_ledger_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "134dad1a75f9eb579f221d2e77d5e791b6179913d7634142d2827f442d9b23ac"
+      "sha256": "f2d625fc5dc02ac2338682e024c3bfdcdac0c3432c952bb97b88cfe66038050d"
     },
     {
       "defined_classes": [
@@ -9023,6 +9055,7 @@
         "json",
         "market_panic_engine_v159",
         "market_panic_ledger_v159",
+        "panic_account_v164",
         "pathlib",
         "strategy_pause_v0730",
         "threading",
@@ -9036,7 +9069,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "5201022ae1d190b913657744bfb9722c55547b43140e5e8075164eb4394405b6"
+      "sha256": "e3f17062f05004f05f365f383eca81df2938181fa23ffa39ff731fbd0462f0cb"
     },
     {
       "defined_classes": [],
@@ -9223,6 +9256,7 @@
         "new_legacy_1118_resting",
         "new_legacy_1120_policy",
         "new_legacy_rev1_low_close",
+        "panic_account_v164",
         "pathlib",
         "sqlite3",
         "threading",
@@ -9232,7 +9266,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_1118_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "64dc8d5d342f24460bb74e030d6184ed1215777d3bf3b069f31f273defb807a3"
+      "sha256": "75e10c4153ba5192e71b31dfd178e9859605c7172bd664ea54dd0256d6d9f2fc"
     },
     {
       "defined_classes": [],
@@ -9666,6 +9700,7 @@
         "market_trend_v043",
         "market_trend_wallet_v043",
         "math",
+        "mt_sleeve_gate_v161",
         "new_legacy_1118_resting",
         "pathlib",
         "position_view_v0200",
@@ -9677,7 +9712,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_wallet_v054.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "707826620d8aec957e915f55175aed4e46e4ae48ef982afdacfa16867c83dba1"
+      "sha256": "114696e3214bafa9bc2dd567415f27b771620254f9fea4060bcdf33515bd412b"
     },
     {
       "defined_classes": [
@@ -9761,6 +9796,7 @@
         "fetch_hours",
         "mark_next_buy",
         "parse_hours",
+        "peek_budget",
         "take_flag"
       ],
       "dynamic_imports": [],
@@ -9782,7 +9818,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/mt_sleeve_gate_v161.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9430f997879029401a0b7279bb5a8879820de97372628b5972e864b88b812ee2"
+      "sha256": "2d40818b9b824b1c24c910cdc32d01fcb72373580c481c06a6352446c12a0912"
     },
     {
       "defined_classes": [],
@@ -10126,6 +10162,33 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "cc8df67324b7eda37cdd0882577a907d664a5d8e86ad6749964a235b172904de"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_f",
+        "_ro",
+        "_wallet_path",
+        "account_state",
+        "room_for_trend",
+        "trend_book",
+        "trend_summary"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:panic_account_v164",
+      "imports": [
+        "__future__",
+        "json",
+        "market_panic_engine_v159",
+        "market_panic_ledger_v159",
+        "pathlib",
+        "sqlite3"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/panic_account_v164.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "c831c9e744c46a55057931751222236c11e31d1e1dd00dc98a4516e4c1b47a8b"
     },
     {
       "defined_classes": [],
@@ -16431,7 +16494,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "b36ad19c65c4defe94889ff4fd817797eb0973b262590791b3cbe5021aa4ad3e"
+      "sha256": "28a259e087fb9cfaac9afb4f9753bdbb108a3205564ea5d323e306ecdc38fea8"
     },
     {
       "id": "java:WebTransportV0750",
@@ -16488,7 +16551,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 197,
-    "total_nodes": 336
+    "overlay_python_files": 198,
+    "total_nodes": 337
   }
 }

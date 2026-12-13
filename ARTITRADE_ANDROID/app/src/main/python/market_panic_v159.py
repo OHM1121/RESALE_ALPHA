@@ -176,6 +176,12 @@ def run_days(root, ledger, state, src, now=None, krw=None, live=None):
     if first > last_closed:
         return 0
     keep = {p["market"] for p in state["open"]} | {o["market"] for o in state["pending"]}
+    try:                                                                        # 1.6.5: the trend sleeve's open positions and profit belong to this account (cap, cash, equity)
+        import panic_account_v164 as _pa
+        state["trend"] = _pa.trend_summary(root)
+        keep |= {p["market"] for p in state["trend"]["open"]}
+    except Exception:
+        state.setdefault("trend", {"open": [], "realized": 0})
     if krw is None:
         krw = gather(src, ledger, today, keep)
         try:

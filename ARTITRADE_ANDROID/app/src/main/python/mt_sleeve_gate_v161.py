@@ -133,9 +133,15 @@ def evaluate_live(market, symbol, frame, entry, history_rows, now):
         return {"ok": False, "reason": "ERROR_" + type(exc).__name__, "b24h": None, "lbdist": None, "dd72": None}
 
 
-def mark_next_buy(market, frame, symbol):
-    PENDING[(market, frame, symbol)] = True
+def mark_next_buy(market, frame, symbol, budget=None):
+    """budget = the won the 마켓패닉 account allows for this position (panic_account_v164.room_for_trend); the wallet buy takes exactly that."""
+    PENDING[(market, frame, symbol)] = {"budget": int(budget) if budget else None}
+
+
+def peek_budget(market, frame, symbol):
+    row = PENDING.get((market, frame, symbol))
+    return (row or {}).get("budget")
 
 
 def take_flag(market, frame, symbol):
-    return bool(PENDING.pop((market, frame, symbol), False))
+    return PENDING.pop((market, frame, symbol), None) is not None

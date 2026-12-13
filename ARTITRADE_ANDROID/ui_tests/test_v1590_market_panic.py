@@ -223,7 +223,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("market_panic_ledger_v159", rt)
         ui = (java / "UnifiedVisualActivity.java").read_text("utf8")
         self.assertIn('{"panic","마켓패닉"}', ui)
-        self.assertNotIn('("coin".equals(m)&&"trend".equals(s))', ui)         # 1.6.1: the coin MarketTrend is a sleeve of 마켓패닉 again, listed
+        self.assertIn('("coin".equals(m)&&"trend".equals(s))', ui)            # 1.6.5: the coin MarketTrend is the third sleeve INSIDE 마켓패닉: its own list entry stays hidden
         self.assertIn('"swap","panic","general"', ui)
         self.assertIn('"panic".equals(strategy)', (java / "StrategyDashboardScope.java").read_text("utf8"))
         self.assertIn("coin/bottom/bottom_record.sqlite3", (py / "android_research_bundle.py").read_text("utf8"))

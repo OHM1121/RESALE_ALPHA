@@ -364,7 +364,16 @@ def _entry_window(self,market,now):
             if not gate["ok"]:
                 _signal_blocked(self,market,code,signal,"MT_V161_"+str(gate["reason"]))
                 continue
-            G161.mark_next_buy(market,frame,code)
+            # 1.6.5: the sleeve buys inside the 마켓패닉 ACCOUNT: 12 positions, one per coin, cash and the size (10 % of the equity) are shared with 패닉 / 상대 저평가
+            import panic_account_v164 as PA164
+            try:
+                fits,cost=PA164.room_for_trend(self.rt.root,code)
+            except Exception as exc:                                  # fail closed: an unreadable account never buys
+                fits,cost=False,"ERROR_"+type(exc).__name__
+            if not fits:
+                _signal_blocked(self,market,code,signal,"MT_V164_"+str(cost))
+                continue
+            G161.mark_next_buy(market,frame,code,cost)
         finish=__import__("market_trend_runtime_v043")._end_clock(at,market,frame)
         if finish is None:
             if market=="coin":__import__("mt_sleeve_gate_v161").PENDING.pop((market,frame,code),None)

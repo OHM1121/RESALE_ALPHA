@@ -17,7 +17,7 @@ import math
 
 VERSION = "MARKET_PANIC_V159"
 SEED = 2_000_000
-SIZE = {"PANIC": 0.10, "REL": 0.15}
+SIZE = {"PANIC": 0.10, "REL": 0.15, "TREND": 0.10}      # TREND = sleeve 3 (the gated coin MarketTrend, panic_account_v164): its positions live in the MarketTrend wallet but count in THIS account
 CAP = 12
 FEE = 0.0005
 LIQ = 1_000_000_000.0
@@ -49,7 +49,12 @@ def new_state():
 
 
 def equity(state):
-    return state["seed"] + state["realized"]
+    """seed + realized profit of the account: the 패닉 / 상대 저평가 trades and (1.6.5) the trend sleeve's closed trades (state['trend'] = {'open': [{'market','cost'}], 'realized': won}, put in by panic_account_v164)."""
+    return state["seed"] + state["realized"] + int((state.get("trend") or {}).get("realized", 0))
+
+
+def _trend_open(state):
+    return list((state.get("trend") or {}).get("open") or [])
 
 
 def _bar(rows, day):
@@ -143,15 +148,16 @@ def rel_signal(rows, btc):
 # ------------------------------------------------------------------ account rules
 def room(state, sleeve, market, price_cost=None):
     """(True, cost) when a new position of this sleeve fits: fewer than CAP open, the coin not held, open cost + cost <= equity."""
-    if len(state["open"]) >= CAP:
+    trend = _trend_open(state)
+    if len(state["open"]) + len(trend) >= CAP:
         return False, "CAP"
-    if any(p["market"] == market for p in state["open"]):
+    if any(p["market"] == market for p in state["open"]) or any(p.get("market") == market for p in trend):
         return False, "HELD"
     eq = equity(state)
     cost = int(round(SIZE[sleeve] * eq))
     if cost < 5000:
         return False, "TOO_SMALL"
-    if sum(p["cost"] for p in state["open"]) + cost > eq + 1e-6:
+    if sum(p["cost"] for p in state["open"]) + sum(float(p.get("cost") or 0) for p in trend) + cost > eq + 1e-6:
         return False, "CASH"
     return True, cost
 
