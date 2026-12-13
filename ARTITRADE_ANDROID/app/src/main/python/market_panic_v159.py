@@ -113,14 +113,12 @@ class Source:
         return parse_days(out, today)
 
     def live_opens(self, markets):
+        import upbit_dead_market_v162 as _dead                          # 1.6.3: one delisted market must not blind the whole batch
         out = {}
-        markets = list(markets)
-        for i in range(0, len(markets), 100):
-            time.sleep(REQUEST_GAP)
-            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(markets[i:i + 100])):
-                v = _f(t.get("opening_price"))
-                if v:
-                    out[t["market"]] = v
+        for t in _dead.fetch_batched(_get, UPBIT + "/v1/ticker", list(markets), 100):
+            v = _f(t.get("opening_price"))
+            if v:
+                out[t["market"]] = v
         return out
 
     def warned_markets(self):
@@ -132,10 +130,10 @@ class Source:
         return W.parse_warned(rows)
 
     def marks(self, markets):
+        import upbit_dead_market_v162 as _dead
         out = {}
         if markets:
-            time.sleep(REQUEST_GAP)
-            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(markets)):
+            for t in _dead.fetch_batched(_get, UPBIT + "/v1/ticker", list(markets), 100):
                 out[t["market"]] = _f(t.get("trade_price"))
         return out
 

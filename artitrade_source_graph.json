@@ -3501,6 +3501,11 @@
       "to": "overlay:strategy_pause_v0730"
     },
     {
+      "from": "overlay:market_panic_v159",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:upbit_dead_market_v162"
+    },
+    {
       "from": "overlay:market_regime_v0290",
       "kind": "import_or_dynamic_import",
       "to": "native:android_live_bridge"
@@ -4749,6 +4754,11 @@
       "from": "overlay:swap_v133",
       "kind": "import_or_dynamic_import",
       "to": "overlay:swap_ledger_v133"
+    },
+    {
+      "from": "overlay:swap_v133",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:upbit_dead_market_v162"
     },
     {
       "from": "overlay:trade_history_evidence_v057",
@@ -9017,6 +9027,7 @@
         "strategy_pause_v0730",
         "threading",
         "time",
+        "upbit_dead_market_v162",
         "urllib.error",
         "urllib.parse",
         "urllib.request"
@@ -9025,7 +9036,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "90e7e1a1e2f7342c7f84b993b4cc0a7daf587fd78abb19ecc42c2f4f09ea43d5"
+      "sha256": "5201022ae1d190b913657744bfb9722c55547b43140e5e8075164eb4394405b6"
     },
     {
       "defined_classes": [],
@@ -11915,6 +11926,7 @@
         "swap_ledger_v133",
         "threading",
         "time",
+        "upbit_dead_market_v162",
         "urllib.error",
         "urllib.parse",
         "urllib.request"
@@ -11923,7 +11935,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/swap_v133.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3b3ad5117d3f3f9314351554fac4543423f38b67f85d54fffea80be9ab17ca2d"
+      "sha256": "c1017c366a70ceace0b3d58d5dbd60e4f69c301733b469368247ed82825b21e6"
     },
     {
       "defined_classes": [],
@@ -12210,8 +12222,10 @@
       "defined_functions": [
         "_write",
         "both_watched_codes",
+        "call",
         "configure",
         "dead_markets",
+        "fetch_batched",
         "get",
         "install",
         "is_404",
@@ -12228,13 +12242,14 @@
         "json",
         "pathlib",
         "threading",
-        "time"
+        "time",
+        "urllib.parse"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/upbit_dead_market_v162.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "dfac784691197a097c76cd2be848a83e3251782f87d3feef60d115fd92114020"
+      "sha256": "d66bcf3557a75d1d0551cbcf35153dd2fb2967493cc5e3a840824c7bf7bdfd43"
     },
     {
       "defined_classes": [],

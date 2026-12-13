@@ -152,12 +152,11 @@ class Source:
         """The open of the current UTC day (= 09:00 KST) of every held market: Upbit ticker `opening_price`, Bybit daily kline of today."""
         out = {}
         longs = [m for m in held if m.startswith("KRW-")]
-        for i in range(0, len(longs), 100):
-            time.sleep(REQUEST_GAP)
-            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(longs[i:i + 100])):
-                v = _f(t.get("opening_price"))
-                if v:
-                    out[("LONG", t["market"])] = v
+        import upbit_dead_market_v162 as _dead                          # 1.6.3: one delisted market must not blind the whole batch
+        for t in _dead.fetch_batched(_get, UPBIT + "/v1/ticker", longs, 100):
+            v = _f(t.get("opening_price"))
+            if v:
+                out[("LONG", t["market"])] = v
         for m in longs:
             try:
                 time.sleep(0.12)
@@ -223,8 +222,8 @@ class Source:
     def marks(self, longs, shorts):
         out = {}
         if longs:
-            time.sleep(REQUEST_GAP)
-            for t in _get(UPBIT + "/v1/ticker?markets=" + ",".join(longs)):
+            import upbit_dead_market_v162 as _dead
+            for t in _dead.fetch_batched(_get, UPBIT + "/v1/ticker", longs, 100):
                 out[t["market"]] = _f(t.get("trade_price"))
         for sym in shorts:
             try:

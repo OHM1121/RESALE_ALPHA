@@ -60,8 +60,14 @@ def _write():
 
 
 def is_404(exc):
-    resp = getattr(exc, "response", None)
-    return getattr(resp, "status_code", None) == 404
+    """requests.HTTPError (response.status_code), urllib HTTPError (code) or a wrapper raised `from` one of them."""
+    seen = 0
+    while exc is not None and seen < 4:
+        if getattr(getattr(exc, "response", None), "status_code", None) == 404 or getattr(exc, "code", None) == 404:
+            return True
+        exc = getattr(exc, "__cause__", None)
+        seen += 1
+    return False
 
 
 def usable(code):
@@ -74,13 +80,20 @@ def usable(code):
     return not (live and code.startswith("KRW-") and code not in live)
 
 
-def split_get(call, params, codes):
-    """call(params) -> list. A 404 splits the batch until the missing market is alone; it is remembered and skipped."""
+MAX_CALLS = 24                             # one dead market among 40 needs about 13 calls; more means the 404 is not about one market
+
+
+def split_get(call, params, codes, _budget=None):
+    """call(params) -> list. A 404 splits the batch until the missing market is alone; it is remembered and skipped.
+    Safeguards: a market that the last market list DOES contain is never declared dead (the 404 is something else: it is raised), and a batch that needs more than MAX_CALLS calls raises the first 404."""
     codes = [c for c in codes if c and usable(c)]
     if not codes:
         return []
+    if _budget is None:
+        _budget = [MAX_CALLS]
     p = dict(params)
     p["markets"] = ",".join(codes)
+    _budget[0] -= 1
     try:
         return call(p)
     except Exception as exc:
@@ -88,13 +101,33 @@ def split_get(call, params, codes):
             raise
         if len(codes) == 1:
             with _LOCK:
+                live = _LIVE["codes"]
+                if live and codes[0].startswith("KRW-") and codes[0] in live:
+                    raise                                              # Upbit lists it: not a delisted market
                 _DEAD[codes[0]] = int(time.time())
             _write()
             return []
+        if _budget[0] <= 0:
+            raise
         with _LOCK:
             _STATE["splits"] += 1
         mid = len(codes) // 2
-        return split_get(call, params, codes[:mid]) + split_get(call, params, codes[mid:])
+        return split_get(call, params, codes[:mid], _budget) + split_get(call, params, codes[mid:], _budget)
+
+
+def fetch_batched(get_json, base_url, codes, chunk=100, extra=None):
+    """For the repo's own readers: get_json(url) -> list (raises on an HTTP error); the markets go in chunks, a 404 splits like above."""
+    import urllib.parse
+    out = []
+    codes = [c for c in codes if c]
+    for i in range(0, len(codes), chunk):
+        def call(p):
+            time.sleep(0.12)                                              # the public quotation limit is 10 requests a second
+            q = {"markets": p["markets"]}
+            q.update(extra or {})
+            return get_json(base_url + "?" + urllib.parse.urlencode(q, safe=",-"))
+        out += split_get(call, {}, codes[i:i + chunk])
+    return out
 
 
 def install(module=None):

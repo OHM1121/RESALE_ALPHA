@@ -116,6 +116,61 @@ class DeadMarket(unittest.TestCase):
         self.assertTrue(G.usable(DEAD))
 
 
+class Safeguards(unittest.TestCase):
+    def setUp(self):
+        G.reset_for_test()
+
+    def test_urllib_and_wrapped_404_are_recognised(self):
+        import urllib.error
+        e1 = urllib.error.HTTPError("u", 404, "nf", {}, None)
+        self.assertTrue(G.is_404(e1))
+        self.assertFalse(G.is_404(urllib.error.HTTPError("u", 500, "x", {}, None)))
+        try:
+            try:
+                raise e1
+            except Exception as inner:
+                raise RuntimeError("FetchError: wrapper") from inner
+        except RuntimeError as wrapped:
+            self.assertTrue(G.is_404(wrapped))
+
+    def test_a_listed_market_that_answers_404_is_never_declared_dead(self):
+        mod, _calls = fake_module()
+        G.install(mod)
+        mod.UpbitPublicClient().market_list()                                  # KRW-ADA / BTC / ETH are listed
+        with self.assertRaises(_HTTPError):
+            G.split_get(lambda p: (_ for _ in ()).throw(_HTTPError(404)), {}, ["KRW-ADA"])
+        self.assertNotIn("KRW-ADA", G.dead_markets())
+
+    def test_a_batch_that_keeps_failing_stops_after_the_budget(self):
+        n = []
+
+        def always(_p):
+            n.append(1)
+            raise _HTTPError(404)
+        codes = ["KRW-%d" % i for i in range(60)]                              # unknown list: the split may go down to single markets
+        with self.assertRaises(_HTTPError):
+            G.split_get(always, {}, codes)
+        self.assertLessEqual(len(n), G.MAX_CALLS + 1)
+
+    def test_fetch_batched_for_the_repo_readers(self):
+        urls = []
+
+        def get_json(url):
+            urls.append(url)
+            m = url.split("markets=")[1].split("&")[0].replace("%2C", ",").split(",")
+            if DEAD in m:
+                raise _HTTPError(404)
+            return [{"market": x, "trade_price": 1} for x in m]
+        out = G.fetch_batched(get_json, "https://x/v1/ticker", ["KRW-ADA", DEAD, "KRW-BTC"], 100)
+        self.assertEqual(sorted(r["market"] for r in out), ["KRW-ADA", "KRW-BTC"])
+        self.assertIn(DEAD, G.dead_markets())
+
+    def test_the_repo_readers_use_it(self):
+        for name, needle in (("swap_v133.py", "_dead.fetch_batched(_get, UPBIT + \"/v1/ticker\", longs, 100)"),
+                             ("market_panic_v159.py", "_dead.fetch_batched(_get, UPBIT + \"/v1/ticker\", list(markets), 100)")):
+            self.assertIn(needle, (PY / name).read_text("utf8"), name)
+
+
 class Wiring(unittest.TestCase):
     def test_the_runtime_installs_it_and_writes_the_status_file(self):
         rt = (PY / "android_runtime_v078.py").read_text("utf8")

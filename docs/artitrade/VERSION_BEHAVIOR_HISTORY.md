@@ -475,6 +475,9 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 ## 1.4.7 (supply-demand split and ledger fix)
 * Normal after 1.4.7: the ladder rungs are 60 / 25 / 15 % of the per-stock limit; one audit row `GMO_LEDGER_FIX_V146` and the file `PROJECTGMO_V1.0_account_state.PRE_LEDGER_FIX_V146.json` after the first start (position 267270 of 2026-12-08 = 4 shares at the real fill price, waiting rungs cancelled); `gmo_ledger_fix_v146.json` next to the state file.
 
+## 1.6.3 (the delisted-market guard reaches the swap / 마켓패닉 readers)
+* Normal after 1.6.3: unchanged behaviour; a held or tracked coin that Upbit delists no longer makes the swap / 마켓패닉 price batches fail (the swap loop used to back off 60 s .. 900 s on such a failure). A market that Upbit still lists is never put on the dead list by a 404; one failing batch costs at most 24 requests. DEVICE_VERIFIED=false.
+
 ## 1.6.2 (a delisted market no longer blinds the coin feed)
 * The error behind "no new coin buy since 12-10": Upbit delisted KRW-CPOOL on 12-09; the vendor feed still tracked it (7 days after a sale) and every batched `orderbook/instruments` / `orderbook` request answered 404, so NO tick size was known (MA scan "inspected 0 of 69 · 호가단위 미수신", ~350 scans a day) and `UPBIT_PUBLIC_API ... 404` filled the issue table (4,407 since 12-10).
 * Normal after 1.6.2: the 404 issues stop; the first scan after the start still shows a few `UPBIT_PUBLIC_API` 404 rows until the dead market is found (once), `coin/upbit_dead_markets.json` lists it, the MA scan inspects the coins again and `UP_RULE_*` reasons return. NOT claimed fixed: the coin MarketTrend `OPERATIONAL_WATCH_HISTORY_MISSING` (~3,000 a day since 11-21) - check the next export. A late first scan (the app started > 2 h after the daily close) still creates no 마켓패닉 order (design): MANTRA (12-11) was such a case. DEVICE_VERIFIED=false.
