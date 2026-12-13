@@ -118,6 +118,12 @@ def has_nxt_hours(rows):
     return any(ts[8:10] == "08" or "16" <= ts[8:10] <= "19" for ts in rows)
 
 
+def request_cap(codes_total, pages):
+    """1.8.9: the request budget of one trade day. A flat 6000 stopped the weekend job (6 pages x 2 frames = 12 requests per stock)
+    at 500 of 662 stocks on 12-11 and it could never finish; the budget is two full passes of the stock list (never below 6000)."""
+    return max(MAX_REQUESTS, int(codes_total) * len(FRAMES) * int(pages) * 2)
+
+
 def managed(store, last_day):
     days = []
     probe = last_day
@@ -165,7 +171,7 @@ def run(runtime, now=None, sleep=time.sleep):
         _STATE["progress"] = [len(done), len(codes)]
         for code in todo:
             moment = fixed if fixed is not None else dt.datetime.now(KST)
-            if not base.in_window(moment) or task["requests"] >= MAX_REQUESTS:
+            if not base.in_window(moment) or task["requests"] >= request_cap(len(codes), pages):
                 break
             try:
                 if runner._tick_queue.qsize() >= 24:

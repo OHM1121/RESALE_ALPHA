@@ -5675,6 +5675,7 @@
         "load_state",
         "log",
         "managed",
+        "request_cap",
         "run",
         "save_state",
         "store_rows"
@@ -5697,7 +5698,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/all_venue_complete_v0600.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3de15292a8cd7c690a40d772ac6466bd80b1e0ddefcec8fa6a320392bafdd256"
+      "sha256": "d8f3a10c5e561db62f9ec24172e335427f727b09b80166410fbf95d4c813f65f"
     },
     {
       "defined_classes": [],
