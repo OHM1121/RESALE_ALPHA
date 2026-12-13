@@ -171,7 +171,7 @@ class JavaWiring(unittest.TestCase):
 
     def test_virtual_positions_have_no_force_sell_button_and_show_usdt_prices(self):
         s = self.src("UnifiedVisualActivity.java")
-        self.assertIn("if(withActions&&!virtualShort){", s)
+        self.assertIn('if(withActions&&(!virtualShort||"swap".equals(sourceStrategy)||"panic".equals(sourceStrategy))){', s)   # 1.8.0: swap / panic can be sold by hand, the virtual shorts cannot
         self.assertIn('usdt(entry)+" USDT"', s)
 
     def test_hub_hook_is_in_the_runtime(self):
