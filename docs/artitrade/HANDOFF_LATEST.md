@@ -1,3 +1,5 @@
+> **이 문서는 0.2.5(2026-11-22)에서 멈춘 옛 인수인계서입니다. 최신은 `HANDOFF_APK_TO_EXE_20261213.md`(1.8.4 기준).**
+
 # ARTITRADE 개발 인수인계서 — 0.2.5
 
 작성일: 2026-11-22 (KST) · 저장소 OHM1121/RESALE_ALPHA · 개발 브랜치 `claude/vibrant-dirac-nuik1w` (작성 시점 HEAD `70b49b3`, 이후 이 문서 커밋이 추가됨) · 패키지 `com.artitrade.unified.s21dex`
