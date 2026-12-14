@@ -32,4 +32,25 @@ QTableWidget {{ background: {SURFACE}; gridline-color: {LINE}; border: 1px solid
 QHeaderView::section {{ background: {SURFACE_HIGH}; color: {MUTED}; border: none; border-bottom: 1px solid {LINE}; padding: 6px; }}
 QScrollBar:vertical {{ background: {BG}; width: 10px; }} QScrollBar::handle:vertical {{ background: #2a3140; border-radius: 5px; min-height: 30px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+
+/* dialogs and form widgets: dark surface, readable text (a light system dialog with white text was unreadable) */
+QDialog, QMessageBox, QInputDialog {{ background: {SURFACE}; }}
+QMessageBox QLabel, QDialog QLabel {{ color: {TEXT}; background: transparent; }}
+QPushButton {{ background: {SURFACE_HIGH}; color: {TEXT}; border: 1px solid {LINE}; border-radius: 9px; padding: 6px 16px; min-height: 22px; }}
+QPushButton:hover {{ background: #1f2632; border-color: #3a4558; }}
+QPushButton:pressed {{ background: #2a3342; }}
+QPushButton:disabled {{ color: #6b7686; background: #0f1217; }}
+QPushButton:default {{ border-color: {PROFIT}; }}
+QDialogButtonBox QPushButton {{ min-width: 84px; }}
+QMessageBox QLabel {{ min-width: 460px; }}
+QMessageBox QPushButton {{ min-width: 150px; }}
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {{ background: #0a0c10; color: {TEXT}; border: 1px solid {LINE}; border-radius: 8px; padding: 5px 8px; selection-background-color: #2a4a66; }}
+QComboBox QAbstractItemView {{ background: {SURFACE}; color: {TEXT}; selection-background-color: #1a2230; border: 1px solid {LINE}; }}
+QCheckBox, QRadioButton {{ color: {TEXT}; background: transparent; spacing: 8px; }}
+QMenu {{ background: {SURFACE}; color: {TEXT}; border: 1px solid {LINE}; padding: 4px; }}
+QMenu::item {{ padding: 6px 22px; border-radius: 6px; }} QMenu::item:selected {{ background: #1a2230; }}
+QToolTip {{ background: {SURFACE_HIGH}; color: {TEXT}; border: 1px solid {LINE}; padding: 4px 8px; }}
+QProgressBar {{ background: #0a0c10; border: 1px solid {LINE}; border-radius: 6px; text-align: center; color: {TEXT}; }}
+QProgressBar::chunk {{ background: {PROFIT}; border-radius: 5px; }}
+QTabWidget::pane {{ border: 1px solid {LINE}; }} QTabBar::tab {{ background: {SURFACE}; color: {MUTED}; padding: 6px 14px; }} QTabBar::tab:selected {{ color: {TEXT}; background: {SURFACE_HIGH}; }}
 """
