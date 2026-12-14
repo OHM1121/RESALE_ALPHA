@@ -15,10 +15,10 @@ from . import features
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
-        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else " — PAPER")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
-        nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매 · PAPER" , 8.5, muted=True)); nl.addSpacing(8)
+        nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
         self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
         self.nav_sections = {}; self._cur_section = None; self._nav_layout = nl
@@ -34,7 +34,6 @@ class MainWindow(QtWidgets.QMainWindow):
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
         bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
         self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); bl.addLayout(self.chips)
-        paper = label("PAPER · 실주문 꺼짐", 9, color="#f5c36c", bold=True); paper.setStyleSheet("color:#f5c36c;background:#2a2312;border:1px solid #5a4a1c;border-radius:10px;padding:3px 10px;"); bl.addWidget(paper)
         if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
         pb = QtWidgets.QPushButton("전략 운영"); pb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.pause); bl.addWidget(pb)
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar); right.addWidget(self.stack, 1)
