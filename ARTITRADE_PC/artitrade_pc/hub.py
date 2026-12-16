@@ -58,7 +58,7 @@ class Hub(QtCore.QObject):
                 self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
     def _loop(self):
         rec = (self.last.get("records") or {}) if isinstance(self.last, dict) else {}
-        snap, last_rec = {}, 0.0; self._force = True
+        snap, last_rec, rec_etag = {}, 0.0, ""; self._force = True
         while not self._stop.is_set():
             err = ""
             try:
@@ -67,8 +67,16 @@ class Hub(QtCore.QObject):
                 else:
                     snap = self.bridge.snapshot() if self.bridge else self.host.snapshot()
                     if self._force or time.time() - last_rec >= self.records_every:
-                        rec = self.bridge.hub_records_ui() if self.bridge else json.loads(self.host.mod.hub_records_ui()); last_rec = time.time(); self._force = False
-                        self._save_display_cache_async(rec)
+                        forced = bool(self._force)
+                        if self.bridge and hasattr(self.bridge, "hub_records_ui_if_changed"):
+                            resp = self.bridge.hub_records_ui_if_changed(rec_etag, forced)
+                            if isinstance(resp, dict) and not resp.get("unchanged") and isinstance(resp.get("records"), dict):
+                                rec = resp["records"]; rec_etag = str(resp.get("etag") or "")
+                                self._save_display_cache_async(rec)
+                        else:
+                            rec = self.bridge.hub_records_ui() if self.bridge else json.loads(self.host.mod.hub_records_ui())
+                            self._save_display_cache_async(rec)
+                        last_rec = time.time(); self._force = False
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"; traceback.print_exc()
             for fn in self.overlays:

@@ -193,47 +193,47 @@ def install(win):
         cover = PreloadCover(on_reveal=_reveal_win); cover._note_cb = banner.show_note
         win.preload_splash = cover
     tracker = BO.PreloadTracker(); last_exec = {"n": None, "rec_id": None, "warmed": False, "live_seen": False}
-    def _warm_caches(d):
-        if last_exec["warmed"] or not (d.get("records") or {}): return
+    def _warm_caches(d, stage_cb=None):
+        if not (d.get("records") or {}): return
         last_exec["warmed"] = True
+        def _step(p, t):
+            if callable(stage_cb): stage_cb(p, t)
+            QtWidgets.QApplication.processEvents()
         try:
+            _step(86, "전략별 통계 및 차트 사전 계산 중…")
             from . import strategy_board_pages as SB
             SB.board_data(d)
         except Exception: pass
         try:
-            win.pages["home"].update_data(d)
+            _step(91, "홈 · 통합 보유종목 · 일별수익 화면 사전 구성 중…")
+            for pk in ("home", "holdings", "daily"):
+                pg = win.pages.get(pk)
+                if pg is not None: pg.update_data(d)
         except Exception: pass
         try:
+            _step(96, "체결이력 버킷 사전 정리 중…")
             hp = (getattr(win, "history_pages", None) or {}).get("executions")
             if hp is not None and hasattr(hp, "buckets"): hp.buckets.get(d)
         except Exception: pass
     def _on_boot_stage(pct, text):
         if cover is not None and not cover._dismissed:
             cover.apply_stage(pct, text)
-        elif has_cache and not last_exec["live_seen"]:
+        elif not last_exec["live_seen"]:
             banner.show_progress(pct, text)
     if hasattr(hub, "boot_stage"):
         hub.boot_stage.connect(_on_boot_stage)
     if cover is not None and hasattr(hub, "boot"):
         hub.boot.connect(lambda st, _det="": cover.dismiss("") if st in ("fresh", "blocked") else None)
-    if cover is not None and has_cache:
-        def _fast_warm():
-            if cover._dismissed: return
-            cover.apply_stage(60, "저장된 원장 캐시로 화면 사전 준비 중…")
-            QtWidgets.QApplication.processEvents()
-            _warm_caches(hub.last)
-            cover.bar.setValue(100); cover.stage_lbl.setText("빠른시작 준비 완료 · 메인 창을 엽니다")
-            banner.show_progress(25, "엔진 및 실시간 시세 백그라운드 연결 중…")
-            QtCore.QTimer.singleShot(180, lambda: cover.dismiss(""))
-        QtCore.QTimer.singleShot(80, _fast_warm)
     def on_data(d):
         try:
             rec = d.get("records") or {}; snap = d.get("snapshot") or {}; is_cached = bool(d.get("cached"))
             if not is_cached and BO.ui_ready(rec):
+                first_live = not last_exec["live_seen"]
                 last_exec["live_seen"] = True
-                _warm_caches(d)
+                if first_live:
+                    _warm_caches(d, stage_cb=(cover.apply_stage if cover is not None and not cover._dismissed else None))
                 if cover is not None and not cover._dismissed:
-                    cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 메인 창을 엽니다")
+                    cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 모든 화면을 바로 엽니다")
                     cover.dismiss("")
                 if banner.isVisible():
                     banner.hide()
@@ -248,7 +248,7 @@ def install(win):
             if win.current == "settings": card_.refresh()
         except Exception as e: F.add_fault("system_screen_update", e)
     hub.updated.connect(on_data)
-    if cover is not None and not has_cache:
+    if cover is not None:
         pt = QtCore.QTimer(win)
         def _ptick():
             if cover._dismissed: pt.stop(); return

@@ -287,7 +287,7 @@ class StrategyBoardPage(Page):
             ph.addWidget(lbl(name, 11, T.MUTED)); ph.addSpacing(6); ph.addWidget(lbl(M.signed_n(v) + "원" if M.finite(v) else "—", 13, tone_of(v, M.finite(v)), True)); ph.addStretch(1); pills.addWidget(pw, 1)
         l.addLayout(pills)
         if len(s.series) >= 2:
-            sp = Spark(64); mk = f"{bid}|spark|{s.key}|{len(s.series)}"; fresh = mk not in self.memory; self.memory[mk] = 1; sp.set(s.series, animate and (fresh or True) if False else (animate or fresh)); l.addWidget(sp)
+            sp = Spark(125); tss = getattr(s, "timestamps", None); sp.set(s.series, animate=False, timestamps=tss); l.addWidget(sp)
         else: n = lbl("체결이 쌓이면 곡선이 그려집니다", 12, T.MUTED, align=QtCore.Qt.AlignCenter); n.setFixedHeight(34); l.addWidget(n)
         return box
     def _count_cell(self, label_, value, page, color, index, bid):

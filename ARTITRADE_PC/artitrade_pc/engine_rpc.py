@@ -86,6 +86,8 @@ def run_worker(token: str, ppid: int = 0) -> int:
     bridge = Bridge(host)
     state = {"boot": "idle", "pct": 5, "stage": "엔진 워커 준비 중…", "err": "", "fresh": False}
     state_lock = threading.Lock()
+    rec_cache = {"etag": "", "data": None, "at": 0.0}
+    rec_lock = threading.Lock()
     stop_evt = threading.Event()
 
     def _on_stage(pct, text):
@@ -101,13 +103,27 @@ def run_worker(token: str, ppid: int = 0) -> int:
         try:
             host.start(on_stage=_on_stage)
             with state_lock:
-                state["boot"] = "ready"; state["pct"] = 90; state["stage"] = "엔진 준비 완료"
+                state["boot"] = "ready"; state["pct"] = 82; state["stage"] = "엔진 기동 완료 · 원장 데이터 불러오는 중…"
         except FreshStartRequired as e:
             with state_lock:
                 state["boot"] = "fresh"; state["fresh"] = True; state["err"] = str(e)
         except Exception as e:
             with state_lock:
                 state["boot"] = "error"; state["err"] = f"{type(e).__name__}: {e}"
+
+    def _get_records_cached(client_etag: str = "", force: bool = False):
+        import hashlib
+        with rec_lock:
+            now = time.monotonic()
+            if force or rec_cache["data"] is None or (now - rec_cache["at"] >= 20.0):
+                data = bridge.hub_records_ui()
+                raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                rec_cache["etag"] = hashlib.sha256(raw).hexdigest()[:20]
+                rec_cache["data"] = data
+                rec_cache["at"] = now
+            if client_etag and client_etag == rec_cache["etag"]:
+                return {"unchanged": True, "etag": rec_cache["etag"]}
+            return {"unchanged": False, "etag": rec_cache["etag"], "records": rec_cache["data"]}
 
     def _dispatch(method: str, args: list):
         if method == "ping":
@@ -127,17 +143,27 @@ def run_worker(token: str, ppid: int = 0) -> int:
         if method == "snapshot":
             return bridge.snapshot()
         if method == "hub_records_ui":
-            return bridge.hub_records_ui()
+            return _get_records_cached("", force=True).get("records") or {}
+        if method == "hub_records_ui_if_changed":
+            cetag = str(args[0] or "") if args else ""
+            force = bool(args[1]) if len(args) > 1 else False
+            return _get_records_cached(cetag, force=force)
         if method == "price_snapshot":
             return bridge.price_snapshot()
         if method == "score_snapshot":
             return bridge.score_snapshot()
         if method == "manual_paper_sell":
-            return bridge.manual_paper_sell(args[0])
+            res = bridge.manual_paper_sell(args[0])
+            with rec_lock: rec_cache["at"] = 0.0
+            return res
         if method == "strategy_pause":
-            return bridge.strategy_pause(args[0])
+            res = bridge.strategy_pause(args[0])
+            with rec_lock: rec_cache["at"] = 0.0
+            return res
         if method == "gmo_immediate_buy":
-            return bridge.gmo_immediate_buy(args[0])
+            res = bridge.gmo_immediate_buy(args[0])
+            with rec_lock: rec_cache["at"] = 0.0
+            return res
         if method == "set_trend_manual":
             return bridge.set_trend_manual(args[0], args[1])
         if method == "set_live":
@@ -147,7 +173,9 @@ def run_worker(token: str, ppid: int = 0) -> int:
         if method == "operation_settings":
             return bridge.operation_settings()
         if method == "apply_operation":
-            return bridge.apply_operation(args[0])
+            res = bridge.apply_operation(args[0])
+            with rec_lock: rec_cache["at"] = 0.0
+            return res
         if method == "export_bundle":
             return bridge.export_bundle(*args)
         if method == "call_raw":
@@ -160,6 +188,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
     class _Handler(socketserver.BaseRequestHandler):
         def handle(self):
             try:
+                self.request.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 req = _recv_frame(self.request)
                 if req.get("token") != token:
                     _send_frame(self.request, {"ok": False, "error": "UNAUTHORIZED"})
@@ -202,6 +231,7 @@ class _RpcClient:
 
     def call(self, method: str, *args, timeout: float = 120.0):
         with socket.create_connection(("127.0.0.1", self.port), timeout=timeout) as sock:
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.settimeout(timeout)
             _send_frame(sock, {"token": self.token, "method": method, "args": list(args)})
             resp = _recv_frame(sock)
@@ -318,6 +348,7 @@ class RemoteBridge:
 
     def snapshot(self): return self._rpc("snapshot", timeout=15.0)
     def hub_records_ui(self): return self._rpc("hub_records_ui", timeout=120.0)
+    def hub_records_ui_if_changed(self, etag: str = "", force: bool = False): return self._rpc("hub_records_ui_if_changed", etag, bool(force), timeout=120.0)
     def price_snapshot(self): return self._rpc("price_snapshot", timeout=10.0)
     def score_snapshot(self): return self._rpc("score_snapshot", timeout=15.0)
     def manual_paper_sell(self, request: dict):

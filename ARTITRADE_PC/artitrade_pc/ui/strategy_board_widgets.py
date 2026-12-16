@@ -191,9 +191,19 @@ class PnlTrendChart(QtWidgets.QWidget):
             g.setColorAt(0, a92 if upper else a0); g.setColorAt(1, a0 if upper else a92); p.setPen(QtCore.Qt.NoPen); p.fillPath(area, g)
             p.setPen(QtGui.QPen(col, 2.4, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap, QtCore.Qt.RoundJoin)); p.setBrush(QtCore.Qt.NoBrush); p.drawPath(curve); p.restore()
         hi = max(range(n), key=lambda i: self.values[i]); lo = min(range(n), key=lambda i: self.values[i]); p.setPen(QtCore.Qt.NoPen)
-        if hi != n - 1 and self.values[hi] > 0: p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(xs[hi], ys[hi]), 3.8, 3.8); p.setBrush(QtGui.QColor(T.UP)); p.drawEllipse(QtCore.QPointF(xs[hi], ys[hi]), 2.2, 2.2)
-        if lo != n - 1 and self.values[lo] < 0: p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(xs[lo], ys[lo]), 3.8, 3.8); p.setBrush(QtGui.QColor(T.DOWN)); p.drawEllipse(QtCore.QPointF(xs[lo], ys[lo]), 2.2, 2.2)
-        halo = QtGui.QColor(line_color); halo.setAlpha(60); p.setBrush(halo); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 7, 7); p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 4.6, 4.6); p.setBrush(line_color); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 3, 3)
+        f_ext = T.app_font(pt(10.5), True); fm_ext = QtGui.QFontMetricsF(f_ext)
+        def _mark_ext(idx, is_hi):
+            val = self.values[idx]; c = QtGui.QColor(T.UP if val >= 0 else T.DOWN)
+            p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(xs[idx], ys[idx]), 5.2, 5.2)
+            p.setBrush(c); p.drawEllipse(QtCore.QPointF(xs[idx], ys[idx]), 3.4, 3.4)
+            dt_s = self._tick_date(self.timestamps[idx]) if len(self.timestamps) == n and self.timestamps[idx] > 0 else ""
+            tag = ("최고 " if is_hi else "최저 ") + M.compact_won(round(val)) + "원" + (f" ({dt_s})" if dt_s else "")
+            tw = fm_ext.horizontalAdvance(tag); tx = max(left + 2, min(right - tw - 2, xs[idx] - tw / 2.0))
+            ty = max(top + 10, ys[idx] - 7) if is_hi else min(bottom - 2, ys[idx] + 14)
+            p.setFont(f_ext); p.setPen(c); p.drawText(QtCore.QPointF(tx, ty), tag)
+        _mark_ext(hi, True)
+        if lo != hi: _mark_ext(lo, False)
+        halo = QtGui.QColor(line_color); halo.setAlpha(60); p.setPen(QtCore.Qt.NoPen); p.setBrush(halo); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 7, 7); p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 4.6, 4.6); p.setBrush(line_color); p.drawEllipse(QtCore.QPointF(xs[-1], ys[-1]), 3, 3)
         self._axis_labels(p, left, right, bottom)
 
 class FoldPill(QtWidgets.QPushButton):

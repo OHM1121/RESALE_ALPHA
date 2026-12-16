@@ -97,7 +97,21 @@ def _overlay_stock_quotes_inline(snapshot, positions):
         h["stock_quote_display_price"] = p
         if q.get("status"): h["stock_quote_status"] = str(q.get("status"))
 
+_STATS_CACHE = {}
+_STATS_CACHE_REC_ID = None
+
 def calc_stats(rec, m, s, snapshot=None) -> Stats:
+    global _STATS_CACHE_REC_ID
+    rid = id(rec)
+    live_rev = ""
+    if isinstance(snapshot, dict):
+        lq = snapshot.get("stock_quote_live_v086") or (snapshot.get("strategy_runtime") or {}).get("stock_quote_live_v086")
+        if isinstance(lq, dict): live_rev = str(lq.get("revision") or "")
+    if rid != _STATS_CACHE_REC_ID:
+        _STATS_CACHE.clear(); _STATS_CACHE_REC_ID = rid
+    ck = (m, s, live_rev if m == "stock" else "")
+    cached = _STATS_CACHE.get(ck)
+    if cached is not None: return cached
     l = ledger(rec, m, s); st = Stats(); st.source_ready = _source_ready(l)
     st.source_error = bool(re.search(r"ERROR|CORRUPT|FAIL", str((l.get("load_diagnostic") or {}).get("stage", "")).upper()))
     st.positions = [p for p in _first_list(l, "positions", "holdings") if isinstance(p, dict)]
@@ -126,6 +140,8 @@ def calc_stats(rec, m, s, snapshot=None) -> Stats:
         if st.closed == 0 and not st.executions and not finite(st.realized): st.realized = 0.0
         if not st.positions and not finite(st.unrealized): st.unrealized = 0.0
         if finite(st.realized) and finite(st.unrealized): st.total = st.realized + st.unrealized
+    if len(_STATS_CACHE) > 64: _STATS_CACHE.clear()
+    _STATS_CACHE[ck] = st
     return st
 
 def swap_vault(rec):
@@ -215,12 +231,17 @@ def trade_side(r):
     return "매수" if ("BUY" in s or "매수" in s) else "매도" if ("SELL" in s or "매도" in s) else (s or "—")
 def exec_profit(r): return num(r, "net_profit", "net_realized", "net_pnl", "profit") if trade_side(r) == "매도" else NAN
 
+def cumulative_realized_dated(rows):
+    """Cumulative realized result over time with timestamps: returns (timestamps_ms, cumulative_values)."""
+    pts = sorted(((row_ts(r), exec_profit(r)) for r in rows if trade_side(r) == "매도" and finite(exec_profit(r))), key=lambda x: x[0])
+    tss, vals, acc = [], [], 0.0
+    for ts, v in pts:
+        acc += v; tss.append(ts); vals.append(acc)
+    return tss, vals
+
 def cumulative_realized(rows):
     """Cumulative realized result over time (sell rows with a known profit), for the trend line."""
-    pts = sorted(((row_ts(r), exec_profit(r)) for r in rows if trade_side(r) == "매도" and finite(exec_profit(r))), key=lambda x: x[0])
-    out, acc = [], 0.0
-    for _, v in pts: acc += v; out.append(acc)
-    return out
+    return cumulative_realized_dated(rows)[1]
 
 def is_short(s): return s in ("sref", "sma")
 def wait_reason(c):

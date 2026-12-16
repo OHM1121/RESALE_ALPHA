@@ -6,7 +6,7 @@ from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, 
 from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
 
-NAV = [("home", "홈", None), ("holdings", "전체 보유종목", None), ("daily", "일별수익", None),
+NAV = [("home", "홈", None), ("holdings", "통합 보유종목", None), ("daily", "일별수익", None),
        ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드", None),
        ("sep", "코인", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
        ("sep", "분석 · 리서치", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
@@ -18,10 +18,15 @@ from . import features
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
-        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle(f"ARTITRADE {PC_HOST_VERSION}" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
-        nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
+        brand_row = QtWidgets.QHBoxLayout(); brand_row.setContentsMargins(0, 0, 0, 0); brand_row.setSpacing(6)
+        brand_row.addWidget(label("ARTITRADE", 14, bold=True))
+        ver_lbl = label(PC_HOST_VERSION, 8.5, color="#8fb8ff", bold=True)
+        ver_lbl.setStyleSheet("color:#8fb8ff;background:#132033;border:1px solid #243b5c;border-radius:7px;padding:1px 6px;")
+        brand_row.addWidget(ver_lbl); brand_row.addStretch(1); nl.addLayout(brand_row)
+        nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}; self._btn_section = {}
         self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
         self.nav_sections = {}; self._section_boxes = {}; self._section_headers = {}; self._cur_section = None; self._nav_layout = nl

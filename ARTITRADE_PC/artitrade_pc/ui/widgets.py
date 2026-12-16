@@ -99,32 +99,100 @@ class Donut(QtWidgets.QWidget):
         p.setPen(T.qc(T.TEXT)); p.setFont(T.app_font(20, True)); p.drawText(self.rect(), QtCore.Qt.AlignCenter, str(total))
 
 class Spark(QtWidgets.QWidget):
-    """Cumulative result curve that draws itself left to right (SparkView): dashed zero line, area gradient, round-capped line, end dot."""
-    def __init__(self, height=84): super().__init__(); self.values = []; self.progress = 1.0; self.setMinimumHeight(height); self._tw = Tween(self)
-    def set(self, values, animate=True):
+    """Cumulative profit line chart: green >= 0, red < 0, X-axis dates, Y-axis profit ticks, high/low circle markers with profit labels."""
+    def __init__(self, height=130):
+        super().__init__(); self.values = []; self.timestamps = []; self.progress = 1.0
+        self.setMinimumHeight(max(115, height)); self._tw = Tween(self)
+    def set(self, values, animate=True, timestamps=None):
         vals = list(values)
+        tss = list(timestamps) if timestamps is not None else []
         if len(vals) > 180:
-            n = len(vals); vals = [vals[int(i * (n - 1) / 179)] for i in range(180)]
-        self.values = vals; self.progress = 0.0 if animate else 1.0; self.update()
-        if animate: self._tw.start(900, decelerate(1.4), lambda p: (setattr(self, "progress", p), self.update()))
+            n = len(vals); idxs = [int(i * (n - 1) / 179) for i in range(180)]
+            vals = [vals[i] for i in idxs]
+            if len(tss) == n: tss = [tss[i] for i in idxs]
+        self.values = vals; self.timestamps = tss if len(tss) == len(vals) else []; self.progress = 1.0; self.update()
+    @staticmethod
+    def _fmt_date(ts):
+        import datetime as dt
+        if not ts or ts <= 0: return ""
+        return dt.datetime.fromtimestamp(ts / 1000.0, M.KST).strftime("%m.%d")
     def paintEvent(self, e):
         n = len(self.values)
-        if n < 2: return
-        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h, pad = self.width(), self.height(), 6.0
-        lo, hi = min(0, min(self.values)), max(0, max(self.values)); hi = lo + 1 if hi - lo < 1e-9 else hi
-        y0 = pad + (hi - 0) / (hi - lo) * (h - 2 * pad); pen = QtGui.QPen(T.qc((48, 58, 74)), 1); pen.setDashPattern([6, 5]); p.setPen(pen); p.drawLine(QtCore.QPointF(0, y0), QtCore.QPointF(w, y0))
-        if self.progress <= .001: return
-        pts = [(pad + (w - 2 * pad) * i / (n - 1), pad + (hi - v) / (hi - lo) * (h - 2 * pad)) for i, v in enumerate(self.values)]
-        segs = [math.dist(pts[i], pts[i + 1]) for i in range(n - 1)]; goal = sum(segs) * self.progress; part = [pts[0]]; acc = 0.0
-        for i, sg in enumerate(segs):
-            if acc + sg >= goal:
-                t = (goal - acc) / sg if sg else 0; a, b = pts[i], pts[i + 1]; part.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); break
-            part.append(pts[i + 1]); acc += sg
-        col = QtGui.QColor(T.PROFIT if self.values[-1] >= 0 else T.LOSS); path = QtGui.QPainterPath(QtCore.QPointF(*part[0])); [path.lineTo(QtCore.QPointF(*q)) for q in part[1:]]
-        fill = QtGui.QPainterPath(path); fill.lineTo(part[-1][0], y0); fill.lineTo(pad, y0); fill.closeSubpath()
-        g = QtGui.QLinearGradient(0, 0, 0, h); a0 = QtGui.QColor(col); a0.setAlpha(0x44); a1 = QtGui.QColor(col); a1.setAlpha(0); g.setColorAt(0, a0); g.setColorAt(1, a1)
-        p.setPen(QtCore.Qt.NoPen); p.fillPath(fill, g); p.setPen(QtGui.QPen(col, 2, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap, QtCore.Qt.RoundJoin)); p.setBrush(QtCore.Qt.NoBrush); p.drawPath(path)
-        p.setPen(QtCore.Qt.NoPen); p.setBrush(col); p.drawEllipse(QtCore.QPointF(*part[-1]), 3.5, 3.5)
+        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing)
+        w, h = float(self.width()), float(self.height())
+        if w <= 20 or h <= 20: return
+        left, right, top, bottom = 58.0, w - 12.0, 20.0, h - 22.0
+        if n < 2 or right <= left or bottom <= top:
+            p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5))
+            p.drawText(self.rect(), QtCore.Qt.AlignCenter, "체결이 쌓이면 수익 곡선이 표시됩니다"); return
+        lo = min(0.0, min(self.values)); hi = max(0.0, max(self.values))
+        if hi - lo < 1e-6: hi = lo + 1.0; lo -= 1.0
+        pad = (hi - lo) * 0.10; lo -= pad; hi += pad
+        def Y(v): return bottom - (v - lo) / (hi - lo) * (bottom - top)
+        def X(i):
+            if self.timestamps and self.timestamps[-1] > self.timestamps[0]:
+                return left + (right - left) * (self.timestamps[i] - self.timestamps[0]) / float(self.timestamps[-1] - self.timestamps[0])
+            return left + (right - left) * i / float(n - 1)
+        # Y-axis grid & profit labels
+        dash = QtGui.QPen(T.qc((42, 52, 68)), 1); dash.setDashPattern([4, 4])
+        p.setFont(T.app_font(7.8))
+        for frac in (0.0, 0.5, 1.0):
+            tv = lo + (hi - lo) * frac; yy = Y(tv)
+            p.setPen(dash); p.drawLine(QtCore.QPointF(left, yy), QtCore.QPointF(right, yy))
+            p.setPen(T.qc(T.MUTED))
+            lbl_y = "0원" if abs(tv) < 0.5 else M.compact_won(round(tv)) + "원"
+            p.drawText(QtCore.QRectF(2, yy - 8, left - 6, 16), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, lbl_y)
+        # Zero baseline
+        y0 = Y(0.0)
+        p.setPen(QtGui.QPen(T.qc((96, 110, 130)), 1.0)); p.drawLine(QtCore.QPointF(left, y0), QtCore.QPointF(right, y0))
+        # Curve + area clipped cleanly at y0: green above 0, red below 0
+        xs = [X(i) for i in range(n)]; ys = [Y(v) for v in self.values]
+        path = QtGui.QPainterPath(QtCore.QPointF(xs[0], ys[0]))
+        for i in range(1, n): path.lineTo(QtCore.QPointF(xs[i], ys[i]))
+        area = QtGui.QPainterPath(path); area.lineTo(xs[-1], y0); area.lineTo(xs[0], y0); area.closeSubpath()
+        for upper in (True, False):
+            col = QtGui.QColor(T.PROFIT if upper else T.LOSS)
+            p.save()
+            clip = QtCore.QRectF(left - 4, top - 10, right - left + 8, max(0.0, y0 - (top - 10))) if upper else QtCore.QRectF(left - 4, y0, right - left + 8, max(0.0, (bottom + 10) - y0))
+            p.setClipRect(clip)
+            g = QtGui.QLinearGradient(0, top if upper else y0, 0, y0 if upper else bottom)
+            a0, a1 = QtGui.QColor(col), QtGui.QColor(col); a0.setAlpha(0x52); a1.setAlpha(0x04)
+            g.setColorAt(0, a0 if upper else a1); g.setColorAt(1, a1 if upper else a0)
+            p.setPen(QtCore.Qt.NoPen); p.fillPath(area, g)
+            p.setPen(QtGui.QPen(col, 2.0, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap, QtCore.Qt.RoundJoin))
+            p.setBrush(QtCore.Qt.NoBrush); p.drawPath(path)
+            p.restore()
+        # Highest & Lowest points with circle markers + profit/date labels
+        hi_i = max(range(n), key=lambda i: self.values[i])
+        lo_i = min(range(n), key=lambda i: self.values[i])
+        f_tag = T.app_font(7.8, True); fm = QtGui.QFontMetricsF(f_tag)
+        def _draw_ext(idx, is_hi):
+            vx, vy, val = xs[idx], ys[idx], self.values[idx]
+            c = QtGui.QColor(T.PROFIT if val >= 0 else T.LOSS)
+            p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(vx, vy), 5.2, 5.2)
+            p.setBrush(c); p.drawEllipse(QtCore.QPointF(vx, vy), 3.4, 3.4)
+            dt_s = self._fmt_date(self.timestamps[idx]) if self.timestamps else ""
+            prefix = "최고 " if is_hi else "최저 "
+            tag = f"{prefix}{M.compact_won(round(val))}원" + (f" ({dt_s})" if dt_s else "")
+            tw = fm.horizontalAdvance(tag)
+            tx = max(left + 2, min(right - tw - 2, vx - tw / 2.0))
+            ty = max(12.0, vy - 7.0) if is_hi else min(bottom - 2.0, vy + 14.0)
+            p.setFont(f_tag); p.setPen(c); p.drawText(QtCore.QPointF(tx, ty), tag)
+        _draw_ext(hi_i, True)
+        if lo_i != hi_i:
+            _draw_ext(lo_i, False)
+        # X-axis date ticks (first, middle, last)
+        p.setFont(T.app_font(7.8)); p.setPen(T.qc(T.MUTED))
+        if self.timestamps:
+            f_txt = self._fmt_date(self.timestamps[0]); l_txt = self._fmt_date(self.timestamps[-1])
+            p.drawText(QtCore.QPointF(left, h - 5), f_txt)
+            if n >= 3:
+                m_txt = self._fmt_date(self.timestamps[n // 2])
+                if m_txt and m_txt not in (f_txt, l_txt):
+                    mw = p.fontMetrics().horizontalAdvance(m_txt)
+                    p.drawText(QtCore.QPointF((left + right) / 2.0 - mw / 2.0, h - 5), m_txt)
+            lw = p.fontMetrics().horizontalAdvance(l_txt)
+            p.drawText(QtCore.QPointF(right - lw, h - 5), l_txt)
 
 class PriceLadder(QtWidgets.QWidget):
     """Stop - buy price - first target with the current price on it (PriceLadderView, simplified: one row)."""

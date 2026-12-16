@@ -64,11 +64,32 @@ class HomePage(Page):
         self.total = GlideLabel(30); hl.addWidget(self.total); pills = QtWidgets.QHBoxLayout(); self.p_real, self.p_hold, self.p_vault = Pill("확정"), Pill("보유"), Pill("금고")
         for p in (self.p_real, self.p_hold, self.p_vault): pills.addWidget(p, 1)
         hl.addLayout(pills); self.note = label("", 9, muted=True); hl.addWidget(self.note)
-        tc, tl = card(margins=(14, 8, 14, 8)); tl.addWidget(label("전 전략 실현손익 추세 · 주식 + 코인 합산", 9.5, muted=True)); self.spark = Spark(96); tl.addWidget(self.spark); self.col.addWidget(tc)
-        self.groups = {}
+        tc, tl = card(margins=(14, 8, 14, 8)); tl.addWidget(label("전 전략 실현손익 추세 · 주식 + 코인 합산", 9.5, muted=True)); self.spark = Spark(140); tl.addWidget(self.spark); self.col.addWidget(tc)
+        self.groups = {}; self._folded = {"stock": False, "coin": False}; self._fold_btns = {}; self._summary_cards = {}
         for m, title, acc in (("stock", "주식", T.STOCK), ("coin", "코인 · 업비트", T.COIN)):
-            self.col.addWidget(heading(title, acc)); fl = Flow(330); self.groups[m] = fl; self.col.addWidget(fl)
+            fb = QtWidgets.QPushButton("접기  ▴"); fb.setCursor(QtCore.Qt.PointingHandCursor); fb.setFixedHeight(26)
+            fb.setStyleSheet(f"QPushButton{{color:#080c12;background:{acc};border:1px solid {acc};border-radius:12px;padding:0 12px;font-weight:bold;font-size:11px;}}")
+            fb.clicked.connect(lambda _=False, mk=m, ac=acc: self._toggle_market(mk, ac))
+            self._fold_btns[m] = fb
+            self.col.addWidget(heading(title, acc, right=fb))
+            sc, sl = card(margins=(16, 10, 16, 10), spacing=4)
+            s_top = QtWidgets.QHBoxLayout()
+            bar = QtWidgets.QFrame(); bar.setFixedSize(4, 16); bar.setStyleSheet(f"background:{acc};border-radius:2px;"); s_top.addWidget(bar)
+            s_top.addWidget(label(f"{title} 전체 합산", 11.5, bold=True)); s_top.addStretch(1)
+            s_tot = GlideLabel(20); s_top.addWidget(s_tot); sl.addLayout(s_top)
+            s_split = PnlSplit(); s_split.setMinimumHeight(52); sl.addWidget(s_split)
+            s_strip = label("", 9, muted=True); sl.addWidget(s_strip)
+            sc.hide(); self.col.addWidget(sc)
+            self._summary_cards[m] = (sc, s_tot, s_split, s_strip)
+            fl = Flow(330); self.groups[m] = fl; self.col.addWidget(fl)
         self.col.addStretch(1); self._sig = None
+    def _toggle_market(self, m, acc):
+        folded = not self._folded[m]; self._folded[m] = folded
+        b = self._fold_btns[m]; b.setText("펼치기  ▾" if folded else "접기  ▴")
+        if folded: b.setStyleSheet(f"QPushButton{{color:#b0bed0;background:#0c1016;border:1px solid {acc};border-radius:12px;padding:0 12px;font-weight:bold;font-size:11px;}}")
+        else: b.setStyleSheet(f"QPushButton{{color:#080c12;background:{acc};border:1px solid {acc};border-radius:12px;padding:0 12px;font-weight:bold;font-size:11px;}}")
+        self._summary_cards[m][0].setVisible(folded)
+        self.groups[m].setVisible(not folded)
     def update_data(self, d):
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
@@ -87,15 +108,30 @@ class HomePage(Page):
         self.p_real.set(r); self.p_hold.set(unreal if ku else float("nan")); self.p_vault.setVisible(M.finite(vault)); self.p_vault.set(vault)
         self.note.setText("" if complete else ("원장 조회 오류" if err else "원장 확인 중")); self.note.setVisible(not complete)
         scale = max([1.0] + [abs(st.total) for _, st in stats.values() if M.finite(st.total)] + [abs(st.unrealized) for _, st in stats.values() if M.finite(st.unrealized)])
-        sig = (len(allexec),); 
-        if sig != self._sig: self.spark.set(M.cumulative_realized(allexec), animate=False); self._sig = sig
+        sig = (len(allexec),)
+        if sig != self._sig:
+            tss, vals = M.cumulative_realized_dated(allexec)
+            self.spark.set(vals, animate=False, timestamps=tss); self._sig = sig
         for m, fl in self.groups.items():
-            if not fl.items or len(fl.items) != len(M.dashboard_list(m)):
+            mlist = M.dashboard_list(m)
+            if not fl.items or len(fl.items) != len(mlist):
                 tiles = []
-                for i, (s, title) in enumerate(M.dashboard_list(m)):
+                for i, (s, title) in enumerate(mlist):
                     t = Tile(m, s, title, T.STOCK if m == "stock" else T.COIN); t.clicked.connect(self.open_strategy); tiles.append(t)
                 fl.set_items(tiles)
-            for t in fl.items: t.set(stats[(t.m, t.s)][1], scale, vault if (t.m, t.s) == ("coin", "swap") else float("nan"))
+            m_real = m_unreal = 0.0; m_kr = m_ku = m_held = m_closed = 0
+            for t in fl.items:
+                st = stats[(t.m, t.s)][1]
+                t.set(st, scale, vault if (t.m, t.s) == ("coin", "swap") else float("nan"))
+                if M.finite(st.realized): m_real += st.realized; m_kr += 1
+                if M.finite(st.unrealized): m_unreal += st.unrealized; m_ku += 1
+                m_held += st.held; m_closed += st.closed
+            _, s_tot, s_split, s_strip = self._summary_cards[m]
+            m_tot = (m_real + m_unreal) if (m_kr and m_ku) else (m_real if m_kr else float("nan"))
+            m_real_disp = (m_real - vault) if (m == "coin" and M.finite(vault) and m_kr) else (m_real if m_kr else float("nan"))
+            s_tot.set(m_tot)
+            s_split.set([m_real_disp, m_unreal if m_ku else float("nan")], max(scale, abs(m_tot) if M.finite(m_tot) else 1.0), animate=False)
+            s_strip.setText(f"전략 {len(mlist)}개  ·  보유 {m_held}건  ·  매도 {m_closed}건")
         self.entered = True
 
 def position_card(p, m, s, accent, on_sell=None, on_detail=None):
@@ -367,11 +403,12 @@ class DailyPage(Page):
             l_days = sum(1 for k, v in self.days.items() if k.year == y and v[0] < 0)
             self.sum_total.setText(f"연 합계  {M.signed_won(s_sum)}"); self.sum_total.setStyleSheet(f"color:{T.tone(s_sum)};background:transparent;")
             self.summary.setText(f"수익일 {p_days} · 손실일 {l_days} · 매도 {s_cnt}건 (이익 {s_win} · 손실 {s_los})")
-            vals, acc = [], 0.0
+            vals, tss, acc = [], [], 0.0
             for mm in range(1, 13):
                 if (y, mm) > (today.year, today.month): break
                 acc += mo_map.get((y, mm), [0.0])[0]; vals.append(acc)
-            self.spark_lbl.setText(f"{y}년 월별 누적 실현손익 추세"); self.spark.set(vals, animate=False)
+                tss.append(int(datetime.datetime(y, mm, 1, tzinfo=M.KST).timestamp() * 1000))
+            self.spark_lbl.setText(f"{y}년 월별 누적 실현손익 추세"); self.spark.set(vals, animate=False, timestamps=tss)
         else:
             mo = mo_map.get((y, m), [0.0, 0, 0, 0])
             p_days = sum(1 for k, v in self.days.items() if k.year == y and k.month == m and v[0] > 0)
@@ -379,10 +416,11 @@ class DailyPage(Page):
             self.sum_total.setText(f"월 합계  {M.signed_won(mo[0])}"); self.sum_total.setStyleSheet(f"color:{T.tone(mo[0])};background:transparent;")
             self.summary.setText(f"수익일 {p_days} · 손실일 {l_days} · 매도 {mo[1]}건 (이익 {mo[2]} · 손실 {mo[3]})")
             last_d = today.day if (y, m) == (today.year, today.month) else (0 if (y, m) > (today.year, today.month) else calendar.monthrange(y, m)[1])
-            vals, acc = [], 0.0
+            vals, tss, acc = [], [], 0.0
             for dd in range(1, last_d + 1):
                 acc += self.days.get(datetime.date(y, m, dd), [0.0])[0]; vals.append(acc)
-            self.spark_lbl.setText(f"{y}년 {m}월 일별 누적 실현손익 추세"); self.spark.set(vals, animate=False)
+                tss.append(int(datetime.datetime(y, m, dd, tzinfo=M.KST).timestamp() * 1000))
+            self.spark_lbl.setText(f"{y}년 {m}월 일별 누적 실현손익 추세"); self.spark.set(vals, animate=False, timestamps=tss)
     def _rebuild(self):
         rec = self._rec or {}
         days = {}; wk = [[0, 0, 0.0] for _ in range(7)]
