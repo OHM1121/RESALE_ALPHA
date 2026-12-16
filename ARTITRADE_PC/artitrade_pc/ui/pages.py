@@ -171,7 +171,7 @@ class HoldingsPage(Page):
         self._last_key = key
         groups = []
         for m in ("stock", "coin"):
-            for s, title in M.strategy_list(m):
+            for s, title in M.dashboard_list(m):
                 st = M.calc_stats(rec, m, s)
                 if st.positions: groups.append((m, s, title, st))
         sig = tuple((m, s, len(st.positions), tuple(round(M.pos_pnl(p)) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions)) for m, s, _, st in groups)

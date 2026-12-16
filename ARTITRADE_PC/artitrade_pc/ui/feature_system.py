@@ -99,12 +99,54 @@ class SystemCard(QtWidgets.QFrame):
     def verify_backup(self):
         self.note("최근 백업을 격리 폴더에서 검증 중…"); run_bg(lambda: {m: self.backup.verify_latest_in_quarantine(m) for m in ("stock", "coin")}, lambda r: self.note("검증 결과: " + json.dumps(r, ensure_ascii=False, default=str)[:600]))
 
+class PreloadCover(QtWidgets.QFrame):
+    """APK-parity start-up preload cover (showBoot / renderMeasuredStartupProgress): real measured QProgressBar + stage + ETA + cache pre-warming.
+    Covers the main content stack while engine + ledger + quotes warm up; bounded 40s watchdog or user skip dismisses cleanly without marking stale data fresh."""
+    def __init__(self, parent_stack):
+        super().__init__(parent_stack)
+        self.setObjectName("preload_cover")
+        self.setStyleSheet(f"QFrame#preload_cover{{background:{T.BG};}}")
+        lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(40, 40, 40, 40); lay.addStretch(1)
+        box, bl = card(margins=(28, 24, 28, 22), spacing=12); box.setMaximumWidth(560); box.setMinimumWidth(460)
+        bl.addWidget(label("ARTITRADE", 18, bold=True))
+        self.stage_lbl = label("기존 주문원장·주식/코인 엔진 사전 준비 중…", 11.5, bold=True); self.stage_lbl.setWordWrap(True); bl.addWidget(self.stage_lbl)
+        self.bar = QtWidgets.QProgressBar(); self.bar.setRange(0, 100); self.bar.setValue(0); self.bar.setFixedHeight(22); self.bar.setTextVisible(True)
+        self.bar.setStyleSheet(f"QProgressBar{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;text-align:center;color:{T.TEXT};font-weight:bold;}}QProgressBar::chunk{{background:{T.PROFIT};border-radius:7px;}}")
+        bl.addWidget(self.bar)
+        self.pct_lbl = label("0% · 작업량 확인 중", 10, color="#9fd0ff", bold=True); bl.addWidget(self.pct_lbl)
+        self.detail_lbl = label("원장과 실시간 시세를 미리 준비한 뒤 화면을 엽니다.", 9.5, muted=True); self.detail_lbl.setWordWrap(True); bl.addWidget(self.detail_lbl)
+        self.eta_lbl = label("", 9.5, color=T.WAIT); bl.addWidget(self.eta_lbl)
+        row = QtWidgets.QHBoxLayout(); row.addStretch(1)
+        self.skip_btn = _btn("먼저 화면 보기 (백그라운드 계속 준비)", lambda _=False: self.dismiss("사용자가 사전로딩 중 화면을 먼저 열었습니다 · 백그라운드 계속 준비 중"))
+        row.addWidget(self.skip_btn); bl.addLayout(row)
+        center = QtWidgets.QHBoxLayout(); center.addStretch(1); center.addWidget(box); center.addStretch(1)
+        lay.addLayout(center); lay.addStretch(1)
+        self._dismissed = False; self._note_cb = None
+    def dismiss(self, note=""):
+        if self._dismissed: return
+        self._dismissed = True; self.hide()
+        if note and self._note_cb: self._note_cb(note)
+    def sync_geometry(self):
+        if self.parentWidget() is not None: self.setGeometry(self.parentWidget().rect())
+    def apply_view(self, view):
+        if self._dismissed or not isinstance(view, dict): return
+        pct = int(view.get("percent") or 0)
+        self.bar.setValue(max(0, min(100, pct)))
+        self.stage_lbl.setText(str(view.get("stage") or "사전 준비 중…"))
+        self.pct_lbl.setText(str(view.get("percent_text") or f"{pct}%"))
+        self.detail_lbl.setText(str(view.get("detail") or ""))
+        self.eta_lbl.setText(str(view.get("eta") or ""))
+        if view.get("finished"):
+            self.bar.setValue(100 if view.get("engine_ready") else max(pct, 1))
+            note = str(view.get("exit_note") or "")
+            self.dismiss(note)
+
 class BootBanner(QtWidgets.QLabel):
-    """Start-up progress strip (showBoot / renderMeasuredStartupProgress): real measured percent and ETA only; hidden once the preload is complete."""
-    def __init__(self): super().__init__(); self.setStyleSheet("background:#10202a;color:#9fd0ff;border-bottom:1px solid #1f3b4d;padding:7px 16px;"); self.setWordWrap(True); self.hide()
-    def set(self, view):
-        if not view or view.get("complete") or not view.get("text"): self.hide(); return
-        self.setText(view["text"]); self.show()
+    """Thin post-preload note strip (shown only if watchdog/user left preload early while background recovery continues)."""
+    def __init__(self): super().__init__(); self.setStyleSheet("background:#10202a;color:#9fd0ff;border-bottom:1px solid #1f3b4d;padding:6px 16px;"); self.setWordWrap(True); self.hide()
+    def show_note(self, text):
+        if not text: self.hide(); return
+        self.setText(text); self.show()
 
 def install(win):
     hub, bridge, demo = win.hub, win.bridge, win.demo; tray = Tray(win); win.tray = tray
@@ -112,15 +154,48 @@ def install(win):
     errs = ErrorsPage(win); win.replace_page("errors", errs)
     backup = BK.DailyBackup(); autostart = SV.AutoStart(); sleep_guard = SV.SleepGuard(); card_ = SystemCard(win, backup, autostart, sleep_guard, tray); win.pages["settings"].col.insertWidget(1, card_); win.system_card = card_
     banner = BootBanner(); win.centralWidget().layout().itemAt(1).layout().insertWidget(1, banner) if win.centralWidget().layout() and win.centralWidget().layout().count() > 1 else None
-    tracker = BO.PreloadTracker(); last_exec = {"n": None}
+    cover = None
+    if not demo and bridge is not None:
+        cover = PreloadCover(win.stack); cover._note_cb = banner.show_note; cover.sync_geometry(); cover.show(); cover.raise_()
+        old_resize = win.resizeEvent
+        def _on_resize(ev):
+            old_resize(ev)
+            if cover is not None and not cover._dismissed: cover.sync_geometry(); cover.raise_()
+        win.resizeEvent = _on_resize
+    tracker = BO.PreloadTracker(); last_exec = {"n": None, "rec_id": None, "warmed": False}
+    def _warm_caches(d):
+        if last_exec["warmed"] or not (d.get("records") or {}): return
+        last_exec["warmed"] = True
+        try:
+            from . import strategy_board_pages as SB
+            SB.board_data(d)
+        except Exception: pass
+        try:
+            hp = (getattr(win, "history_pages", None) or {}).get("executions")
+            if hp is not None and hasattr(hp, "buckets"): hp.buckets.get(d)
+        except Exception: pass
     def on_data(d):
         try:
-            banner.set(tracker.tick(d.get("snapshot") or {}, d.get("records") or {}) if not demo else None)
-            n = sum(len(M.calc_stats(d.get("records") or {}, m, s).executions) for m in ("stock", "coin") for s, _ in M.strategy_list(m))
-            if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
-            last_exec["n"] = n; card_.refresh() if win.current == "settings" else None
+            rec = d.get("records") or {}; snap = d.get("snapshot") or {}
+            if cover is not None and not cover._dismissed:
+                if BO.ui_ready(rec): _warm_caches(d)
+                v = tracker.tick(snap, rec); cover.sync_geometry(); cover.apply_view(v)
+                if v.get("finished") and v.get("engine_ready"): banner.hide()
+            if id(rec) != last_exec["rec_id"]:
+                last_exec["rec_id"] = id(rec)
+                n = sum(len(M._first_list(M.ledger(rec, m, s), "executions", "fills", "transactions", "trades")) for m in ("stock", "coin") for s, _ in M.strategy_list(m))
+                if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
+                last_exec["n"] = n
+            if win.current == "settings": card_.refresh()
         except Exception as e: F.add_fault("system_screen_update", e)
     hub.updated.connect(on_data)
+    if cover is not None:
+        pt = QtCore.QTimer(win)
+        def _ptick():
+            if cover._dismissed: pt.stop(); return
+            d = getattr(hub, "last", None) or {}
+            v = tracker.tick(d.get("snapshot") or {}, d.get("records") or {}); cover.sync_geometry(); cover.apply_view(v)
+        pt.timeout.connect(_ptick); pt.start(900)
     old = win.closeEvent
     def closeEvent(ev):
         if tray.close_to_tray(ev): return
