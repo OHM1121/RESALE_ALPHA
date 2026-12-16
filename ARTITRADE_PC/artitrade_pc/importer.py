@@ -122,10 +122,9 @@ def apply_pending():
     import importlib; li = importlib.import_module("ledger_import_v183")
     gmo_only = bool(r.get("gmo_only")); files_dir = paths.data_root() / "files"
     info = inspect_source(r.get("folder", ""))
-    if not info.get("ok"):
-        res = info
-    elif info["kind"] == "split" and info.get("is_ledger_backup"):
-        raw = li.restore_gmo_json(info["folder"], str(files_dir)) if gmo_only else li.restore_json(info["folder"], str(files_dir), "1" if r.get("replace_existing") else "")
+    if (not info.get("ok")) or (info["kind"] == "split" and info.get("is_ledger_backup")):
+        src_folder = info["folder"] if info.get("ok") else r["folder"]
+        raw = li.restore_gmo_json(src_folder, str(files_dir)) if gmo_only else li.restore_json(src_folder, str(files_dir), "1" if r.get("replace_existing") else "")
         res = json.loads(raw)
     else:
         tmp = files_dir / "ARTITRADE_IMPORT_TMP"
