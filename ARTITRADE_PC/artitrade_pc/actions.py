@@ -23,25 +23,26 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None, lock=None
             QtCore.QTimer.singleShot(0, lambda: page.set_result(msg))
         threading.Thread(target=work, daemon=True).start()
     def do_import():
-        picked, _ = QtWidgets.QFileDialog.getOpenFileName(win, "원장 백업 ZIP 파일 선택 (분할 백업이면 PART_001 또는 아무 파트 ZIP 선택)", "", "원장 백업 ZIP (*.zip);;모든 파일 (*.*)")
-        if not picked: return
+        picked_list, _ = QtWidgets.QFileDialog.getOpenFileNames(win, "원장 백업 ZIP 파일 선택 (전체 선택 Ctrl+A 또는 1개만 선택해도 전체 파트 자동 복원)", "", "원장 백업 ZIP (*.zip);;모든 파일 (*.*)")
+        if not picked_list: return
         from . import importer
-        info = importer.inspect_source(picked)
+        info = importer.inspect_source(picked_list)
         if not info.get("ok"):
-            QtWidgets.QMessageBox.warning(win, "원장 가져오기", f"선택한 파일에서 유효한 원장 백업을 찾지 못했습니다.\n\n파일: {picked}\n사유: {info.get('reason', '')} {info.get('detail', '')}")
+            QtWidgets.QMessageBox.warning(win, "원장 가져오기", f"선택한 파일에서 유효한 원장 백업을 찾지 못했습니다.\n\n선택 수: {len(picked_list)}개\n사유: {info.get('reason', '')} {info.get('detail', '')}")
             return
         if info.get("kind") == "split" and info.get("parts", 0) < info.get("expected_parts", 1):
             QtWidgets.QMessageBox.warning(win, "원장 가져오기", f"분할 백업 파트가 일부 빠졌습니다.\n\n확인됨: {info.get('parts')}개 / 전체 {info.get('expected_parts')}개\n같은 폴더에 모든 PART ZIP 파일을 두고 다시 시도하세요.")
             return
-        summary = f"확인된 백업: {info.get('name', '')} ({info.get('parts', 1)}개 파트)"
+        req_path = info.get("first") or info.get("zip") or picked_list[0]
+        summary = f"확인된 전체 원장 백업: 총 {info.get('parts', 1)}개 파트 모두 준비됨 ({info.get('name', '')})"
         box = QtWidgets.QMessageBox(win); box.setWindowTitle("원장 가져오기")
-        box.setText(f"{summary}\n\n프로그램을 다시 시작하면서 이 백업으로 원장을 가져옵니다(엔진이 열기 전에 처리).\n\n• 전체 원장 가져오기: 기존 원장 폴더는 .before_import_ 이름으로 보관하고 백업 전체로 교체합니다.\n• 수급매매만 복원: 백업의 수급매매 계좌만 넣고 나머지 기록은 유지합니다.")
+        box.setText(f"{summary}\n\n프로그램을 다시 시작하면서 위 전체 파트를 합쳐 원장을 복원합니다(엔진이 열기 전에 처리).\n\n• 전체 원장 가져오기: 기존 원장 폴더는 .before_import_ 이름으로 보관하고 백업 전체로 교체합니다.\n• 수급매매만 복원: 백업의 수급매매 계좌만 넣고 나머지 기록은 유지합니다.")
         btn_full = box.addButton("전체 원장 가져오기", QtWidgets.QMessageBox.AcceptRole)
         btn_gmo = box.addButton("수급매매만 복원", QtWidgets.QMessageBox.ActionRole)
         box.addButton("취소", QtWidgets.QMessageBox.RejectRole); box.exec()
         clicked = box.clickedButton()
         if clicked not in (btn_full, btn_gmo): return
-        importer.request(picked, True, gmo_only=(clicked is btn_gmo))
+        importer.request(req_path, True, gmo_only=(clicked is btn_gmo))
         import os, sys, subprocess
         args = [sys.executable] + ([] if getattr(sys, "frozen", False) else ["-X", "utf8", "-m", "artitrade_pc.app"])
         env = _clean_relaunch_env()

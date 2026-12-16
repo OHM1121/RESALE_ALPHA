@@ -290,6 +290,13 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
             self.assertEqual(info["parts"], 2)
             self.assertEqual(info["expected_parts"], 2)
             self.assertTrue(info["first"].endswith("PART_001_OF_002.zip"))
+            # Ctrl+A multi-file selection (all parts + extra json) also resolves the complete split set
+            extra = d / "ANALYSIS_READY.json"
+            extra.write_text("{}", encoding="utf-8")
+            minfo = importer.inspect_source([str(extra), str(p2), str(p1)])
+            self.assertTrue(minfo["ok"])
+            self.assertEqual(minfo["parts"], 2)
+            self.assertTrue(minfo["first"].endswith("PART_001_OF_002.zip"))
             # Single plain ledger ZIP also recognized
             single = d / "latest_ledger.zip"
             with zipfile.ZipFile(single, "w") as z:

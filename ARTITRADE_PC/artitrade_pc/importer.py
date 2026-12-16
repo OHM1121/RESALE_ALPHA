@@ -31,7 +31,18 @@ def _zip_has_ledger(p: pathlib.Path) -> bool:
         return False
 
 def inspect_source(target) -> dict:
-    """Inspect a user-selected ZIP file or folder. Supports split backups (any part clicked), non-standard split bundles, and single-file ledger ZIPs."""
+    """Inspect user-selected ZIP file(s) or a folder. Supports multi-file Ctrl+A selection, any single split part, non-standard split bundles, and single-file ledger ZIPs."""
+    if isinstance(target, (list, tuple)):
+        zips = [pathlib.Path(str(x)).expanduser() for x in target if str(x).lower().endswith(".zip") and pathlib.Path(str(x)).expanduser().is_file()]
+        if not zips:
+            return {"ok": False, "reason": "NO_ZIP_FILES_SELECTED"}
+        for zp in sorted(zips, key=lambda x: x.name):
+            sp = _resolve_split_from_file(zp)
+            if sp: return sp
+        for zp in sorted(zips, key=lambda x: (x.stat().st_mtime, x.name), reverse=True):
+            if _zip_has_ledger(zp):
+                return {"ok": True, "kind": "single_zip", "zip": str(zp), "folder": str(zp.parent), "parts": 1, "expected_parts": 1, "is_ledger_backup": False, "name": zp.name}
+        return {"ok": False, "reason": "ZIP_HAS_NO_LEDGER_OR_PARTS", "detail": zips[0].name}
     p = pathlib.Path(str(target or "")).expanduser()
     if p.is_file():
         if p.suffix.lower() != ".zip":
