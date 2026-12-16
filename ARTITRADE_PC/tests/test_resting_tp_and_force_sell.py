@@ -1,0 +1,134 @@
+"""Regression tests for 0.3.5:
+1) GMO resting TP: print between unrounded target and up_tick price must not lock TP_PENDING;
+   stuck TP_PENDING recovers via catch_up; NXT prints trigger resting TP.
+2) Stock MA resting TP: StockBarEvidence.fill fills on exact target touch (high == ceil(target)).
+3) Force-sell (stock & coin): PC manual_sell_fields handles symbol/A-prefix/_NX/holding_qty/position_id;
+   strategy_board holding_card 강제매도 button handles clicked(bool) without TypeError;
+   android_manual_paper_sell_v085 normalizes stock A-prefix/_NX codes.
+"""
+import datetime as dt
+import json
+import sqlite3
+import sys
+import tempfile
+import types
+import unittest
+from decimal import Decimal
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+ENGINE_PY = REPO / "ARTITRADE_ANDROID" / "app" / "src" / "main" / "python"
+if str(ENGINE_PY) not in sys.path:
+    sys.path.insert(0, str(ENGINE_PY))
+
+KST = dt.timezone(dt.timedelta(hours=9))
+
+
+class StockMaExactTargetTouch(unittest.TestCase):
+    def test_exact_target_high_fills_when_volume_covers_qty(self):
+        import blind_stage_fix_v0850 as bsf
+
+        with tempfile.TemporaryDirectory() as td:
+            db = Path(td) / "bars.sqlite3"
+            cx = sqlite3.connect(str(db))
+            cx.execute("CREATE TABLE bars(code TEXT, frame TEXT, ts TEXT, open REAL, high REAL, low REAL, close REAL, volume REAL, source TEXT)")
+            cx.execute(
+                "INSERT INTO bars VALUES(?,?,?,?,?,?,?,?,?)",
+                ("005930", "1m", "20261215090500", 10200, 10300, 10190, 10290, 50, "KRX_OFFICIAL"),
+            )
+            cx.commit()
+            cx.close()
+
+            ev = bsf.StockBarEvidence(lambda: sqlite3.connect(str(db)))
+            since_ms = int(dt.datetime(2026, 12, 15, 9, 0, 0, tzinfo=KST).timestamp() * 1000)
+            until_ms = int(dt.datetime(2026, 12, 15, 10, 0, 0, tzinfo=KST).timestamp() * 1000)
+            res = ev.fill({"symbol": "005930"}, since_ms, Decimal("10300"), Decimal("10"), until_ms)
+            self.assertIsNotNone(res)
+            self.assertEqual(res["price"], Decimal("10300"))
+
+
+class GmoRestingTpStuckAndNxt(unittest.TestCase):
+    def test_print_below_up_tick_does_not_lock_tp_pending_and_nxt_fills(self):
+        from artitrade_pc import core
+        cdir = str(core.prepare_core())
+        if cdir not in sys.path:
+            sys.path.insert(0, cdir)
+        import gmo_resting_tp_v0560 as resting
+        import gmo_held_exit_v0550 as held
+        from projectgmo.engine import Engine, Position, Quote
+
+        eng = Engine()
+        # Entry 81,400 with 4% target -> unrounded 84,656 -> up_tick 84,700
+        buy_at = dt.datetime(2026, 12, 15, 9, 5, 0, tzinfo=KST).isoformat()
+        p = Position(code="267270", name="HD건설기계", entry_date="2026-12-15", session_type="REGULAR", entry_price=81400.0, qty=4, total_qty=4, cost_basis=81400.0 * 4, first_profit_target=0.04)
+        eng.positions["267270"] = p
+        eng.buy_fills.append({"code": "267270", "time": buy_at, "qty": 4, "price": 81400})
+        self.assertEqual(resting.resting_price(p), 84700)
+
+        # Print at 84,660 (between 84,656 and 84,700): must NOT lock TP_PENDING
+        q_low = Quote("267270", dt.datetime(2026, 12, 15, 9, 10, 0, tzinfo=KST).isoformat(), 1, 84660.0, 0, 0, 0, 0, "KRX", 0)
+        resting.trigger_resting(eng, p, q_low)
+        self.assertEqual(p.stage, "NORMAL")
+        self.assertFalse(p.first_profit_triggered)
+
+        # NXT print at 84,700 must be recorded and fill at 84,700
+        held._STATE["held"] = frozenset({"267270"})
+        held._STATE["touches"].clear()
+        import threading
+        gmo_stub = types.SimpleNamespace(engine=eng, _lock=threading.RLock(), _persist=lambda _f: None)
+        runner_stub = types.SimpleNamespace(gmo=gmo_stub, store=types.SimpleNamespace(write_runtime_error=lambda *a: None))
+        nxt_at = dt.datetime(2026, 12, 15, 16, 10, 0, tzinfo=KST).isoformat()
+        held.record_ingress(runner_stub, ("267270", "KRX", "HD건설기계", "", 84700, 10, nxt_at, "NXT", nxt_at))
+        self.assertIn("267270", held._STATE["touches"])
+        resting.install()
+        self.assertEqual(held.apply_touches(runner_stub), 1)
+        self.assertGreater(p.first_filled_qty, 0)
+
+
+class ForceSellStockAndCoin(unittest.TestCase):
+    def test_manual_sell_fields_all_shapes(self):
+        try:
+            from artitrade_pc.ui.dialogs import manual_sell_fields
+        except ModuleNotFoundError:
+            self.skipTest("PySide6 not installed in this Python")
+        # MarketTrend stock: uses symbol + position_id, market='stock'
+        self.assertEqual(manual_sell_fields({"symbol": "A005930", "market": "stock", "position_id": "17", "holding_qty": 5}, "stock", "trend"), ("005930", "5", 17))
+        # Stock NXT suffix
+        self.assertEqual(manual_sell_fields({"code": "267270_NX", "qty": 4, "id": 3}, "stock", "ma"), ("267270", "4", 3))
+        # Coin MarketTrend: uses symbol + source_position_id, market='coin'
+        self.assertEqual(manual_sell_fields({"symbol": "KRW-BTC", "market": "coin", "source_position_id": 9, "qty": "0.01"}, "coin", "trend"), ("KRW-BTC", "0.01", 9))
+        # GMO: no integer id required
+        self.assertEqual(manual_sell_fields({"code": "267270", "qty": 3}, "stock", "gmo"), ("267270", "3", -1))
+
+    def test_holding_card_force_sell_button_accepts_clicked_bool(self):
+        try:
+            from PySide6 import QtWidgets
+            from artitrade_pc.ui.strategy_board_pages import holding_card
+        except ModuleNotFoundError:
+            self.skipTest("PySide6 not installed in this Python")
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        hits = []
+        card = holding_card(
+            {"code": "005930", "name": "삼성전자", "qty": 2, "entry_price": 70000, "last_price": 71000, "id": 1},
+            "stock", "ma", 2000.0, 1.4, "#62beff", True,
+            on_sell=lambda p, m, s: hits.append((p["code"], m, s)),
+        )
+        sell_btn = next(b for b in card.findChildren(QtWidgets.QPushButton) if b.text() == "강제매도")
+        sell_btn.click()
+        self.assertEqual(hits, [("005930", "stock", "ma")])
+
+    def test_manual_sell_normalizes_stock_prefix_and_nx(self):
+        import android_manual_paper_sell_v085 as ms
+        # Without running engine it reaches STRATEGY_NOT_RUNNING (past INVALID_STOCK_SYMBOL!)
+        for raw_code in ("A005930", "005930_NX", "005930"):
+            res = json.loads(ms.perform({
+                "market": "stock", "strategy": "ma", "code": raw_code,
+                "position_id": 1, "expected_qty": "2", "percent": 100,
+                "request_id": "12345678-1234-5678-1234-567812345678",
+                "user_confirmed": True,
+            }))
+            self.assertNotEqual(res.get("error"), "INVALID_STOCK_SYMBOL")
+
+
+if __name__ == "__main__":
+    unittest.main()

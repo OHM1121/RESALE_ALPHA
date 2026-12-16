@@ -60,17 +60,22 @@ def _lag(tick):
 
 
 def held_target(gmo, code):
-    """First take-profit price of a held position, or None."""
+    """First take-profit resting price (rounded up to a valid tick) of a held position, or None."""
     pos = gmo.engine.positions.get(code)           # lock-free read: this runs on the feed worker, which must never wait for the GMO lock
     if pos is None or getattr(pos, "qty", 0) <= 0:
         return None
-    return float(pos.entry_price) * (1 + float(pos.first_profit_target)), pos.stage, bool(pos.first_profit_triggered)
+    try:
+        import gmo_resting_tp_v0560 as resting
+        tp = float(resting.resting_price(pos))
+    except Exception:
+        tp = float(pos.entry_price) * (1 + float(pos.first_profit_target))
+    return tp, pos.stage, bool(pos.first_profit_triggered)
 
 
 def record_ingress(runner, tick):
-    """Count a KRX print of a held GMO code at the feed ingress (before the queue)."""
+    """Count a KRX/NXT print of a held GMO code at the feed ingress (before the queue)."""
     try:
-        if len(tick) < 9 or tick[7] != "KRX":
+        if len(tick) < 9 or tick[7] not in ("KRX", "NXT"):
             return
         code = str(tick[0])
         if code not in _STATE["held"]:
@@ -83,11 +88,11 @@ def record_ingress(runner, tick):
         if price > s["ingress_max"]:
             s["ingress_max"], s["ingress_max_at"] = price, str(tick[6])
         target = held_target(runner.gmo, code)
-        if target and price >= target[0] and not target[2] and not s["touch_at"]:
+        if target and price >= target[0] and (not target[2] or target[1] == "TP_PENDING") and not s["touch_at"]:
             s["touch_at"], s["touch_price"] = str(tick[6]), price
-        if target and price >= target[0] and not target[2] and target[1] == "NORMAL" and code not in _STATE["touches"]:
-            # 0.5.6: the first print at/after the target is kept for the resting take-profit (applied by the watchdog under the GMO lock)
-            _STATE["touches"][code] = (price, str(tick[8]), str(tick[6]))
+        if target and price >= target[0] and ((not target[2] and target[1] == "NORMAL") or target[1] == "TP_PENDING") and code not in _STATE["touches"]:
+            # 0.5.6: the first print at/after the resting target is kept for the resting take-profit (applied by the watchdog under the GMO lock)
+            _STATE["touches"][code] = (price, str(tick[8]), str(tick[6]), str(tick[7]))
     except Exception:
         pass
 
@@ -104,7 +109,7 @@ def check_touches(runner, now_mono=None):
         if (_now() - touched).total_seconds() < TOUCH_GRACE:
             continue
         target = held_target(runner.gmo, code)
-        if target is None or target[2]:
+        if target is None or (target[2] and target[1] != "TP_PENDING"):
             _STATE["reported"].add(code)
             continue
         _STATE["reported"].add(code)
@@ -122,12 +127,14 @@ def apply_touches(runner):
     gmo = runner.gmo
     eng = gmo.engine
     done = 0
-    for code, (price, exchange_iso, _seen) in list(_STATE["touches"].items()):
+    for code, item in list(_STATE["touches"].items()):
+        price, exchange_iso, _seen = item[0], item[1], item[2]
+        venue = item[3] if len(item) >= 4 else "KRX"
         try:
             with gmo._lock:
                 p = eng.positions.get(code)
-                if (p is None or p.qty <= 0 or p.stage != "NORMAL" or p.first_profit_triggered or p.blocked
-                        or price < float(p.entry_price) * (1 + float(p.first_profit_target))):
+                if (p is None or not resting._needs_first_tp(eng, p)
+                        or price < resting.resting_price(p)):
                     _STATE["touches"].pop(code, None)
                     continue
                 placed = resting.placed_at(eng, code)
@@ -135,7 +142,7 @@ def apply_touches(runner):
                 if placed is not None and moment <= placed:
                     _STATE["touches"].pop(code, None)          # the print is older than the order: it cannot have filled it
                     continue
-                quote = Quote(code, exchange_iso, max(1, int(p.last_day)), float(price), 0.0, 0.0, 0.0, 0.0, "KRX", 0.0)
+                quote = Quote(code, exchange_iso, max(1, int(p.last_day)), float(price), 0.0, 0.0, 0.0, 0.0, venue, 0.0)
                 eng._trigger_first_tp(p, quote)
                 gmo._persist(True)
             _STATE["touches"].pop(code, None)
@@ -161,7 +168,9 @@ def offer_latest(runner):
     for code in codes:
         try:
             tick = runner.latest_krx_trade(code)
-            if not tick or len(tick) < 9 or tick[7] != "KRX":
+            if (not tick or len(tick) < 9) and hasattr(runner, "latest_trade"):
+                tick = runner.latest_trade(code)
+            if not tick or len(tick) < 9 or tick[7] not in ("KRX", "NXT"):
                 continue
             s = _stats(code)
             if _STATE["offered"].get(code) == tick[6]:

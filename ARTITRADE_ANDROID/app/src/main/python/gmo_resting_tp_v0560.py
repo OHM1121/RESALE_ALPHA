@@ -57,23 +57,33 @@ def trigger_resting(engine, position, quote):
     if position.blocked:
         engine._log(position.code, "EXIT_CONDITION_WHILE_BLOCKED", "FIRST_TP; blocked=" + str(position.blocked), quote.at)
         return
-    engine._cancel_pending_buys(position.code, "profit milestone stops buy remainder", quote.at)
-    position.first_profit_triggered = True
-    position.stage = "TP_PENDING"
-    position.protected_peak = max(position.protected_peak, quote.last)
     remaining = first_sale_quantity(engine, position)
     if not remaining:
         return
     price = resting_price(position)
+    if quote.last + 1e-9 < price:
+        return
+    engine._cancel_pending_buys(position.code, "profit milestone stops buy remainder", quote.at)
+    position.first_profit_triggered = True
+    position.stage = "TP_PENDING"
+    position.protected_peak = max(position.protected_peak, quote.last)
     purpose = "TP%d_FIRST_20PCT" % int(round(position.first_profit_target * 100))
-    order = engine._order(position.code, "SELL", purpose, price, price, min(position.qty, remaining), quote.at)
-    position.pending_sell_id = order.id
-    if quote.last + 1e-9 >= price:
-        try:
-            engine.fill(order.id, order.requested, price, quote.at)
-            engine._log(position.code, "RESTING_TP_FILL_V0560", "%s %d@%d by a print at %s (resting sell at the target; no book, no freshness gate)" % (order.id, order.requested, price, quote.last), quote.at)
-        except ValueError as exc:
-            engine._log(position.code, "RESTING_TP_FILL_REFUSED_V0560", "%s %s" % (order.id, str(exc)[:160]), quote.at)
+    order = None
+    if position.pending_sell_id:
+        existing = engine.orders.get(position.pending_sell_id)
+        if existing is not None and getattr(existing, "state", "") in ("NEW", "OPEN", "PARTIAL") and (int(getattr(existing, "requested", 0)) - int(getattr(existing, "filled", 0))) > 0:
+            order = existing
+    if order is None:
+        order = engine._order(position.code, "SELL", purpose, price, price, min(position.qty, remaining), quote.at)
+        position.pending_sell_id = order.id
+    fill_qty = min(int(position.qty), int(getattr(order, "requested", remaining)) - int(getattr(order, "filled", 0)))
+    if fill_qty <= 0:
+        return
+    try:
+        engine.fill(order.id, fill_qty, price, quote.at)
+        engine._log(position.code, "RESTING_TP_FILL_V0560", "%s %d@%d by a print at %s (resting sell at the target; no book, no freshness gate)" % (order.id, fill_qty, price, quote.last), quote.at)
+    except ValueError as exc:
+        engine._log(position.code, "RESTING_TP_FILL_REFUSED_V0560", "%s %s" % (order.id, str(exc)[:160]), quote.at)
 
 
 BAR_SECONDS = {"1m": 60, "5m": 300}
@@ -110,10 +120,18 @@ def peak_after(conn, code, start_stamp):
         return 0.0
 
 
+def _needs_first_tp(engine, p):
+    if p is None or p.qty <= 0 or p.blocked:
+        return False
+    if first_sale_quantity(engine, p) <= 0:
+        return False
+    return (p.stage == "NORMAL" and not p.first_profit_triggered) or p.stage == "TP_PENDING"
+
+
 def catch_up(runner, now=None):
     """After a restart, a feed gap or a phone that was off: a resting sell that the exchange would have filled while the app was blind is filled now.
 
-    For every held position still in stage NORMAL: the earliest candle after the order whose high reached the resting price is the evidence
+    For every held position still waiting for its first take-profit (NORMAL or stuck TP_PENDING): the earliest candle after the order whose high reached the resting price is the evidence
     (official Kiwoom candles are in `bars`, labelled by source). The sale is booked at the resting price at that candle's end; the later app-evaluated exit
     rules (+2 % floor, peak -3 %, ...) are NOT replayed: an app-managed exit that the app was not running for would not have executed in real trading either.
     Returns the number of fills.
@@ -123,14 +141,14 @@ def catch_up(runner, now=None):
     eng = gmo.engine
     done = 0
     try:
-        codes = [c for c, p in list(eng.positions.items()) if p.qty > 0 and p.stage == "NORMAL" and not p.first_profit_triggered and not p.blocked]
+        codes = [c for c, p in list(eng.positions.items()) if _needs_first_tp(eng, p)]
     except Exception:
         return 0
     for code in codes:
         try:
             with gmo._lock:
                 p = eng.positions.get(code)
-                if p is None or p.stage != "NORMAL" or p.first_profit_triggered or p.blocked or p.qty <= 0:
+                if not _needs_first_tp(eng, p):
                     continue
                 placed = placed_at(eng, code)
                 if placed is None:
@@ -144,7 +162,7 @@ def catch_up(runner, now=None):
                 peak = peak_after(conn, code, stamp)
             with gmo._lock:
                 p = eng.positions.get(code)
-                if p is None or p.stage != "NORMAL" or p.first_profit_triggered or p.blocked or p.qty <= 0:
+                if not _needs_first_tp(eng, p):
                     continue
                 if resting_price(p) != price or placed_at(eng, code) != placed:
                     continue                                   # the position changed meanwhile: decide again next round

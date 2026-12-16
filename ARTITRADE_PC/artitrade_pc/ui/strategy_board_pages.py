@@ -115,7 +115,7 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     if with_actions and (not vshort or strategy in ("swap", "panic")):
         acts = QtWidgets.QHBoxLayout(); acts.setContentsMargins(0, 8, 0, 0); acts.setSpacing(6)
         def btn(text, slot): b = QtWidgets.QPushButton(text); b.setFixedHeight(35); b.setFont(T.app_font(pt(12))); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;color:{T.TEXT};}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot); return b
-        acts.addWidget(btn("강제매도", lambda: on_sell and on_sell(p, market, strategy)), 1); acts.addWidget(btn("정책이력", lambda: on_policy and on_policy(p, market, strategy)), 1)
+        acts.addWidget(btn("강제매도", lambda _=False: on_sell and on_sell(p, market, strategy)), 1); acts.addWidget(btn("정책이력", lambda _=False: on_policy and on_policy(p, market, strategy)), 1)
         key = B.holding_drawer_key(p, market, strategy); expanded = expanded if expanded is not None else set()
         why = lbl(B.position_buy_reason(p), 12, "#b5cadd", single=False); why.setVisible(key in expanded); why.setContentsMargins(0, 6, 0, 0)
         rb = btn("매수 근거 ▴" if key in expanded else "매수 근거 ▾", lambda: None)

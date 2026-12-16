@@ -8,12 +8,42 @@ class _Bg(QtCore.QObject):
     done = QtCore.Signal(object)
 def run_bg(fn, on_done):
     """Run fn off the GUI thread, deliver the result on the GUI thread."""
-    b = _Bg(); b.done.connect(on_done); b._keep = b
+    b = _Bg()
+    def _finish(r):
+        b._keep = None; on_done(r)
+    b.done.connect(_finish); b._keep = b
     def work():
         try: r = fn()
         except Exception as e: r = {"ok": False, "error": type(e).__name__, "detail": str(e)}
         b.done.emit(r)
     threading.Thread(target=work, daemon=True).start()
+
+def manual_sell_fields(position, market, owner):
+    """Extract (code, qty_str, pid_int) across every stock/coin strategy row shape (code/symbol/market, qty/quantity/holding_qty, id/position_id/source_position_id)."""
+    p = position or {}
+    code = ""
+    for k in ("code", "symbol", "market"):
+        v = str(p.get(k) or "").strip()
+        if v and v not in ("stock", "coin"):
+            code = v; break
+    if market == "stock":
+        if code.endswith("_NX"): code = code[:-3]
+        if code.startswith("A") and len(code) == 7 and code[1:].isdigit(): code = code[1:]
+    qty = ""
+    for k in ("qty", "quantity", "holding_qty"):
+        v = p.get(k)
+        if v is not None and str(v).strip() != "":
+            qty = str(v).strip(); break
+    pid = -1
+    for k in ("id", "position_id", "source_position_id"):
+        v = p.get(k)
+        if v is None or isinstance(v, bool) or str(v).strip() == "": continue
+        try:
+            n = int(str(v).strip())
+            if n >= 0: pid = n; break
+        except ValueError:
+            pass
+    return code, qty, pid
 
 def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: None):
     whole_only = owner in ("swap", "panic")
@@ -24,8 +54,8 @@ def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: Non
         rb = QtWidgets.QRadioButton(t); rb.setChecked(i == 0); grp.addButton(rb); lay.addWidget(rb); rbs.append((rb, pct))
     bb = QtWidgets.QDialogButtonBox(); ok = bb.addButton("매도 실행", QtWidgets.QDialogButtonBox.AcceptRole); bb.addButton("취소", QtWidgets.QDialogButtonBox.RejectRole); lay.addWidget(bb); bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
     if d.exec() != QtWidgets.QDialog.Accepted: return
-    pct = next(p for rb, p in rbs if rb.isChecked()); code = str(position.get("code") or position.get("market") or ""); qty = str(position.get("qty", position.get("quantity", ""))); pid = position.get("id", -1)
-    if not code or not qty or (owner != "gmo" and (not isinstance(pid, int) or pid < 0)):
+    pct = next(p for rb, p in rbs if rb.isChecked()); code, qty, pid = manual_sell_fields(position, market, owner)
+    if not code or not qty or (owner != "gmo" and pid < 0):
         QtWidgets.QMessageBox.information(parent, "강제매도 확인 불가", "종목·보유수량·원장 ID를 확인할 수 없습니다."); return
     rid = str(uuid.uuid4()); req = {"market": market, "strategy": owner, "code": code, "position_id": pid, "expected_qty": qty, "percent": pct, "request_id": rid, "user_confirmed": True}
     def done(res):
