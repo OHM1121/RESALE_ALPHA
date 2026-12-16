@@ -12,10 +12,10 @@ class SingleInstance:
     """One host per data folder (plan 3-2 / 3-7): an OS file lock that dies with the process."""
     def __init__(self): self.fh = None
     def acquire(self, wait_sec: float = 0.0) -> bool:
-        paths.data_root().mkdir(parents=True, exist_ok=True)
+        lf = paths.lock_file(); lf.parent.mkdir(parents=True, exist_ok=True)
         deadline = time.monotonic() + max(0.0, float(wait_sec or 0.0))
         while True:
-            fh = open(paths.data_root() / "host.lock", "a+")
+            fh = open(lf, "a+")
             try:
                 if sys.platform == "win32":
                     import msvcrt; fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)

@@ -43,6 +43,8 @@ def _now_kst(ts: float | None = None) -> str:
 def default_folder() -> pathlib.Path:
     if os.environ.get("ARTITRADE_PC_HOME"):
         return paths.data_root() / "live_share"
+    if paths.has_custom_data_root():
+        return paths.data_root() / "ARTITRADE_LIVE"
     desk = pathlib.Path.home() / "Desktop"
     if desk.is_dir():
         return desk / "ARTITRADE_LIVE"

@@ -260,12 +260,12 @@ class ErrorsPage(Page):
 
 class SettingsPage(Page):
     """Info + the ledger actions of the phone drawer (전체 원장 백업 / 원장 가져오기). Actions are delegated to the window (they stop/restart the engine)."""
-    import_requested = QtCore.Signal(); backup_requested = QtCore.Signal(); open_folder_requested = QtCore.Signal(); keys_requested = QtCore.Signal(); pause_requested = QtCore.Signal(); export_requested = QtCore.Signal(str)
+    import_requested = QtCore.Signal(); backup_requested = QtCore.Signal(); open_folder_requested = QtCore.Signal(); change_root_requested = QtCore.Signal(); keys_requested = QtCore.Signal(); pause_requested = QtCore.Signal(); export_requested = QtCore.Signal(str)
     mirror_toggle_requested = QtCore.Signal(bool); mirror_folder_requested = QtCore.Signal(); mirror_interval_requested = QtCore.Signal(int); mirror_now_requested = QtCore.Signal(); mirror_open_requested = QtCore.Signal()
     def __init__(self):
         super().__init__(); c, cl = card(margins=(18, 14, 18, 14), spacing=8); self.col.addWidget(c); cl.addWidget(label("설정 · 관리", 13, bold=True)); self.info = label("", 10, muted=True); self.info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); cl.addWidget(self.info)
         row = QtWidgets.QHBoxLayout()
-        for txt, sig in (("API 키 입력…", self.keys_requested), ("전략 운영 정지·재개…", self.pause_requested), ("원장 가져오기…", self.import_requested), ("전체 원장 백업…", self.backup_requested), ("데이터 폴더 열기", self.open_folder_requested)):
+        for txt, sig in (("API 키 입력…", self.keys_requested), ("전략 운영 정지·재개…", self.pause_requested), ("원장 가져오기…", self.import_requested), ("전체 원장 백업…", self.backup_requested), ("데이터 폴더 변경…", self.change_root_requested), ("데이터 폴더 열기", self.open_folder_requested)):
             b = QtWidgets.QPushButton(txt); b.setProperty("class", "act"); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(sig); row.addWidget(b)
         row.addStretch(1); cl.addLayout(row); row2 = QtWidgets.QHBoxLayout()
         for txt, key in (("코인 오류 ZIP", "export_errors_coin"), ("주식 오류 ZIP", "export_errors_stock"), ("연구 자료 ZIP", "export_research")):

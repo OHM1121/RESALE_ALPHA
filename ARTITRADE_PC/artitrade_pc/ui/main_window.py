@@ -43,7 +43,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar)
         self.banner = label("", 9.5, color=T.LOSS); self.banner.setWordWrap(True); self.banner.setStyleSheet("color:#ff9aa9;background:#2a1217;border-bottom:1px solid #5a1c28;padding:8px 16px;"); self.banner.hide(); right.addWidget(self.banner)
         right.addWidget(self.stack, 1)
-        sp = self.pages["settings"]; sp.import_requested.connect(lambda: self._run_action("import")); sp.backup_requested.connect(lambda: self._run_action("backup")); sp.export_requested.connect(self._run_action); sp.open_folder_requested.connect(self.open_folder)
+        sp = self.pages["settings"]; sp.import_requested.connect(lambda: self._run_action("import")); sp.backup_requested.connect(lambda: self._run_action("backup")); sp.export_requested.connect(self._run_action); sp.change_root_requested.connect(lambda: self._run_action("change_root")); sp.open_folder_requested.connect(self.open_folder)
         self.pages["home"].open_strategy.connect(lambda m, s: self.go(f"{m}/{s}" if f"{m}/{s}" in self.pages else "home"))
         for k, pg in self.pages.items():
             if hasattr(pg, "sell_requested"): pg.sell_requested.connect(self.sell)

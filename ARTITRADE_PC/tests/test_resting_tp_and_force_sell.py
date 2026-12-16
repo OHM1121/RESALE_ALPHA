@@ -246,13 +246,13 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         try:
             self.assertIs(win.actions, shared_actions)
             called = []
-            for k in ("import", "backup", "export_errors_coin", "export_errors_stock", "export_research"):
+            for k in ("import", "backup", "change_root", "export_errors_coin", "export_errors_stock", "export_research"):
                 shared_actions[k] = (lambda kk=k: called.append(kk))
             sp = win.pages["settings"]
             for btn in sp.findChildren(QtWidgets.QPushButton):
-                if btn.text() in ("원장 가져오기…", "전체 원장 백업…", "코인 오류 ZIP", "주식 오류 ZIP", "연구 자료 ZIP"):
+                if btn.text() in ("원장 가져오기…", "전체 원장 백업…", "데이터 폴더 변경…", "코인 오류 ZIP", "주식 오류 ZIP", "연구 자료 ZIP"):
                     btn.click()
-            self.assertEqual(set(called), {"import", "backup", "export_errors_coin", "export_errors_stock", "export_research"})
+            self.assertEqual(set(called), {"import", "backup", "change_root", "export_errors_coin", "export_errors_stock", "export_research"})
             win.on_boot("blocked", "test")
             self.assertFalse(win.banner.isHidden())
             win.on_boot("ready", "")

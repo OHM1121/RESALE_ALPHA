@@ -109,10 +109,16 @@ def _restore_recovered_tree(li, tmp: pathlib.Path, files_dir: pathlib.Path, gmo_
         shutil.rmtree(tmp, ignore_errors=True); return {"ok": False, "reason": "BACKUP_HAS_NO_LEDGER_DATABASE"}
     if live.is_dir() and li.executions_in(live) > 0 and not replace_existing:
         shutil.rmtree(tmp, ignore_errors=True); return {"ok": False, "reason": "LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN"}
+    def _swap(src, dst):
+        for i in range(6):
+            try: os.replace(src, dst); return
+            except OSError:
+                if i == 5: raise
+                time.sleep(0.4)
     archived = ""
     if live.exists():
-        arch = files_dir / f"{li.ROOT_NAME}.before_import_{now}"; os.replace(live, arch); archived = arch.name
-    os.replace(tmp, live)
+        arch = files_dir / f"{li.ROOT_NAME}.before_import_{now}"; _swap(live, arch); archived = arch.name
+    _swap(tmp, live)
     try: (live / li.DISK_WITNESS).unlink()
     except OSError: pass
     li._write_done_markers(files_dir, now)

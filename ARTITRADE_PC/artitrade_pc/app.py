@@ -42,7 +42,7 @@ def main(argv=None):
     host = None; bridge = None; secrets = None; lock = SingleInstance()
     if not a.demo:
         pending_imp = (paths.state_dir() / "pending_import.json").is_file()
-        if not lock.acquire(wait_sec=8.0 if pending_imp else 0.0): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
+        if not lock.acquire(wait_sec=8.0 if pending_imp else 3.0): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
         if pending_imp: time.sleep(0.5)
         from .secrets_store import Secrets; from .bridge import Bridge
         secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
