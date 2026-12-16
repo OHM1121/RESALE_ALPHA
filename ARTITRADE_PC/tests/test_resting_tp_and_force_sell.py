@@ -219,7 +219,7 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         from artitrade_pc.hub import Hub
 
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-        hub = Hub(None, demo=True)
+        hub = Hub()
         win = MainWindow(hub, demo=True)
         try:
             self.assertEqual(list(win._link_pills.keys()), ["internet", "upbit", "kiwoom", "bybit"])
