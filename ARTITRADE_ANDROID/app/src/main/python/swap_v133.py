@@ -432,6 +432,7 @@ def _loop(root):
     src = None
     fails = 0
     last_mark = 0.0
+    last_fund = 0.0
     last_alive = 0.0
     while not _STATE["stop"]:
         try:
@@ -463,6 +464,20 @@ def _loop(root):
                             if v:
                                 marks[p["id"]] = (v, time.time())
                         ledger.update_marks(marks)
+                    if shorts and time.time() - last_fund >= 600.0:
+                        last_fund = time.time()
+                        now_ts = int(time.time())
+                        fmap = {}
+                        for p in book.open:
+                            if p["side"] != "SHORT":
+                                continue
+                            try:
+                                t_in = int(p.get("entry_at") or E._ts(p["entry_day"], 43200))
+                                fmap[p["id"]] = funding_pct(src.funding_history(perp_symbol(p["market"]), t_in, now_ts), t_in, now_ts)
+                            except Exception:
+                                pass
+                        if fmap:
+                            ledger.update_funding(fmap)
             if time.time() - _STATE.get("bf_at", 0.0) >= 120.0:                  # 1.7.6: the real instants of the older trades (3 per pass, each once per run)
                 _STATE["bf_at"] = time.time()
                 backfill_times(ledger, src, _STATE.setdefault("bf_tried", set()))

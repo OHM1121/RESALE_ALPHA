@@ -131,5 +131,61 @@ class ForceSellStockAndCoin(unittest.TestCase):
             self.assertNotEqual(res.get("error"), "INVALID_STOCK_SYMBOL")
 
 
+class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
+    def test_open_short_unrealized_pnl_and_return_include_funding_and_resist_krw_overlay(self):
+        import swap_hub_v133 as sh
+        from artitrade_pc import model as M, strategy_board_model as SBM, system_price as SP
+
+        row = {
+            "side": "SHORT", "entry": 0.00415716, "mark": 0.00321, "size": 379388.0,
+            "spread": 0.3, "funding_pct": -18.5956,
+        }
+        pct = sh.unrealized_pct(row)
+        krw = sh.unrealized(row)
+        self.assertAlmostEqual(pct, 3.9782, places=2)
+        self.assertAlmostEqual(krw, 15093, delta=50)
+
+        ui_row = {
+            "code": "KRW-IOTX", "market": "KRW-IOTX", "leg_side": "SHORT", "short": True,
+            "entry_price": 0.00415716, "last_price": 0.00321, "buy_amount": 379388.0,
+            "unrealized_pnl": round(krw), "net_pnl": round(krw), "unrealized_pct": round(pct, 4),
+            "funding_pct": -18.5956,
+        }
+        self.assertAlmostEqual(M.pos_rate(ui_row), pct, places=2)
+        self.assertAlmostEqual(SBM.trade_return_pct(ui_row, round(krw)), pct, places=2)
+
+        # Upbit KRW live price overlay must NOT overwrite Bybit USDT short last_price
+        tree = {"coin": {"swap": {"ledger": {"positions": [ui_row]}}}}
+        plane = {"ready": True, "coin": {"quotes": {"KRW-IOTX": {"price": 4.5, "status": "FRESH", "expires_ms": 9999999999999}}}}
+        SP.apply_price_overlay(tree, {}, plane, now_ms=1000)
+        self.assertAlmostEqual(ui_row["last_price"], 0.00321, places=6)
+
+    def test_bridge_force_sell_retries_once_on_stale_qty(self):
+        from artitrade_pc.bridge import Bridge
+
+        calls = []
+
+        class FakeMod:
+            def manual_paper_sell(self, raw):
+                r = json.loads(raw)
+                calls.append(r["expected_qty"])
+                if r["expected_qty"] == "4":
+                    return json.dumps({"ok": False, "error": "STOCK_GMO_QTY_CHANGED_RECONFIRM"})
+                return json.dumps({"ok": True, "status": "FILLED", "qty": r["expected_qty"], "price": 87000})
+
+            def hub_records_ui(self):
+                return json.dumps({"stock": {"at": {"ledger": {"gmo": {"positions": [{"code": "267270", "qty": 3, "entry_price": 81400}]}}}}})
+
+        host = types.SimpleNamespace(started=True, mod=FakeMod())
+        br = Bridge(host)
+        res = br.manual_paper_sell({
+            "market": "stock", "strategy": "gmo", "code": "267270",
+            "position_id": -1, "expected_qty": "4", "percent": 100,
+            "request_id": "12345678-1234-5678-1234-567812345678", "user_confirmed": True,
+        })
+        self.assertTrue(res["ok"])
+        self.assertEqual(calls, ["4", "3"])
+
+
 if __name__ == "__main__":
     unittest.main()

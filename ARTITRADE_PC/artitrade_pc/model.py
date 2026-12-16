@@ -147,6 +147,10 @@ def pos_pnl(r):
     e, m, q = pos_entry(r), pos_mark(r), pos_qty(r)
     return (m - e) * q if finite(e) and e > 0 and finite(m) and m > 0 and finite(q) and q > 0 else NAN
 def pos_rate(r):
+    up = num(r, "unrealized_pct")
+    if finite(up): return up
+    pnl, bought = pos_pnl(r), num(r, "buy_amount")
+    if finite(pnl) and finite(bought) and bought > 0: return pnl / bought * 100
     e, m = pos_entry(r), pos_mark(r)
     return (m / e - 1) * 100 if finite(e) and e > 0 and finite(m) and m > 0 else NAN
 def to_ms(raw):

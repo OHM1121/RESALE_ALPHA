@@ -371,6 +371,8 @@ def trade_pnl(r, kind, now_ms=None):
     return NAN
 def trade_return_pct(r, kind, profit):
     if kind == "positions":
+        up = useful_number(r, "unrealized_pct")
+        if finite(up): return up
         entry, mark, qty = position_buy_price(r), position_mark(r), useful_number(r, "qty", "quantity", "holding_qty")
         if finite(profit) and r.get("gmo") is True:
             paid = useful_number(r, "gmo_cost_basis")

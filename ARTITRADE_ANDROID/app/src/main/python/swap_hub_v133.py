@@ -33,14 +33,20 @@ def _empty(why):
             "load_diagnostic": {"stage": "SWAP_LEDGER_NOT_READY", "message": why}}
 
 
-def unrealized(row):
-    """Result of an open position at its last price, after the model costs (what the exit would book), in won."""
+def unrealized_pct(row):
+    """Net open return percent at last mark, including model costs and accrued funding_pct for SHORT."""
     entry, mark = _f(row["entry"]), _f(row["mark"]) or _f(row["entry"])
     if entry <= 0:
         return 0.0
     if row["side"] == E.FILL:
-        return _f(row["size"]) * E.fill_net_pct(entry, mark * (1.0 - E.FILL_SLIP)) / 100.0
-    return _f(row["size"]) * E.net_percent(row["side"], entry, mark, _f(row["spread"], E.DEFAULT_SPREAD)) / 100.0
+        return E.fill_net_pct(entry, mark * (1.0 - E.FILL_SLIP))
+    fund = _f(row.get("funding_pct"), 0.0) if row["side"] == "SHORT" else 0.0
+    return E.net_percent(row["side"], entry, mark, _f(row.get("spread"), E.DEFAULT_SPREAD), fund)
+
+
+def unrealized(row):
+    """Result of an open position at its last price, after the model costs and accrued funding (what the exit would book), in won."""
+    return _f(row["size"]) * unrealized_pct(row) / 100.0
 
 
 def _iso_epoch(ts):
@@ -95,19 +101,23 @@ def _build(cx):
     for p in pos:
         if p["status"] != "OPEN":
             continue
-        u = unrealized(p)
+        u_pct = unrealized_pct(p)
+        u = _f(p["size"]) * u_pct / 100.0
         unreal += u
         entry, mark = _f(p["entry"]), _f(p["mark"]) or _f(p["entry"])
         qty = _f(p["size"]) / entry if entry > 0 else 0.0
         hold_day = int(p["entry_day"]) + E.hold_of(p["side"]) - 1
         fill = p["side"] == E.FILL
+        fund = _f(p.get("funding_pct"), 0.0) if p["side"] == "SHORT" else 0.0
+        fund_note = (" · 누적 펀딩비 %+.2f%% 반영" % fund) if p["side"] == "SHORT" else ""
         open_rows.append({"id": p["id"], "position_id": p["id"], "position_uid": "SWAP:%d" % p["id"], "source_position_id": p["id"], "tf": TF, "strategy": TF,
                           "market": p["market"], "code": p["market"], "name": _name(p["market"], p["side"]), "ref_at": LG.day_iso(p["signal_day"]), "entry_at": _iso_epoch(p["entry_at"]) if p.get("entry_at") else LG.day_iso(p["entry_day"]),
                           "entry": "%.8g" % entry, "entry_price": entry, "qty0": "%.8g" % qty, "qty": "%.8g" % qty, "peak": "%.8g" % mark, "mark": "%.8g" % mark, "last_price": mark,
                           "mark_at": int(p.get("mark_at") or 0) * 1000, "status": "OPEN", "hold_until": _iso_epoch(int(p["entry_at"]) + 24 * 3600) if fill and p.get("entry_at") else LG.day_iso(hold_day + 1), "buy_amount": _f(p["size"]), "buy_score": None,
                           "rule": p["side"], "rule_title": TITLE.get(p["side"], p["side"]), "leg_side": p["side"], "short": p["side"] == "SHORT", "unrealized_pnl": round(u), "net_pnl": round(u),
+                          "unrealized_pct": round(u_pct, 4), "funding_pct": round(fund, 4),
                           "entry_reason": ("스와핑 · 채움 · BTC 1시간 급락 때 BTC보다 더 내린 코인(1시간 %.1f%%) 시장가 매수, +3%% 지정가 매도, 24시간 뒤 시장가 정리, 스와핑 진입이 자리를 필요로 하면 먼저 정리 (모의 체결, 실주문 아님)" % (100 * _f(p["rsi"]))) if fill else
-                                          ("%s · 신호일 RSI(2) %.1f · 지정가 %.8g (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"])))})
+                                          ("%s · 신호일 RSI(2) %.1f · 지정가 %.8g%s (모의 체결, 실주문 아님)" % (TITLE.get(p["side"], p["side"]), _f(p["rsi"]), _f(p["limit_price"]), fund_note))})
     pend_rows = []
     for o in orders:
         pend_rows.append({"id": o["id"], "order_id": o["id"], "market": o["market"], "code": o["market"], "name": _name(o["market"], o["side"]), "tf": TF, "strategy": TF, "side": "BUY",

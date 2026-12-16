@@ -106,6 +106,8 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
             r.update(stock_quote_checked_v066=True, stock_quote_status=str(quote.get("status") or "LAST"), stock_quote_source=str(quote.get("source") or ""), stock_quote_venue=str(quote.get("venue") or ""),
                      stock_quote_exchange_at=str(quote.get("exchange_at") or ""), stock_quote_expires_ms=int(_num(quote, "expires_ms")) if _finite(_num(quote, "expires_ms")) else 0, stock_quote_display_price=price)
         else:
+            if r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT":
+                continue
             if "ledger_last_price" not in r: r["ledger_last_price"] = r.get("last_price")
             r["last_price"] = price                                  # the card's 현재가 / 수익률 follow the live mark; net_pnl etc. stay the ledger's
     return records

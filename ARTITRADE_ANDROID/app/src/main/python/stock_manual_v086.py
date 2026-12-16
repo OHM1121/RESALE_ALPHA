@@ -165,7 +165,7 @@ def _rest_bid(runner,code,now):
     except ValueError as exc:
         raise ValueError('KA10004_EXCHANGE_TIME_INVALID') from exc
     age=(dt.datetime.now(KST)-stamp).total_seconds()
-    if not -.5<=age<=3:
+    if not -.5<=age<=15:
         raise ValueError('KA10004_EXCHANGE_BOOK_STALE')
     bid=_num(data.get('buy_fpr_bid'))
     ask=_num(data.get('sel_fpr_bid'))

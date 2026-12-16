@@ -155,6 +155,8 @@ def trade_pnl(r):
     entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
     return (mark - entry) * qty if finite(entry) and entry > 0 and finite(mark) and mark > 0 and finite(qty) and qty > 0 else NAN
 def trade_return_pct(r, profit):
+    up = num(r, "unrealized_pct")
+    if finite(up): return up
     entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
     if finite(profit) and r.get("gmo"):
         paid = num(r, "gmo_cost_basis")
