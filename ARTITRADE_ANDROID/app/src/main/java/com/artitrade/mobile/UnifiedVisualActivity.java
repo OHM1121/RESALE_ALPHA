@@ -6646,7 +6646,10 @@ public final class UnifiedVisualActivity extends Activity {
 
     private void runLedgerImport(Uri tree){runLedgerImport(tree,false);}
 
-    private void runLedgerImport(final Uri tree,final boolean replaceExisting){
+    private void runLedgerImport(final Uri tree,final boolean replaceExisting){runLedgerImport(tree,replaceExisting,false);}
+
+    /** gmoOnly (1.8.9): only the 수급매매 account of the backup is put into the live ledger; every other record of this install stays. */
+    private void runLedgerImport(final Uri tree,final boolean replaceExisting,final boolean gmoOnly){
         final android.app.ProgressDialog[] wait=new android.app.ProgressDialog[1];
         try{wait[0]=android.app.ProgressDialog.show(this,"원장 가져오기","백업 파트를 복사하고 검증하는 중입니다 (수 분)…",true,false);}catch(Throwable ignored){}
         io.execute(()->{
@@ -6674,14 +6677,24 @@ public final class UnifiedVisualActivity extends Activity {
                     try{stopService(new Intent(this,UnifiedTradingService.class));}catch(Throwable ignored){}
                     try{Thread.sleep(4000);}catch(InterruptedException ie){Thread.currentThread().interrupt();}
                     if(!Python.isStarted())Python.start(new AndroidPlatform(getApplicationContext()));
-                    String json=Python.getInstance().getModule("ledger_import_v183")
+                    String json=gmoOnly
+                        ?Python.getInstance().getModule("ledger_import_v183").callAttr("restore_gmo_json",stage.getAbsolutePath(),getFilesDir().getAbsolutePath()).toString()
+                        :Python.getInstance().getModule("ledger_import_v183")
                         .callAttr("restore_json",stage.getAbsolutePath(),getFilesDir().getAbsolutePath(),replaceExisting?"1":"").toString();
                     JSONObject r=new JSONObject(json);
                     ok=r.optBoolean("ok",false);reason=r.optString("reason","");detail=r.optString("detail","");
                     if(ok){
-                        info="DB "+r.optInt("databases")+"개 · 체결 "+r.optInt("executions")+"건";
-                        for(String prefs:new String[]{"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"})
+                        info=gmoOnly?("수급매매 보유 "+r.optInt("positions")+"건 · 주문 "+r.optInt("orders")+"건 · 체결 "+(r.optInt("fills")+r.optInt("buy_fills"))+"건 복원")
+                            :("DB "+r.optInt("databases")+"개 · 체결 "+r.optInt("executions")+"건");
+                        if(!gmoOnly)for(String prefs:new String[]{"artitrade_fresh_epoch_applied_v106","artitrade_ledger_guard_v002"})
                             getSharedPreferences(prefs,MODE_PRIVATE).edit().clear().commit();
+                        // 1.8.8: the engines of THIS process still hold the old ledger in memory and save it over the imported files
+                        // (found in the 12-14 stock export: the 수급매매 state was back to the emulator's empty seed account).
+                        // So the process ends the moment the folder is swapped; the result is shown at the next start.
+                        getSharedPreferences("artitrade_import_notice",MODE_PRIVATE).edit().putString("info",info).commit();
+                        deleteTree(stage);
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                        return;
                     }
                 }
                 deleteTree(stage);
@@ -6696,7 +6709,8 @@ public final class UnifiedVisualActivity extends Activity {
                 if(!fOk&&"LIVE_LEDGER_HAS_TRADES_NOT_OVERWRITTEN".equals(fReason)){
                     // 1.8.4: this install already traded (e.g. an emulator that ran for a while): ask, keep the old folder, import
                     new AlertDialog.Builder(this).setTitle("이 앱에 이미 기록이 있습니다")
-                        .setMessage("이 앱에서 새로 생긴 매매 기록이 있습니다.\n\n기존 기록은 삭제하지 않고 보관 폴더(ARTITRADE_PHONE_MAIN_V070.before_import_…)로 옮긴 뒤, 백업의 원장을 가져옵니다. 계속할까요?")
+                        .setNeutralButton("수급매매만 복원(권장)",(d,w)->runLedgerImport(tree,false,true))
+                        .setMessage("이 앱에서 새로 생긴 기록이 있습니다.\n\n• 수급매매만 복원(권장): 백업의 수급매매 계좌만 넣고, 나머지 기록은 그대로 둡니다.\n• 보관 후 가져오기: 기존 기록을 보관 폴더(ARTITRADE_PHONE_MAIN_V070.before_import_…)로 옮기고 백업 전체로 바꿉니다.\n\n어느 쪽이든 끝나면 앱이 꺼집니다. 다시 켜세요.")
                         .setNegativeButton("취소",null)
                         .setPositiveButton("보관 후 가져오기",(d,w)->runLedgerImport(tree,true)).show();
                     return;
@@ -10077,8 +10091,22 @@ public final class UnifiedVisualActivity extends Activity {
             pendingTradeEvidence.clear();
         }
     }
+    /** 1.8.8: the whole-ledger import ends the process right after the swap; this shows its result at the next start. */
+    private void showLedgerImportNotice(){
+        try{
+            android.content.SharedPreferences notice=getSharedPreferences("artitrade_import_notice",MODE_PRIVATE);
+            final String info=notice.getString("info",null);
+            if(info==null)return;
+            notice.edit().remove("info").commit();
+            new AlertDialog.Builder(this).setTitle("원장 가져오기 완료")
+                .setMessage(info+"\n앱을 완전히 다시 시작했습니다. 키움·업비트 키는 백업에 없으니 다시 입력하세요.")
+                .setPositiveButton("확인",null).show();
+        }catch(Throwable e){try{new RuntimeCrashStore(this).add("ledger_import_notice",e);}catch(Throwable ignored){}}
+    }
+
     @Override protected void onResume(){
         super.onResume();
+        showLedgerImportNotice();
         markUiVisible(true);
         ensureBackgroundServiceOnResume();
         main.removeCallbacks(periodic);
