@@ -87,7 +87,7 @@ class SymbolLabel(QtWidgets.QLabel):
 class PagerBar(QtWidgets.QWidget):
     """addHistoryPager: '시작~끝 / 전체건' with 이전 / 다음 (40 rows a page); hidden when everything fits one page."""
     changed = QtCore.Signal(int)
-    def __init__(self): super().__init__(); lay = QtWidgets.QHBoxLayout(self); lay.setContentsMargins(0, 4, 0, 5); self.count = label("", 9.5, color="#9cb1cc"); self.prev = QtWidgets.QPushButton("이전"); self.next = QtWidgets.QPushButton("다음"); lay.addWidget(self.count, 1); lay.addWidget(self.prev); lay.addWidget(self.next); self.offset = 0; self.total = 0; self.prev.clicked.connect(lambda: self._go(H.pager_previous(self.offset, self.total))); self.next.clicked.connect(lambda: self._go(H.pager_next(self.offset, self.total)))
+    def __init__(self): super().__init__(); lay = QtWidgets.QHBoxLayout(self); lay.setContentsMargins(0, 4, 0, 5); self.count = label("", 9.5, color="#9cb1cc"); self.prev = QtWidgets.QPushButton("이전"); self.next = QtWidgets.QPushButton("다음"); lay.addWidget(self.count, 1); lay.addWidget(self.prev); lay.addWidget(self.next); self.offset = 0; self.total = 0; self.prev.clicked.connect(lambda _=False: self._go(H.pager_previous(self.offset, self.total))); self.next.clicked.connect(lambda _=False: self._go(H.pager_next(self.offset, self.total)))
     def _go(self, off): self.offset = off; self.changed.emit(off)
     def set(self, offset, total):
         self.offset, self.total = offset, total; start = H.pager_start(offset, total); end = H.pager_end(start, total); self.setVisible(total > H.PAGE_SIZE); self.count.setText(f"{start + 1}~{end} / {total}건"); self.prev.setEnabled(start > 0); self.next.setEnabled(end < total)

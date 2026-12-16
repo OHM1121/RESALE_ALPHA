@@ -56,8 +56,8 @@ class HistoryListPage(_Base):
     """renderList for one kind. Controls: market, strategy, list filter (목록 ▾), 정렬·필터, (과거 MA), (정책이력)."""
     def __init__(self, win, store, buckets, kind):
         super().__init__(win, store, buckets); self.kind = kind; self.strategy = "swap"; self.show_legacy_ma = False; prefs = guard.Prefs(NAV_PREF); self.filters = {"stock": prefs.get("stock_filter_v2", "current"), "coin": prefs.get("coin_filter_v2", "current")}
-        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
-        self.legacy_btn = small_button("과거 MA", self.toggle_legacy); self.policy_btn = small_button("정책이력", lambda: win.open_policy_all(self.market)); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
+        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda _=False: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
+        self.legacy_btn = small_button("과거 MA", self.toggle_legacy); self.policy_btn = small_button("정책이력", lambda _=False: win.open_policy_all(self.market)); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
         for w in (self.mcombo, self.scombo, self.filter_btn): self.control_row.addWidget(w)
         self.control_row.addWidget(self.title, 1)
         for w in (self.legacy_btn, self.arrange, self.policy_btn): self.control_row.addWidget(w)
@@ -99,7 +99,9 @@ class HistoryListPage(_Base):
         return out
     # --- render
     def update_data(self, d):
-        self.data = d; self.buckets.get(d); self.render()
+        rec = (d or {}).get("records")
+        if rec is not None and id(rec) == getattr(self, "_last_rec_id", None): return
+        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d); self.render()
     def render(self):
         if self.data is None: return
         history = self.selected()
@@ -162,7 +164,10 @@ class PolicyPage(_Base):
     def clear_target(self): self.target = ("", "", ""); self._reset(); self.render()
     def set_offset(self, off): self.offset = off; self._sig = None; self.render()
     def open_options(self): table_options_dialog(self, self.table_id(), self.query, lambda: (setattr(self, "_sig", None), self.render()))
-    def update_data(self, d): self.data = d; self.buckets.get(d); self.render()
+    def update_data(self, d):
+        rec = (d or {}).get("records")
+        if rec is not None and id(rec) == getattr(self, "_last_rec_id", None): return
+        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d); self.render()
     def render(self):
         if self.data is None: return
         scoped = self.scoped(); entries = H.policy_entries(self.buckets.value, self.market, scoped, *self.target)

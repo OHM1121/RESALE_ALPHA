@@ -186,6 +186,51 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertEqual(calls, ["4", "3"])
 
+    def test_ui_click_lambdas_accept_qt_arg(self):
+        import ast, pathlib
+        ui_dir = pathlib.Path(__file__).resolve().parents[1] / "artitrade_pc" / "ui"
+        bad = []
+        for p in sorted(ui_dir.glob("*.py")):
+            tree = ast.parse(p.read_text(encoding="utf-8"), str(p))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "connect":
+                    if isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "clicked":
+                        if node.args and isinstance(node.args[0], ast.Lambda):
+                            lam = node.args[0]
+                            if len(lam.args.args) == 0 and not lam.args.vararg:
+                                bad.append((p.name, node.lineno, "clicked.connect 0-arg lambda"))
+                            elif len(lam.args.args) == 1 and lam.args.defaults and lam.args.args[0].arg != "_":
+                                bad.append((p.name, node.lineno, f"clicked.connect clobbered arg {lam.args.args[0].arg}"))
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("_btn", "btn", "small_button"):
+                    for arg in node.args[1:]:
+                        if isinstance(arg, ast.Lambda):
+                            if len(arg.args.args) == 0 and not arg.args.vararg:
+                                bad.append((p.name, node.lineno, f"{node.func.id} 0-arg lambda"))
+                            elif len(arg.args.args) == 1 and arg.args.defaults and arg.args.args[0].arg != "_":
+                                bad.append((p.name, node.lineno, f"{node.func.id} clobbered arg {arg.args.args[0].arg}"))
+        self.assertEqual(bad, [], f"Broken Qt click lambdas: {bad}")
+
+    def test_main_window_has_four_reused_link_pills(self):
+        try:
+            from PySide6 import QtWidgets
+        except Exception:
+            self.skipTest("PySide6 not installed in this environment")
+        from artitrade_pc.ui.main_window import MainWindow
+        from artitrade_pc.hub import Hub
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        hub = Hub(None, demo=True)
+        win = MainWindow(hub, demo=True)
+        try:
+            self.assertEqual(list(win._link_pills.keys()), ["internet", "upbit", "kiwoom", "bybit"])
+            ids_before = {k: id(btn) for k, (btn, _) in win._link_pills.items()}
+            win._chips({})
+            ids_after = {k: id(btn) for k, (btn, _) in win._link_pills.items()}
+            self.assertEqual(ids_before, ids_after)
+        finally:
+            win.close()
+            app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()

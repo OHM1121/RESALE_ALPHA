@@ -51,7 +51,7 @@ class ScopeBar(QtWidgets.QWidget):
 class Pager(QtWidgets.QWidget):
     """HistoryPager: 40 rows a page, never destructive."""
     moved = QtCore.Signal(int)
-    def __init__(self): super().__init__(); h = QtWidgets.QHBoxLayout(self); h.setContentsMargins(0, 0, 0, 0); self.prev = _btn("◀ 이전", small=True); self.nxt = _btn("다음 ▶", small=True); self.lbl = label("", 9.5, muted=True, align=QtCore.Qt.AlignCenter); h.addWidget(self.prev); h.addWidget(self.lbl, 1); h.addWidget(self.nxt); self.offset = 0; self.total = 0; self.prev.clicked.connect(lambda: self._go(-1)); self.nxt.clicked.connect(lambda: self._go(1))
+    def __init__(self): super().__init__(); h = QtWidgets.QHBoxLayout(self); h.setContentsMargins(0, 0, 0, 0); self.prev = _btn("◀ 이전", small=True); self.nxt = _btn("다음 ▶", small=True); self.lbl = label("", 9.5, muted=True, align=QtCore.Qt.AlignCenter); h.addWidget(self.prev); h.addWidget(self.lbl, 1); h.addWidget(self.nxt); self.offset = 0; self.total = 0; self.prev.clicked.connect(lambda _=False: self._go(-1)); self.nxt.clicked.connect(lambda _=False: self._go(1))
     @staticmethod
     def start(offset, total):
         if total <= 0: return 0
@@ -133,9 +133,9 @@ class ResearchPage(Page):
         rs = R.research_node(self.rec, m, s); grids = R.prepare_grids(self.rec); grid = grids.get(f"{m}/all" if combined else f"{m}/{s}") or R.ResearchScoreGrid(); tally = grid.totals()
         head = QtWidgets.QHBoxLayout(); head.addWidget(self._flt_menu()); head.addWidget(label(f"리서치 · {len(rows)}", 14, bold=True), 1)
         if s == "ma": b = _btn("신규 MA" if self.legacy else "과거 MA", self._toggle_legacy, True); head.addWidget(b)
-        head.addWidget(_btn("현재 ZIP", lambda: self._export(m), True)); self.body.addLayout(head)
+        head.addWidget(_btn("현재 ZIP", lambda _=False: self._export(m), True)); self.body.addLayout(head)
         br = QtWidgets.QHBoxLayout()
-        for t, sc in (("주식 통합 ZIP", "stock"), ("코인 통합 ZIP", "coin"), ("프로그램 전체 ZIP", "all")): br.addWidget(_btn(t, lambda sc=sc: self._export(sc), True))
+        for t, sc in (("주식 통합 ZIP", "stock"), ("코인 통합 ZIP", "coin"), ("프로그램 전체 ZIP", "all")): br.addWidget(_btn(t, lambda _=False, sc=sc: self._export(sc), True))
         self.body.addLayout(br); self.status = label("", 9.5, color=T.WAIT); self.body.addWidget(self.status)
         ls = str(rs.get("load_status", "")); failed = ls in ("ERROR", "QUERY_RETURNED_ZERO", "DB_MISSING", "TABLE_MISSING", "READ_ERROR", "ACCOUNT_STATE_MISSING")
         try: loaded = int(rs.get("loaded_items", items_n))

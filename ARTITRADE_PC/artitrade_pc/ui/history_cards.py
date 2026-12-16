@@ -43,7 +43,7 @@ def trade_group_card(page, g, market):
     row1.addWidget(stat_block("실현손익", "—" if s["state"] == 0 or not s["pnl_known"] else M.signed_won(s["pnl"]), css(tone)), 13); body.addLayout(row1)
     rr_value, rr_levels, poor = H.rr_texts(s["entry_rr"]); row2 = QtWidgets.QHBoxLayout(); row2.addWidget(stat_block("매수시 손익비", rr_value, "#ffaebc" if poor else (T.MUTED if rr_value == "기록 없음" else T.TEXT)), 10); row2.addWidget(stat_block("1차 익절 / 손절", rr_levels), 13); body.addLayout(row2)
     open_ = g.key in page.expanded_groups
-    toggle = small_button((f"체결 {len(g.rows)}건 접기  ▴" if open_ else f"체결 {len(g.rows)}건 보기  ▾"), lambda: page.toggle_group(g.key)); body.addWidget(toggle)
+    toggle = small_button((f"체결 {len(g.rows)}건 접기  ▴" if open_ else f"체결 {len(g.rows)}건 보기  ▾"), lambda _=False: page.toggle_group(g.key)); body.addWidget(toggle)
     if open_:
         for fill in g.rows: body.addWidget(fill_line(page, fill, market))
     f.setAccessibleName(H.name_of(lead.row, market) + " · " + chip_text + (" · 실현손익 " + M.signed_won(s["pnl"]) if s["pnl_known"] else "")); return f
@@ -55,9 +55,9 @@ def fill_line(page, fill, market):
     text = H.short_kst(fill.at) + "  ·  " + (H.won_price(pr) if M.finite(pr) and pr > 0 else "가격 미기록") + " × " + (H.number(q) if M.finite(q) else "—") + ("  ·  " + M.signed_won(pp) if sell and M.finite(pp) else "")
     info = label(text, 9.5, color="#cddbec"); info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); row.addWidget(info, 1); lay.addLayout(row)
     key = H.trade_evidence_key(fill, market); opened = key in page.expanded_evidence
-    lay.addWidget(small_button("상세 접기  ▴" if opened else "체결 상세  ▾", lambda: page.toggle_evidence(fill), 9))
+    lay.addWidget(small_button("상세 접기  ▴" if opened else "체결 상세  ▾", lambda _=False: page.toggle_evidence(fill), 9))
     if opened:
-        lay.addWidget(small_button("열어둔 거래의 근거 다시 조회", lambda: page.refresh_evidence(fill), 9)); lay.addWidget(EvidenceStrip(fill, page.store.get(fill, market), page.store.loading(fill, market), market))
+        lay.addWidget(small_button("열어둔 거래의 근거 다시 조회", lambda _=False: page.refresh_evidence(fill), 9)); lay.addWidget(EvidenceStrip(fill, page.store.get(fill, market), page.store.loading(fill, market), market))
     return box
 
 def pending_card(page, item, market, buy_now_signal):
@@ -77,7 +77,7 @@ def pending_card(page, item, market, buy_now_signal):
     why = label(reason, 9.5, color="#b5cadd"); why.setWordWrap(True); cols.addWidget(when, 14); cols.addWidget(why, 20); lay.addLayout(cols)
     if market == "stock" and (source == "gmo" or r.get("gmo") is True or r.get("preplan_status")):
         w = label(str(r.get("status") or ""), 9.5, muted=True); w.setWordWrap(True); lay.addWidget(w); code = str(r.get("code") or "")
-        b = small_button("즉시매수", lambda: buy_now_signal.emit(code), 10.5); b.setStyleSheet(b.styleSheet() + f"QPushButton{{background:#1a3d33;border-color:{T.PROFIT};font-weight:bold;}}"); lay.addWidget(b)
+        b = small_button("즉시매수", lambda _=False: buy_now_signal.emit(code), 10.5); b.setStyleSheet(b.styleSheet() + f"QPushButton{{background:#1a3d33;border-color:{T.PROFIT};font-weight:bold;}}"); lay.addWidget(b)
     return f
 
 def holding_extra(page, p, market, source):
@@ -93,4 +93,4 @@ def holding_extra(page, p, market, source):
     l2 = label(H.scenario_summary(p), 9.5, color="#7fd0b8"); l2.setWordWrap(True); lay.addWidget(l2)
     l3 = label(H.position_reason_text(p), 9.5, color="#b5cadd"); l3.setWordWrap(True); lay.addWidget(l3)
     if M.finite(rate): lay.addWidget(TradeGeometryView(rate, True))
-    row = QtWidgets.QHBoxLayout(); row.addStretch(1); row.addWidget(small_button("정책이력", lambda: page.open_policy(p, market, source))); lay.addLayout(row); return box
+    row = QtWidgets.QHBoxLayout(); row.addStretch(1); row.addWidget(small_button("정책이력", lambda _=False: page.open_policy(p, market, source))); lay.addLayout(row); return box

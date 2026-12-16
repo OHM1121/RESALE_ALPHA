@@ -217,7 +217,7 @@ class DailyPage(Page):
         super().__init__(); self.cur = None; self.days = {}; self.months = []
         nav = QtWidgets.QHBoxLayout(); self.prev = QtWidgets.QPushButton("◀"); self.nextb = QtWidgets.QPushButton("▶"); self.mt = label("", 14, bold=True, align=QtCore.Qt.AlignCenter)
         for b in (self.prev, self.nextb): b.setFixedWidth(46); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;padding:4px;}}")
-        self.prev.clicked.connect(lambda: self._shift(-1)); self.nextb.clicked.connect(lambda: self._shift(1)); nav.addWidget(self.prev); nav.addWidget(self.mt, 1); nav.addWidget(self.nextb); self.col.addLayout(nav)
+        self.prev.clicked.connect(lambda _=False: self._shift(-1)); self.nextb.clicked.connect(lambda _=False: self._shift(1)); nav.addWidget(self.prev); nav.addWidget(self.mt, 1); nav.addWidget(self.nextb); self.col.addLayout(nav)
         c, cl = card(margins=(10, 8, 10, 8)); self.cal = CalendarGrid(); cl.addWidget(self.cal); self.summary = label("", 10, muted=True); cl.addWidget(self.summary); self.col.addWidget(c)
         self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
     def _shift(self, d):

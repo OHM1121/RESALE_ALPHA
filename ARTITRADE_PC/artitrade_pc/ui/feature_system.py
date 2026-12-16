@@ -20,7 +20,7 @@ class ErrorsPage(Page):
         for k, t in (("all", "통합"), ("coin", "코인"), ("stock", "주식")):
             b = QtWidgets.QPushButton(t); b.setCheckable(True); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:12px;padding:5px 16px;}}QPushButton:checked{{background:#1a3d33;border-color:{T.PROFIT};}}"); b.clicked.connect(lambda _=False, kk=k: self._market(kk)); row.addWidget(b); self.chips[k] = b
         self.chips["all"].setChecked(True); row.addStretch(1); self.filter = QtWidgets.QLineEdit(); self.filter.setPlaceholderText("내용 필터"); self.filter.setFixedWidth(220); self.filter.textChanged.connect(self._filter); row.addWidget(self.filter)
-        row.addWidget(_btn("코인 오류 ZIP", lambda: self._zip("coin"))); row.addWidget(_btn("주식 오류 ZIP", lambda: self._zip("stock"))); self.col.addLayout(row)
+        row.addWidget(_btn("코인 오류 ZIP", lambda _=False: self._zip("coin"))); row.addWidget(_btn("주식 오류 ZIP", lambda _=False: self._zip("stock"))); self.col.addLayout(row)
         self.kpi = label("", 10.5, muted=True); self.col.addWidget(self.kpi); self.status = label("", 9.5, color=T.WAIT); self.col.addWidget(self.status); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1)
     def _market(self, k):
         self.market = k; [b.setChecked(kk == k) for kk, b in self.chips.items()]; self._sig = None; self._data and self.update_data(self._data)
@@ -72,9 +72,9 @@ class SystemCard(QtWidgets.QFrame):
         super().__init__(); self.setObjectName("card"); self.win, self.backup, self.autostart, self.sleep_guard, self.tray = win, backup, autostart, sleep_guard, tray
         lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(18, 14, 18, 14); lay.setSpacing(8); lay.addWidget(label("연결 · 백업 · 실행 옵션", 13, bold=True))
         self.probe_txt = label("", 10, muted=True); self.probe_txt.setWordWrap(True); self.probe_txt.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-        r = QtWidgets.QHBoxLayout(); r.addWidget(_btn("키움 연결 확인", lambda: self.probe("kiwoom"))); r.addWidget(_btn("업비트 연결 확인", lambda: self.probe("upbit"))); r.addWidget(_btn("키움 미체결 매도 조회(읽기 전용)", self.sells)); r.addStretch(1); lay.addLayout(r); lay.addWidget(self.probe_txt)
+        r = QtWidgets.QHBoxLayout(); r.addWidget(_btn("키움 연결 확인", lambda _=False: self.probe("kiwoom"))); r.addWidget(_btn("업비트 연결 확인", lambda _=False: self.probe("upbit"))); r.addWidget(_btn("키움 미체결 매도 조회(읽기 전용)", self.sells)); r.addStretch(1); lay.addLayout(r); lay.addWidget(self.probe_txt)
         self.bk_txt = label("", 10, muted=True); self.bk_txt.setWordWrap(True); lay.addWidget(self.bk_txt); r2 = QtWidgets.QHBoxLayout()
-        r2.addWidget(_btn("지금 주식 백업", lambda: self.run_backup("stock"))); r2.addWidget(_btn("지금 코인 백업", lambda: self.run_backup("coin"))); r2.addWidget(_btn("최근 백업 검증(격리 폴더)", self.verify_backup)); r2.addWidget(_btn("백업 폴더 열기", lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(BK.backup_root()))))); r2.addStretch(1); lay.addLayout(r2)
+        r2.addWidget(_btn("지금 주식 백업", lambda _=False: self.run_backup("stock"))); r2.addWidget(_btn("지금 코인 백업", lambda _=False: self.run_backup("coin"))); r2.addWidget(_btn("최근 백업 검증(격리 폴더)", self.verify_backup)); r2.addWidget(_btn("백업 폴더 열기", lambda _=False: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(BK.backup_root()))))); r2.addStretch(1); lay.addLayout(r2)
         self.chk_auto = QtWidgets.QCheckBox("Windows 로그인 때 자동 시작"); self.chk_sleep = QtWidgets.QCheckBox("실행 중 절전 방지"); self.chk_tray = QtWidgets.QCheckBox("창을 닫으면 트레이에서 계속 실행")
         self.chk_auto.setChecked(autostart.is_enabled()); self.chk_auto.setEnabled(autostart.available); self.chk_sleep.setChecked(bool(SV.settings().get("sleep_guard", True))); self.chk_tray.setChecked(bool(SV.settings().get("close_to_tray", True)))
         self.chk_auto.toggled.connect(lambda on: self.note("자동 시작 " + ("켬" if autostart.set(on) else "끔"))); self.chk_sleep.toggled.connect(self.toggle_sleep); self.chk_tray.toggled.connect(lambda on: SV.set_setting("close_to_tray", bool(on)))

@@ -33,7 +33,11 @@ class MainWindow(QtWidgets.QMainWindow):
         nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
         bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
-        self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); bl.addLayout(self.chips)
+        self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); self.chips.setSpacing(6); bl.addLayout(self.chips)
+        self._link_pills = {}; self._last_chip_state = None; self._last_engine_state = None; self._page_anim = None
+        for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움"), ("bybit", "바이비트")):
+            p_btn = QtWidgets.QPushButton(f"● {n}"); p_btn.setCursor(QtCore.Qt.PointingHandCursor); p_btn.setFixedHeight(26); p_btn.setFont(T.app_font(8.8, True))
+            p_btn.clicked.connect(lambda _=False: self.go("link")); self.chips.addWidget(p_btn); self._link_pills[k] = (p_btn, n)
         if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
         pb = QtWidgets.QPushButton("전략 운영"); pb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.pause); bl.addWidget(pb)
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar); right.addWidget(self.stack, 1)
@@ -46,6 +50,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pages["operation"].save_requested.connect(self.save_operation); sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
         self.current = None; self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
         features.install_all(self)
+        self._chips({})
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
     def _add_nav_button(self, layout, key, title, index=None):
         b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k))
@@ -71,27 +76,57 @@ class MainWindow(QtWidgets.QMainWindow):
     def add_topbar_button(self, text, slot):
         b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot)
         self.topbar.insertWidget(self.topbar.indexOf(self.topbar_anchor), b); return b
+    def _animate_page(self, page):
+        """Lightweight 150ms fade-in on page switch; removes the graphics effect on finish for zero scroll overhead."""
+        if self._page_anim is not None:
+            try: self._page_anim.stop()
+            except Exception: pass
+            prev_p = getattr(self, "_anim_page", None)
+            if prev_p is not None:
+                try: prev_p.setGraphicsEffect(None)
+                except Exception: pass
+            self._page_anim = None
+        eff = QtWidgets.QGraphicsOpacityEffect(page); eff.setOpacity(0.25); page.setGraphicsEffect(eff)
+        anim = QtCore.QPropertyAnimation(eff, b"opacity", self); anim.setDuration(150); anim.setStartValue(0.25); anim.setEndValue(1.0); anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+        anim.finished.connect(lambda p=page: p.setGraphicsEffect(None))
+        self._anim_page = page; self._page_anim = anim; anim.start()
     def go(self, key):
-        self.current = key; self.stack.setCurrentWidget(self.pages[key]); self.title.setText(self.nav_titles.get(key, key))
+        prev = self.current; self.current = key; page = self.pages[key]; self.stack.setCurrentWidget(page); self.title.setText(self.nav_titles.get(key, key))
         for k, b in self.btns.items(): b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
         d = self.hub.last
-        if d: self.pages[key].update_data(d)
+        if d:
+            page.update_data(d)
+            if key == "settings": self._update_settings_info(d)
+        if prev is not None and prev != key and self.isVisible(): self._animate_page(page)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
+    def _update_settings_info(self, d):
+        snap = d.get("snapshot") or {}; started = snap.get("started")
+        self.pages["settings"].set_info(f"버전 {PC_HOST_VERSION} (PC)\n데이터 폴더: {paths.data_root()}\n원장 폴더: {paths.ledger_dir()}\n엔진: {'데모 데이터' if d.get('demo') else ('실행 중' if started else '확인 중')}\n마지막 갱신: {time.strftime('%H:%M:%S')}")
     def on_data(self, d):
         self.pages[self.current].update_data(d)
-        snap = d.get("snapshot") or {}; started = snap.get("started")
-        self.engine_lbl.setText("데모 데이터" if d.get("demo") else ("엔진 실행 중" if started else "엔진 확인 중…")); self.engine_lbl.setStyleSheet(f"color:{T.PROFIT if started or d.get('demo') else T.MUTED};background:transparent;")
-        self._chips(snap); self.pages["settings"].set_info(f"버전 {PC_HOST_VERSION} (PC)\n데이터 폴더: {paths.data_root()}\n원장 폴더: {paths.ledger_dir()}\n엔진: {'데모 데이터' if d.get('demo') else ('실행 중' if started else '확인 중')}\n마지막 갱신: {time.strftime('%H:%M:%S')}")
+        snap = d.get("snapshot") or {}; started = bool(snap.get("started")); demo = bool(d.get("demo"))
+        eng_st = (demo, started)
+        if eng_st != self._last_engine_state:
+            self._last_engine_state = eng_st
+            self.engine_lbl.setText("데모 데이터" if demo else ("엔진 실행 중" if started else "엔진 확인 중…"))
+            self.engine_lbl.setStyleSheet(f"color:{T.PROFIT if started or demo else T.MUTED};background:transparent;")
+        self._chips(snap)
+        if self.current == "settings": self._update_settings_info(d)
     def _chips(self, snap):
-        while self.chips.count():
-            it = self.chips.takeAt(0)
-            if it.widget(): it.widget().deleteLater()
         try:
             ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
         except Exception: ls = {}
-        for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움")):
-            v = str(ls.get(k, "")); col = T.PROFIT if v == "ok" else T.WAIT if v in ("closed", "") else T.LOSS
-            self.chips.addWidget(label(f"● {n}", 9, color=col))
+        state_tuple = tuple(str(ls.get(k, "") or "unk") for k in ("internet", "upbit", "kiwoom", "bybit"))
+        if state_tuple == self._last_chip_state: return
+        self._last_chip_state = state_tuple
+        labels = {"ok": "정상", "closed": "장마감", "slow": "지연", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
+        for (k, (btn, name)), v in zip(self._link_pills.items(), state_tuple):
+            if v == "ok": fg, bg, bd = T.PROFIT, "#0f271e", "#1e543f"
+            elif v in ("down", "bad"): fg, bg, bd = T.LOSS, "#2a1218", "#5f2330"
+            elif v in ("closed", "slow"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
+            else: fg, bg, bd = T.MUTED, T.SURFACE_HIGH, T.LINE
+            btn.setStyleSheet(f"QPushButton{{color:{fg};background:{bg};border:1px solid {bd};border-radius:12px;padding:2px 10px;}}QPushButton:hover{{border-color:{fg};}}")
+            btn.setToolTip(f"{name} 연결 상태: {labels.get(v, v)} (클릭하여 연결·시세 화면으로 이동)")
     def open_folder(self): QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(paths.data_root())))
 
     def _need_bridge(self):

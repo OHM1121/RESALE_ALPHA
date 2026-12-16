@@ -118,7 +118,7 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
         acts.addWidget(btn("강제매도", lambda _=False: on_sell and on_sell(p, market, strategy)), 1); acts.addWidget(btn("정책이력", lambda _=False: on_policy and on_policy(p, market, strategy)), 1)
         key = B.holding_drawer_key(p, market, strategy); expanded = expanded if expanded is not None else set()
         why = lbl(B.position_buy_reason(p), 12, "#b5cadd", single=False); why.setVisible(key in expanded); why.setContentsMargins(0, 6, 0, 0)
-        rb = btn("매수 근거 ▴" if key in expanded else "매수 근거 ▾", lambda: None)
+        rb = btn("매수 근거 ▴" if key in expanded else "매수 근거 ▾", lambda _=False: None)
         def toggle(_=False, rb=rb, why=why, key=key):
             show = key not in expanded; expanded.add(key) if show else expanded.discard(key); why.setVisible(show); rb.setText("매수 근거 ▴" if show else "매수 근거 ▾")
         rb.clicked.connect(toggle); acts.addWidget(rb, 1); body.addLayout(acts); body.addWidget(why)
@@ -218,7 +218,7 @@ class StrategyBoardPage(Page):
             w = QtWidgets.QWidget(); r = QtWidgets.QHBoxLayout(w); r.setContentsMargins(0, 0, 0, 0); r.setSpacing(2); k = lbl(letter, 9, T.MUTED, align=QtCore.Qt.AlignCenter); k.setFixedWidth(12); r.addWidget(k)
             bar = DivBar(9); target = bar_scale(val, bar_max) if M.finite(val) else 0.0; last = self.memory.get(key); bar.set(0.0 if last is None else last, target, animate); self.memory[key] = target; r.addWidget(bar, 1); w.setFixedHeight(14); v.addWidget(w); v.addSpacing(3)
         chip.setToolTip(f"{s.label} 누적 {M.signed_n(s.total) + '원' if known else '—'} · 확정 {M.signed_n(s.realized) + '원' if M.finite(s.realized) else '—'} · 보유 {M.signed_n(s.unrealized) + '원' if M.finite(s.unrealized) else '—'}")
-        chip.clicked.connect(lambda key=s.key: self._choose(key)); return chip
+        chip.clicked.connect(lambda _=False, key=s.key: self._choose(key)); return chip
     def _choose(self, key):
         if key == self.sel: return
         self.sel = key; self._sig = None; self.entered = True; d = getattr(self, "_last", None)
