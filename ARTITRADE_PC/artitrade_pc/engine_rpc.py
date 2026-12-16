@@ -1,0 +1,342 @@
+"""Subprocess engine isolation (0.3.19): runs the Python trading engine in its own OS process
+so the PySide6 GUI process has 0% Python GIL contention — matching Android's Java-UI / Python-Engine split.
+
+Protocol: 127.0.0.1 loopback TCP, 4-byte big-endian length prefix + UTF-8 JSON, authenticated with a per-launch
+128-bit random token. Parent-PID watchdog guarantees zero orphan worker processes if the GUI exits unexpectedly."""
+from __future__ import annotations
+
+import json
+import os
+import secrets as _secrets
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import threading
+import time
+import traceback
+
+from .host import FreshStartRequired
+
+
+def _send_frame(sock: socket.socket, obj: dict) -> None:
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    sock.sendall(struct.pack(">I", len(raw)) + raw)
+
+
+def _recv_exact(sock: socket.socket, n: int) -> bytes:
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise EOFError("rpc connection closed")
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def _recv_frame(sock: socket.socket) -> dict:
+    hdr = _recv_exact(sock, 4)
+    (n,) = struct.unpack(">I", hdr)
+    if n > 128 * 1024 * 1024:
+        raise ValueError("rpc frame too large")
+    return json.loads(_recv_exact(sock, n).decode("utf-8"))
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            SYNCHRONIZE = 0x00100000
+            h = ctypes.windll.kernel32.OpenProcess(SYNCHRONIZE, False, int(pid))
+            if not h:
+                return False
+            try:
+                return ctypes.windll.kernel32.WaitForSingleObject(h, 0) == 0x00000102  # WAIT_TIMEOUT
+            finally:
+                ctypes.windll.kernel32.CloseHandle(h)
+        except Exception:
+            return True
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _clean_worker_env() -> dict:
+    env = dict(os.environ)
+    env["PYTHONUTF8"] = "1"
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    for k in ("_MEIPASS2", "PYTHONHOME", "PYTHONPATH"):
+        env.pop(k, None)
+    return env
+
+
+def run_worker(token: str, ppid: int = 0) -> int:
+    """Entry point for `--engine-worker`: runs EngineHost + Bridge in an isolated process."""
+    from .secrets_store import Secrets
+    from .host import EngineHost
+    from .bridge import Bridge
+
+    sec = Secrets()
+    host = EngineHost(sec)
+    bridge = Bridge(host)
+    state = {"boot": "idle", "pct": 5, "stage": "엔진 워커 준비 중…", "err": "", "fresh": False}
+    state_lock = threading.Lock()
+    stop_evt = threading.Event()
+
+    def _on_stage(pct, text):
+        with state_lock:
+            state["pct"] = int(pct or 0)
+            state["stage"] = str(text or "")
+
+    def _start_bg():
+        with state_lock:
+            if state["boot"] in ("starting", "ready"):
+                return
+            state["boot"] = "starting"; state["err"] = ""; state["fresh"] = False
+        try:
+            host.start(on_stage=_on_stage)
+            with state_lock:
+                state["boot"] = "ready"; state["pct"] = 90; state["stage"] = "엔진 준비 완료"
+        except FreshStartRequired as e:
+            with state_lock:
+                state["boot"] = "fresh"; state["fresh"] = True; state["err"] = str(e)
+        except Exception as e:
+            with state_lock:
+                state["boot"] = "error"; state["err"] = f"{type(e).__name__}: {e}"
+
+    def _dispatch(method: str, args: list):
+        if method == "ping":
+            return {"ok": True, "started": bool(host.started)}
+        if method == "start_async":
+            threading.Thread(target=_start_bg, name="worker-start", daemon=True).start()
+            return {"ok": True}
+        if method == "boot_status":
+            with state_lock:
+                return dict(state, started=bool(host.started))
+        if method == "stop":
+            host.stop()
+            return {"ok": True}
+        if method == "recheck":
+            host.recheck()
+            return {"ok": True}
+        if method == "snapshot":
+            return bridge.snapshot()
+        if method == "hub_records_ui":
+            return bridge.hub_records_ui()
+        if method == "price_snapshot":
+            return bridge.price_snapshot()
+        if method == "score_snapshot":
+            return bridge.score_snapshot()
+        if method == "manual_paper_sell":
+            return bridge.manual_paper_sell(args[0])
+        if method == "strategy_pause":
+            return bridge.strategy_pause(args[0])
+        if method == "gmo_immediate_buy":
+            return bridge.gmo_immediate_buy(args[0])
+        if method == "set_trend_manual":
+            return bridge.set_trend_manual(args[0], args[1])
+        if method == "set_live":
+            return bridge.set_live(args[0], args[1])
+        if method == "operation_snapshot":
+            return bridge.operation_snapshot()
+        if method == "operation_settings":
+            return bridge.operation_settings()
+        if method == "apply_operation":
+            return bridge.apply_operation(args[0])
+        if method == "export_bundle":
+            return bridge.export_bundle(*args)
+        if method == "call_raw":
+            return bridge._call(args[0], *args[1:])
+        if method == "shutdown":
+            stop_evt.set()
+            return {"ok": True}
+        return {"ok": False, "error": f"UNKNOWN_METHOD:{method}"}
+
+    class _Handler(socketserver.BaseRequestHandler):
+        def handle(self):
+            try:
+                req = _recv_frame(self.request)
+                if req.get("token") != token:
+                    _send_frame(self.request, {"ok": False, "error": "UNAUTHORIZED"})
+                    return
+                res = _dispatch(str(req.get("method") or ""), list(req.get("args") or []))
+                _send_frame(self.request, {"ok": True, "result": res})
+            except Exception as e:
+                try:
+                    _send_frame(self.request, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+                except Exception:
+                    pass
+
+    class _Server(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
+    srv = _Server(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.25}, name="rpc-srv", daemon=True).start()
+    print(f"ARTITRADE_WORKER_READY {port}", flush=True)
+
+    while not stop_evt.is_set():
+        if ppid > 0 and not _pid_alive(ppid):
+            break
+        stop_evt.wait(1.5)
+    try:
+        host.stop()
+    except Exception:
+        pass
+    try:
+        srv.shutdown()
+    except Exception:
+        pass
+    return 0
+
+
+class _RpcClient:
+    def __init__(self, port: int, token: str):
+        self.port, self.token = port, token
+
+    def call(self, method: str, *args, timeout: float = 120.0):
+        with socket.create_connection(("127.0.0.1", self.port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            _send_frame(sock, {"token": self.token, "method": method, "args": list(args)})
+            resp = _recv_frame(sock)
+            if not resp.get("ok"):
+                raise RuntimeError(str(resp.get("error") or "RPC_ERROR"))
+            return resp.get("result")
+
+
+class RemoteHost:
+    """Drop-in subprocess-backed replacement for EngineHost: runs the entire engine in a separate Python process."""
+    def __init__(self, secrets=None):
+        self.secrets = secrets
+        self.started = False
+        self.mod = None
+        self._proc: subprocess.Popen | None = None
+        self._client: _RpcClient | None = None
+        self._token = _secrets.token_hex(16)
+        self._lock = threading.Lock()
+
+    def _spawn(self) -> _RpcClient:
+        with self._lock:
+            if self._client is not None and self._proc is not None and self._proc.poll() is None:
+                return self._client
+            if getattr(sys, "frozen", False):
+                cmd = [sys.executable, "--engine-worker", "--token", self._token, "--ppid", str(os.getpid())]
+            else:
+                cmd = [sys.executable, "-X", "utf8", "-m", "artitrade_pc.app", "--engine-worker", "--token", self._token, "--ppid", str(os.getpid())]
+            kw = {"stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL, "text": True, "env": _clean_worker_env()}
+            if os.name == "nt":
+                kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            proc = subprocess.Popen(cmd, **kw)
+            deadline = time.monotonic() + 25.0
+            port = 0
+            while time.monotonic() < deadline:
+                if proc.poll() is not None:
+                    raise RuntimeError(f"engine worker exited early (code={proc.returncode})")
+                line = proc.stdout.readline() if proc.stdout else ""
+                if line.startswith("ARTITRADE_WORKER_READY "):
+                    port = int(line.split()[1])
+                    break
+            if port <= 0:
+                proc.kill()
+                raise RuntimeError("engine worker failed to report ready port")
+            self._proc = proc
+            self._client = _RpcClient(port, self._token)
+            return self._client
+
+    def start(self, on_stage=None):
+        def _stage(p, t):
+            if callable(on_stage):
+                try: on_stage(p, t)
+                except Exception: pass
+        _stage(8, "독립 엔진 프로세스 시작 중…")
+        cli = self._spawn()
+        cli.call("start_async", timeout=15.0)
+        last_pct = 8
+        while True:
+            st = cli.call("boot_status", timeout=15.0)
+            p = int(st.get("pct") or 0)
+            if p >= last_pct:
+                last_pct = p
+                _stage(p, str(st.get("stage") or "엔진 준비 중…"))
+            b = st.get("boot")
+            if b == "ready":
+                self.started = True
+                return {"ok": True, "started": True, "live_enabled": False}
+            if b == "fresh":
+                raise FreshStartRequired(str(st.get("err") or "fresh start required"))
+            if b == "error":
+                raise RuntimeError(str(st.get("err") or "engine start failed"))
+            time.sleep(0.25)
+
+    def stop(self):
+        self.started = False
+        cli, proc = self._client, self._proc
+        self._client = None; self._proc = None
+        if cli is not None:
+            try: cli.call("shutdown", timeout=3.0)
+            except Exception: pass
+        if proc is not None:
+            try: proc.wait(timeout=4.0)
+            except Exception:
+                try: proc.kill()
+                except Exception: pass
+
+    def recheck(self):
+        if self._client is not None:
+            self._client.call("recheck", timeout=120.0)
+
+    def snapshot(self):
+        if self._client is None:
+            return {"started": False}
+        return self._client.call("snapshot", timeout=20.0)
+
+
+class RemoteBridge:
+    """Drop-in replacement for Bridge backed by RemoteHost RPC (0% GIL contention with GUI)."""
+    def __init__(self, host: RemoteHost):
+        self.host = host
+        self.results = {}
+        self.sell_outstanding = 0
+
+    def _rpc(self, method: str, *args, timeout: float = 90.0):
+        cli = self.host._client
+        if cli is None or not self.host.started:
+            return {"ok": False, "error": "ENGINE_NOT_READY"}
+        try:
+            return cli.call(method, *args, timeout=timeout)
+        except Exception as e:
+            return {"ok": False, "error": f"ENGINE_RPC_FAILED:{method}", "detail": f"{type(e).__name__}: {e}"}
+
+    def _call(self, name: str, *args, **_kw):
+        return self._rpc("call_raw", name, *args, timeout=30.0)
+
+    def snapshot(self): return self._rpc("snapshot", timeout=15.0)
+    def hub_records_ui(self): return self._rpc("hub_records_ui", timeout=120.0)
+    def price_snapshot(self): return self._rpc("price_snapshot", timeout=10.0)
+    def score_snapshot(self): return self._rpc("score_snapshot", timeout=15.0)
+    def manual_paper_sell(self, request: dict):
+        self.sell_outstanding += 1
+        try:
+            res = self._rpc("manual_paper_sell", request, timeout=45.0)
+            rid = str(request.get("request_id") or "")
+            if isinstance(res, dict) and rid:
+                self.results[rid] = res
+            return res
+        finally:
+            self.sell_outstanding -= 1
+    def strategy_pause(self, request: dict): return self._rpc("strategy_pause", request, timeout=20.0)
+    def gmo_immediate_buy(self, code: str): return self._rpc("gmo_immediate_buy", code, timeout=30.0)
+    def set_trend_manual(self, market, enabled): return self._rpc("set_trend_manual", market, bool(enabled), timeout=20.0)
+    def set_live(self, market, enabled):
+        if enabled: return {"ok": False, "error": "SIMULATED_ACCOUNT_ONLY_NO_BROKER_ORDERS"}
+        return self._rpc("set_live", market, False, timeout=15.0)
+    def operation_snapshot(self): return self._rpc("operation_snapshot", timeout=15.0)
+    def operation_settings(self): return self._rpc("operation_settings", timeout=15.0)
+    def apply_operation(self, settings: dict): return self._rpc("apply_operation", settings, timeout=20.0)
+    def export_bundle(self, out_dir, scope="all", kind="research"): return self._rpc("export_bundle", out_dir, scope, kind, timeout=600.0)

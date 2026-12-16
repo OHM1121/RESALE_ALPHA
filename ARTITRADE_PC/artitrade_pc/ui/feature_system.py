@@ -242,7 +242,7 @@ def install(win):
                 if v.get("finished") and v.get("engine_ready"): banner.hide()
             if not is_cached and id(rec) != last_exec["rec_id"]:
                 last_exec["rec_id"] = id(rec)
-                n = sum(len(M._first_list(M.ledger(rec, m, s), "executions", "fills", "transactions", "trades")) for m in ("stock", "coin") for s, _ in M.strategy_list(m))
+                n = sum(len(M._first_list(M.ledger(rec, m, s), "executions", "fills", "transactions", "trades")) for m in ("stock", "coin") for s, _ in M.dashboard_list(m))
                 if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
                 last_exec["n"] = n
             if win.current == "settings": card_.refresh()

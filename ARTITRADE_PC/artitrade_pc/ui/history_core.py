@@ -474,7 +474,9 @@ def prepare_histories(rec, snapshot=None):
                     frame = time_frame_of(row)
                     if s == "trend" and frame == "5m" and kind != "positions": continue          # retired trend 5m never reappears in pending / fills
                     item = HistoryRow(row, s, frame, row_timestamp(row), m)
-                    buckets.setdefault(f"{m}/{s}/{kind}/all", []).append(item); buckets.setdefault(f"{m}/all/{kind}/all", []).append(item)
+                    buckets.setdefault(f"{m}/{s}/{kind}/all", []).append(item)
+                    if not M.is_short(s):
+                        buckets.setdefault(f"{m}/all/{kind}/all", []).append(item)
                     if frame: buckets.setdefault(f"{m}/{s}/{kind}/{frame}", []).append(item)
     for g in buckets.values(): g.sort(key=lambda x: -x.at)
     return buckets
@@ -525,8 +527,15 @@ def fill_qty(r): return useful_number(r, "fill_qty", "qty", "sell_qty", "quantit
 def fill_price(r): return useful_number(r, "price", "fill_price")
 def summarize_group(g, now_ms):
     """Every figure of buildTradeGroupCard. state: 0 open, 1 partly closed, 2 closed. tone: 'wait' | 'unknown' | 'up' | 'down'."""
-    buys = [r for r in g.rows if trade_side_of(r.row) != "매도"]; sells = [r for r in g.rows if trade_side_of(r.row) == "매도"]
-    lead = g.rows[0]; buy_qty = buy_amount = 0.0; buy_known = False; amount_known = True
+    lead = g.rows[0]
+    is_short_grp = M.is_short(lead.source) or bool(lead.row.get("short")) or str(lead.row.get("leg_side") or "").upper() == "SHORT"
+    if is_short_grp:
+        buys = [r for r in g.rows if trade_side_of(r.row) == "매도"]
+        sells = [r for r in g.rows if trade_side_of(r.row) != "매도"]
+    else:
+        buys = [r for r in g.rows if trade_side_of(r.row) != "매도"]
+        sells = [r for r in g.rows if trade_side_of(r.row) == "매도"]
+    buy_qty = buy_amount = 0.0; buy_known = False; amount_known = True
     for b in buys:
         q, pr, amt = fill_qty(b.row), fill_price(b.row), useful_number(b.row, "buy_amount")
         if finite(q) and q > 0: buy_qty += q; buy_known = True
@@ -539,7 +548,7 @@ def summarize_group(g, now_ms):
         if finite(q) and q > 0:
             sell_qty += q; sell_known = True
             if finite(pr) and pr > 0: sell_amount += q * pr
-        pp = trade_pnl(s.row, "executions")
+        pp = useful_number(s.row, "net_profit", "net_realized", "net_pnl", "profit") if is_short_grp else trade_pnl(s.row, "executions")
         if finite(pp): pnl += pp; pnl_known = True
         bought = useful_number(s.row, "buy_amount")
         if finite(bought) and bought > 0: cost_of_sold += bought

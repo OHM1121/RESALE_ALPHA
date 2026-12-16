@@ -34,7 +34,17 @@ def _selftest(out):
 
 def main(argv=None):
     _ensure_utf8()
-    ap = argparse.ArgumentParser(); ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)"); ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760"); ap.add_argument("--selftest", help="headless: start the engine, wait, write a JSON result to this path, exit"); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)")
+    ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760")
+    ap.add_argument("--selftest", help="headless: start the engine, wait, write a JSON result to this path, exit")
+    ap.add_argument("--engine-worker", action="store_true", help="internal: run trading engine in isolated process")
+    ap.add_argument("--token", default=""); ap.add_argument("--ppid", type=int, default=0)
+    ap.add_argument("--in-process", action="store_true", help="run engine in-process instead of isolated worker")
+    a = ap.parse_args(argv)
+    if a.engine_worker:
+        from .engine_rpc import run_worker
+        return run_worker(a.token, a.ppid)
     if a.selftest: return _selftest(a.selftest)
     from PySide6 import QtWidgets, QtCore, QtGui
     from .ui import theme as T
@@ -59,7 +69,12 @@ def main(argv=None):
             from .ui import dialogs as _dlg
             _dlg.run_import_with_progress()
         from .secrets_store import Secrets; from .bridge import Bridge
-        secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
+        secrets = Secrets()
+        if a.in_process or os.environ.get("ARTITRADE_PC_IN_PROCESS") == "1":
+            host = EngineHost(secrets); bridge = Bridge(host)
+        else:
+            from .engine_rpc import RemoteHost, RemoteBridge
+            host = RemoteHost(secrets); bridge = RemoteBridge(host)
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
     if host: hub.load_display_cache()
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)

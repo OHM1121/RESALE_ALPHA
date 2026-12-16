@@ -197,7 +197,7 @@ class TradesPage(Page):
     def update_data(self, d):
         rec = d.get("records") or {}; rows = []
         for m in ("stock", "coin"):
-            for s, title in M.strategy_list(m):
+            for s, title in M.dashboard_list(m):
                 for r in M.calc_stats(rec, m, s).executions: rows.append((M.row_ts(r), title, m, r))
         rows.sort(key=lambda x: x[0], reverse=True); sig = len(rows)
         if sig == self._sig: return
@@ -389,6 +389,7 @@ class DailyPage(Page):
         for m in ("stock", "coin"):
             if self.scope != "all" and self.scope != m: continue
             for s, _ in M.strategy_list(m):
+                if M.is_short(s) and not (self.scope == "coin" and self.strategy == s): continue
                 if self.scope != "all" and self.strategy != "all" and self.strategy != s: continue
                 ex = M.calc_stats(rec, m, s).executions; M.daily_add(days, ex); M.weekday_add(wk, ex)
         sig = (self.scope, self.strategy, len(days), sum(v[1] for v in days.values()), round(sum(v[0] for v in days.values())))
@@ -467,7 +468,7 @@ class WaitingPage(Page):
     def update_data(self, d):
         rec = d.get("records") or {}; rows = []
         for m in ("stock", "coin"):
-            for s, title in M.strategy_list(m):
+            for s, title in M.dashboard_list(m):
                 for c in M.calc_stats(rec, m, s).pending: rows.append((M.row_ts(c), m, s, title, c))
         rows.sort(key=lambda x: x[0], reverse=True); sig = tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
         if sig == self._sig: return
@@ -604,7 +605,7 @@ class AnalysisPage(Page):
         per = []; allt = []
         for m in ("stock", "coin"):
             if self.scope not in ("all", m): continue
-            for s, title in M.strategy_list(m):
+            for s, title in M.dashboard_list(m):
                 ts = A.trades(M.calc_stats(rec, m, s).executions); per.append((("주식 " if m == "stock" else "코인 ") + title, ts)); allt += ts
         sig = (self.scope, sum(len(t) for _, t in per), round(sum(t.pnl for t in allt)))
         if sig == self._sig: return
