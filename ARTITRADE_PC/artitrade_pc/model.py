@@ -57,7 +57,9 @@ def _sum(rows, sells_only):
             side = str(r.get("side", r.get("type", ""))).upper()
             if not ("SELL" in side or "매도" in side): continue
             v = num(r, "net_profit", "net_realized", "net_pnl", "pnl", "profit")
-        else: v = num(r, "net_pnl", "unrealized_pnl", "pnl", "paper_pnl")
+        else:
+            v = pos_pnl(r) if is_stock_code(r) else num(r, "net_pnl", "unrealized_pnl", "pnl", "paper_pnl")
+            if not finite(v): v = pos_pnl(r)
         if finite(v): t += v; known = True
     return t if known else NAN
 
@@ -77,11 +79,30 @@ class Stats:
     realized: float = NAN; unrealized: float = NAN; total: float = NAN; win: float = NAN
     bought: int = 0; closed: int = 0; held: int = 0; source_ready: bool = False; source_error: bool = False
 
-def calc_stats(rec, m, s) -> Stats:
+def _overlay_stock_quotes_inline(snapshot, positions):
+    if not isinstance(snapshot, dict) or not positions: return
+    live = snapshot.get("stock_quote_live_v086") or (snapshot.get("strategy_runtime") or {}).get("stock_quote_live_v086") or {}
+    quotes = live.get("quotes") if isinstance(live, dict) else None
+    if not isinstance(quotes, dict) or not quotes: return
+    for h in positions:
+        if not isinstance(h, dict) or not is_stock_code(h): continue
+        code = str(h.get("code") or h.get("symbol") or "").strip()
+        if code.startswith("A") and len(code) == 7: code = code[1:]
+        if code.endswith("_NX"): code = code[:-3]
+        q = quotes.get(code)
+        if not isinstance(q, dict): continue
+        p = num(q, "price")
+        if not finite(p) or p <= 0: continue
+        h["stock_quote_checked_v066"] = True
+        h["stock_quote_display_price"] = p
+        if q.get("status"): h["stock_quote_status"] = str(q.get("status"))
+
+def calc_stats(rec, m, s, snapshot=None) -> Stats:
     l = ledger(rec, m, s); st = Stats(); st.source_ready = _source_ready(l)
     st.source_error = bool(re.search(r"ERROR|CORRUPT|FAIL", str((l.get("load_diagnostic") or {}).get("stage", "")).upper()))
     st.positions = [p for p in _first_list(l, "positions", "holdings") if isinstance(p, dict)]
     if s == "trend": st.positions = [p for p in st.positions if p.get("status") == "TREND_OPEN" and (num(p, "qty") or 0) > 0]
+    if m == "stock" and snapshot is not None: _overlay_stock_quotes_inline(snapshot, st.positions)
     st.pending = [c for c in _first_list(l, "pending", "pending_orders", "orders", "candidates") if isinstance(c, dict) and not c.get("ledger_is_virtual_only") and not c.get("virtual_entered")]
     st.executions = [r for r in _first_list(l, "executions", "fills", "transactions", "trades") if isinstance(r, dict)]
     st.realized = num(l, "realized_pnl", "realized_profit", "net_realized", "realized")
@@ -137,13 +158,24 @@ def name_of(r, market="coin"):
     return x
 def pos_entry(r): return num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
 def pos_mark(r):
-    if is_stock_code(r): return num(r, "stock_quote_display_price") if r.get("stock_quote_checked_v066") else NAN
+    if is_stock_code(r):
+        if r.get("stock_quote_checked_v066"):
+            v = num(r, "stock_quote_display_price")
+            if finite(v) and v > 0: return v
+        return num(r, "last_price", "mark", "current_price", "market_price")
     return num(r, "last_price", "mark", "current_price", "market_price")
 def pos_qty(r): return num(r, "qty", "quantity", "holding_qty")
 def pos_pnl(r):
     if is_stock_code(r):
         mark, entry, q = pos_mark(r), pos_entry(r), pos_qty(r)
-        return (mark - entry) * q if finite(mark) and mark > 0 and finite(entry) and entry > 0 and finite(q) and q > 0 else NAN
+        if finite(mark) and mark > 0:
+            if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
+                acq, fee, tax = num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
+                if finite(q) and q > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1:
+                    return mark * q * (1 - fee - tax) - acq
+            if finite(entry) and entry > 0 and finite(q) and q > 0:
+                return (mark - entry) * q
+        return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     v = num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     if finite(v): return v
     e, m, q = pos_entry(r), pos_mark(r), pos_qty(r)
@@ -151,7 +183,7 @@ def pos_pnl(r):
 def pos_rate(r):
     up = num(r, "unrealized_pct")
     if finite(up): return up
-    pnl, bought = pos_pnl(r), num(r, "buy_amount")
+    pnl, bought = pos_pnl(r), num(r, "buy_amount", "gmo_cost_basis")
     if finite(pnl) and finite(bought) and bought > 0: return pnl / bought * 100
     e, m = pos_entry(r), pos_mark(r)
     return (m / e - 1) * 100 if finite(e) and e > 0 and finite(m) and m > 0 else NAN

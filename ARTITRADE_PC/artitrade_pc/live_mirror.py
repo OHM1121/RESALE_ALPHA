@@ -313,14 +313,25 @@ class LiveMirror:
         self._thread = threading.Thread(target=self._loop, args=(initial_delay_sec,), name="live-mirror", daemon=True)
         self._thread.start()
 
+    def _ledger_bytes(self) -> int:
+        try:
+            root = paths.ledger_dir()
+            if not root.is_dir(): return 0
+            return sum(p.stat().st_size for p in root.rglob("*.sqlite3") if p.is_file())
+        except OSError:
+            return 0
+
     def _loop(self, initial_delay_sec: float):
         if initial_delay_sec > 0:
             self._stop.wait(initial_delay_sec)
         while not self._stop.is_set():
             cfg = self.get_config()
             if cfg["enabled"]:
-                interval = cfg["interval_min"] * 60.0
-                if self._last_snap_ts == 0.0 or (time.time() - self._last_snap_ts) >= interval:
+                large = self._ledger_bytes() > 256 * 1024 * 1024
+                interval = max(cfg["interval_min"] * 60.0, 6 * 3600.0 if large else 60.0)
+                if not large and (self._last_snap_ts == 0.0 or (time.time() - self._last_snap_ts) >= interval):
+                    self.snapshot_now("scheduled")
+                elif large and self._last_snap_ts > 0.0 and (time.time() - self._last_snap_ts) >= interval:
                     self.snapshot_now("scheduled")
             self._wake.clear()
             wait_sec = max(10.0, min(60.0, self.get_config()["interval_min"] * 60.0))
@@ -332,10 +343,11 @@ class LiveMirror:
         self._stop.set()
         self._wake.set()
         if final_snapshot and self.get_config()["enabled"] and (time.time() - self._last_snap_ts) >= 30.0:
-            try:
-                self.snapshot_now("shutdown")
-            except Exception:
-                pass
+            if self._ledger_bytes() <= 256 * 1024 * 1024:
+                try:
+                    self.snapshot_now("shutdown")
+                except Exception:
+                    pass
 
     def status(self) -> dict:
         cfg = self.get_config()

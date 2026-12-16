@@ -9,7 +9,7 @@ class Hub(QtCore.QObject):
     boot = QtCore.Signal(str, str)       # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
     boot_stage = QtCore.Signal(int, str) # (percent 0..100, korean stage text) during cold engine startup
     updated = QtCore.Signal(dict)        # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str, "cached": bool}
-    def __init__(self, host=None, bridge=None, demo_file=None, records_every=20.0, snap_every=3.0):
+    def __init__(self, host=None, bridge=None, demo_file=None, records_every=30.0, snap_every=4.0):
         super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None; self._gt = None
         self.records_every, self.snap_every = records_every, snap_every; self.last = {}; self._last_cache_save = 0.0
         self.overlays = []          # display-only post-processors fn(records, snapshot) (live price overlay); a failing one never stops the feed
@@ -25,18 +25,23 @@ class Hub(QtCore.QObject):
             return True
         except Exception:
             return False
+    def _write_cache(self, rec):
+        try:
+            f = _cache_file(); f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp")
+            tmp.write_text(json.dumps(rec, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            os.replace(tmp, f)
+        except Exception: pass
     def _save_display_cache_async(self, rec):
         if not isinstance(rec, dict) or not rec or self.demo_file: return
         now = time.monotonic()
         if now - self._last_cache_save < 60.0: return
         self._last_cache_save = now
-        def _w():
-            try:
-                f = _cache_file(); f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp")
-                tmp.write_text(json.dumps(rec, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-                os.replace(tmp, f)
-            except Exception: pass
-        threading.Thread(target=_w, name="ui-cache-save", daemon=True).start()
+        threading.Thread(target=self._write_cache, args=(rec,), name="ui-cache-save", daemon=True).start()
+    def save_display_cache_now(self):
+        d = self.last if isinstance(self.last, dict) else {}
+        rec = d.get("records")
+        if isinstance(rec, dict) and rec and not self.demo_file and not d.get("cached"):
+            self._write_cache(rec)
     def start(self):
         if self._t is None or not self._t.is_alive():
             self._t = threading.Thread(target=self._loop, name="hub-poll", daemon=True); self._t.start()

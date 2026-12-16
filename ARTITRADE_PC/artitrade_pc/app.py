@@ -79,12 +79,17 @@ def main(argv=None):
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
         from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror, lock=lock)
     else: hub.start()
-    win.show(); win.go(a.page)
+    win.go(a.page)
+    splash = getattr(win, "preload_splash", None)
+    if splash is not None and not a.shot:
+        splash.center_on_screen(); splash.show(); splash.raise_()
+    else:
+        win.show()
     if a.shot:
         def shot():
             win.grab().save(a.shot); app.quit()
         QtCore.QTimer.singleShot(2500, shot)
-    code = app.exec(); hub.stop()
+    code = app.exec(); hub.stop(); hub.save_display_cache_now()
     if host: host.stop()
     if mirror: mirror.stop(final_snapshot=True)
     return code

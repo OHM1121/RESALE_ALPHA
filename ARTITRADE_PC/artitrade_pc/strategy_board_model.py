@@ -132,9 +132,10 @@ def stock_quote_current(r, now_ms=None):
     return exp > 0 and now <= exp and now >= exp - 12000
 def position_mark(r):
     if M.is_stock_code(r):
-        if r.get("stock_quote_checked_v066"): return num(r, "stock_quote_display_price")
-        if is_trend_row(r) and r.get("valuation_source") == "ORIGINAL_MT54_SAVED_MARK_NOT_LIVE": return num(r, "last_price", "mark")
-        return NAN
+        if r.get("stock_quote_checked_v066"):
+            v = num(r, "stock_quote_display_price")
+            if finite(v) and v > 0: return v
+        return num(r, "last_price", "mark", "current_price", "market_price")
     return num(r, "last_price", "mark", "current_price", "market_price")
 def position_entry(r): return num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
 def position_qty(r): return num(r, "qty", "quantity", "holding_qty")
@@ -142,7 +143,7 @@ def trade_pnl(r):
     """tradePnL(r,"positions")"""
     if M.is_stock_code(r):
         mark = position_mark(r)
-        if not finite(mark) or mark <= 0: return NAN
+        if not finite(mark) or mark <= 0: return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
         if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
             qty, acq, fee, tax = position_qty(r), num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
             if finite(qty) and qty > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1: return mark * qty * (1 - fee - tax) - acq
@@ -165,12 +166,13 @@ def trade_return_pct(r, profit):
     return (mark / entry - 1.0) * 100.0 if finite(entry) and entry > 0 and finite(mark) and mark > 0 else NAN
 def overlay_live_stock_quotes(snapshot, positions):
     """Only quote evidence from the 2.5 s heartbeat, never an executable depth or a fill (overlayLiveStockQuotes)."""
-    live = ((snapshot or {}).get("stock_quote_live_v086") or {}); quotes = live.get("quotes") if isinstance(live, dict) else None
+    live = ((snapshot or {}).get("stock_quote_live_v086") or ((snapshot or {}).get("strategy_runtime") or {}).get("stock_quote_live_v086") or {}); quotes = live.get("quotes") if isinstance(live, dict) else None
     if not isinstance(quotes, dict): return
     for h in positions:
         if not M.is_stock_code(h): continue
         code = str(h.get("code") or h.get("symbol") or "").strip()
         if code.startswith("A") and len(code) == 7: code = code[1:]
+        if code.endswith("_NX"): code = code[:-3]
         q = quotes.get(code)
         if not isinstance(q, dict): continue
         price = num(q, "price")
@@ -185,13 +187,13 @@ class ExtStats(M.Stats):
 
 def _reconcile_stock_holding(st, m):
     if m != "stock" or not st.positions: return
-    total, complete = 0.0, True
+    total, any_known = 0.0, False
     for h in st.positions:
         v = trade_pnl(h)
-        if not finite(v): complete = False; break
-        total += v
-    st.unrealized = total if complete else NAN
-    st.total = (st.realized + total) if finite(st.realized) and complete else NAN
+        if finite(v): total += v; any_known = True
+    if any_known:
+        st.unrealized = total
+        if finite(st.realized): st.total = st.realized + total
 def _normalize_fresh_zero(st):
     if not st.source_ready: return
     if st.flow_sold == 0 and not st.executions and not finite(st.realized): st.realized = 0.0
