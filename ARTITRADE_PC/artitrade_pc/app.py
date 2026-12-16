@@ -61,6 +61,7 @@ def main(argv=None):
         from .secrets_store import Secrets; from .bridge import Bridge
         secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
+    if host: hub.load_display_cache()
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
     mirror = None
     if host:
@@ -70,7 +71,7 @@ def main(argv=None):
         mirror = LiveMirror()
         hub.overlays.append(mirror.on_hub_data)
         def boot():
-            try: host.start()
+            try: host.start(on_stage=lambda p, t: hub.boot_stage.emit(int(p), str(t)))
             except FreshStartRequired: hub.boot.emit("fresh", ""); return
             except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
             hub.boot.emit("ready", ""); hub.start(); mirror.start(initial_delay_sec=60.0)

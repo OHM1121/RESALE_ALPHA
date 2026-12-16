@@ -140,7 +140,7 @@ class StrategyBoardPage(Page):
     sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str); policy_requested = QtCore.Signal(object, str, str); navigate = QtCore.Signal(str)
     def __init__(self, market, strategy, title):
         super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self.subtab = "dashboard"; self.exec_offset = 0
-        self._sig = None; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
+        self._sig = None; self._fast_key = None; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
         self.pending_renderer = None; self.executions_renderer = None; self.sections = {}; self._pending_scroll = None; self.store = _NullStore()
     def set_store(self, store):
         if store is not None:
@@ -181,7 +181,12 @@ class StrategyBoardPage(Page):
         if name in ("dashboard", "positions", "pending", "executions"): self._set_subtab(name)
     def update_data(self, d):
         self._last = d
-        rec = d.get("records") or {}; snap = d.get("snapshot") or {}; totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state()
+        rec = d.get("records") or {}; snap = d.get("snapshot") or {}
+        live = snap.get("stock_quote_live_v086") if isinstance(snap.get("stock_quote_live_v086"), dict) else {}
+        fk = (id(rec), str(live.get("revision", "")), self.subtab, self.sel, self.exec_offset, len(self.expanded), len(self.expanded_groups), len(self.expanded_evidence))
+        if self._sig is not None and fk == self._fast_key: return
+        self._fast_key = fk
+        totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state()
         scopes = B.build_scopes(self.m, self.s, st, frames, trends, pause)
         if self.sel not in [sc.key for sc in scopes]: self.sel = "all"
         feed = B.feed_info(snap, self.m)

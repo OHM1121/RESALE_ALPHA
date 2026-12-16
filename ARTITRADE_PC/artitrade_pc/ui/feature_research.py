@@ -392,6 +392,6 @@ class MarketFullPage(Page):
 
 def install(win):
     pages = {"research": ResearchPage(win), "scores": ScoresPage(), "ai": AiPage(win)}
-    win.add_page("research", "연구", pages["research"], "기록"); win.add_page("scores", "점수 비교", pages["scores"], "기록"); win.add_page("ai", "AI 분석", pages["ai"], "기록")
+    win.add_page("research", "연구", pages["research"], "분석 · 리서치"); win.add_page("scores", "점수 비교", pages["scores"], "분석 · 리서치"); win.add_page("ai", "AI 분석", pages["ai"], "분석 · 리서치")
     if "market" in win.pages: win.replace_page("market", MarketFullPage(win))
     win.research_pages = pages

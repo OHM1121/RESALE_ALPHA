@@ -194,9 +194,9 @@ class _Store(EvidenceStore, QtCore.QObject):
 def install(win):
     store = _Store(report=lambda stage, err: None); buckets = Buckets()
     trades = HistoryListPage(win, store, buckets, "executions"); win.replace_page("trades", trades)
-    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "기록")
-    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "기록")
-    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "기록")
+    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "분석 · 리서치", show_in_nav=False)
+    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "분석 · 리서치", show_in_nav=False)
+    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "분석 · 리서치")
     def open_policy_for_position(position, market, source):
         selected = H.policy_symbol(position.get("code") or position.get("market") or "")
         if not selected:

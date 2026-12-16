@@ -65,17 +65,24 @@ class SingleInstance:
 
 class EngineHost:
     def __init__(self, secrets=None): self.mod = None; self.ops = None; self.started = False; self.secrets = secrets
-    def start(self) -> dict:
+    def start(self, on_stage=None) -> dict:
+        def _st(p, t):
+            if on_stage:
+                try: on_stage(p, t)
+                except Exception: pass
+        _st(10, "1/4 단계: 엔진 코어 무결성 확인 중…")
         shims.install()
         src = core.prepare_core()
         for p in (str(src), str(paths.engine_python_dir())): 
             if p not in sys.path: sys.path.insert(0, p)
         from . import importer; importer.apply_pending()      # a recorded ledger import runs first, in a process that holds no ledger file open
         import importlib
+        _st(28, "2/4 단계: 원장 보호장치(무결성) 확인 중…")
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
         if guard.mandatory_fresh_start_pending(): raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
         guard.verify()          # raises GuardBlocked when the ledger cannot be proven monotonic: no engine, no orders
+        _st(62, "3/4 단계: 주식·코인 자동매매 엔진 기동 중…")
         k = self.secrets.get() if self.secrets else {}
         reply = json.loads(self.mod.start(str(root), k.get("kiwoom_key", ""), k.get("kiwoom_secret", ""), k.get("upbit_access", ""), k.get("upbit_secret", ""), False, False))   # live flags always off (R28)
         live = reply.get("live_enabled") or {}
@@ -84,6 +91,7 @@ class EngineHost:
         self.started = True
         try: self.ops.apply_saved()
         except Exception as e: print("apply_saved failed:", type(e).__name__, e, file=sys.stderr)
+        _st(86, "4/4 단계: 원장·전략별 화면 데이터 로딩 중…")
         return reply
     def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
     def recheck(self):

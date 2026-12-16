@@ -1,27 +1,61 @@
 """Feeds the screens: a worker thread polls the engine (or a demo file) and emits plain dicts. The GUI thread never calls the engine."""
-import json, threading, time, traceback, pathlib
+import json, os, threading, time, traceback, pathlib
 from PySide6 import QtCore
+from . import paths
+
+def _cache_file() -> pathlib.Path: return paths.state_dir() / "last_ui_records.json"
 
 class Hub(QtCore.QObject):
-    boot = QtCore.Signal(str, str)      # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
-    updated = QtCore.Signal(dict)       # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str}
+    boot = QtCore.Signal(str, str)       # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
+    boot_stage = QtCore.Signal(int, str) # (percent 0..100, korean stage text) during cold engine startup
+    updated = QtCore.Signal(dict)        # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str, "cached": bool}
     def __init__(self, host=None, bridge=None, demo_file=None, records_every=20.0, snap_every=3.0):
-        super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None
-        self.records_every, self.snap_every = records_every, snap_every; self.last = {}
+        super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None; self._gt = None
+        self.records_every, self.snap_every = records_every, snap_every; self.last = {}; self._last_cache_save = 0.0
         self.overlays = []          # display-only post-processors fn(records, snapshot) (live price overlay); a failing one never stops the feed
+    def load_display_cache(self) -> bool:
+        """Load last saved read-only UI records for instant (<0.2s) cold-start display while live engine boots. Never used for orders or cash authority."""
+        if self.demo_file or not self.host: return False
+        try:
+            f = _cache_file()
+            if not f.is_file() or f.stat().st_size > 64 * 1024 * 1024: return False
+            rec = json.loads(f.read_text(encoding="utf-8"))
+            if not isinstance(rec, dict) or not rec: return False
+            self.last = {"records": rec, "snapshot": {"started": False}, "at": int(time.time() * 1000), "demo": False, "error": "", "cached": True}
+            return True
+        except Exception:
+            return False
+    def _save_display_cache_async(self, rec):
+        if not isinstance(rec, dict) or not rec or self.demo_file: return
+        now = time.monotonic()
+        if now - self._last_cache_save < 60.0: return
+        self._last_cache_save = now
+        def _w():
+            try:
+                f = _cache_file(); f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(".tmp")
+                tmp.write_text(json.dumps(rec, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                os.replace(tmp, f)
+            except Exception: pass
+        threading.Thread(target=_w, name="ui-cache-save", daemon=True).start()
     def start(self):
-        self._t = threading.Thread(target=self._loop, name="hub-poll", daemon=True); self._t.start()
+        if self._t is None or not self._t.is_alive():
+            self._t = threading.Thread(target=self._loop, name="hub-poll", daemon=True); self._t.start()
+        if self.host and not self.demo_file and (self._gt is None or not self._gt.is_alive()):
+            self._gt = threading.Thread(target=self._guard_loop, name="ledger-guard", daemon=True); self._gt.start()
     def stop(self): self._stop.set()
     def refresh_now(self): self._force = True
+    def _guard_loop(self):
+        """Periodic anti-rollback recheck on its own thread (every 120s) so 3.9GB SQLite scans never stall UI polling."""
+        while not self._stop.wait(120.0):
+            if self.bridge is not None and self.bridge.sell_outstanding > 0: continue
+            try: self.host.recheck()
+            except Exception as e:
+                self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
     def _loop(self):
-        rec, snap, last_rec, last_guard = {}, {}, 0.0, time.time(); self._force = True
+        rec = (self.last.get("records") or {}) if isinstance(self.last, dict) else {}
+        snap, last_rec = {}, 0.0; self._force = True
         while not self._stop.is_set():
             err = ""
-            if self.host and not self.demo_file and time.time() - last_guard >= 30 and (self.bridge is None or self.bridge.sell_outstanding == 0):
-                last_guard = time.time()
-                try: self.host.recheck()
-                except Exception as e:
-                    self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return        # engine stopped, block stored; no trading input is left running
             try:
                 if self.demo_file:
                     rec = json.loads(pathlib.Path(self.demo_file).read_text(encoding="utf-8")); snap = rec.get("_snapshot", {})
@@ -29,10 +63,11 @@ class Hub(QtCore.QObject):
                     snap = self.bridge.snapshot() if self.bridge else self.host.snapshot()
                     if self._force or time.time() - last_rec >= self.records_every:
                         rec = self.bridge.hub_records_ui() if self.bridge else json.loads(self.host.mod.hub_records_ui()); last_rec = time.time(); self._force = False
+                        self._save_display_cache_async(rec)
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"; traceback.print_exc()
             for fn in self.overlays:
                 try: fn(rec, snap)
                 except Exception: pass
-            self.last = {"records": rec, "snapshot": snap, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err}
+            self.last = {"records": rec, "snapshot": snap, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err, "cached": False}
             self.updated.emit(self.last); self._stop.wait(self.snap_every)

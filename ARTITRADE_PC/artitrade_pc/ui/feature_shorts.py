@@ -331,8 +331,8 @@ class OperationShortsPage(Page):
 # ---------------------------------------------------------------- install
 def install(win):
     hook = getattr(win, "live_price", None)
-    for scope in ("sref", "sma"): win.add_page(f"coin/{scope}", SM.STRATEGY_TITLE[scope], ShortBoardPage(scope), "코인 · 업비트")
-    win.add_page("coin/ma_wait", "코인 MA 매수 임박", MaWaitPage("coin", hook), "코인 · 업비트")
-    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "주식")
-    win.add_page("shadow_short", "가상 숏 · Bybit", ShadowShortPage(), "기록")
-    win.add_page("operation_shorts", "가상 숏 설정", OperationShortsPage(), "기록")
+    for scope in ("sref", "sma"): win.add_page(f"coin/{scope}", SM.STRATEGY_TITLE[scope], ShortBoardPage(scope), "가상 숏 · 임박")
+    win.add_page("coin/ma_wait", "코인 MA 매수 임박", MaWaitPage("coin", hook), "가상 숏 · 임박")
+    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "가상 숏 · 임박")
+    win.add_page("shadow_short", "가상 숏 · Bybit", ShadowShortPage(), "가상 숏 · 임박")
+    win.add_page("operation_shorts", "가상 숏 설정", OperationShortsPage(), "가상 숏 · 임박")

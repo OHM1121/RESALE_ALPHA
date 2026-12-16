@@ -6,9 +6,12 @@ from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, 
 from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
 
-NAV = [("home", "홈", None), ("holdings", "보유", None), ("waiting", "매수대기", None), ("market", "시장 점수", None), ("sep", "코인 · 업비트", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
-       ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드(주식)", None),
-       ("sep", "기록", None), ("trades", "체결이력", None), ("daily", "일별수익", None), ("analysis", "분석", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
+NAV = [("home", "홈", None), ("holdings", "전체 보유종목", None), ("daily", "일별수익", None),
+       ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드", None),
+       ("sep", "코인", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
+       ("sep", "분석 · 리서치", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
+       ("sep", "가상 숏 · 임박", "collapsed"),
+       ("sep", "관리", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
 
 # Feature modules (ui/feature_*.py) add pages / nav entries / top-bar buttons without touching this file: FEATURES lists them, each has install(win).
 from . import features
@@ -19,22 +22,24 @@ class MainWindow(QtWidgets.QMainWindow):
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
-        self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}
+        self.stack = QtWidgets.QStackedWidget(); self.pages = {}; self.btns = {}; self._btn_section = {}
         self.pages["home"] = HomePage(); self.pages["holdings"] = HoldingsPage(); self.pages["trades"] = TradesPage(); self.pages["daily"] = DailyPage(); self.pages["errors"] = ErrorsPage(); self.pages["settings"] = SettingsPage(); self.pages["waiting"] = WaitingPage(); self.pages["market"] = MarketPage(); self.pages["link"] = LinkPage(); self.pages["operation"] = OperationPage(); self.pages["analysis"] = AnalysisPage(); self.pages["operation"].bridge = None if demo else bridge
-        self.nav_sections = {}; self._cur_section = None; self._nav_layout = nl
-        for key, title, _ in NAV:
+        self.nav_sections = {}; self._section_boxes = {}; self._section_headers = {}; self._cur_section = None; self._nav_layout = nl
+        for key, title, mode in NAV:
             if key == "sep":
-                nl.addSpacing(6); nl.addWidget(label(title, 8.5, muted=True)); self._cur_section = title; self.nav_sections[title] = nl.count(); continue
+                self._create_nav_section(nl, title, collapsible=(mode == "collapsed"), collapsed=(mode == "collapsed"))
+                self._cur_section = title; continue
             if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)
-            self._add_nav_button(nl, key, title)
-            if self._cur_section: self.nav_sections[self._cur_section] = nl.count()
+            target_lay = self.nav_sections.get(self._cur_section, nl) if self._cur_section else nl
+            self._add_nav_button(target_lay, key, title, section=self._cur_section)
         for p in self.pages.values(): self.stack.addWidget(p)
         self.nav_titles = {k: t for k, t, _ in NAV if k != "sep"}
+        self.nav_titles.setdefault("waiting", "매수대기")
         nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
         bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
         self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); self.chips.setSpacing(6); bl.addLayout(self.chips)
-        self._link_pills = {}; self._last_chip_state = None; self._last_engine_state = None; self._page_anim = None
+        self._link_pills = {}; self._last_chip_state = None; self._last_chip_read = 0.0; self._last_engine_state = None; self._page_anim = None
         for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움"), ("bybit", "바이비트")):
             p_btn = QtWidgets.QPushButton(f"● {n}"); p_btn.setCursor(QtCore.Qt.PointingHandCursor); p_btn.setFixedHeight(26); p_btn.setFont(T.app_font(8.8, True))
             p_btn.clicked.connect(lambda _=False: self.go("link")); self.chips.addWidget(p_btn); self._link_pills[k] = (p_btn, n)
@@ -52,17 +57,39 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pages["operation"].save_requested.connect(self.save_operation); sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
         self.current = None; self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
         features.install_all(self)
-        self._chips({})
+        self._chips({}, force=True)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
-    def _add_nav_button(self, layout, key, title, index=None):
+    def _create_nav_section(self, nl, title, collapsible=False, collapsed=False):
+        nl.addSpacing(8)
+        box = QtWidgets.QWidget(); box.setStyleSheet("background:transparent;"); bl = QtWidgets.QVBoxLayout(box); bl.setContentsMargins(0, 0, 0, 0); bl.setSpacing(2)
+        if collapsible:
+            hdr = QtWidgets.QPushButton(f"{'▸' if collapsed else '▾'}  {title}")
+            hdr.setCursor(QtCore.Qt.PointingHandCursor); hdr.setFont(T.app_font(8.8, True))
+            hdr.setStyleSheet(f"QPushButton{{color:{T.MUTED};background:transparent;border:none;text-align:left;padding:4px 6px;border-radius:6px;}}QPushButton:hover{{color:{T.TEXT};background:#121720;}}")
+            hdr.clicked.connect(lambda _=False, t=title: self._toggle_section(t))
+            nl.addWidget(hdr); self._section_headers[title] = hdr; box.setVisible(not collapsed)
+        else:
+            nl.addWidget(label(title, 8.5, muted=True))
+        nl.addWidget(box); self._section_boxes[title] = box; self.nav_sections[title] = bl
+    def _toggle_section(self, title, expand=None):
+        box = self._section_boxes.get(title); hdr = self._section_headers.get(title)
+        if box is None: return
+        show = (not box.isVisible()) if expand is None else bool(expand)
+        box.setVisible(show)
+        if hdr is not None: hdr.setText(f"{'▾' if show else '▸'}  {title}")
+    def _add_nav_button(self, layout, key, title, section=None):
         b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k))
-        layout.insertWidget(index, b) if index is not None else layout.addWidget(b); self.btns[key] = b
-    def add_page(self, key, title, page, section=None):
-        """Register a screen (called by feature modules). section = the nav heading to list it under ('코인 · 업비트', '주식', '기록'), None = '기록'."""
-        self.pages[key] = page; self.stack.addWidget(page); self.nav_titles[key] = title; section = section or "기록"
-        idx = self.nav_sections.get(section); self._add_nav_button(self._nav_layout, key, title, idx)
-        for k, v in list(self.nav_sections.items()):
-            if idx is not None and v >= idx: self.nav_sections[k] = v + 1
+        layout.addWidget(b); self.btns[key] = b
+        if section: self._btn_section[key] = section
+    def add_page(self, key, title, page, section=None, show_in_nav=True):
+        """Register a screen (called by feature modules). section = nav group name; show_in_nav=False keeps page accessible by code without cluttering sidebar."""
+        self.pages[key] = page; self.stack.addWidget(page); self.nav_titles[key] = title
+        if show_in_nav:
+            sec = section or "분석 · 리서치"
+            if sec == "기록": sec = "분석 · 리서치"
+            elif sec == "코인 · 업비트": sec = "코인"
+            lay = self.nav_sections.get(sec) or self.nav_sections.get("분석 · 리서치") or self._nav_layout
+            self._add_nav_button(lay, key, title, section=sec)
         if hasattr(page, "sell_requested"): page.sell_requested.connect(self.sell)
         if hasattr(page, "buy_now_requested"): page.buy_now_requested.connect(self.buy_now)
         if hasattr(page, "detail_requested"): page.detail_requested.connect(lambda row, m, t, kind: dialogs.trade_detail(self, row, m, t, kind))
@@ -80,6 +107,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.topbar.insertWidget(self.topbar.indexOf(self.topbar_anchor), b); return b
     def go(self, key):
         prev = self.current; self.current = key; page = self.pages[key]; self.stack.setCurrentWidget(page); self.title.setText(self.nav_titles.get(key, key))
+        sec = self._btn_section.get(key)
+        if sec and sec in self._section_headers: self._toggle_section(sec, expand=True)
         for k in (prev, key):
             b = self.btns.get(k)
             if b is not None: b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
@@ -94,14 +123,20 @@ class MainWindow(QtWidgets.QMainWindow):
     def on_data(self, d):
         self.pages[self.current].update_data(d)
         snap = d.get("snapshot") or {}; started = bool(snap.get("started")); demo = bool(d.get("demo"))
-        eng_st = (demo, started)
+        eng_st = (demo, started, bool(d.get("cached")))
         if eng_st != self._last_engine_state:
             self._last_engine_state = eng_st
-            self.engine_lbl.setText("데모 데이터" if demo else ("엔진 실행 중" if started else "엔진 확인 중…"))
-            self.engine_lbl.setStyleSheet(f"color:{T.PROFIT if started or demo else T.MUTED};background:transparent;")
+            if demo: txt, col = "데모 데이터", T.PROFIT
+            elif started: txt, col = "엔진 실행 중", T.PROFIT
+            elif d.get("cached"): txt, col = "캐시 표시 · 엔진 시작 중…", T.WAIT
+            else: txt, col = "엔진 확인 중…", T.MUTED
+            self.engine_lbl.setText(txt); self.engine_lbl.setStyleSheet(f"color:{col};background:transparent;")
         self._chips(snap)
         if self.current == "settings": self._update_settings_info(d)
-    def _chips(self, snap):
+    def _chips(self, snap, force=False):
+        now = time.monotonic()
+        if not force and now - self._last_chip_read < 10.0: return
+        self._last_chip_read = now
         try:
             ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
         except Exception: ls = {}

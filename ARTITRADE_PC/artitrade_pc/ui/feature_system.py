@@ -121,19 +121,27 @@ class PreloadCover(QtWidgets.QFrame):
         row.addWidget(self.skip_btn); bl.addLayout(row)
         center = QtWidgets.QHBoxLayout(); center.addStretch(1); center.addWidget(box); center.addStretch(1)
         lay.addLayout(center); lay.addStretch(1)
-        self._dismissed = False; self._note_cb = None
+        self._dismissed = False; self._note_cb = None; self._stage_pct = 0
     def dismiss(self, note=""):
         if self._dismissed: return
         self._dismissed = True; self.hide()
         if note and self._note_cb: self._note_cb(note)
     def sync_geometry(self):
         if self.parentWidget() is not None: self.setGeometry(self.parentWidget().rect())
+    def apply_stage(self, pct, text):
+        if self._dismissed: return
+        p = max(self._stage_pct, min(99, int(pct or 0)))
+        self._stage_pct = p
+        self.bar.setValue(p)
+        if text: self.stage_lbl.setText(str(text))
+        self.pct_lbl.setText(f"{p}% · 사전 준비 진행 중")
     def apply_view(self, view):
         if self._dismissed or not isinstance(view, dict): return
-        pct = int(view.get("percent") or 0)
+        pct = max(self._stage_pct, int(view.get("percent") or 0))
         self.bar.setValue(max(0, min(100, pct)))
-        self.stage_lbl.setText(str(view.get("stage") or "사전 준비 중…"))
-        self.pct_lbl.setText(str(view.get("percent_text") or f"{pct}%"))
+        if view.get("percent") or self._stage_pct == 0:
+            self.stage_lbl.setText(str(view.get("stage") or "사전 준비 중…"))
+            self.pct_lbl.setText(str(view.get("percent_text") or f"{pct}%"))
         self.detail_lbl.setText(str(view.get("detail") or ""))
         self.eta_lbl.setText(str(view.get("eta") or ""))
         if view.get("finished"):
@@ -141,12 +149,25 @@ class PreloadCover(QtWidgets.QFrame):
             note = str(view.get("exit_note") or "")
             self.dismiss(note)
 
-class BootBanner(QtWidgets.QLabel):
-    """Thin post-preload note strip (shown only if watchdog/user left preload early while background recovery continues)."""
-    def __init__(self): super().__init__(); self.setStyleSheet("background:#10202a;color:#9fd0ff;border-bottom:1px solid #1f3b4d;padding:6px 16px;"); self.setWordWrap(True); self.hide()
+class BootBanner(QtWidgets.QFrame):
+    """Thin top status strip for fast-start background engine boot progress or post-preload notes."""
+    def __init__(self):
+        super().__init__()
+        self.setStyleSheet("QFrame{background:#10202a;border-bottom:1px solid #1f3b4d;}")
+        lay = QtWidgets.QHBoxLayout(self); lay.setContentsMargins(16, 5, 16, 5); lay.setSpacing(10)
+        self.lbl = QtWidgets.QLabel(""); self.lbl.setStyleSheet("color:#9fd0ff;background:transparent;"); self.lbl.setWordWrap(True); lay.addWidget(self.lbl, 1)
+        self.bar = QtWidgets.QProgressBar(); self.bar.setRange(0, 100); self.bar.setValue(0); self.bar.setFixedSize(160, 14); self.bar.setTextVisible(True)
+        self.bar.setStyleSheet(f"QProgressBar{{background:{T.SURFACE_HIGH};border:1px solid #1f3b4d;border-radius:6px;text-align:center;color:{T.TEXT};font-size:10px;}}QProgressBar::chunk{{background:{T.PROFIT};border-radius:5px;}}")
+        self.bar.hide(); lay.addWidget(self.bar)
+        self.hide()
     def show_note(self, text):
         if not text: self.hide(); return
-        self.setText(text); self.show()
+        self.bar.hide(); self.lbl.setText(text); self.show()
+    def show_progress(self, pct, text):
+        p = max(0, min(100, int(pct or 0)))
+        self.bar.setValue(p); self.bar.show()
+        self.lbl.setText(f"빠른시작(최근 원장 표시 중) · {text}")
+        self.show()
 
 def install(win):
     hub, bridge, demo = win.hub, win.bridge, win.demo; tray = Tray(win); win.tray = tray
@@ -154,15 +175,19 @@ def install(win):
     errs = ErrorsPage(win); win.replace_page("errors", errs)
     backup = BK.DailyBackup(); autostart = SV.AutoStart(); sleep_guard = SV.SleepGuard(); card_ = SystemCard(win, backup, autostart, sleep_guard, tray); win.pages["settings"].col.insertWidget(1, card_); win.system_card = card_
     banner = BootBanner(); win.centralWidget().layout().itemAt(1).layout().insertWidget(1, banner) if win.centralWidget().layout() and win.centralWidget().layout().count() > 1 else None
+    has_cache = bool((getattr(hub, "last", None) or {}).get("cached"))
     cover = None
     if not demo and bridge is not None:
-        cover = PreloadCover(win.stack); cover._note_cb = banner.show_note; cover.sync_geometry(); cover.show(); cover.raise_()
-        old_resize = win.resizeEvent
-        def _on_resize(ev):
-            old_resize(ev)
-            if cover is not None and not cover._dismissed: cover.sync_geometry(); cover.raise_()
-        win.resizeEvent = _on_resize
-    tracker = BO.PreloadTracker(); last_exec = {"n": None, "rec_id": None, "warmed": False}
+        if has_cache:
+            banner.show_progress(10, "엔진 및 실시간 시세 백그라운드 연결 중…")
+        else:
+            cover = PreloadCover(win.stack); cover._note_cb = banner.show_note; cover.sync_geometry(); cover.show(); cover.raise_()
+            old_resize = win.resizeEvent
+            def _on_resize(ev):
+                old_resize(ev)
+                if cover is not None and not cover._dismissed: cover.sync_geometry(); cover.raise_()
+            win.resizeEvent = _on_resize
+    tracker = BO.PreloadTracker(); last_exec = {"n": None, "rec_id": None, "warmed": False, "live_seen": False}
     def _warm_caches(d):
         if last_exec["warmed"] or not (d.get("records") or {}): return
         last_exec["warmed"] = True
@@ -174,14 +199,27 @@ def install(win):
             hp = (getattr(win, "history_pages", None) or {}).get("executions")
             if hp is not None and hasattr(hp, "buckets"): hp.buckets.get(d)
         except Exception: pass
+    def _on_boot_stage(pct, text):
+        if cover is not None and not cover._dismissed:
+            cover.apply_stage(pct, text)
+        elif has_cache and not last_exec["live_seen"]:
+            banner.show_progress(pct, text)
+    if hasattr(hub, "boot_stage"):
+        hub.boot_stage.connect(_on_boot_stage)
     def on_data(d):
         try:
-            rec = d.get("records") or {}; snap = d.get("snapshot") or {}
-            if cover is not None and not cover._dismissed:
-                if BO.ui_ready(rec): _warm_caches(d)
+            rec = d.get("records") or {}; snap = d.get("snapshot") or {}; is_cached = bool(d.get("cached"))
+            if not is_cached and BO.ui_ready(rec):
+                last_exec["live_seen"] = True
+                _warm_caches(d)
+                if cover is not None and not cover._dismissed:
+                    cover.bar.setValue(100); cover.dismiss("")
+                if banner.isVisible():
+                    banner.hide()
+            elif cover is not None and not cover._dismissed and not is_cached:
                 v = tracker.tick(snap, rec); cover.sync_geometry(); cover.apply_view(v)
                 if v.get("finished") and v.get("engine_ready"): banner.hide()
-            if id(rec) != last_exec["rec_id"]:
+            if not is_cached and id(rec) != last_exec["rec_id"]:
                 last_exec["rec_id"] = id(rec)
                 n = sum(len(M._first_list(M.ledger(rec, m, s), "executions", "fills", "transactions", "trades")) for m in ("stock", "coin") for s, _ in M.strategy_list(m))
                 if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
@@ -194,6 +232,7 @@ def install(win):
         def _ptick():
             if cover._dismissed: pt.stop(); return
             d = getattr(hub, "last", None) or {}
+            if d.get("cached"): return
             v = tracker.tick(d.get("snapshot") or {}, d.get("records") or {}); cover.sync_geometry(); cover.apply_view(v)
         pt.timeout.connect(_ptick); pt.start(900)
     old = win.closeEvent
