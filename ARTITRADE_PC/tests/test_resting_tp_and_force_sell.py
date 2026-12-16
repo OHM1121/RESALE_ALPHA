@@ -274,6 +274,40 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
             lk1.release()
             lk2.release()
 
+    def test_importer_inspect_source_and_clean_relaunch_env(self):
+        import tempfile, zipfile, pathlib
+        from artitrade_pc import importer
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            d = pathlib.Path(td)
+            p1 = d / "ARTITRADE_ALL_LEDGER_BACKUP_20261216_PART_001_OF_002.zip"
+            p2 = d / "ARTITRADE_ALL_LEDGER_BACKUP_20261216_PART_002_OF_002.zip"
+            with zipfile.ZipFile(p1, "w") as z: z.writestr("a.txt", "1")
+            with zipfile.ZipFile(p2, "w") as z: z.writestr("b.txt", "2")
+            # Clicking PART_002 directly resolves PART_001 and counts both parts
+            info = importer.inspect_source(p2)
+            self.assertTrue(info["ok"])
+            self.assertEqual(info["kind"], "split")
+            self.assertEqual(info["parts"], 2)
+            self.assertEqual(info["expected_parts"], 2)
+            self.assertTrue(info["first"].endswith("PART_001_OF_002.zip"))
+            # Single plain ledger ZIP also recognized
+            single = d / "latest_ledger.zip"
+            with zipfile.ZipFile(single, "w") as z:
+                z.writestr("ARTITRADE_FRESH_EPOCH_V106.json", '{"state":"COMMITTED","epoch_id":"e1"}')
+                z.writestr("stock/gmo.sqlite3", "dummy")
+            sinfo = importer.inspect_source(single)
+            self.assertTrue(sinfo["ok"])
+            self.assertEqual(sinfo["kind"], "single_zip")
+        try:
+            from artitrade_pc.actions import _clean_relaunch_env
+            env = _clean_relaunch_env({"_MEIPASS2": "C:/Temp/_MEI123", "PYTHONHOME": "x", "PATH": "C:/Windows"})
+            self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"], "1")
+            self.assertNotIn("_MEIPASS2", env)
+            self.assertNotIn("PYTHONHOME", env)
+            self.assertEqual(env["PATH"], "C:/Windows")
+        except ImportError:
+            pass
+
 
 if __name__ == "__main__":
     unittest.main()
