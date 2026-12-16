@@ -1,4 +1,4 @@
-version=0.3.13
+version=0.3.14
 signer_thumbprint=27E09DD6E59B8F787ACC7E57BB1BE45909F3B15B
 signed=self-made certificate (not a public CA)
 real_broker_enabled=false
