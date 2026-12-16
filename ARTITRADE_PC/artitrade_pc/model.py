@@ -109,10 +109,15 @@ def calc_stats(rec, m, s, snapshot=None) -> Stats:
         if isinstance(lq, dict): live_rev = str(lq.get("revision") or "")
     if rid != _STATS_CACHE_REC_ID:
         _STATS_CACHE.clear(); _STATS_CACHE_REC_ID = rid
-    ck = (m, s, live_rev if m == "stock" else "")
+    l = ledger(rec, m, s)
+    ck = (m, s, live_rev if m == "stock" else "",
+          len(_first_list(l, "positions", "holdings")),
+          len(_first_list(l, "pending", "pending_orders", "orders", "candidates")),
+          len(_first_list(l, "executions", "fills", "transactions", "trades")),
+          l.get("realized_pnl"), l.get("unrealized_pnl"))
     cached = _STATS_CACHE.get(ck)
     if cached is not None: return cached
-    l = ledger(rec, m, s); st = Stats(); st.source_ready = _source_ready(l)
+    st = Stats(); st.source_ready = _source_ready(l)
     st.source_error = bool(re.search(r"ERROR|CORRUPT|FAIL", str((l.get("load_diagnostic") or {}).get("stage", "")).upper()))
     st.positions = [p for p in _first_list(l, "positions", "holdings") if isinstance(p, dict)]
     if s == "trend": st.positions = [p for p in st.positions if p.get("status") == "TREND_OPEN" and (num(p, "qty") or 0) > 0]
