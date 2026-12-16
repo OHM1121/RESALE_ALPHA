@@ -23,7 +23,7 @@ _insights_cache = {}
 def board_data(d):
     """totals / frame stats / trends of one refresh, computed once and shared by the Home, strategy and holdings pages."""
     rec = d.get("records") or {}; snap = d.get("snapshot") or {}; live = snap.get("stock_quote_live_v086") if isinstance(snap.get("stock_quote_live_v086"), dict) else {}
-    key = (id(rec), str(live.get("revision", "")))
+    key = (id(rec), str(live.get("revision", "")), str(d.get("price_rev", "")))
     if _cache["key"] != key:
         now = int(time.time() * 1000); _cache["val"] = B.build_all(rec, snap, now); _cache["key"] = key; _insights_cache.clear()
     return _cache["val"]
@@ -183,7 +183,7 @@ class StrategyBoardPage(Page):
         self._last = d
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live = snap.get("stock_quote_live_v086") if isinstance(snap.get("stock_quote_live_v086"), dict) else {}
-        fk = (id(rec), str(live.get("revision", "")), self.subtab, self.sel, self.exec_offset, len(self.expanded), len(self.expanded_groups), len(self.expanded_evidence))
+        fk = (id(rec), str(live.get("revision", "")), str(d.get("price_rev", "")), self.subtab, self.sel, self.exec_offset, len(self.expanded), len(self.expanded_groups), len(self.expanded_evidence))
         if self._sig is not None and fk == self._fast_key: return
         self._fast_key = fk
         totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state()
@@ -229,7 +229,8 @@ class StrategyBoardPage(Page):
     def _subtabs(self, st):
         w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 2, 0, 4); h.setSpacing(6)
         accent = B.palette(self.m, self.s)
-        items = (("dashboard", "대시보드 · 패턴"), ("positions", f"보유종목 ({len(st.positions)})"), ("pending", f"매수대기 ({len(st.pending)})"), ("executions", f"체결이력 ({len(st.executions)})"))
+        pos_groups = len({M._exec_pos_key(r, i) for i, r in enumerate(st.executions) if isinstance(r, dict)})
+        items = (("dashboard", "대시보드 · 패턴"), ("positions", f"보유종목 ({len(st.positions)})"), ("pending", f"매수대기 ({len(st.pending)})"), ("executions", f"체결이력 ({pos_groups})"))
         for key, text in items:
             active = key == self.subtab; b = QtWidgets.QPushButton(text); b.setFixedHeight(32); b.setCursor(QtCore.Qt.PointingHandCursor); b.setFont(T.app_font(pt(12.5), active))
             b.setStyleSheet(f"QPushButton{{background:{'#192a3d' if active else T.SURFACE};border:1.5px solid {accent if active else T.LINE};border-radius:10px;color:{T.TEXT if active else T.MUTED};padding:0 14px;}}QPushButton:hover{{border-color:{accent};color:{T.TEXT};}}")
@@ -323,21 +324,23 @@ class StrategyBoardPage(Page):
         self.col.addWidget(heading(f"매수 대기 {len(st.pending)}건", T.WAIT))
         if self.pending_renderer: self.col.addWidget(self.pending_renderer(rec, st))
         elif st.pending:
-            gmo = (self.m, self.s) == ("stock", "gmo")
-            rows = [(M.name_of(c, self.m), M.frame_badge(c, self.s), M.kst_text(M.row_ts(c)), M.wait_reason(c)) + ((("__btn__", "즉시매수", (lambda _=False, code=str(c.get("code", "")): self.buy_now_requested.emit(code))),) if gmo else ()) for c in st.pending]
-            self.col.addWidget(table(["종목", "구분", "시각", "상태 / 사유"] + (["즉시매수"] if gmo else []), rows, on_open=lambda i, pend=st.pending: self.detail_requested.emit(pend[i], self.m, self.title, "pending")))
+            from . import history_core as H
+            from .history_cards import pending_card
+            fl = Flow(420)
+            cards = [pending_card(self, H.HistoryRow(c, self.s, H.time_frame_of(c), H.row_timestamp(c), self.m), self.m, self.buy_now_requested) for c in st.pending[:120]]
+            fl.set_items(cards); self.col.addWidget(fl)
         else: self.col.addWidget(lbl("대기 중인 주문이 없습니다. (조건이 충족되면 여기에 사유와 함께 표시됩니다)", 10.5, T.MUTED))
     def _render_executions(self, rec, st):
         from . import history_core as H
         from .history_cards import trade_group_card
         from .history_widgets import PagerBar
         if self.executions_renderer:
-            self.col.addWidget(heading(f"체결 이력 {len(st.executions)}건", T.MUTED))
+            self.col.addWidget(heading(f"체결 이력 · 포지션별 {len({M._exec_pos_key(r, i) for i, r in enumerate(st.executions) if isinstance(r, dict)})}거래", T.MUTED))
             self.col.addWidget(self.executions_renderer(rec, st)); return
         items = [H.HistoryRow(r, self.s, H.time_frame_of(r), H.row_timestamp(r), self.m) for r in st.executions if isinstance(r, dict)]
         groups = H.group_executions(items, items, self.m)
         total = len(groups)
-        self.col.addWidget(heading(f"체결 이력 · 포지션별 {total}거래 (원본 체결 {len(st.executions)}건)", T.MUTED))
+        self.col.addWidget(heading(f"체결 이력 · 포지션별 {total}거래", T.MUTED))
         if not groups:
             self.col.addWidget(lbl("체결 이력이 없습니다.", 10.5, T.MUTED)); return
         first = H.pager_start(self.exec_offset, total); last = H.pager_end(first, total); self.exec_offset = first

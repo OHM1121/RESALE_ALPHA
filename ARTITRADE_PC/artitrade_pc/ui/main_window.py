@@ -20,10 +20,11 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
         super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle(f"ARTITRADE {PC_HOST_VERSION}" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
-        nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
-        brand_row = QtWidgets.QHBoxLayout(); brand_row.setContentsMargins(0, 0, 0, 0); brand_row.setSpacing(6)
+        nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setMinimumWidth(0); nav.setMaximumWidth(216); self._nav_frame = nav; self._nav_open = True; self._nav_anim = None
+        outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 14, 10, 14); nl.setSpacing(3)
+        brand_row = QtWidgets.QHBoxLayout(); brand_row.setContentsMargins(2, 0, 2, 0); brand_row.setSpacing(6)
         brand_row.addWidget(label("ARTITRADE", 14, bold=True))
-        ver_lbl = label(PC_HOST_VERSION, 8.5, color="#8fb8ff", bold=True)
+        ver_lbl = label(PC_HOST_VERSION, 8.2, color="#8fb8ff", bold=True)
         ver_lbl.setStyleSheet("color:#8fb8ff;background:#132033;border:1px solid #243b5c;border-radius:7px;padding:1px 6px;")
         brand_row.addWidget(ver_lbl); brand_row.addStretch(1); nl.addLayout(brand_row)
         nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
@@ -42,7 +43,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.nav_titles.setdefault("waiting", "매수대기")
         nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
-        bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#07090c;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(42); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(16, 0, 16, 0)
+        bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#080b11;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(46); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(12, 0, 16, 0); bl.setSpacing(8)
+        self.nav_toggle = QtWidgets.QPushButton("☰"); self.nav_toggle.setFixedSize(32, 30); self.nav_toggle.setCursor(QtCore.Qt.PointingHandCursor); self.nav_toggle.setToolTip("왼쪽 메뉴 접기 / 펼치기")
+        self.nav_toggle.setStyleSheet(f"QPushButton{{background:#121925;border:1px solid #243248;border-radius:9px;padding:0;font-size:12pt;color:{T.MUTED};}}QPushButton:hover{{background:#1c2738;border-color:{T.PROFIT};color:{T.TEXT};}}")
+        self.nav_toggle.clicked.connect(lambda _=False: self.toggle_sidebar()); bl.addWidget(self.nav_toggle)
         self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); self.chips.setSpacing(6); bl.addLayout(self.chips)
         self._link_pills = {}; self._last_chip_state = None; self._last_chip_read = 0.0; self._last_engine_state = None; self._page_anim = None
         for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움"), ("bybit", "바이비트")):
@@ -64,6 +68,12 @@ class MainWindow(QtWidgets.QMainWindow):
         features.install_all(self)
         self._chips({}, force=True)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
+    def toggle_sidebar(self):
+        self._nav_open = not self._nav_open
+        anim = QtCore.QPropertyAnimation(self._nav_frame, b"maximumWidth", self)
+        anim.setDuration(220); anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+        anim.setStartValue(self._nav_frame.width()); anim.setEndValue(216 if self._nav_open else 0)
+        self._nav_anim = anim; anim.start()
     def _create_nav_section(self, nl, title, collapsible=False, collapsed=False):
         nl.addSpacing(8)
         box = QtWidgets.QWidget(); box.setStyleSheet("background:transparent;"); bl = QtWidgets.QVBoxLayout(box); bl.setContentsMargins(0, 0, 0, 0); bl.setSpacing(2)

@@ -79,8 +79,12 @@ class Hub(QtCore.QObject):
                         last_rec = time.time(); self._force = False
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"; traceback.print_exc()
+            price_rev = ""
             for fn in self.overlays:
-                try: fn(rec, snap)
+                try:
+                    fn(rec, snap)
+                    lr = getattr(fn, "last_revision", "")
+                    if lr: price_rev = str(lr)
                 except Exception: pass
-            self.last = {"records": rec, "snapshot": snap, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err, "cached": False}
+            self.last = {"records": rec, "snapshot": snap, "price_rev": price_rev, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err, "cached": False}
             self.updated.emit(self.last); self._stop.wait(self.snap_every)

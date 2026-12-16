@@ -92,14 +92,18 @@ def pause_dialog(parent, bridge):
         run_bg(lambda: bridge.strategy_pause({"op": "set", "market": market, "strategy": sid, "frame": frame or "*", "paused": not running}), done)
     def build(state):
         for market, title in (("coin", "코인 · 업비트"), ("stock", "주식")):
-            h = QtWidgets.QLabel(title); h.setStyleSheet("font-weight:bold;font-size:13pt;padding-top:8px;"); body.addWidget(h)
+            h = QtWidgets.QLabel(title); h.setStyleSheet("font-weight:bold;font-size:13pt;padding-top:10px;color:#8fb8ff;"); body.addWidget(h)
             for row in (state.get("markets") or {}).get(market, []):
-                if market == "coin" and row.get("id") in ("general", "trend", "sref", "sma"): continue          # replaced / virtual strategies are never listed
-                cb = QtWidgets.QCheckBox(str(row.get("label", row.get("id")))); cb.setChecked(not row.get("paused")); boxes[(market, row["id"], None)] = cb
-                cb.toggled.connect(lambda on, m=market, s=row["id"]: send(m, s, None, on)); body.addWidget(cb)
+                sid = str(row.get("id") or "")
+                if market == "coin" and sid in ("reference", "general", "trend", "sref", "sma"): continue
+                if market == "stock" and sid in ("at", "reference"): continue
+                lbl_txt = str(row.get("label") or sid)
+                cb = QtWidgets.QCheckBox(lbl_txt); cb.setStyleSheet("font-weight:bold;padding:3px 0;"); cb.setChecked(not row.get("paused")); boxes[(market, sid, None)] = cb
+                cb.toggled.connect(lambda on, m=market, s=sid: send(m, s, None, on)); body.addWidget(cb)
                 for f in row.get("frames") or []:
-                    fb = QtWidgets.QCheckBox("    " + {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉"}.get(f, f)); fb.setChecked(not row.get("paused") and f not in (row.get("paused_frames") or [])); fb.setEnabled(not row.get("paused"))
-                    boxes[(market, row["id"], f)] = fb; fb.toggled.connect(lambda on, m=market, s=row["id"], fr=f: send(m, s, fr, on)); body.addWidget(fb)
+                    ftxt = {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉"}.get(f, f)
+                    fb = QtWidgets.QCheckBox(f"    {lbl_txt} · {ftxt}"); fb.setChecked(not row.get("paused") and f not in (row.get("paused_frames") or [])); fb.setEnabled(not row.get("paused"))
+                    boxes[(market, sid, f)] = fb; fb.toggled.connect(lambda on, m=market, s=sid, fr=f: send(m, s, fr, on)); body.addWidget(fb)
         body.addStretch(1)
     def loaded(res):
         if res.get("ok") and res.get("state"): build(res["state"])

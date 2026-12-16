@@ -100,17 +100,26 @@ def _overlay_stock_quotes_inline(snapshot, positions):
 _STATS_CACHE = {}
 _STATS_CACHE_REC_ID = None
 
-def calc_stats(rec, m, s, snapshot=None) -> Stats:
+def _exec_pos_key(r, idx):
+    uid = str(r.get("position_uid") or "").strip()
+    if uid: return "u:" + uid
+    pid = r.get("position_id") or r.get("source_position_id") or r.get("pid")
+    code = str(r.get("code") or r.get("market") or r.get("symbol") or "").strip()
+    tf = str(r.get("tf") or r.get("frame") or r.get("timeframe") or "").strip().lower()
+    if pid not in (None, ""): return f"p:{tf}|{code}|{pid}"
+    return f"r:{idx}"
+
+def calc_stats(rec, m, s, snapshot=None, price_rev="") -> Stats:
     global _STATS_CACHE_REC_ID
     rid = id(rec)
-    live_rev = ""
+    live_rev = str(price_rev or "")
     if isinstance(snapshot, dict):
         lq = snapshot.get("stock_quote_live_v086") or (snapshot.get("strategy_runtime") or {}).get("stock_quote_live_v086")
-        if isinstance(lq, dict): live_rev = str(lq.get("revision") or "")
+        if isinstance(lq, dict) and lq.get("revision"): live_rev = f"{live_rev}|{lq.get('revision')}"
     if rid != _STATS_CACHE_REC_ID:
         _STATS_CACHE.clear(); _STATS_CACHE_REC_ID = rid
     l = ledger(rec, m, s)
-    ck = (m, s, live_rev if m == "stock" else "",
+    ck = (m, s, live_rev,
           len(_first_list(l, "positions", "holdings")),
           len(_first_list(l, "pending", "pending_orders", "orders", "candidates")),
           len(_first_list(l, "executions", "fills", "transactions", "trades")),
@@ -131,12 +140,13 @@ def calc_stats(rec, m, s, snapshot=None) -> Stats:
     if finite(pos_sum): st.unrealized = pos_sum
     elif not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
-    buys = sells = 0
-    for r in st.executions:
+    buy_pids, sell_pids = set(), set()
+    for idx, r in enumerate(st.executions):
         side = str(r.get("side", r.get("type", ""))).upper()
-        if "BUY" in side or "매수" in side: buys += 1
-        if "SELL" in side or "매도" in side: sells += 1
-    st.bought, st.closed, st.held = buys, sells, len(st.positions)
+        pk = _exec_pos_key(r, idx)
+        if "BUY" in side or "매수" in side: buy_pids.add(pk)
+        if "SELL" in side or "매도" in side: sell_pids.add(pk)
+    st.bought, st.closed, st.held = len(buy_pids), len(sell_pids), len(st.positions)
     w = position_win_rate(st.executions); st.win = w if finite(w) else NAN
     rw = num(l, "win_rate", "win_rate_pct")
     if finite(rw): st.win = rw

@@ -74,7 +74,7 @@ def fresh_start():
     if mandatory_fresh_start_pending(): raise GuardBlocked("FRESH_PAPER_MARKER_NOT_COMMITTED")
     return phase
 
-_once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False}
+_once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False, "ma5m": False}
 def verify(migrations=True) -> dict:
     """LedgerAntiRollbackV002.verify: raises GuardBlocked when the ledger cannot be proven monotonic. The one-time historic migrations run in the phone's order, once per process.
     migrations=False is the periodic re-proof while the engine runs: the migrations are written to run BEFORE any engine starts (they rewrite / delete ledger files; Android allows that on open files, Windows does not)."""
@@ -105,6 +105,13 @@ def verify(migrations=True) -> dict:
         try:
             r = json.loads(mod(name).run_json(str(root))); w.put(**{pref: r.get("status", r.get("skipped", "UNVERIFIED"))})
         except Exception as e: w.put(**{pref: "FAILED:" + type(e).__name__})      # a failed one-time reset must never block trading (restored inside the module)
+    if migrations and not _once["ma5m"] and root.is_dir():
+        _once["ma5m"] = True
+        try:
+            from . import coin_ma_5m_purge_v0321 as _p5m
+            r = _p5m.run_once(root); w.put(coin_ma_5m_purge_v0321_status=r.get("status", "UNVERIFIED"))
+        except Exception as e:
+            w.put(coin_ma_5m_purge_v0321_status="FAILED:" + type(e).__name__)
     raw, last = None, None
     for attempt in range(3):
         try: raw = mod("ledger_rollback_guard_v002").verify_json(str(root), bool(remembered)); break

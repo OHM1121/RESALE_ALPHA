@@ -93,14 +93,15 @@ class HomePage(Page):
     def update_data(self, d):
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
-        key = (id(rec), live_rev)
+        price_rev = str(d.get("price_rev") or "")
+        key = (id(rec), live_rev, price_rev)
         if key == getattr(self, "_last_key", None): return
         self._last_key = key
         real = unreal = 0.0; kr = ku = n = 0; err = False; stats = {}
         vault = M.swap_vault(rec); allexec = []
         for m in ("stock", "coin"):
             for s, title in M.dashboard_list(m):
-                st = M.calc_stats(rec, m, s, snap); stats[(m, s)] = (title, st); n += 1; err |= st.source_error; allexec += st.executions
+                st = M.calc_stats(rec, m, s, snap, price_rev); stats[(m, s)] = (title, st); n += 1; err |= st.source_error; allexec += st.executions
                 if M.finite(st.realized): real += st.realized; kr += 1
                 if M.finite(st.unrealized): unreal += st.unrealized; ku += 1
         complete = kr == n and ku == n
@@ -439,9 +440,21 @@ class DailyPage(Page):
             self.cur = self.months[-1] if self.months else (today.year, today.month)
         self._paint()
         clear_layout(self.body)
-        self.body.addWidget(heading("요일별 (매수한 요일 기준)", T.MUTED)); tot = [sum(b[0] for b in wk), sum(b[1] for b in wk), sum(b[2] for b in wk)]
-        wrows = [(M.WEEKDAYS[i], f"{b[0]}건", (M.signed_won(b[1]), T.tone(b[1], b[0] > 0)), (f"{100.0 * b[1] / b[2]:+.2f}%" if b[2] > 0 else "—")) for i, b in enumerate(wk)] + [("합계", f"{tot[0]}건", (M.signed_won(tot[1]), T.tone(tot[1], tot[0] > 0)), (f"{100.0 * tot[1] / tot[2]:+.2f}%" if tot[2] > 0 else "—"))]
-        self.body.addWidget(table(["요일", "거래", "손익", "수익률"], wrows, ["l", "l", "r", "r"]))
+        self.body.addWidget(heading("요일별 수익 분포 (매수한 요일 기준)", T.STOCK))
+        wc, wl = card(margins=(14, 12, 14, 12), spacing=8)
+        tot = [sum(b[0] for b in wk), sum(b[1] for b in wk), sum(b[2] for b in wk)]
+        max_abs = max([1.0] + [abs(b[1]) for b in wk])
+        for i, b in enumerate(wk):
+            row_w = QtWidgets.QWidget(); rl = QtWidgets.QHBoxLayout(row_w); rl.setContentsMargins(0, 2, 0, 2); rl.setSpacing(10)
+            dl = label(M.WEEKDAYS[i], 10.5, bold=True); dl.setFixedWidth(28); rl.addWidget(dl)
+            bar_w = PnlSplit(rows=("",)); bar_w.setFixedHeight(22); bar_w.set([b[1] if b[0] > 0 else float("nan")], max_abs, animate=False); rl.addWidget(bar_w, 1)
+            cnt_l = label(f"{b[0]}건", 9.5, muted=True, align=QtCore.Qt.AlignRight); cnt_l.setFixedWidth(48); rl.addWidget(cnt_l)
+            pct_s = f"{100.0 * b[1] / b[2]:+.2f}%" if b[2] > 0 else "—"
+            pct_l = label(pct_s, 9.5, color=T.tone(b[1], b[0] > 0), bold=True, align=QtCore.Qt.AlignRight); pct_l.setFixedWidth(64); rl.addWidget(pct_l)
+            wl.addWidget(row_w)
+        sum_pct = f"{100.0 * tot[1] / tot[2]:+.2f}%" if tot[2] > 0 else "—"
+        wl.addWidget(label(f"합계  {tot[0]}건  ·  {M.signed_won(tot[1])}  ({sum_pct})", 10.5, color=T.tone(tot[1], tot[0] > 0), bold=True))
+        self.body.addWidget(wc)
     def update_data(self, d):
         rec = d.get("records") or {}
         if id(rec) == getattr(self, "_last_rec_id", None): return

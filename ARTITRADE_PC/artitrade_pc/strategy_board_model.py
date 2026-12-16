@@ -245,14 +245,14 @@ def calc_ext(rec, m, s, snapshot=None):
     if not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
     if m == "stock": _reconcile_stock_holding(st, m)
-    sell = buy = known = wins = 0
-    for r in st.executions:
-        side = side_of(r)
-        if "BUY" in side or "매수" in side: buy += 1
+    buy_pids, sell_pids = set(), set(); known = wins = 0
+    for idx, r in enumerate(st.executions):
+        side = side_of(r); pk = M._exec_pos_key(r, idx)
+        if "BUY" in side or "매수" in side: buy_pids.add(pk)
         if "SELL" in side or "매도" in side:
-            sell += 1; p = sell_pnl(r)
+            sell_pids.add(pk); p = sell_pnl(r)
             if finite(p): known += 1; wins += p > 0
-    if m == "stock" and s == "gmo": buy, sell = gmo_buy_sell(st.executions)
+    buy, sell = len(buy_pids), len(sell_pids)
     st.closed = sell
     if known > 0: st.win = wins * 100.0 / known
     pw = position_win_rate(st.executions)

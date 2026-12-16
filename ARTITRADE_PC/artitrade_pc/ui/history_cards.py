@@ -43,7 +43,7 @@ def trade_group_card(page, g, market):
     row1.addWidget(stat_block("실현손익", "—" if s["state"] == 0 or not s["pnl_known"] else M.signed_won(s["pnl"]), css(tone)), 13); body.addLayout(row1)
     rr_value, rr_levels, poor = H.rr_texts(s["entry_rr"]); row2 = QtWidgets.QHBoxLayout(); row2.addWidget(stat_block("매수시 손익비", rr_value, "#ffaebc" if poor else (T.MUTED if rr_value == "기록 없음" else T.TEXT)), 10); row2.addWidget(stat_block("1차 익절 / 손절", rr_levels), 13); body.addLayout(row2)
     open_ = g.key in page.expanded_groups
-    toggle = small_button((f"체결 {len(g.rows)}건 접기  ▴" if open_ else f"체결 {len(g.rows)}건 보기  ▾"), lambda _=False: page.toggle_group(g.key)); body.addWidget(toggle)
+    toggle = small_button((f"세부 분할체결 {len(g.rows)}건 접기  ▴" if open_ else f"세부 분할체결 {len(g.rows)}건 보기  ▾"), lambda _=False: page.toggle_group(g.key)); body.addWidget(toggle)
     if open_:
         for fill in g.rows: body.addWidget(fill_line(page, fill, market))
     f.setAccessibleName(H.name_of(lead.row, market) + " · " + chip_text + (" · 실현손익 " + M.signed_won(s["pnl"]) if s["pnl_known"] else "")); return f

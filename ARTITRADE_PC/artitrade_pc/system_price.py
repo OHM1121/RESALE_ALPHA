@@ -109,7 +109,15 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
             if r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT":
                 continue
             if "ledger_last_price" not in r: r["ledger_last_price"] = r.get("last_price")
-            r["last_price"] = price                                  # the card's 현재가 / 수익률 follow the live mark; net_pnl etc. stay the ledger's
+            r["last_price"] = price                                  # display-only live mark; original ledger value kept in ledger_last_price
+            entry = _num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
+            qty = _num(r, "qty", "quantity", "holding_qty")
+            if _finite(entry) and entry > 0 and _finite(qty) and qty > 0:
+                if "ledger_unrealized_pnl" not in r: r["ledger_unrealized_pnl"] = r.get("unrealized_pnl")
+                live_pnl = (price - entry) * qty
+                r["unrealized_pnl"] = live_pnl
+                r["net_pnl"] = live_pnl
+                r["unrealized_pct"] = (price / entry - 1.0) * 100.0
     return records
 
 class PriceOverlay:
@@ -122,8 +130,10 @@ class PriceOverlay:
             if self.bridge is not None and now - self._at >= self.min_gap:
                 self._at = now; snap = self.bridge.price_snapshot()
                 if isinstance(snap, dict) and snap.get("ready"):                    # same rule as the service: publish only when ready and the revision changed
-                    self._plane = snap; self.last_revision = str(snap.get("revision") or "")
+                    self._plane = snap; self._rev = str(snap.get("revision") or snap.get("updated_at_ms") or int(now * 1000))
             apply_price_overlay(records, snapshot, self._plane, int(now * 1000))
+            srev = live_quote_revision(snapshot)
+            self.last_revision = f"{srev}|{self._rev}" if (srev or self._rev) else ""
         except Exception:
             pass
         return records
