@@ -87,7 +87,10 @@ class Spark(QtWidgets.QWidget):
     """Cumulative result curve that draws itself left to right (SparkView): dashed zero line, area gradient, round-capped line, end dot."""
     def __init__(self, height=84): super().__init__(); self.values = []; self.progress = 1.0; self.setMinimumHeight(height); self._tw = Tween(self)
     def set(self, values, animate=True):
-        self.values = list(values); self.progress = 0.0 if animate else 1.0; self.update()
+        vals = list(values)
+        if len(vals) > 180:
+            n = len(vals); vals = [vals[int(i * (n - 1) / 179)] for i in range(180)]
+        self.values = vals; self.progress = 0.0 if animate else 1.0; self.update()
         if animate: self._tw.start(900, decelerate(1.4), lambda p: (setattr(self, "progress", p), self.update()))
     def paintEvent(self, e):
         n = len(self.values)

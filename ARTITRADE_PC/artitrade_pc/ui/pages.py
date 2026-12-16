@@ -69,7 +69,12 @@ class HomePage(Page):
             self.col.addWidget(heading(title, acc)); fl = Flow(330); self.groups[m] = fl; self.col.addWidget(fl)
         self.col.addStretch(1); self._sig = None
     def update_data(self, d):
-        rec = d.get("records") or {}; real = unreal = 0.0; kr = ku = n = 0; err = False; stats = {}
+        rec = d.get("records") or {}; snap = d.get("snapshot") or {}
+        live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
+        key = (id(rec), live_rev)
+        if key == getattr(self, "_last_key", None): return
+        self._last_key = key
+        real = unreal = 0.0; kr = ku = n = 0; err = False; stats = {}
         vault = M.swap_vault(rec); allexec = []
         for m in ("stock", "coin"):
             for s, title in M.dashboard_list(m):
@@ -159,22 +164,31 @@ class HoldingsPage(Page):
     def __init__(self):
         super().__init__(); top, tl = card(QtWidgets.QHBoxLayout, margins=(18, 10, 18, 10)); self.donut = Donut(size=120); tl.addWidget(self.donut); self.legend = QtWidgets.QVBoxLayout(); tl.addLayout(self.legend, 1); self.col.addWidget(top); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
     def update_data(self, d):
-        rec = d.get("records") or {}; groups = []; 
+        rec = d.get("records") or {}; snap = d.get("snapshot") or {}
+        live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
+        key = (id(rec), live_rev)
+        if key == getattr(self, "_last_key", None): return
+        self._last_key = key
+        groups = []
         for m in ("stock", "coin"):
             for s, title in M.strategy_list(m):
                 st = M.calc_stats(rec, m, s)
                 if st.positions: groups.append((m, s, title, st))
-        sig = tuple((m, s, len(st.positions), tuple(round(M.pos_pnl(p), 2) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions)) for m, s, _, st in groups)
+        sig = tuple((m, s, len(st.positions), tuple(round(M.pos_pnl(p)) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions)) for m, s, _, st in groups)
         if sig == self._sig: return
         first = self._sig is None; self._sig = sig
         pal = ["#82a5ff", "#3fdeb0", "#f5c36c", "#b096ff", "#ff7b8f", "#6fd3ff", "#e6a4ff"]; slices = [(t, pal[i % len(pal)], len(st.positions)) for i, (_, _, t, st) in enumerate(groups)]
-        self.donut.set(slices, animate=first)
-        clear_layout(self.legend)
-        for t, c, n in slices: self.legend.addWidget(label(f"● {t}  {n}건", 10.5, color=c))
-        if not slices: self.legend.addWidget(label("보유 중인 종목이 없습니다.", 10.5, muted=True))
-        clear_layout(self.body)
-        for i, (m, s, title, st) in enumerate(groups):
-            self.body.addWidget(heading(f"{title} · {len(st.positions)}건", pal[i % len(pal)])); fl = Flow(400); fl.set_items([position_card(p, m, s, pal[i % len(pal)], self.sell_requested.emit, lambda p_, m_, s_, t=title: self.detail_requested.emit(p_, m_, t, "position")) for p in st.positions]); self.body.addWidget(fl)
+        self.setUpdatesEnabled(False)
+        try:
+            self.donut.set(slices, animate=first)
+            clear_layout(self.legend)
+            for t, c, n in slices: self.legend.addWidget(label(f"● {t}  {n}건", 10.5, color=c))
+            if not slices: self.legend.addWidget(label("보유 중인 종목이 없습니다.", 10.5, muted=True))
+            clear_layout(self.body)
+            for i, (m, s, title, st) in enumerate(groups):
+                self.body.addWidget(heading(f"{title} · {len(st.positions)}건", pal[i % len(pal)])); fl = Flow(400); fl.set_items([position_card(p, m, s, pal[i % len(pal)], self.sell_requested.emit, lambda p_, m_, s_, t=title: self.detail_requested.emit(p_, m_, t, "position")) for p in st.positions]); self.body.addWidget(fl)
+        finally:
+            self.setUpdatesEnabled(True)
 
 class TradesPage(Page):
     detail_requested = QtCore.Signal(object, str, str, str)
@@ -229,7 +243,10 @@ class DailyPage(Page):
         self.summary.setText(f"이 달 확정 {M.signed_won(mo[0])} · 매도 {mo[1]}건 · 수익 {mo[2]}건 · 손실 {mo[3]}건")
         self.summary.setStyleSheet(f"color:{T.tone(mo[0])};background:transparent;")
     def update_data(self, d):
-        rec = d.get("records") or {}; days = {}; wk = [[0, 0, 0.0] for _ in range(7)]
+        rec = d.get("records") or {}
+        if id(rec) == getattr(self, "_last_rec_id", None): return
+        self._last_rec_id = id(rec)
+        days = {}; wk = [[0, 0, 0.0] for _ in range(7)]
         for m in ("stock", "coin"):
             for s, _ in M.strategy_list(m):
                 ex = M.calc_stats(rec, m, s).executions; M.daily_add(days, ex); M.weekday_add(wk, ex)
@@ -434,7 +451,11 @@ class AnalysisPage(Page):
         if self._data: self.update_data(self._data)
     def update_data(self, d):
         from .. import analysis as A
-        self._data = d; rec = d.get("records") or {}; per = []; allt = []
+        self._data = d; rec = d.get("records") or {}
+        key = (self.scope, id(rec))
+        if key == getattr(self, "_last_key", None): return
+        self._last_key = key
+        per = []; allt = []
         for m in ("stock", "coin"):
             if self.scope not in ("all", m): continue
             for s, title in M.strategy_list(m):

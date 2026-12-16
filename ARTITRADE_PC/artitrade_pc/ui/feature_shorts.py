@@ -164,7 +164,7 @@ class ShortBoardPage(Page):
     def __init__(self, scope):
         super().__init__(); self.scope, self.kind = scope, SM.KIND_OF[scope]; self.board_host = QtWidgets.QVBoxLayout(); self.col.addLayout(self.board_host); self.rest = QtWidgets.QVBoxLayout(); self.col.addLayout(self.rest); self.col.addStretch(1)
         self._sig = None; self._visit = True; self.board = None
-    def showEvent(self, e): super().showEvent(e); self._visit = True; self._sig = None           # the rise-in plays once per visit, not at every refresh
+    def showEvent(self, e): super().showEvent(e)
     def update_data(self, d):
         led = M.ledger(d.get("records") or {}, "coin", self.scope); paused = SM.board_paused(self.kind); summ = SM.ShadowSummary.read(); link = SM.link_of(summ)
         sel = _SEL.get(self.scope, ""); sig = (hashlib_sig(led), paused, link, sel)

@@ -103,7 +103,7 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None, lock=None
         "import": do_import,
         "backup": do_backup,
         "change_root": do_change_root,
-        "restart": lambda: run_bg(lambda: (host.stop(), host.start(), hub.refresh_now(), "키를 저장하고 엔진을 다시 시작했습니다.")[-1], "엔진을 다시 시작하는 중…"),
+        "restart": _relaunch,
     }
     actions.update(reg)
     if win.actions is not actions: win.actions.update(reg)

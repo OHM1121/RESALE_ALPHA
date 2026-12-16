@@ -78,28 +78,15 @@ class MainWindow(QtWidgets.QMainWindow):
     def add_topbar_button(self, text, slot):
         b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot)
         self.topbar.insertWidget(self.topbar.indexOf(self.topbar_anchor), b); return b
-    def _animate_page(self, page):
-        """Lightweight 150ms fade-in on page switch; removes the graphics effect on finish for zero scroll overhead."""
-        if self._page_anim is not None:
-            try: self._page_anim.stop()
-            except Exception: pass
-            prev_p = getattr(self, "_anim_page", None)
-            if prev_p is not None:
-                try: prev_p.setGraphicsEffect(None)
-                except Exception: pass
-            self._page_anim = None
-        eff = QtWidgets.QGraphicsOpacityEffect(page); eff.setOpacity(0.25); page.setGraphicsEffect(eff)
-        anim = QtCore.QPropertyAnimation(eff, b"opacity", self); anim.setDuration(150); anim.setStartValue(0.25); anim.setEndValue(1.0); anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
-        anim.finished.connect(lambda p=page: p.setGraphicsEffect(None))
-        self._anim_page = page; self._page_anim = anim; anim.start()
     def go(self, key):
         prev = self.current; self.current = key; page = self.pages[key]; self.stack.setCurrentWidget(page); self.title.setText(self.nav_titles.get(key, key))
-        for k, b in self.btns.items(): b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
+        for k in (prev, key):
+            b = self.btns.get(k)
+            if b is not None: b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
         d = self.hub.last
         if d:
             page.update_data(d)
             if key == "settings": self._update_settings_info(d)
-        if prev is not None and prev != key and self.isVisible(): self._animate_page(page)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
     def _update_settings_info(self, d):
         snap = d.get("snapshot") or {}; started = snap.get("started")

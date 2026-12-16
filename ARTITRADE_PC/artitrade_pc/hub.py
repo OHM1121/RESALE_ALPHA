@@ -5,7 +5,7 @@ from PySide6 import QtCore
 class Hub(QtCore.QObject):
     boot = QtCore.Signal(str, str)      # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
     updated = QtCore.Signal(dict)       # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str}
-    def __init__(self, host=None, bridge=None, demo_file=None, records_every=8.0, snap_every=2.5):
+    def __init__(self, host=None, bridge=None, demo_file=None, records_every=20.0, snap_every=3.0):
         super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None
         self.records_every, self.snap_every = records_every, snap_every; self.last = {}
         self.overlays = []          # display-only post-processors fn(records, snapshot) (live price overlay); a failing one never stops the feed

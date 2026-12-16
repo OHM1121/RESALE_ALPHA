@@ -132,7 +132,13 @@ class PnlTrendChart(QtWidgets.QWidget):
     """PnlSparklineView: dated cumulative realized result. Header (caption left, latest value right), y-axis in full won, dashed grid, zero baseline, ONE line coloured by sign
     (drawn twice and clipped at the zero line), best / worst markers, halo on the latest value, first / last date under the axis."""
     def __init__(self, height=116): super().__init__(); self.values, self.timestamps, self.label = [], [], ""; self.setMinimumHeight(height); self.setFixedHeight(height)
-    def set_series(self, series, label): self.values = list(series.values) if series else []; self.timestamps = list(series.timestamps) if series else []; self.label = label or ""; self.update()
+    def set_series(self, series, label):
+        vals = list(series.values) if series else []; tss = list(series.timestamps) if series else []
+        if len(vals) > 160:
+            n = len(vals); idxs = [int(i * (n - 1) / 159) for i in range(160)]
+            vals = [vals[i] for i in idxs]
+            if len(tss) == n: tss = [tss[i] for i in idxs]
+        self.values = vals; self.timestamps = tss; self.label = label or ""; self.update()
     @staticmethod
     def _tick_date(ts):
         import datetime as dt

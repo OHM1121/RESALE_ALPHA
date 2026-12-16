@@ -19,12 +19,13 @@ def set_collapsed(keys, folded):
     ui_prefs().put(collapsed_groups_v1=sorted(cur))
 
 _cache = {"key": None, "val": None}
+_insights_cache = {}
 def board_data(d):
     """totals / frame stats / trends of one refresh, computed once and shared by the Home, strategy and holdings pages."""
     rec = d.get("records") or {}; snap = d.get("snapshot") or {}; live = snap.get("stock_quote_live_v086") if isinstance(snap.get("stock_quote_live_v086"), dict) else {}
-    key = (id(rec), str(live.get("revision", "")), int(time.time() // 5))
+    key = (id(rec), str(live.get("revision", "")))
     if _cache["key"] != key:
-        now = int(time.time() * 1000); _cache["val"] = B.build_all(rec, snap, now); _cache["key"] = key
+        now = int(time.time() * 1000); _cache["val"] = B.build_all(rec, snap, now); _cache["key"] = key; _insights_cache.clear()
     return _cache["val"]
 
 def ledger_block_reason(): return str(guard.Prefs(guard.GUARD_PREF).get("blocked_reason", "") or "")
@@ -131,28 +132,37 @@ class StrategyBoardPage(Page):
     def __init__(self, market, strategy, title):
         super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self._sig = None; self.expanded = set(); self.live_prices = []; self.entered = False
         self.pending_renderer = None; self.executions_renderer = None; self.sections = {}; self._pending_scroll = None
-    def showEvent(self, e): super().showEvent(e); self.entered = False; self._sig = None; self.memory.pop("entered", None)
+    def showEvent(self, e): super().showEvent(e)
     def set_selected(self, key): self.sel = key; self._sig = None
     def _scroll_to(self, name):
         w = self.sections.get(name)
         if w is not None: self.ensureWidgetVisible(w, 0, 20)
     def update_data(self, d):
+        self._last = d
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}; totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state(); collapsed = collapsed_groups()
         scopes = B.build_scopes(self.m, self.s, st, frames, trends, pause)
         if self.sel not in [sc.key for sc in scopes]: self.sel = "all"
-        feed = B.feed_info(snap, self.m); trades = A.trades(st.executions); insights = B.insights_of(self.m, self.s, trades)
-        sig = (ledger_block_reason(), self.sel, tuple((sc.key, sc.total, sc.realized, sc.unrealized, sc.win, sc.holding, sc.pending, sc.bought, sc.sold, len(sc.series)) for sc in scopes), tuple(insights), feed["line"], feed["badge"],
-               len(st.positions), len(st.pending), len(st.executions), tuple(round(B.trade_pnl(p), 2) if M.finite(B.trade_pnl(p)) else 0 for p in st.positions), tuple(sorted(self.expanded)), B.cw_error_note(rec, self.m, self.s), B.gmo_status(rec, st, self.m, self.s))
+        feed = B.feed_info(snap, self.m)
+        ikey = (self.m, self.s, id(rec))
+        insights = _insights_cache.get(ikey)
+        if insights is None:
+            trades = A.trades(st.executions); insights = B.insights_of(self.m, self.s, trades); _insights_cache[ikey] = insights
+        sig = (ledger_block_reason(), self.sel, tuple((sc.key, round(sc.total) if M.finite(sc.total) else None, round(sc.realized) if M.finite(sc.realized) else None, round(sc.unrealized) if M.finite(sc.unrealized) else None, sc.holding, sc.pending, sc.bought, sc.sold, len(sc.series)) for sc in scopes), tuple(insights), feed["line"], feed["badge"],
+               len(st.positions), len(st.pending), len(st.executions), tuple(round(B.trade_pnl(p)) if M.finite(B.trade_pnl(p)) else 0 for p in st.positions), tuple(sorted(self.expanded)), B.cw_error_note(rec, self.m, self.s), B.gmo_status(rec, st, self.m, self.s))
         if sig == self._sig: return
-        self._sig = sig; animate = not self.entered; self.entered = True; clear_layout(self.col); self.live_prices = []; self.sections = {}
-        if ledger_block_reason(): self.col.addWidget(blocked_widget()); self.col.addStretch(1); return
-        self.col.addWidget(self._tabs()); note = B.cw_error_note(rec, self.m, self.s)
-        if note: self.col.addWidget(lbl(note, 11, T.LOSS, single=False))
-        g = B.gmo_status(rec, st, self.m, self.s)
-        if g: self.col.addWidget(lbl(g[0], 11, "#ff7785" if g[1] else T.MUTED))
-        self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True)); self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate)
-        self._lists(rec, st, d)
-        self.col.addStretch(1)
+        self._sig = sig; animate = not self.entered; self.entered = True; self.setUpdatesEnabled(False)
+        try:
+            clear_layout(self.col); self.live_prices = []; self.sections = {}
+            if ledger_block_reason(): self.col.addWidget(blocked_widget()); self.col.addStretch(1); return
+            self.col.addWidget(self._tabs()); note = B.cw_error_note(rec, self.m, self.s)
+            if note: self.col.addWidget(lbl(note, 11, T.LOSS, single=False))
+            g = B.gmo_status(rec, st, self.m, self.s)
+            if g: self.col.addWidget(lbl(g[0], 11, "#ff7785" if g[1] else T.MUTED))
+            self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True)); self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate)
+            self._lists(rec, st, d)
+            self.col.addStretch(1)
+        finally:
+            self.setUpdatesEnabled(True)
     # ---- strategy bar / tabs (buildStrategyBar)
     def _tabs(self):
         w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(4)
