@@ -41,7 +41,9 @@ def main(argv=None):
     app = QtWidgets.QApplication(sys.argv[:1]); app.setStyleSheet(T.QSS); app.setFont(T.app_font(10.5)); app.setApplicationName("ARTITRADE")
     host = None; bridge = None; secrets = None; lock = SingleInstance()
     if not a.demo:
-        if not lock.acquire(): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
+        pending_imp = (paths.state_dir() / "pending_import.json").is_file()
+        if not lock.acquire(wait_sec=8.0 if pending_imp else 0.0): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
+        if pending_imp: time.sleep(0.5)
         from .secrets_store import Secrets; from .bridge import Bridge
         secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
@@ -60,7 +62,7 @@ def main(argv=None):
             hub.boot.emit("ready", ""); hub.start(); mirror.start(initial_delay_sec=60.0)
         win.boot_fn = boot; win.hub_start = hub.start
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
-        from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror)
+        from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror, lock=lock)
     else: hub.start()
     win.show(); win.go(a.page)
     if a.shot:

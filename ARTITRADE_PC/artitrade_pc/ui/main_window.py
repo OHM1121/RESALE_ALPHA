@@ -15,7 +15,7 @@ from . import features
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
-        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, actions or {}, bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle("ARTITRADE" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setFixedWidth(206); outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 12, 10, 12); nl.setSpacing(2)
         nl.addWidget(label("ARTITRADE", 14, bold=True)); nl.addWidget(label("자동매매", 8.5, muted=True)); nl.addSpacing(8)
@@ -40,8 +40,10 @@ class MainWindow(QtWidgets.QMainWindow):
             p_btn.clicked.connect(lambda _=False: self.go("link")); self.chips.addWidget(p_btn); self._link_pills[k] = (p_btn, n)
         if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
         pb = QtWidgets.QPushButton("전략 운영"); pb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.pause); bl.addWidget(pb)
-        self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar); right.addWidget(self.stack, 1)
-        sp = self.pages["settings"]; sp.import_requested.connect(lambda: self.actions.get("import", lambda: None)()); sp.backup_requested.connect(lambda: self.actions.get("backup", lambda: None)()); sp.open_folder_requested.connect(self.open_folder)
+        self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar)
+        self.banner = label("", 9.5, color=T.LOSS); self.banner.setWordWrap(True); self.banner.setStyleSheet("color:#ff9aa9;background:#2a1217;border-bottom:1px solid #5a1c28;padding:8px 16px;"); self.banner.hide(); right.addWidget(self.banner)
+        right.addWidget(self.stack, 1)
+        sp = self.pages["settings"]; sp.import_requested.connect(lambda: self._run_action("import")); sp.backup_requested.connect(lambda: self._run_action("backup")); sp.export_requested.connect(self._run_action); sp.open_folder_requested.connect(self.open_folder)
         self.pages["home"].open_strategy.connect(lambda m, s: self.go(f"{m}/{s}" if f"{m}/{s}" in self.pages else "home"))
         for k, pg in self.pages.items():
             if hasattr(pg, "sell_requested"): pg.sell_requested.connect(self.sell)
@@ -128,6 +130,10 @@ class MainWindow(QtWidgets.QMainWindow):
             btn.setStyleSheet(f"QPushButton{{color:{fg};background:{bg};border:1px solid {bd};border-radius:12px;padding:2px 10px;}}QPushButton:hover{{border-color:{fg};}}")
             btn.setToolTip(f"{name} 연결 상태: {labels.get(v, v)} (클릭하여 연결·시세 화면으로 이동)")
     def open_folder(self): QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(paths.data_root())))
+    def _run_action(self, key):
+        fn = self.actions.get(key)
+        if callable(fn): fn()
+        else: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면이거나 아직 작업이 준비되지 않았습니다.")
 
     def _need_bridge(self):
         if self.bridge is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 엔진 동작을 쓸 수 없습니다."); return False
@@ -142,7 +148,7 @@ class MainWindow(QtWidgets.QMainWindow):
         dialogs.run_bg(lambda: self.bridge.gmo_immediate_buy(code), lambda r: (QtWidgets.QMessageBox.information(self, "즉시매수 결과", ("접수: " if r.get("ok") else "거절: ") + str({k: v for k, v in r.items() if k != "ok"})[:600]), self.hub.refresh_now()))
     def keys(self):
         if self.secrets is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 키를 저장할 수 없습니다."); return
-        dialogs.keys_dialog(self, self.secrets, lambda: self.actions.get("restart", lambda: None)())
+        dialogs.keys_dialog(self, self.secrets, lambda: self._run_action("restart"))
 
     def save_operation(self, settings):
         if not self._need_bridge(): return
@@ -155,7 +161,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.banner.setText("엔진 시작 차단 · 원장 보호장치가 거절했습니다: " + detail + "\n기존 데이터는 자동으로 고치거나 덮어쓰지 않습니다. 폰에서 받은 정상 백업을 '설정 → 원장 가져오기'로 가져오거나 오류 ZIP을 만들어 확인하세요."); self.banner.show(); return
         box = QtWidgets.QMessageBox(self); box.setWindowTitle("새 설치 · 신규 PAPER 원장"); box.setText("이 PC에는 아직 원장이 없습니다.\n\n· 폰의 '전체 원장 백업'이 있으면 [원장 가져오기]를 고르세요(폰의 기록 이어서 사용).\n· 없으면 [새 원장으로 시작]: 모든 전략이 0건에서 시작하는 새 PAPER 원장을 만듭니다.")
         imp = box.addButton("원장 가져오기…", QtWidgets.QMessageBox.AcceptRole); fresh = box.addButton("새 원장으로 시작", QtWidgets.QMessageBox.DestructiveRole); box.addButton("나중에", QtWidgets.QMessageBox.RejectRole); box.exec(); clicked = box.clickedButton()
-        if clicked is imp: self.go("settings"); self.actions.get("import", lambda: None)()
+        if clicked is imp: self.go("settings"); self._run_action("import")
         elif clicked is fresh:
             from . import dialogs
             def job():

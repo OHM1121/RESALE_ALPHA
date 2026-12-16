@@ -231,6 +231,49 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
             win.close()
             app.processEvents()
 
+    def test_settings_actions_and_banner_work(self):
+        try:
+            from PySide6 import QtWidgets
+        except Exception:
+            self.skipTest("PySide6 not installed in this environment")
+        from artitrade_pc.ui.main_window import MainWindow
+        from artitrade_pc.hub import Hub
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        hub = Hub()
+        shared_actions = {}
+        win = MainWindow(hub, demo=False, actions=shared_actions)
+        try:
+            self.assertIs(win.actions, shared_actions)
+            called = []
+            for k in ("import", "backup", "export_errors_coin", "export_errors_stock", "export_research"):
+                shared_actions[k] = (lambda kk=k: called.append(kk))
+            sp = win.pages["settings"]
+            for btn in sp.findChildren(QtWidgets.QPushButton):
+                if btn.text() in ("원장 가져오기…", "전체 원장 백업…", "코인 오류 ZIP", "주식 오류 ZIP", "연구 자료 ZIP"):
+                    btn.click()
+            self.assertEqual(set(called), {"import", "backup", "export_errors_coin", "export_errors_stock", "export_research"})
+            win.on_boot("blocked", "test")
+            self.assertFalse(win.banner.isHidden())
+            win.on_boot("ready", "")
+            self.assertTrue(win.banner.isHidden())
+        finally:
+            win.close()
+            app.processEvents()
+
+    def test_single_instance_release_and_reacquire(self):
+        from artitrade_pc.host import SingleInstance
+        lk1 = SingleInstance()
+        lk2 = SingleInstance()
+        self.assertTrue(lk1.acquire())
+        try:
+            self.assertFalse(lk2.acquire(wait_sec=0.0))
+            lk1.release()
+            self.assertTrue(lk2.acquire(wait_sec=0.5))
+        finally:
+            lk1.release()
+            lk2.release()
+
 
 if __name__ == "__main__":
     unittest.main()

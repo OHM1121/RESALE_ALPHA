@@ -11,15 +11,34 @@ def _ensure_utf8():
 class SingleInstance:
     """One host per data folder (plan 3-2 / 3-7): an OS file lock that dies with the process."""
     def __init__(self): self.fh = None
-    def acquire(self) -> bool:
-        paths.data_root().mkdir(parents=True, exist_ok=True); self.fh = open(paths.data_root() / "host.lock", "a+")
-        try:
-            if sys.platform == "win32":
-                import msvcrt; self.fh.seek(0); msvcrt.locking(self.fh.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl; fcntl.flock(self.fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return True
-        except OSError: return False
+    def acquire(self, wait_sec: float = 0.0) -> bool:
+        paths.data_root().mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + max(0.0, float(wait_sec or 0.0))
+        while True:
+            fh = open(paths.data_root() / "host.lock", "a+")
+            try:
+                if sys.platform == "win32":
+                    import msvcrt; fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl; fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.fh = fh
+                return True
+            except OSError:
+                try: fh.close()
+                except OSError: pass
+                if time.monotonic() >= deadline: return False
+                time.sleep(0.25)
+    def release(self):
+        if self.fh is not None:
+            try:
+                if sys.platform == "win32":
+                    import msvcrt; self.fh.seek(0); msvcrt.locking(self.fh.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl; fcntl.flock(self.fh, fcntl.LOCK_UN)
+            except OSError: pass
+            try: self.fh.close()
+            except OSError: pass
+            self.fh = None
 
 class EngineHost:
     def __init__(self, secrets=None): self.mod = None; self.ops = None; self.started = False; self.secrets = secrets

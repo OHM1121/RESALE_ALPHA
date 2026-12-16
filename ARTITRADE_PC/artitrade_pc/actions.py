@@ -3,7 +3,7 @@ import json, pathlib, threading, time
 from PySide6 import QtWidgets, QtCore, QtGui
 from . import paths
 
-def install_actions(win, host, hub, actions, bridge=None, mirror=None):
+def install_actions(win, host, hub, actions, bridge=None, mirror=None, lock=None):
     page = win.pages["settings"]
     from . import importer; last = importer.last_result()
     if last: page.set_result(("원장 가져오기 완료: " if last.get("ok") else "원장 가져오기 거절됨(아무것도 바꾸지 않음): ") + json.dumps({k: v for k, v in last.items() if k != "finished_at"}, ensure_ascii=False)[:500])
@@ -27,7 +27,12 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None):
         from . import importer; importer.request(folder, True, gmo_only=(clicked is btn_gmo))
         import sys, subprocess
         args = [sys.executable] + ([] if getattr(sys, "frozen", False) else ["-X", "utf8", "-m", "artitrade_pc.app"])
+        if getattr(win, "tray", None) is not None: win.tray.quitting = True
         hub.stop(); host.stop()
+        if mirror is not None:
+            try: mirror.stop(final_snapshot=False)
+            except Exception: pass
+        if lock is not None: lock.release()
         subprocess.Popen(args, close_fds=True); QtWidgets.QApplication.quit()
     def do_backup():
         out = QtWidgets.QFileDialog.getExistingDirectory(win, "백업 파트를 저장할 폴더 선택")
@@ -47,12 +52,16 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None):
                 return f"{title} 완료: {info['parts']}개 파트 → {out}\n" + "\n".join(f"{f.get('name')} ({f.get('bytes', 0):,}바이트)" for f in info.get("files", [])[:8])
             run_bg(job, f"{title} 만드는 중…")
         return go
-    actions["export_errors_coin"], actions["export_errors_stock"], actions["export_research"] = make_export("errors", "coin", "코인 오류 ZIP"), make_export("errors", "stock", "주식 오류 ZIP"), make_export("research", "all", "연구 자료 ZIP")
-    def do_restart():
-        def job():
-            host.stop(); host.start(); hub.refresh_now(); return "키를 저장하고 엔진을 다시 시작했습니다."
-        run_bg(job, "엔진을 다시 시작하는 중…")
-    actions["import"], actions["backup"], actions["restart"] = do_import, do_backup, do_restart
+    reg = {
+        "export_errors_coin": make_export("errors", "coin", "코인 오류 ZIP"),
+        "export_errors_stock": make_export("errors", "stock", "주식 오류 ZIP"),
+        "export_research": make_export("research", "all", "연구 자료 ZIP"),
+        "import": do_import,
+        "backup": do_backup,
+        "restart": lambda: run_bg(lambda: (host.stop(), host.start(), hub.refresh_now(), "키를 저장하고 엔진을 다시 시작했습니다.")[-1], "엔진을 다시 시작하는 중…"),
+    }
+    actions.update(reg)
+    if win.actions is not actions: win.actions.update(reg)
     if mirror is not None:
         def _refresh_mirror(): page.set_mirror_status(mirror.status())
         page.mirror_toggle_requested.connect(lambda on: (mirror.set_config(enabled=on), _refresh_mirror()))
