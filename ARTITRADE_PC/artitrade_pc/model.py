@@ -87,7 +87,9 @@ def calc_stats(rec, m, s) -> Stats:
     st.realized = num(l, "realized_pnl", "realized_profit", "net_realized", "realized")
     st.unrealized = num(l, "unrealized_pnl", "unrealized_profit", "holding_pnl", "holding")
     if not finite(st.realized): st.realized = _sum(st.executions, True)
-    if not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
+    pos_sum = _sum(st.positions, False) if st.positions else NAN
+    if finite(pos_sum): st.unrealized = pos_sum
+    elif not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
     buys = sells = 0
     for r in st.executions:

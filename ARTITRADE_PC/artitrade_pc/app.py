@@ -23,7 +23,10 @@ def _selftest(out):
             for f in sorted(d.glob("*.py")):
                 try: importlib.import_module(f.stem)
                 except Exception as e: bad[f.stem] = f"{type(e).__name__}: {str(e)[:100]}"
-        res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py"))
+        for fname in ("strategy_board", "research", "history", "shorts", "system"):
+            try: importlib.import_module(f"artitrade_pc.ui.feature_{fname}")
+            except Exception as e: bad[f"feature_{fname}"] = f"{type(e).__name__}: {str(e)[:100]}"
+        res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py")) + 5
         h.stop()
         res.update(ok=bool(r.get("ok") and r.get("started")) and not res.get("modules_failed"), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
     except Exception as e: res["error"] = f"{type(e).__name__}: {e}"; res["trace"] = traceback.format_exc()[-1500:]
