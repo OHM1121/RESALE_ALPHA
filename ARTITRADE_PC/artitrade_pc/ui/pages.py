@@ -261,6 +261,7 @@ class ErrorsPage(Page):
 class SettingsPage(Page):
     """Info + the ledger actions of the phone drawer (전체 원장 백업 / 원장 가져오기). Actions are delegated to the window (they stop/restart the engine)."""
     import_requested = QtCore.Signal(); backup_requested = QtCore.Signal(); open_folder_requested = QtCore.Signal(); keys_requested = QtCore.Signal(); pause_requested = QtCore.Signal(); export_requested = QtCore.Signal(str)
+    mirror_toggle_requested = QtCore.Signal(bool); mirror_folder_requested = QtCore.Signal(); mirror_interval_requested = QtCore.Signal(int); mirror_now_requested = QtCore.Signal(); mirror_open_requested = QtCore.Signal()
     def __init__(self):
         super().__init__(); c, cl = card(margins=(18, 14, 18, 14), spacing=8); self.col.addWidget(c); cl.addWidget(label("설정 · 관리", 13, bold=True)); self.info = label("", 10, muted=True); self.info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); cl.addWidget(self.info)
         row = QtWidgets.QHBoxLayout()
@@ -270,9 +271,29 @@ class SettingsPage(Page):
         for txt, key in (("코인 오류 ZIP", "export_errors_coin"), ("주식 오류 ZIP", "export_errors_stock"), ("연구 자료 ZIP", "export_research")):
             b = QtWidgets.QPushButton(txt); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(lambda _=False, k=key: self.export_requested.emit(k)); row2.addWidget(b)
         row2.addStretch(1); cl.addLayout(row2); self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); cl.addWidget(self.result)
+        mc, ml = card(margins=(18, 12, 18, 12), spacing=8); self.col.addWidget(mc)
+        ml.addWidget(label("실시간 로컬 저장 (추출 없이 바로 전달)", 12, bold=True))
+        self.mirror_info = label("오류 이력은 실시간, 원장은 안전한 스냅샷(latest_ledger.zip)으로 지정 폴더에 자동 저장합니다.", 9.8, muted=True); self.mirror_info.setWordWrap(True); self.mirror_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); ml.addWidget(self.mirror_info)
+        mrow = QtWidgets.QHBoxLayout()
+        self.mirror_chk = QtWidgets.QCheckBox("자동 저장 켜기"); self.mirror_chk.setChecked(True); self.mirror_chk.toggled.connect(self.mirror_toggle_requested); mrow.addWidget(self.mirror_chk)
+        mrow.addWidget(label("원장 주기:", 9.5, muted=True))
+        self.mirror_interval = QtWidgets.QComboBox(); [self.mirror_interval.addItem(f"{m}분", m) for m in (5, 15, 30, 60)]; self.mirror_interval.setCurrentIndex(1)
+        self.mirror_interval.currentIndexChanged.connect(lambda i: self.mirror_interval_requested.emit(int(self.mirror_interval.itemData(i) or 15))); mrow.addWidget(self.mirror_interval)
+        for txt, sig in (("저장 폴더 변경…", self.mirror_folder_requested), ("지금 갱신", self.mirror_now_requested), ("저장 폴더 열기", self.mirror_open_requested)):
+            b = QtWidgets.QPushButton(txt); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:6px 14px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(sig); mrow.addWidget(b)
+        mrow.addStretch(1); ml.addLayout(mrow)
         n, nl = card(margins=(18, 12, 18, 12)); nl.addWidget(label("안전 상태", 12, bold=True)); nl.addWidget(label("PAPER(모의) 전용입니다. 실주문은 꺼져 있고 이 프로그램은 실주문을 보내지 않습니다. 증권사·거래소 API 키는 폰과 마찬가지로 이전하지 않고 다시 입력합니다.", 10, muted=True)); self.col.addWidget(n); self.col.addStretch(1)
     def set_info(self, text): self.info.setText(text)
     def set_result(self, text): self.result.setText(text)
+    def set_mirror_status(self, st):
+        if not isinstance(st, dict): return
+        self.mirror_chk.blockSignals(True); self.mirror_chk.setChecked(bool(st.get("enabled", True))); self.mirror_chk.blockSignals(False)
+        iv = int(st.get("interval_min", 15) or 15); idx = self.mirror_interval.findData(iv)
+        if idx >= 0: self.mirror_interval.blockSignals(True); self.mirror_interval.setCurrentIndex(idx); self.mirror_interval.blockSignals(False)
+        snap_txt = "아직 없음" if not st.get("last_snapshot_kst") else f"{st['last_snapshot_kst']} ({int(st.get('last_snapshot_bytes', 0)) // 1024:,} KB)"
+        if st.get("last_snapshot_ok") is False and st.get("last_snapshot_error"): snap_txt += f" · 최근 실패: {st['last_snapshot_error']}"
+        err_txt = f"{int(st.get('error_total', 0))}건" + (f" (최근 {st['last_error_kst']})" if st.get("last_error_kst") else "")
+        self.mirror_info.setText(f"상태: {'켜짐' if st.get('enabled') else '꺼짐'} · 폴더: {st.get('folder', '')}\n오류 이력(errors_live.jsonl): {err_txt} · 최신 원장(latest_ledger.zip): {snap_txt}")
     def update_data(self, d): pass
 
 

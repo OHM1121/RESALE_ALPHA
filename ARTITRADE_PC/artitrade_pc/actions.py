@@ -1,9 +1,9 @@
 """Window actions that stop/restart the engine: ledger import (ledger_import_v183, unchanged) and full ledger backup (android_ledger_backup, unchanged)."""
 import json, pathlib, threading, time
-from PySide6 import QtWidgets, QtCore
+from PySide6 import QtWidgets, QtCore, QtGui
 from . import paths
 
-def install_actions(win, host, hub, actions, bridge=None):
+def install_actions(win, host, hub, actions, bridge=None, mirror=None):
     page = win.pages["settings"]
     from . import importer; last = importer.last_result()
     if last: page.set_result(("원장 가져오기 완료: " if last.get("ok") else "원장 가져오기 거절됨(아무것도 바꾸지 않음): ") + json.dumps({k: v for k, v in last.items() if k != "finished_at"}, ensure_ascii=False)[:500])
@@ -53,3 +53,21 @@ def install_actions(win, host, hub, actions, bridge=None):
             host.stop(); host.start(); hub.refresh_now(); return "키를 저장하고 엔진을 다시 시작했습니다."
         run_bg(job, "엔진을 다시 시작하는 중…")
     actions["import"], actions["backup"], actions["restart"] = do_import, do_backup, do_restart
+    if mirror is not None:
+        def _refresh_mirror(): page.set_mirror_status(mirror.status())
+        page.mirror_toggle_requested.connect(lambda on: (mirror.set_config(enabled=on), _refresh_mirror()))
+        page.mirror_interval_requested.connect(lambda m: (mirror.set_config(interval_min=m), _refresh_mirror()))
+        def _pick_folder():
+            d = QtWidgets.QFileDialog.getExistingDirectory(win, "실시간 로컬 저장 폴더 선택", mirror.get_config()["folder"])
+            if d: mirror.set_config(folder=d); _refresh_mirror()
+        def _snap_now():
+            def job():
+                r = mirror.snapshot_now("manual")
+                QtCore.QTimer.singleShot(0, _refresh_mirror)
+                return f"최신 원장 갱신 완료: {r['path']} ({r['bytes'] // 1024:,} KB)" if r.get("ok") else f"최신 원장 갱신 실패: {r.get('reason', '')}"
+            run_bg(job, "최신 원장 스냅샷 만드는 중…")
+        def _open_mirror_dir():
+            p = mirror.target_dir(); p.mkdir(parents=True, exist_ok=True); QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(p)))
+        page.mirror_folder_requested.connect(_pick_folder); page.mirror_now_requested.connect(_snap_now); page.mirror_open_requested.connect(_open_mirror_dir)
+        hub.updated.connect(lambda _d: _refresh_mirror() if win.current == "settings" else None)
+        _refresh_mirror()

@@ -1,0 +1,131 @@
+"""Unit tests for PC-only live local mirror (0.3.4): real-time error JSONL, secret redaction,
+deduplication across restarts, atomic ledger snapshot replacement, and failure preservation."""
+import hashlib
+import json
+import os
+import pathlib
+import tempfile
+import unittest
+import zipfile
+
+
+class LiveMirrorTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self._prev_home = os.environ.get("ARTITRADE_PC_HOME")
+        os.environ["ARTITRADE_PC_HOME"] = self._tmp.name
+
+    def tearDown(self):
+        if self._prev_home is None:
+            os.environ.pop("ARTITRADE_PC_HOME", None)
+        else:
+            os.environ["ARTITRADE_PC_HOME"] = self._prev_home
+        self._tmp.cleanup()
+
+    def test_errors_are_mirrored_realtime_deduped_and_redacted(self):
+        from artitrade_pc.live_mirror import LiveMirror
+
+        out_dir = pathlib.Path(self._tmp.name) / "mirror_out"
+        m = LiveMirror()
+        m.set_config(enabled=True, folder=str(out_dir), interval_min=15)
+
+        rec = {
+            "coin": {
+                "shared": {
+                    "errors": {
+                        "items": [
+                            {"at": 1734300000000, "stage": "upbit_ws", "message": "auth failed appkey=TOPSECRET123"},
+                            {"at": 1734300001000, "stage": "coin_ma", "message": "timeout"},
+                        ]
+                    }
+                }
+            }
+        }
+        m.on_hub_data(rec, {"errors": []})
+        # Second poll with same records must not duplicate lines
+        m.on_hub_data(rec, {"errors": []})
+
+        jsonl = out_dir / "errors_live.jsonl"
+        self.assertTrue(jsonl.is_file())
+        lines = [json.loads(x) for x in jsonl.read_text(encoding="utf-8").splitlines() if x.strip()]
+        self.assertEqual(len(lines), 2)
+        joined = jsonl.read_text(encoding="utf-8")
+        self.assertNotIn("TOPSECRET123", joined)
+        self.assertIn("[REDACTED]", joined)
+        self.assertTrue((out_dir / "errors_latest.json").is_file())
+        self.assertTrue((out_dir / "README.txt").is_file())
+
+        # Restarting LiveMirror loads persisted seen hashes and still avoids duplicates
+        m2 = LiveMirror()
+        m2.on_hub_data(rec, {"errors": []})
+        lines_after = [x for x in jsonl.read_text(encoding="utf-8").splitlines() if x.strip()]
+        self.assertEqual(len(lines_after), 2)
+
+        # A brand-new error appends exactly 1 new line
+        m2.on_hub_data(rec, {"errors": [{"at": 1734300009000, "stage": "kiwoom_rest", "message": "502 bad gateway"}]})
+        lines_new = [x for x in jsonl.read_text(encoding="utf-8").splitlines() if x.strip()]
+        self.assertEqual(len(lines_new), 3)
+
+    def test_disabled_mirror_writes_nothing(self):
+        from artitrade_pc.live_mirror import LiveMirror
+
+        out_dir = pathlib.Path(self._tmp.name) / "disabled_out"
+        m = LiveMirror()
+        m.set_config(enabled=False, folder=str(out_dir))
+        m.on_hub_data({}, {"errors": [{"at": 1734300000000, "stage": "test", "message": "err"}]})
+        self.assertFalse((out_dir / "errors_live.jsonl").exists())
+
+    def test_snapshot_replaces_atomically_and_preserves_previous_on_failure(self):
+        from artitrade_pc import paths
+        from artitrade_pc.live_mirror import LiveMirror
+
+        paths.ledger_dir().mkdir(parents=True, exist_ok=True)
+        out_dir = pathlib.Path(self._tmp.name) / "snap_out"
+        payloads = [b"ledger-v1", b"ledger-v2"]
+
+        def fake_backup(_ledger_root, out_zip):
+            if not payloads:
+                raise RuntimeError("simulated_backup_error")
+            data = payloads.pop(0)
+            with zipfile.ZipFile(out_zip, "w") as zf:
+                zf.writestr("state.txt", data)
+            return out_zip
+
+        m = LiveMirror(backup_fn=fake_backup)
+        m.set_config(enabled=True, folder=str(out_dir), interval_min=5)
+
+        r1 = m.snapshot_now("manual")
+        self.assertTrue(r1["ok"])
+        target = out_dir / "latest_ledger.zip"
+        self.assertTrue(target.is_file())
+        sha1 = hashlib.sha256(target.read_bytes()).hexdigest()
+        self.assertEqual(r1["sha256"], sha1)
+        self.assertIn(sha1, (out_dir / "latest_ledger.zip.sha256").read_text(encoding="utf-8"))
+
+        # Second snapshot atomically replaces the first
+        r2 = m.snapshot_now("scheduled")
+        self.assertTrue(r2["ok"])
+        sha2 = hashlib.sha256(target.read_bytes()).hexdigest()
+        self.assertNotEqual(sha1, sha2)
+        self.assertEqual(r2["sha256"], sha2)
+
+        # Third snapshot fails -> previous latest_ledger.zip stays intact and no .tmp.zip remains
+        r3 = m.snapshot_now("scheduled")
+        self.assertFalse(r3["ok"])
+        self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), sha2)
+        self.assertEqual(list(out_dir.glob("*.tmp.zip")), [])
+
+    def test_config_persists_and_validates_interval(self):
+        from artitrade_pc.live_mirror import LiveMirror
+
+        m = LiveMirror()
+        cfg = m.set_config(enabled=True, folder=str(pathlib.Path(self._tmp.name) / "custom"), interval_min=30)
+        self.assertEqual(cfg["interval_min"], 30)
+        self.assertTrue(cfg["enabled"])
+        # Unsupported interval is ignored
+        cfg2 = m.set_config(interval_min=999)
+        self.assertEqual(cfg2["interval_min"], 30)
+
+
+if __name__ == "__main__":
+    unittest.main()

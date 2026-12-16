@@ -46,17 +46,21 @@ def main(argv=None):
         secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
+    mirror = None
     if host:
         from .host import FreshStartRequired
         from . import guard
+        from .live_mirror import LiveMirror
+        mirror = LiveMirror()
+        hub.overlays.append(mirror.on_hub_data)
         def boot():
             try: host.start()
             except FreshStartRequired: hub.boot.emit("fresh", ""); return
             except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
-            hub.boot.emit("ready", ""); hub.start()
+            hub.boot.emit("ready", ""); hub.start(); mirror.start(initial_delay_sec=60.0)
         win.boot_fn = boot; win.hub_start = hub.start
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
-        from .actions import install_actions; install_actions(win, host, hub, actions, bridge)
+        from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror)
     else: hub.start()
     win.show(); win.go(a.page)
     if a.shot:
@@ -65,6 +69,7 @@ def main(argv=None):
         QtCore.QTimer.singleShot(2500, shot)
     code = app.exec(); hub.stop()
     if host: host.stop()
+    if mirror: mirror.stop(final_snapshot=True)
     return code
 
 if __name__ == "__main__": sys.exit(main())
