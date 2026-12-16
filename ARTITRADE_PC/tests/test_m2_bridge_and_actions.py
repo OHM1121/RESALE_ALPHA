@@ -189,6 +189,30 @@ class PendingImport(unittest.TestCase):
                 from artitrade_pc import core, shims; shims.install(); import sys as _s; _s.path.insert(0, str(core.prepare_core())); _s.path.insert(0, str(paths.engine_python_dir()))
                 importer.request(empty); r = importer.apply_pending(); self.assertFalse(r["ok"]); self.assertEqual(r["reason"], "NO_LEDGER_BACKUP_PARTS_IN_FOLDER")
             finally: os.environ.pop("ARTITRADE_PC_HOME")
+    def test_gmo_only_import_dispatches_restore_gmo_json_and_keeps_witnesses(self):
+        from artitrade_pc import importer, guard, paths
+        import sys as _s, types
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as b:
+            os.environ["ARTITRADE_PC_HOME"] = b
+            calls = []
+            fake = types.SimpleNamespace(
+                restore_gmo_json=lambda src, dst: (calls.append(("gmo", src, dst)) or json.dumps({"ok": True, "positions": 1, "orders": 0, "fills": 0, "buy_fills": 1})),
+                restore_json=lambda *a: (calls.append(("full", a)) or json.dumps({"ok": True})),
+            )
+            prev = _s.modules.get("ledger_import_v183")
+            try:
+                guard.Prefs(guard.GUARD_PREF).put(epoch_id="keep-me")
+                _s.modules["ledger_import_v183"] = fake
+                importer.request(b, True, gmo_only=True)
+                r = importer.apply_pending()
+                self.assertTrue(r["ok"])
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(calls[0][0], "gmo")
+                self.assertEqual(guard.Prefs(guard.GUARD_PREF).get("epoch_id"), "keep-me")
+            finally:
+                if prev is not None: _s.modules["ledger_import_v183"] = prev
+                else: _s.modules.pop("ledger_import_v183", None)
+                os.environ.pop("ARTITRADE_PC_HOME", None)
 
 class PeriodicRecheck(unittest.TestCase):
     def test_periodic_recheck_never_runs_the_file_rewriting_migrations(self):

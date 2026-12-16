@@ -17,9 +17,14 @@ def install_actions(win, host, hub, actions, bridge=None):
     def do_import():
         folder = QtWidgets.QFileDialog.getExistingDirectory(win, "전체 원장 백업 파트(ZIP)가 있는 폴더 선택")
         if not folder: return
-        ans = QtWidgets.QMessageBox.question(win, "원장 가져오기", "프로그램을 다시 시작하면서 이 백업으로 원장을 가져옵니다(엔진이 열기 전에 처리).\n기존 원장 폴더는 지우지 않고 .before_import_ 이름으로 보관합니다.\n지금 다시 시작할까요?")
-        if ans != QtWidgets.QMessageBox.Yes: return
-        from . import importer; importer.request(folder, True)
+        box = QtWidgets.QMessageBox(win); box.setWindowTitle("원장 가져오기")
+        box.setText("프로그램을 다시 시작하면서 이 백업으로 원장을 가져옵니다(엔진이 열기 전에 처리).\n\n• 전체 원장 가져오기: 기존 원장 폴더는 .before_import_ 이름으로 보관하고 백업 전체로 교체합니다.\n• 수급매매만 복원: 백업의 수급매매 계좌만 넣고 나머지 기록은 유지합니다.")
+        btn_full = box.addButton("전체 원장 가져오기", QtWidgets.QMessageBox.AcceptRole)
+        btn_gmo = box.addButton("수급매매만 복원", QtWidgets.QMessageBox.ActionRole)
+        box.addButton("취소", QtWidgets.QMessageBox.RejectRole); box.exec()
+        clicked = box.clickedButton()
+        if clicked not in (btn_full, btn_gmo): return
+        from . import importer; importer.request(folder, True, gmo_only=(clicked is btn_gmo))
         import sys, subprocess
         args = [sys.executable] + ([] if getattr(sys, "frozen", False) else ["-X", "utf8", "-m", "artitrade_pc.app"])
         hub.stop(); host.stop()
