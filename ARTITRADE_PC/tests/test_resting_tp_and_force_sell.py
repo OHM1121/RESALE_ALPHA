@@ -26,9 +26,10 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 class StockMaExactTargetTouch(unittest.TestCase):
     def test_exact_target_high_fills_when_volume_covers_qty(self):
+        import contextlib
         import blind_stage_fix_v0850 as bsf
 
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
             db = Path(td) / "bars.sqlite3"
             cx = sqlite3.connect(str(db))
             cx.execute("CREATE TABLE bars(code TEXT, frame TEXT, ts TEXT, open REAL, high REAL, low REAL, close REAL, volume REAL, source TEXT)")
@@ -39,7 +40,7 @@ class StockMaExactTargetTouch(unittest.TestCase):
             cx.commit()
             cx.close()
 
-            ev = bsf.StockBarEvidence(lambda: sqlite3.connect(str(db)))
+            ev = bsf.StockBarEvidence(lambda: contextlib.closing(sqlite3.connect(str(db))))
             since_ms = int(dt.datetime(2026, 12, 15, 9, 0, 0, tzinfo=KST).timestamp() * 1000)
             until_ms = int(dt.datetime(2026, 12, 15, 10, 0, 0, tzinfo=KST).timestamp() * 1000)
             res = ev.fill({"symbol": "005930"}, since_ms, Decimal("10300"), Decimal("10"), until_ms)
