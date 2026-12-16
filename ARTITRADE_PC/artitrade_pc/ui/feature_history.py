@@ -203,4 +203,4 @@ def install(win):
             QtWidgets.QMessageBox.information(win, "정책이력 확인 불가", "이 보유종목의 원본 코드가 없어 다른 종목 이력을 표시하지 않습니다."); return
         policy.set_target(market, source, selected); win.go("policy")
     def open_policy_all(market): policy.clear_target(); policy.market = market; policy.mcombo.blockSignals(True); policy.mcombo.setCurrentIndex(0 if market == "coin" else 1); policy.mcombo.blockSignals(False); policy._reset(); win.go("policy")
-    win.open_policy_for_position = open_policy_for_position; win.open_policy_all = open_policy_all; win.history_pages = {"executions": trades, "positions": positions, "pending": pending, "policy": policy}
+    win.open_policy_for_position = open_policy_for_position; win.open_policy_all = open_policy_all; win.history_store = store; win.history_pages = {"executions": trades, "positions": positions, "pending": pending, "policy": policy}

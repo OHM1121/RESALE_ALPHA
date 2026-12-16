@@ -102,6 +102,9 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     if vshort: panel_row(il, "숏 진입가" if p.get("leg_side") == "SHORT" else "롱 진입가", (B.usdt(entry) + " USDT") if M.finite(entry) and entry > 0 else "—", T.TEXT)
     else: panel_row(il, "매수가", M.price(entry) if M.finite(entry) and entry > 0 else "—", T.TEXT)
     panel_row(il, "수량", fmt_qty(qty), T.TEXT); panel_row(il, "진입금액" if vshort else "매수금액", M.won(paid) if M.finite(paid) else "—", T.TEXT)
+    if vshort:
+        fp = M.num(p, "funding_pct")
+        panel_row(il, "누적 펀비(반영됨)", f"{fp:+.2f}%" if M.finite(fp) else "0.00%", T.UP if M.finite(fp) and fp > 0 else T.DOWN if M.finite(fp) and fp < 0 else T.MUTED)
     when, wl = info_panel("시점", "#b096ff"); bought = row_timestamp(p); import datetime as dt; now_ms = int(dt.datetime.now().timestamp() * 1000)
     panel_row(wl, "진입 시각" if vshort else "매수 시각", short_kst(bought) if bought > 0 else fill_time_of(p), "#a8c1db")
     if M.is_stock_code(p): hd = p.get("hold_diagnostic") or {}; held = B.stock_label(bought, now_ms, strategy == "gmo", int(hd.get("hold_days", 0) or 0) if isinstance(hd, dict) else 0)
@@ -126,20 +129,59 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     if on_detail: tile.setToolTip("더블클릭: 거래 상세 · 사유"); tile.mouseDoubleClickEvent = lambda e: on_detail(p, market, strategy)
     return tile
 
+class _NullStore:
+    def get(self, *_): return None
+    def loading(self, *_): return False
+    def request(self, *_): pass
+    def drop(self, *_): pass
+
 # ------------------------------------------------------------------ strategy board page
 class StrategyBoardPage(Page):
     sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str); policy_requested = QtCore.Signal(object, str, str); navigate = QtCore.Signal(str)
     def __init__(self, market, strategy, title):
-        super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self._sig = None; self.expanded = set(); self.live_prices = []; self.entered = False
-        self.pending_renderer = None; self.executions_renderer = None; self.sections = {}; self._pending_scroll = None
+        super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self.subtab = "dashboard"; self.exec_offset = 0
+        self._sig = None; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
+        self.pending_renderer = None; self.executions_renderer = None; self.sections = {}; self._pending_scroll = None; self.store = _NullStore()
+    def set_store(self, store):
+        if store is not None:
+            self.store = store
+            try: store.changed.connect(self._on_evidence_changed)
+            except Exception: pass
+    def _on_evidence_changed(self, *_):
+        if self.subtab == "executions" and self.isVisible() and getattr(self, "_last", None) is not None:
+            self._sig = None; self.update_data(self._last)
     def showEvent(self, e): super().showEvent(e)
     def set_selected(self, key): self.sel = key; self._sig = None
+    def _set_subtab(self, tab):
+        if tab == self.subtab: return
+        self.subtab = tab; self._sig = None; self.verticalScrollBar().setValue(0)
+        d = getattr(self, "_last", None)
+        if d is not None: self.update_data(d)
+    def _set_exec_offset(self, off):
+        self.exec_offset = off; self._sig = None; self.verticalScrollBar().setValue(0)
+        d = getattr(self, "_last", None)
+        if d is not None: self.update_data(d)
+    def _keep_scroll_refresh(self):
+        bar = self.verticalScrollBar(); pos = bar.value(); self._sig = None
+        d = getattr(self, "_last", None)
+        if d is not None: self.update_data(d)
+        QtCore.QTimer.singleShot(0, lambda: bar.setValue(pos))
+    def toggle_group(self, key):
+        (self.expanded_groups.discard if key in self.expanded_groups else self.expanded_groups.add)(key); self._keep_scroll_refresh()
+    def toggle_evidence(self, fill):
+        from . import history_core as H
+        key = H.trade_evidence_key(fill, self.m)
+        if key in self.expanded_evidence: self.expanded_evidence.discard(key)
+        else: self.expanded_evidence.add(key); self.store.drop(key); self.store.request([fill], self.m)
+        self._keep_scroll_refresh()
+    def refresh_evidence(self, fill):
+        from . import history_core as H
+        self.store.drop(H.trade_evidence_key(fill, self.m)); self.store.request([fill], self.m); self._keep_scroll_refresh()
     def _scroll_to(self, name):
-        w = self.sections.get(name)
-        if w is not None: self.ensureWidgetVisible(w, 0, 20)
+        if name in ("dashboard", "positions", "pending", "executions"): self._set_subtab(name)
     def update_data(self, d):
         self._last = d
-        rec = d.get("records") or {}; snap = d.get("snapshot") or {}; totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state(); collapsed = collapsed_groups()
+        rec = d.get("records") or {}; snap = d.get("snapshot") or {}; totals, frames, trends = board_data(d); st = totals[(self.m, self.s)]; pause = B.pause_state()
         scopes = B.build_scopes(self.m, self.s, st, frames, trends, pause)
         if self.sel not in [sc.key for sc in scopes]: self.sel = "all"
         feed = B.feed_info(snap, self.m)
@@ -147,22 +189,47 @@ class StrategyBoardPage(Page):
         insights = _insights_cache.get(ikey)
         if insights is None:
             trades = A.trades(st.executions); insights = B.insights_of(self.m, self.s, trades); _insights_cache[ikey] = insights
-        sig = (ledger_block_reason(), self.sel, tuple((sc.key, round(sc.total) if M.finite(sc.total) else None, round(sc.realized) if M.finite(sc.realized) else None, round(sc.unrealized) if M.finite(sc.unrealized) else None, sc.holding, sc.pending, sc.bought, sc.sold, len(sc.series)) for sc in scopes), tuple(insights), feed["line"], feed["badge"],
-               len(st.positions), len(st.pending), len(st.executions), tuple(round(B.trade_pnl(p)) if M.finite(B.trade_pnl(p)) else 0 for p in st.positions), tuple(sorted(self.expanded)), B.cw_error_note(rec, self.m, self.s), B.gmo_status(rec, st, self.m, self.s))
+        sig = (ledger_block_reason(), self.subtab, self.sel, self.exec_offset,
+               tuple((sc.key, round(sc.total) if M.finite(sc.total) else None, round(sc.realized) if M.finite(sc.realized) else None, round(sc.unrealized) if M.finite(sc.unrealized) else None, sc.holding, sc.pending, sc.bought, sc.sold, len(sc.series)) for sc in scopes),
+               tuple(insights), feed["line"], feed["badge"],
+               len(st.positions), len(st.pending), len(st.executions),
+               tuple(round(B.trade_pnl(p)) if M.finite(B.trade_pnl(p)) else 0 for p in st.positions) if self.subtab == "positions" else (),
+               tuple(sorted(self.expanded)) if self.subtab == "positions" else (),
+               tuple(sorted(self.expanded_groups)) if self.subtab == "executions" else (),
+               tuple(sorted(self.expanded_evidence)) if self.subtab == "executions" else (),
+               B.cw_error_note(rec, self.m, self.s), B.gmo_status(rec, st, self.m, self.s))
         if sig == self._sig: return
         self._sig = sig; animate = not self.entered; self.entered = True; self.setUpdatesEnabled(False)
         try:
             clear_layout(self.col); self.live_prices = []; self.sections = {}
             if ledger_block_reason(): self.col.addWidget(blocked_widget()); self.col.addStretch(1); return
-            self.col.addWidget(self._tabs()); note = B.cw_error_note(rec, self.m, self.s)
+            self.col.addWidget(self._tabs())
+            note = B.cw_error_note(rec, self.m, self.s)
             if note: self.col.addWidget(lbl(note, 11, T.LOSS, single=False))
             g = B.gmo_status(rec, st, self.m, self.s)
             if g: self.col.addWidget(lbl(g[0], 11, "#ff7785" if g[1] else T.MUTED))
-            self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True)); self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate)
-            self._lists(rec, st, d)
+            self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True))
+            self.col.addWidget(self._subtabs(st))
+            if self.subtab == "dashboard":
+                self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate)
+            elif self.subtab == "positions":
+                self._render_positions(st)
+            elif self.subtab == "pending":
+                self._render_pending(rec, st)
+            else:
+                self._render_executions(rec, st)
             self.col.addStretch(1)
         finally:
             self.setUpdatesEnabled(True)
+    def _subtabs(self, st):
+        w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 2, 0, 4); h.setSpacing(6)
+        accent = B.palette(self.m, self.s)
+        items = (("dashboard", "대시보드 · 패턴"), ("positions", f"보유종목 ({len(st.positions)})"), ("pending", f"매수대기 ({len(st.pending)})"), ("executions", f"체결이력 ({len(st.executions)})"))
+        for key, text in items:
+            active = key == self.subtab; b = QtWidgets.QPushButton(text); b.setFixedHeight(32); b.setCursor(QtCore.Qt.PointingHandCursor); b.setFont(T.app_font(pt(12.5), active))
+            b.setStyleSheet(f"QPushButton{{background:{'#192a3d' if active else T.SURFACE};border:1.5px solid {accent if active else T.LINE};border-radius:10px;color:{T.TEXT if active else T.MUTED};padding:0 14px;}}QPushButton:hover{{border-color:{accent};color:{T.TEXT};}}")
+            b.clicked.connect(lambda _=False, k=key: self._set_subtab(k)); h.addWidget(b)
+        h.addStretch(1); return w
     # ---- strategy bar / tabs (buildStrategyBar)
     def _tabs(self):
         w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(4)
@@ -239,21 +306,37 @@ class StrategyBoardPage(Page):
             rule = QtWidgets.QFrame(); rule.setFixedHeight(1); rule.setStyleSheet(f"background:{T.LINE};"); l.addSpacing(5); l.addWidget(rule); line = QtWidgets.QHBoxLayout(); line.setContentsMargins(0, 6, 0, 6); line.addWidget(InsightGlyph(kind)); line.addSpacing(10)
             t = QtWidgets.QVBoxLayout(); t.setSpacing(0); t.addWidget(lbl(hd, 10, T.MUTED)); dl = AutoLabel(detail, 13, 9, T.TEXT, True); dl.setFixedHeight(20); t.addWidget(dl); line.addLayout(t, 1); l.addLayout(line); box.setToolTip("")
         return box
-    # ---- the lists below the board (positions / pending / executions pages of the phone)
-    def _lists(self, rec, st, d):
-        self._last = d; accent = B.palette(self.m, self.s); w = heading(f"보유 {len(st.positions)}건", accent); self.col.addWidget(w); self.sections["positions"] = w; fl = Flow(430)
-        fl.set_items([holding_card(p, self.m, self.s, B.trade_pnl(p), B.trade_return_pct(p, B.trade_pnl(p)), accent, True, self.sell_requested.emit, self.policy_requested.emit, lambda p_, m_, s_: self.detail_requested.emit(p_, m_, self.title, "position"), self.expanded, self.live_prices) for p in st.positions]); self.col.addWidget(fl)
-        if not st.positions: self.col.addWidget(lbl("보유 중인 종목이 없습니다.", 10.5, T.MUTED))
-        w = heading(f"매수 대기 {len(st.pending)}건", T.WAIT); self.col.addWidget(w); self.sections["pending"] = w
+    # ---- sub-tab renderers (APK parity: only the active tab is rendered)
+    def _render_positions(self, st):
+        accent = B.palette(self.m, self.s); self.col.addWidget(heading(f"보유 {len(st.positions)}건", accent))
+        if st.positions:
+            fl = Flow(430)
+            fl.set_items([holding_card(p, self.m, self.s, B.trade_pnl(p), B.trade_return_pct(p, B.trade_pnl(p)), accent, True, self.sell_requested.emit, self.policy_requested.emit, lambda p_, m_, s_: self.detail_requested.emit(p_, m_, self.title, "position"), self.expanded, self.live_prices) for p in st.positions])
+            self.col.addWidget(fl)
+        else: self.col.addWidget(lbl("보유 중인 종목이 없습니다.", 10.5, T.MUTED))
+    def _render_pending(self, rec, st):
+        self.col.addWidget(heading(f"매수 대기 {len(st.pending)}건", T.WAIT))
         if self.pending_renderer: self.col.addWidget(self.pending_renderer(rec, st))
         elif st.pending:
             gmo = (self.m, self.s) == ("stock", "gmo")
             rows = [(M.name_of(c, self.m), M.frame_badge(c, self.s), M.kst_text(M.row_ts(c)), M.wait_reason(c)) + ((("__btn__", "즉시매수", (lambda _=False, code=str(c.get("code", "")): self.buy_now_requested.emit(code))),) if gmo else ()) for c in st.pending]
             self.col.addWidget(table(["종목", "구분", "시각", "상태 / 사유"] + (["즉시매수"] if gmo else []), rows, on_open=lambda i, pend=st.pending: self.detail_requested.emit(pend[i], self.m, self.title, "pending")))
-        else: self.col.addWidget(lbl("대기 중인 주문이 없습니다. " + ("(조건이 충족되면 여기에 사유와 함께 표시됩니다)"), 10.5, T.MUTED))
-        w = heading(f"체결 이력 {len(st.executions)}건", T.MUTED); self.col.addWidget(w); self.sections["executions"] = w
-        if self.executions_renderer: self.col.addWidget(self.executions_renderer(rec, st))
-        else:
-            ex = sorted(st.executions, key=M.row_ts, reverse=True)[:300]
-            rows = [(M.kst_text(M.row_ts(r)), M.name_of(r, self.m), (M.trade_side(r), T.PROFIT if M.trade_side(r) == "매수" else T.LOSS if M.trade_side(r) == "매도" else None), M.price(M.num(r, "price", "fill_price", "avg_price")), (M.signed_won(M.exec_profit(r)) if M.finite(M.exec_profit(r)) else "—", T.tone(M.exec_profit(r), M.finite(M.exec_profit(r))) if hasattr(T, "tone") else None)) for r in ex]
-            self.col.addWidget(table(["시각", "종목", "구분", "체결가", "손익"], rows, ["l", "l", "l", "r", "r"], on_open=lambda i, exs=ex: self.detail_requested.emit(exs[i], self.m, self.title, "execution"))) if rows else self.col.addWidget(lbl("체결 이력이 없습니다.", 10.5, T.MUTED))
+        else: self.col.addWidget(lbl("대기 중인 주문이 없습니다. (조건이 충족되면 여기에 사유와 함께 표시됩니다)", 10.5, T.MUTED))
+    def _render_executions(self, rec, st):
+        from . import history_core as H
+        from .history_cards import trade_group_card
+        from .history_widgets import PagerBar
+        if self.executions_renderer:
+            self.col.addWidget(heading(f"체결 이력 {len(st.executions)}건", T.MUTED))
+            self.col.addWidget(self.executions_renderer(rec, st)); return
+        items = [H.HistoryRow(r, self.s, H.time_frame_of(r), H.row_timestamp(r), self.m) for r in st.executions if isinstance(r, dict)]
+        groups = H.group_executions(items, items, self.m)
+        total = len(groups)
+        self.col.addWidget(heading(f"체결 이력 · 포지션별 {total}거래 (원본 체결 {len(st.executions)}건)", T.MUTED))
+        if not groups:
+            self.col.addWidget(lbl("체결 이력이 없습니다.", 10.5, T.MUTED)); return
+        first = H.pager_start(self.exec_offset, total); last = H.pager_end(first, total); self.exec_offset = first
+        top_pg = PagerBar(); top_pg.changed.connect(self._set_exec_offset); top_pg.set(self.exec_offset, total); self.col.addWidget(top_pg)
+        for g in groups[first:last]:
+            self.col.addWidget(trade_group_card(self, g, self.m))
+        bot_pg = PagerBar(); bot_pg.changed.connect(self._set_exec_offset); bot_pg.set(self.exec_offset, total); self.col.addWidget(bot_pg)

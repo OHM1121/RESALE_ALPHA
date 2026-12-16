@@ -8,5 +8,6 @@ def install(win):
             key = f"{m}/{s}"
             if key not in win.pages or B.is_short(s): continue                      # the virtual shorts have their own board (feature_shorts)
             page = SB.StrategyBoardPage(m, s, win.nav_titles.get(key, title)); win.replace_page(key, page)
+            page.set_store(getattr(win, "history_store", None))
             page.navigate.connect(win.go)
             if hasattr(win, "open_policy_for_position"): page.policy_requested.connect(lambda pos, mk, src: win.open_policy_for_position(pos, mk, src))
