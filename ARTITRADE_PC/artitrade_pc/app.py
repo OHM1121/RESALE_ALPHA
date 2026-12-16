@@ -42,8 +42,19 @@ def main(argv=None):
     host = None; bridge = None; secrets = None; lock = SingleInstance()
     if not a.demo:
         pending_imp = (paths.state_dir() / "pending_import.json").is_file()
-        if not lock.acquire(wait_sec=8.0 if pending_imp else 3.0): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
-        if pending_imp: time.sleep(0.5)
+        relaunch = os.environ.get("ARTITRADE_PC_RELAUNCH") == "1"
+        if not lock.acquire(wait_sec=12.0 if (pending_imp or relaunch) else 3.0):
+            pid = lock.holder_pid()
+            box = QtWidgets.QMessageBox(); box.setIcon(QtWidgets.QMessageBox.Warning); box.setWindowTitle("ARTITRADE")
+            box.setText(f"이미 ARTITRADE가 실행 중입니다" + (f" (PID {pid})" if pid else "") + ".\n(창을 닫아도 우측 하단 시스템 트레이에 숨어 실행 중일 수 있습니다.)\n\n기존 실행을 종료하고 지금 새로 실행할까요?")
+            btn_kill = box.addButton("기존 실행 종료 후 바로 시작", QtWidgets.QMessageBox.AcceptRole)
+            box.addButton("취소", QtWidgets.QMessageBox.RejectRole); box.exec()
+            if box.clickedButton() is not btn_kill or not (lock.terminate_holder() and lock.acquire(wait_sec=6.0)):
+                return 2
+        if pending_imp:
+            time.sleep(0.3)
+            from .ui import dialogs as _dlg
+            _dlg.run_import_with_progress()
         from .secrets_store import Secrets; from .bridge import Bridge
         secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}

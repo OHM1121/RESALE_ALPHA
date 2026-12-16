@@ -25,14 +25,16 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None, lock=None
     def _relaunch():
         import sys, subprocess
         args = [sys.executable] + ([] if getattr(sys, "frozen", False) else ["-X", "utf8", "-m", "artitrade_pc.app"])
-        env = _clean_relaunch_env()
+        env = _clean_relaunch_env(); env["ARTITRADE_PC_RELAUNCH"] = "1"
         if getattr(win, "tray", None) is not None: win.tray.quitting = True
         hub.stop(); host.stop()
         if mirror is not None:
             try: mirror.stop(final_snapshot=False)
             except Exception: pass
         if lock is not None: lock.release()
-        subprocess.Popen(args, env=env, close_fds=True); QtWidgets.QApplication.quit()
+        subprocess.Popen(args, env=env, close_fds=True)
+        threading.Timer(2.0, lambda: os._exit(0)).start()
+        QtWidgets.QApplication.quit()
     def do_change_root():
         picked = QtWidgets.QFileDialog.getExistingDirectory(win, "원장·이력·백업을 저장할 새 데이터 폴더 선택 (예: G:\\내 드라이브\\ARTITRADE)", str(paths.data_root()))
         if not picked: return

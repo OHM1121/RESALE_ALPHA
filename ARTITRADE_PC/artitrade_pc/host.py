@@ -21,6 +21,10 @@ class SingleInstance:
                     import msvcrt; fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
                 else:
                     import fcntl; fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try:
+                    fh.seek(0); fh.truncate(); fh.write(str(os.getpid())); fh.flush()
+                except OSError:
+                    pass
                 self.fh = fh
                 return True
             except OSError:
@@ -28,6 +32,25 @@ class SingleInstance:
                 except OSError: pass
                 if time.monotonic() >= deadline: return False
                 time.sleep(0.25)
+    def holder_pid(self):
+        try:
+            txt = paths.lock_file().read_text(encoding="utf-8", errors="ignore").strip()
+            pid = int(txt) if txt.isdigit() else None
+            return pid if pid and pid != os.getpid() else None
+        except OSError:
+            return None
+    def terminate_holder(self) -> bool:
+        pid = self.holder_pid()
+        if not pid: return False
+        try:
+            if sys.platform == "win32":
+                import subprocess
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            else:
+                os.kill(pid, signal.SIGTERM)
+            return True
+        except Exception:
+            return False
     def release(self):
         if self.fh is not None:
             try:

@@ -305,6 +305,9 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
             sinfo = importer.inspect_source(single)
             self.assertTrue(sinfo["ok"])
             self.assertEqual(sinfo["kind"], "single_zip")
+            seen = []
+            importer._extract_single_zip(single, d / "out", on_progress=lambda p, t: seen.append((p, t)))
+            self.assertTrue(any(p >= 20 for p, _ in seen))
         try:
             from artitrade_pc.actions import _clean_relaunch_env
             env = _clean_relaunch_env({"_MEIPASS2": "C:/Temp/_MEI123", "PYTHONHOME": "x", "PATH": "C:/Windows"})

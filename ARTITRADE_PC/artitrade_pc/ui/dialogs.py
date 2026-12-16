@@ -134,3 +134,64 @@ def trade_detail(parent, row, market, strategy_title, kind):
     lay.addLayout(form); import json
     raw = QtWidgets.QPlainTextEdit(json.dumps(row, ensure_ascii=False, indent=1, default=str)); raw.setReadOnly(True); raw.setFont(T.app_font(8.5)); lay.addWidget(QtWidgets.QLabel("원장 원본 행")); lay.addWidget(raw, 1)
     b = QtWidgets.QPushButton("닫기"); b.clicked.connect(d.accept); lay.addWidget(b); d.exec()
+
+
+class _ImportProgressSignals(QtCore.QObject):
+    progress = QtCore.Signal(int, str)
+    finished = QtCore.Signal(object)
+
+
+def run_import_with_progress(parent=None):
+    """Modal progress dialog with a real horizontal QProgressBar + elapsed timer while importer.apply_pending() restores the ledger."""
+    import time as _time
+    from .. import importer, paths
+    d = QtWidgets.QDialog(parent)
+    d.setWindowTitle("ARTITRADE · 원장 가져오기")
+    d.setMinimumWidth(520)
+    d.setWindowFlags(d.windowFlags() & ~QtCore.Qt.WindowCloseButtonHint)
+    lay = QtWidgets.QVBoxLayout(d); lay.setContentsMargins(20, 18, 20, 16); lay.setSpacing(10)
+    hdr = QtWidgets.QLabel("원장 백업을 복원하는 중입니다…"); hdr.setStyleSheet("font-weight:bold;font-size:13pt;"); lay.addWidget(hdr)
+    dst_lbl = QtWidgets.QLabel(f"저장 경로: {paths.data_root()}"); dst_lbl.setStyleSheet(f"color:{T.MUTED};font-size:9.5pt;"); dst_lbl.setWordWrap(True); lay.addWidget(dst_lbl)
+    bar = QtWidgets.QProgressBar(); bar.setRange(0, 100); bar.setValue(0); bar.setTextVisible(True); bar.setFixedHeight(24)
+    bar.setStyleSheet(f"QProgressBar{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;text-align:center;color:{T.TEXT};font-weight:bold;}}QProgressBar::chunk{{background:{T.PROFIT};border-radius:7px;}}")
+    lay.addWidget(bar)
+    step_lbl = QtWidgets.QLabel("준비 중…"); step_lbl.setWordWrap(True); lay.addWidget(step_lbl)
+    el_lbl = QtWidgets.QLabel("경과 시간: 00:00 · 정상 진행 중"); el_lbl.setStyleSheet(f"color:{T.MUTED};font-size:9.5pt;"); lay.addWidget(el_lbl)
+    btn = QtWidgets.QPushButton("확인"); btn.setEnabled(False); btn.setVisible(False); btn.clicked.connect(d.accept); lay.addWidget(btn)
+    t0 = _time.monotonic(); state = {"done": False, "res": None}
+    timer = QtCore.QTimer(d)
+    def _tick():
+        if state["done"]: return
+        sec = int(_time.monotonic() - t0)
+        el_lbl.setText(f"경과 시간: {sec // 60:02d}:{sec % 60:02d} · 정상 진행 중 (창을 닫지 마세요)")
+    timer.timeout.connect(_tick); timer.start(500)
+    sig = _ImportProgressSignals(d)
+    def _on_prog(pct, text):
+        bar.setValue(max(0, min(100, int(pct)))); step_lbl.setText(str(text))
+    def _on_done(res):
+        state["done"] = True; state["res"] = res; timer.stop()
+        sec = int(_time.monotonic() - t0)
+        if isinstance(res, dict) and res.get("ok"):
+            bar.setValue(100)
+            hdr.setText("원장 가져오기 완료")
+            step_lbl.setStyleSheet(f"color:{T.PROFIT};font-weight:bold;")
+            step_lbl.setText(f"복원 완료 (DB {res.get('databases', '?')}개 · 체결 {res.get('executions', 0):,}건) — 잠시 후 메인 화면을 엽니다.")
+            el_lbl.setText(f"소요 시간: {sec // 60:02d}:{sec % 60:02d}")
+            btn.setVisible(True); btn.setEnabled(True)
+            QtCore.QTimer.singleShot(1400, d.accept)
+        else:
+            hdr.setText("원장 가져오기 실패 (기존 원장은 유지됨)")
+            step_lbl.setStyleSheet(f"color:{T.LOSS};font-weight:bold;")
+            reason = (res or {}).get("reason", "UNKNOWN") if isinstance(res, dict) else "UNKNOWN"
+            detail = (res or {}).get("detail", "") if isinstance(res, dict) else str(res)
+            step_lbl.setText(f"사유: {reason}\n{detail}".strip())
+            el_lbl.setText(f"소요 시간: {sec // 60:02d}:{sec % 60:02d} · 위 오류를 확인하세요.")
+            btn.setText("닫기"); btn.setVisible(True); btn.setEnabled(True)
+    sig.progress.connect(_on_prog); sig.finished.connect(_on_done)
+    def _work():
+        try: res = importer.apply_pending(on_progress=lambda p, t: sig.progress.emit(int(p), str(t)))
+        except Exception as e: res = {"ok": False, "reason": "IMPORT_EXCEPTION", "detail": f"{type(e).__name__}: {e}"}
+        sig.finished.emit(res)
+    threading.Thread(target=_work, name="ledger-import", daemon=True).start()
+    d.exec()
+    return state["res"]
