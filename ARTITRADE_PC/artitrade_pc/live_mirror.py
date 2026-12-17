@@ -293,24 +293,28 @@ class LiveMirror:
             now_dt = _dt.datetime.now(KST)
             cutoff = now_dt - _dt.timedelta(hours=3)
             ka, ks, kc = system_errors.kpis(rows_all), system_errors.kpis(rows_stock), system_errors.kpis(rows_coin)
+            tot_all = int(ka.get("all", len(rows_all)))
+            tot_st = int(ks.get("all", len(rows_stock)))
+            tot_co = int(kc.get("all", len(rows_coin)))
             lines = [
                 "=== ARTITRADE LIVE ERROR SUMMARY FOR GEM (v2.7) ===",
                 f"갱신 시각(KST): {now_dt.strftime('%Y-%m-%d %H:%M:%S KST')}",
                 f"시스템 버전: ARTITRADE PC v{PC_HOST_VERSION}",
-                f"KPI 전체: {ka.get('all', len(rows_all))}건 (인증 {ka.get('auth', 0)} / 시세 {ka.get('feed', 0)} / 주문 {ka.get('order', 0)})",
-                f"KPI 주식: {ks.get('all', len(rows_stock))}건 (인증 {ks.get('auth', 0)} / 시세 {ks.get('feed', 0)} / 주문 {ks.get('order', 0)})",
-                f"KPI 코인: {kc.get('all', len(rows_coin))}건 (인증 {kc.get('auth', 0)} / 시세 {kc.get('feed', 0)} / 주문 {kc.get('order', 0)})",
+                f"KPI 누적(전체 스코프): {tot_all}건 (주식 {tot_st}건 + 코인 {tot_co}건 = 합계 {tot_st + tot_co}건 | 최근 스냅샷 표본: 전체 {len(rows_all)}건 / 주식 {len(rows_stock)}건 / 코인 {len(rows_coin)}건)",
+                f"KPI 주식 세부: {tot_st}건 (인증 {ks.get('auth', 0)} / 시세 {ks.get('feed', 0)} / 주문 {ks.get('order', 0)})",
+                f"KPI 코인 세부: {tot_co}건 (인증 {kc.get('auth', 0)} / 시세 {kc.get('feed', 0)} / 주문 {kc.get('order', 0)})",
                 "",
-                "[1] 최근 3시간 내 오류 코드별 요약",
+                "[1] 최근 3시간 내 오류 코드별 요약 (queue_wait / proc_max_ms 분리)",
             ]
             by_code = {}
-            severe_rows = []
+            recent_severe = []
+            severe_agg = {}
             for r in rows_all:
                 vals = system_errors.list_values(r)
-                code = system_faults.safe(str(r.get("code") or vals.get("stage") or "UNKNOWN"), 100)
-                msg = system_faults.safe(str(r.get("message") or vals.get("reason") or ""), 220)
-                sev = str(r.get("severity") or vals.get("status") or "").upper()
-                raw_at = r.get("at")
+                code = system_faults.safe(str(r.get("code") or r.get("event") or vals.get("stage") or "UNKNOWN"), 100)
+                msg = system_faults.safe(str(r.get("message") or r.get("detail_json") or vals.get("reason") or ""), 380)
+                sev = str(r.get("severity") or r.get("level") or vals.get("status") or "").upper()
+                raw_at = r.get("at") or r.get("ts")
                 at_s = str(vals.get("when") or raw_at or "")
                 t_dt = None
                 if isinstance(raw_at, (int, float)) and raw_at > 0:
@@ -325,31 +329,56 @@ class LiveMirror:
                     except Exception:
                         t_dt = None
                 in_3h = bool(t_dt is not None and t_dt >= cutoff)
-                if sev in ("ERROR", "CRITICAL", "FATAL") or "HELD_EXIT_BLOCK" in code:
-                    severe_rows.append((at_s, sev or "ERROR", code, msg[:160]))
+                is_sev = sev in ("ERROR", "CRITICAL", "FATAL") or "HELD_EXIT_BLOCK" in code
+                if is_sev:
+                    sym_m = _re.search(r"\b(KRW-[A-Z0-9]+|[0-9]{6}|[A-Z0-9]+USDT)\b", msg)
+                    sym = sym_m.group(1) if sym_m else "-"
+                    agg_k = (sev or "ERROR", code, sym)
+                    ag = severe_agg.setdefault(agg_k, {"count": 0, "first": at_s, "last": at_s, "sample": msg[:260]})
+                    ag["count"] += 1
+                    if at_s and (not ag["first"] or at_s < ag["first"]):
+                        ag["first"] = at_s
+                    if at_s and at_s >= ag["last"]:
+                        ag["last"] = at_s
+                        ag["sample"] = msg[:260]
+                    if in_3h:
+                        recent_severe.append((at_s, sev or "ERROR", code, sym, msg[:260]))
                 if not in_3h:
                     continue
-                ent = by_code.setdefault(code, {"count": 0, "latest": at_s, "max_ms": 0.0, "sample": msg[:140]})
+                ent = by_code.setdefault(code, {"count": 0, "latest": at_s, "q_wait_s": 0.0, "proc_max_ms": 0.0, "sample": msg})
                 ent["count"] += 1
-                if at_s > ent["latest"]:
+                if at_s >= ent["latest"]:
                     ent["latest"] = at_s
-                for m_s in _re.findall(r"(\d+(?:\.\d+)?)\s*s\b", msg):
-                    ent["max_ms"] = max(ent["max_ms"], float(m_s) * 1000.0)
-                for m_ms in _re.findall(r"(?:max_ms|total_ms|lag_ms|delay_ms)=?(\d+(?:\.\d+)?)", msg):
-                    ent["max_ms"] = max(ent["max_ms"], float(m_ms))
+                    ent["sample"] = msg
+                for m_qw in _re.findall(r"(?:waited|lag)\s+(\d+(?:\.\d+)?)\s*s\b", msg):
+                    ent["q_wait_s"] = max(ent["q_wait_s"], float(m_qw))
+                for m_pm in _re.findall(r"(?:proc_max_ms|total_ms|max_ms|lag_ms|delay_ms)=?(\d+(?:\.\d+)?)", msg):
+                    ent["proc_max_ms"] = max(ent["proc_max_ms"], float(m_pm))
             if not by_code:
                 lines.append("  (최근 3시간 내 신규 오류 없음)")
             else:
                 for code, info in sorted(by_code.items(), key=lambda kv: kv[1]["count"], reverse=True)[:30]:
-                    lat = f" | max_delay={info['max_ms']:.0f}ms ({info['max_ms']/1000.0:.2f}s)" if info["max_ms"] > 0 else ""
+                    parts = []
+                    if info["q_wait_s"] > 0:
+                        parts.append(f"queue_wait_max={info['q_wait_s']:.2f}s")
+                    if info["proc_max_ms"] > 0:
+                        parts.append(f"proc_max={info['proc_max_ms']:.0f}ms ({info['proc_max_ms']/1000.0:.2f}s)")
+                    lat = (" | " + ", ".join(parts)) if parts else ""
                     lines.append(f"  - {code}: {info['count']}건 | 최근 {info['latest']}{lat} | {info['sample']}")
             lines.append("")
-            lines.append(f"[2] ERROR/CRITICAL 등급 이상 전수 요약 (최근 200건 중 {len(severe_rows)}건)")
-            if not severe_rows:
+            lines.append(f"[2-1] 최근 3시간 내 ERROR/CRITICAL ({len(recent_severe)}건)")
+            if not recent_severe:
+                lines.append("  (최근 3시간 내 ERROR/CRITICAL 0건)")
+            else:
+                for at_s, sev, code, sym, msg in sorted(recent_severe, key=lambda x: x[0], reverse=True)[:30]:
+                    lines.append(f"  - [{sev}] {at_s} | {code} ({sym}) | {msg}")
+            lines.append("")
+            lines.append(f"[2-2] 전체 ERROR/CRITICAL 코드·종목별 집계 ({len(severe_agg)}그룹)")
+            if not severe_agg:
                 lines.append("  (해당 항목 0건)")
             else:
-                for at_s, sev, code, msg in severe_rows[:60]:
-                    lines.append(f"  - [{sev}] {at_s} | {code} | {msg}")
+                for (sev, code, sym), ag in sorted(severe_agg.items(), key=lambda kv: kv[1]["last"], reverse=True)[:40]:
+                    lines.append(f"  - [{sev}] {code} ({sym}): {ag['count']}건 | {ag['first']} ~ {ag['last']} | {ag['sample']}")
             folder.mkdir(parents=True, exist_ok=True)
             _atomic_write_text(dst, "\n".join(lines) + "\n")
             self._last_gem_txt_mono = now_m

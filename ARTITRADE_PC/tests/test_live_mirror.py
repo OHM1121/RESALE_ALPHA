@@ -162,8 +162,8 @@ class LiveMirrorTests(unittest.TestCase):
                 "shared": {
                     "errors": {
                         "items": [
-                            {"at": now_ms, "code": "UPBIT_WS_BOOK_BACKLOG", "severity": "WARN", "message": "lag 12.4s max_ms=15000 appkey=SECRET_XYZ"},
-                            {"at": now_ms - 60_000, "code": "MA_V014_HELD_EXIT_BLOCK", "severity": "ERROR", "message": "BOOK_STALE 6.2s"},
+                            {"at": now_ms, "code": "UPBIT_WS_BOOK_BACKLOG", "severity": "WARN", "message": "book waited 3.5s before processing proc_max_ms=15000 appkey=SECRET_XYZ"},
+                            {"at": now_ms - 60_000, "code": "MA_V014_HELD_EXIT_BLOCK", "severity": "ERROR", "message": "KRW-TRAC BOOK_STALE 6.2s"},
                         ]
                     }
                 }
@@ -176,7 +176,10 @@ class LiveMirrorTests(unittest.TestCase):
         self.assertIn("ARTITRADE LIVE ERROR SUMMARY FOR GEM", body)
         self.assertIn("UPBIT_WS_BOOK_BACKLOG", body)
         self.assertIn("MA_V014_HELD_EXIT_BLOCK", body)
-        self.assertIn("max_delay=15000ms", body)
+        self.assertIn("queue_wait_max=3.50s", body)
+        self.assertIn("proc_max=15000ms", body)
+        self.assertIn("[2-1] 최근 3시간 내 ERROR/CRITICAL", body)
+        self.assertIn("[2-2] 전체 ERROR/CRITICAL 코드·종목별 집계", body)
         self.assertNotIn("SECRET_XYZ", body)
 
 
