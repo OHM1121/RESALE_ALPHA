@@ -45,10 +45,15 @@ class Hub(QtCore.QObject):
     def start(self):
         if self._t is None or not self._t.is_alive():
             self._t = threading.Thread(target=self._loop, name="hub-poll", daemon=True); self._t.start()
+        if not self.demo_file and (getattr(self, "_rt", None) is None or not self._rt.is_alive()):
+            self._rt = threading.Thread(target=self._rec_loop, name="hub-records", daemon=True); self._rt.start()
         if self.host and not self.demo_file and (self._gt is None or not self._gt.is_alive()):
             self._gt = threading.Thread(target=self._guard_loop, name="ledger-guard", daemon=True); self._gt.start()
     def stop(self): self._stop.set()
-    def refresh_now(self): self._force = True
+    def refresh_now(self):
+        self._force = True
+        ev = getattr(self, "_rec_wake", None)
+        if ev is not None: ev.set()
     def _guard_loop(self):
         """Periodic anti-rollback recheck on its own thread (every 600s) so 3.9GB SQLite scans on cloud drives (G:) do not stall live WS heartbeats."""
         while not self._stop.wait(600.0):
@@ -56,9 +61,37 @@ class Hub(QtCore.QObject):
             try: self.host.recheck()
             except Exception as e:
                 self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
+    def _rec_loop(self):
+        """Dedicated background thread for heavy hub_records_ui reads so live snapshot & quotes never block."""
+        self._rec_wake = threading.Event()
+        rec_etag = ""; last_rec = 0.0
+        while not self._stop.is_set():
+            try:
+                forced = bool(getattr(self, "_force", False))
+                if forced or last_rec == 0.0 or (time.time() - last_rec >= self.records_every):
+                    self._force = False
+                    if self.bridge and hasattr(self.bridge, "hub_records_ui_if_changed"):
+                        resp = self.bridge.hub_records_ui_if_changed(rec_etag, forced)
+                        if isinstance(resp, dict) and not resp.get("unchanged") and isinstance(resp.get("records"), dict):
+                            self._live_rec = resp["records"]; rec_etag = str(resp.get("etag") or "")
+                            self._save_display_cache_async(self._live_rec)
+                    elif self.bridge:
+                        r = self.bridge.hub_records_ui()
+                        if isinstance(r, dict) and r:
+                            self._live_rec = r; self._save_display_cache_async(r)
+                    elif self.host and getattr(self.host, "mod", None):
+                        r = json.loads(self.host.mod.hub_records_ui())
+                        if isinstance(r, dict) and r:
+                            self._live_rec = r; self._save_display_cache_async(r)
+                    last_rec = time.time()
+            except Exception:
+                traceback.print_exc()
+            self._rec_wake.wait(min(5.0, max(1.0, self.records_every / 3.0)))
+            self._rec_wake.clear()
     def _loop(self):
         rec = (self.last.get("records") or {}) if isinstance(self.last, dict) else {}
-        snap, last_rec, rec_etag = {}, 0.0, ""; self._force = True
+        self._live_rec = rec
+        snap = {}; self._force = True
         while not self._stop.is_set():
             err = ""
             try:
@@ -66,25 +99,16 @@ class Hub(QtCore.QObject):
                     rec = json.loads(pathlib.Path(self.demo_file).read_text(encoding="utf-8")); snap = rec.get("_snapshot", {})
                 else:
                     snap = self.bridge.snapshot() if self.bridge else self.host.snapshot()
-                    if self._force or time.time() - last_rec >= self.records_every:
-                        forced = bool(self._force)
-                        if self.bridge and hasattr(self.bridge, "hub_records_ui_if_changed"):
-                            resp = self.bridge.hub_records_ui_if_changed(rec_etag, forced)
-                            if isinstance(resp, dict) and not resp.get("unchanged") and isinstance(resp.get("records"), dict):
-                                rec = resp["records"]; rec_etag = str(resp.get("etag") or "")
-                                self._save_display_cache_async(rec)
-                        else:
-                            rec = self.bridge.hub_records_ui() if self.bridge else json.loads(self.host.mod.hub_records_ui())
-                            self._save_display_cache_async(rec)
-                        last_rec = time.time(); self._force = False
+                    lr = getattr(self, "_live_rec", None)
+                    if isinstance(lr, dict) and lr: rec = lr
             except Exception as e:
                 err = f"{type(e).__name__}: {e}"; traceback.print_exc()
             price_rev = ""
             for fn in self.overlays:
                 try:
                     fn(rec, snap)
-                    lr = getattr(fn, "last_revision", "")
-                    if lr: price_rev = str(lr)
+                    lr_rev = getattr(fn, "last_revision", "")
+                    if lr_rev: price_rev = str(lr_rev)
                 except Exception: pass
             self.last = {"records": rec, "snapshot": snap, "price_rev": price_rev, "at": int(time.time() * 1000), "demo": bool(self.demo_file), "error": err, "cached": False}
             self.updated.emit(self.last); self._stop.wait(self.snap_every)

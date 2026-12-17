@@ -7,7 +7,7 @@ def _err(code, e=None):
 
 class Bridge:
     def __init__(self, host):
-        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.results = {}; self.sell_outstanding = 0    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
+        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.snap_lock = threading.Lock(); self.results = {}; self.sell_outstanding = 0    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
     def _mod(self): return self.host.mod if self.host and self.host.started else None
     def _call(self, name, *args, lock=None, module=None):
         m = module or self._mod()
@@ -19,7 +19,7 @@ class Bridge:
             traceback.print_exc(); return _err("ENGINE_CALL_FAILED:" + name, e)
     # --- reads (hub_records_ui has its own lock in Java: it must not wait behind an order) ---
     def snapshot(self):
-        r = self._call("snapshot", lock=self.ui_lock)
+        r = self._call("snapshot", lock=self.snap_lock)
         if isinstance(r, dict) and "started" not in r:
             r["started"] = bool(self.host and self.host.started)
         return r

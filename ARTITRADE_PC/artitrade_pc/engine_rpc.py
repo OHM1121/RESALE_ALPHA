@@ -259,11 +259,18 @@ class RemoteHost:
                 cmd = [sys.executable, "--engine-worker", "--token", self._token, "--ppid", str(os.getpid())]
             else:
                 cmd = [sys.executable, "-X", "utf8", "-m", "artitrade_pc.app", "--engine-worker", "--token", self._token, "--ppid", str(os.getpid())]
-            kw = {"stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL, "text": True, "env": _clean_worker_env()}
+            try:
+                from . import paths as _paths
+                _lp = _paths.state_dir() / "engine_worker.log"
+                _lp.parent.mkdir(parents=True, exist_ok=True)
+                _err_fh = _lp.open("a", encoding="utf-8", errors="replace")
+            except Exception:
+                _err_fh = subprocess.DEVNULL
+            kw = {"stdout": subprocess.PIPE, "stderr": _err_fh, "text": True, "env": _clean_worker_env()}
             if os.name == "nt":
                 kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
             proc = subprocess.Popen(cmd, **kw)
-            deadline = time.monotonic() + 25.0
+            deadline = time.monotonic() + 60.0
             port = 0
             while time.monotonic() < deadline:
                 if proc.poll() is not None:
