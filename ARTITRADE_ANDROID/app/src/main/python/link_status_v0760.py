@@ -31,14 +31,32 @@ def classify_upbit(age):
     return "ok" if age < UPBIT_OK_SECONDS else "slow" if age < UPBIT_DOWN_SECONDS else "down"
 
 
-def stock_session_open(now=None):
+def stock_session_phase(now=None):
+    """KRX + NXT session phase in KST:
+    'open'  : weekday 08:00-08:50 (pre), 09:00-15:30 (regular), 15:40-20:00 (after)
+    'break' : weekday 08:50-09:00, 15:30-15:40 (inter-session pause; not an outage, not closed)
+    'closed': weekday <08:00 or >=20:00, weekends
+    """
     from datetime import datetime, timedelta, timezone
     now = now or datetime.now(timezone(timedelta(hours=9)))
-    return now.weekday() < 5 and 8 <= now.hour < 20
+    if now.weekday() >= 5:
+        return "closed"
+    hm = now.hour * 60 + now.minute
+    if hm < 8 * 60 or hm >= 20 * 60:
+        return "closed"
+    if (8 * 60 + 50 <= hm < 9 * 60) or (15 * 60 + 30 <= hm < 15 * 60 + 40):
+        return "break"
+    return "open"
+
+
+def stock_session_open(now=None):
+    return stock_session_phase(now) == "open"
 
 
 def classify_kiwoom(connected, session_open):
-    if not session_open:
+    if session_open == "break":
+        return "break"
+    if not session_open or session_open == "closed":
         return "closed"
     return "ok" if connected else "down"
 
@@ -152,7 +170,7 @@ def _publish_pause_java():
 def step(clock, sampler, probe, session_open, publish, report, publish_pause=lambda: None, bybit_probe=None):
     """One monitor cycle; returns the published state."""
     age, connected = sampler()
-    opened = session_open()
+    opened = stock_session_phase() if session_open is stock_session_open else session_open()
     state = {}
     now = clock()
     due = now - _STATE["probe_at"] >= PROBE_EVERY_SECONDS

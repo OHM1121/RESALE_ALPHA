@@ -796,21 +796,28 @@ class LinkPage(Page):
         def st_info(v):
             if v == "ok": return ("정상", T.PROFIT)
             if v in ("down", "bad"): return ("끊김", T.LOSS)
+            if v == "break": return ("일시휴장", T.WAIT)
             if v == "closed": return ("장마감", T.WAIT)
             if v in ("slow", "wait"): return ("대기", T.WAIT)
             return ("확인중", T.MUTED)
+        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+        _kst = _dt.now(_tz(_td(hours=9)))
+        _hm = _kst.hour * 60 + _kst.minute
+        _is_break = _kst.weekday() < 5 and ((530 <= _hm < 540) or (930 <= _hm < 940))
         net_raw = str(ls.get("internet") or ("ok" if (coin_on or stock_on) else "unk"))
         net_s, net_c = st_info(net_raw)
         up_raw = "ok" if coin_on else str(ls.get("upbit") or "wait")
         if started and not coin_on and up_raw == "ok": up_raw = "wait"
-        kw_raw = "ok" if stock_on else ("closed" if pre_s.get("session_required") is False else str(ls.get("kiwoom") or "wait"))
+        kw_raw = "ok" if stock_on else ("break" if _is_break else ("closed" if pre_s.get("session_required") is False else str(ls.get("kiwoom") or "wait")))
         if started and not stock_on and kw_raw == "ok": kw_raw = "wait"
         by_raw = str(ls.get("bybit") or "unk")
         up_s, up_c = st_info(up_raw); kw_s, kw_c = st_info(kw_raw); by_s, by_c = st_info(by_raw)
         api_bad = any(x in ("down", "bad") for x in (up_raw, kw_raw, by_raw))
-        api_ok = up_raw == "ok" and kw_raw in ("ok", "closed")
+        api_ok = up_raw == "ok" and kw_raw in ("ok", "break", "closed")
         api_s, api_c = ("오류", T.LOSS) if api_bad else (("정상", T.PROFIT) if api_ok else ("대기", T.WAIT))
-        feed_s, feed_c = ("정상", T.PROFIT) if (coin_on and (stock_on or kw_raw == "closed")) else (("일부 수신", T.WAIT) if (coin_on or stock_on) else ("대기", T.WAIT))
+        kw_off = kw_raw in ("break", "closed")
+        kw_feed_lbl = "일시휴장" if kw_raw == "break" else ("장마감" if kw_raw == "closed" else ("수신" if stock_on else "대기"))
+        feed_s, feed_c = ("정상", T.PROFIT) if (coin_on and (stock_on or kw_off)) else (("일부 수신", T.WAIT) if (coin_on or stock_on) else ("대기", T.WAIT))
         q_coin = int(M.num(ch, "queue_size", "pending_queue", "backlog", "dropped") if M.finite(M.num(ch, "queue_size", "pending_queue", "backlog", "dropped")) else 0)
         q_stock = int(sfeed.get("receive_queue_depth") or (M.num(sh, "queue_size", "pending_queue", "backlog", "dropped") if M.finite(M.num(sh, "queue_size", "pending_queue", "backlog", "dropped")) else 0))
         q_tot = max(0, q_coin + q_stock)
@@ -820,7 +827,7 @@ class LinkPage(Page):
         top_row = QtWidgets.QHBoxLayout(); top_row.setSpacing(10)
         top_row.addWidget(self._diag_card("인터넷", net_s, net_c, [("회선", net_s, net_c), ("엔진", "가동" if started else "준비", T.PROFIT if started else T.WAIT)]), 1)
         top_row.addWidget(self._diag_card("거래소 API", api_s, api_c, [("업비트", up_s, up_c), ("키움", kw_s, kw_c), ("바이비트", by_s, by_c)]), 1)
-        top_row.addWidget(self._diag_card("시세 수신", feed_s, feed_c, [("코인", "수신" if coin_on else "대기", T.PROFIT if coin_on else T.WAIT), ("주식", "장마감" if kw_raw == "closed" else ("수신" if stock_on else "대기"), T.WAIT if kw_raw == "closed" else (T.PROFIT if stock_on else T.WAIT))]), 1)
+        top_row.addWidget(self._diag_card("시세 수신", feed_s, feed_c, [("코인", "수신" if coin_on else "대기", T.PROFIT if coin_on else T.WAIT), ("주식", kw_feed_lbl, T.WAIT if kw_off else (T.PROFIT if stock_on else T.WAIT))]), 1)
         top_row.addWidget(self._diag_card("프로그램 부하", load_s, load_c, [("밀림", f"{q_tot}건", T.LOSS if q_tot > 10 else T.PROFIT), ("오류", f"{len(errs)}건", T.WAIT if errs else T.PROFIT)]), 1)
         self.body.addLayout(top_row)
         self.body.addWidget(heading("시장별 시세 · 작업량", T.COIN))
@@ -831,15 +838,15 @@ class LinkPage(Page):
         stock_lat = sfeed.get("receive_max_lag_ms")
         if stock_lat in (None, "") and sh.get("last_0b_exchange_age_sec") not in (None, ""):
             stock_lat = float(sh.get("last_0b_exchange_age_sec")) * 1000.0
-        for title, acc, st_d, h_d, on_flag, sub_n, q_n, lat_override in (
-            ("코인 · 업비트 / 바이비트", T.COIN, coin_st, ch, coin_on, coin_subs, q_coin, coin_lat),
-            ("주식 · 키움", T.STOCK, stock_st, sh, stock_on, stock_subs, q_stock, stock_lat),
+        for title, acc, st_d, h_d, on_flag, sub_n, q_n, lat_override, off_lbl in (
+            ("코인 · 업비트 / 바이비트", T.COIN, coin_st, ch, coin_on, coin_subs, q_coin, coin_lat, ""),
+            ("주식 · 키움", T.STOCK, stock_st, sh, stock_on, stock_subs, q_stock, stock_lat, "일시휴장" if kw_raw == "break" else ("장마감" if kw_raw == "closed" else "")),
         ):
             dc, dl = card(margins=(16, 12, 16, 12), spacing=8)
             htop = QtWidgets.QHBoxLayout()
             bar = QtWidgets.QFrame(); bar.setFixedSize(4, 16); bar.setStyleSheet(f"background:{acc};border-radius:2px;"); htop.addWidget(bar)
             htop.addWidget(label(title, 11.5, bold=True)); htop.addStretch(1)
-            htop.addWidget(self._badge("실시간" if on_flag else "대기", T.PROFIT if on_flag else T.WAIT)); dl.addLayout(htop)
+            htop.addWidget(self._badge("실시간" if on_flag else (off_lbl or "대기"), T.PROFIT if on_flag else T.WAIT)); dl.addLayout(htop)
             lat = float(lat_override) if lat_override not in (None, "") else M.num(h_d, "latency_ms", "max_delay_ms", "age_ms", "delay_ms")
             lat_s = f"{int(lat)}ms" if M.finite(lat) and lat >= 0 else "—"
             rb = RatioBar(T.PROFIT, T.LOSS)

@@ -529,6 +529,25 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertIn(str(s_yes.path), R1118._BASE_COIN_CACHE)
         self.assertTrue(R1118._is_base_coin(s_yes))
 
+    def test_kiwoom_inter_session_break_is_not_error_or_closed(self):
+        """Weekday 08:50-09:00 and 15:30-15:40 KST must classify as 'break' (일시휴장), never 'down' (오류) or 'closed' (장마감)."""
+        import datetime as dt
+        import link_status_v0760 as LS
+        kst = dt.timezone(dt.timedelta(hours=9))
+        # Thursday 2026-12-17
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 8, 30, tzinfo=kst)), "open")
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 8, 55, tzinfo=kst)), "break")
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 10, 0, tzinfo=kst)), "open")
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 15, 35, tzinfo=kst)), "break")
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 15, 40, tzinfo=kst)), "open")
+        self.assertEqual(LS.stock_session_phase(dt.datetime(2026, 12, 17, 20, 0, tzinfo=kst)), "closed")
+        st = LS.build_state(upbit_age=2.0, kiwoom_connected=False, session_open="break", internet_probe=lambda: True)
+        self.assertEqual(st["kiwoom"], "break")
+        self.assertEqual(st["cause"], "none")
+        st_closed = LS.build_state(upbit_age=2.0, kiwoom_connected=False, session_open="closed", internet_probe=lambda: True)
+        self.assertEqual(st_closed["kiwoom"], "closed")
+        self.assertEqual(st_closed["cause"], "none")
+
 
 if __name__ == "__main__":
     unittest.main()

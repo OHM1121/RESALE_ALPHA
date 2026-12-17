@@ -186,6 +186,11 @@ class MainWindow(QtWidgets.QMainWindow):
             ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
         except Exception: ls = {}
         vals = {k: str(ls.get(k, "") or "unk") for k in ("internet", "upbit", "kiwoom", "bybit")}
+        from datetime import datetime, timedelta, timezone
+        _kst = datetime.now(timezone(timedelta(hours=9)))
+        _hm = _kst.hour * 60 + _kst.minute
+        _is_break = _kst.weekday() < 5 and ((530 <= _hm < 540) or (930 <= _hm < 940))
+        _off_st = "break" if _is_break else "closed"
         if not self.demo:
             if not started:
                 for k in ("upbit", "kiwoom", "bybit"):
@@ -194,17 +199,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 if coin_on: vals["upbit"] = "ok"
                 elif vals["upbit"] == "ok": vals["upbit"] = "wait"
                 if stock_on: vals["kiwoom"] = "ok"
-                elif stock_sess_req is False: vals["kiwoom"] = "closed"
+                elif _is_break: vals["kiwoom"] = "break"
+                elif stock_sess_req is False: vals["kiwoom"] = _off_st
                 elif vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
                 if vals["internet"] == "unk" and (coin_on or stock_on): vals["internet"] = "ok"
         state_tuple = tuple(vals[k] for k in ("internet", "upbit", "kiwoom", "bybit"))
         if state_tuple == self._last_chip_state: return
         self._last_chip_state = state_tuple
-        labels = {"ok": "정상", "closed": "장마감", "slow": "지연", "wait": "시세 대기 · 준비 중", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
+        labels = {"ok": "정상", "break": "일시휴장", "closed": "장마감", "slow": "지연", "wait": "시세 대기 · 준비 중", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
         for (k, (btn, name)), v in zip(self._link_pills.items(), state_tuple):
             if v == "ok": fg, bg, bd = T.PROFIT, "#0f271e", "#1e543f"
             elif v in ("down", "bad"): fg, bg, bd = T.LOSS, "#2a1218", "#5f2330"
-            elif v in ("closed", "slow", "wait"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
+            elif v in ("break", "closed", "slow", "wait"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
             else: fg, bg, bd = T.MUTED, T.SURFACE_HIGH, T.LINE
             btn.setStyleSheet(f"QPushButton{{color:{fg};background:{bg};border:1px solid {bd};border-radius:12px;padding:2px 10px;}}QPushButton:hover{{border-color:{fg};}}")
             btn.setToolTip(f"{name} 연결 상태: {labels.get(v, v)} (클릭하여 연결·시세 화면으로 이동)")
