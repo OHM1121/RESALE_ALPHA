@@ -40,8 +40,9 @@ def topup_verified_coin_book(self,book,now):
     except (ImportError,AttributeError):
         return 0
 
-    from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction for a market nobody holds
+    from coin_book_gate_v0690 import nobody_holds, has_recent_open        # 0.6.9+: no write transaction for idle or old positions
     if nobody_holds(self,symbol):return 0
+    if not has_recent_open(self,symbol,now.timestamp(),window=35.0):return 0
     with self.lock,self.connect() as c:
         c.execute('BEGIN IMMEDIATE')
         positions=c.execute("""SELECT * FROM positions WHERE market=?
@@ -172,9 +173,12 @@ def install():
         if getattr(original,'_v094_partial',False):
             continue
         def book(self,raw,at=None,_native=original):
+            from coin_book_gate_v0690 import nobody_active, invalidate
+            sym=str(raw.get('market') or '') if isinstance(raw,dict) else ''
+            if sym and nobody_active(self,sym):
+                return []
             completed=_native(self,raw,at)
             if completed:
-                from coin_book_gate_v0690 import invalidate        # 0.6.9: a fill may have opened a position: re-read the list at the next book
                 invalidate(self)
             try:
                 now=at if isinstance(at,dt.datetime) else d_upbit.kst_now()
@@ -187,4 +191,13 @@ def install():
         book._v094=True
         book._v094_partial=True
         cls.process_book=book
+        orig_rc=getattr(cls,'record_candidate',None)
+        if callable(orig_rc) and not getattr(orig_rc,'_v0690_inv',False):
+            def rec_cand(self,*args,_orig=orig_rc,**kwargs):
+                res=_orig(self,*args,**kwargs)
+                from coin_book_gate_v0690 import invalidate
+                invalidate(self)
+                return res
+            rec_cand._v0690_inv=True
+            cls.record_candidate=rec_cand
     _INSTALLED=True
