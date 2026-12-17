@@ -11,7 +11,7 @@ NAV = [("home", "홈", None), ("holdings", "통합 보유종목", None), ("daily
        ("sep", "코인", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
        ("sep", "분석 · 리서치", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
        ("sep", "가상 숏 · 임박", "collapsed"),
-       ("sep", "관리", None), ("link", "연결·시세", None), ("errors", "오류", None), ("operation", "계좌 설정", None), ("settings", "설정", None)]
+       ("sep", "관리", None), ("operation", "계좌 설정", None), ("link", "연결·시세", None), ("errors", "오류 기록", None)]
 
 # Feature modules (ui/feature_*.py) add pages / nav entries / top-bar buttons without touching this file: FEATURES lists them, each has install(win).
 from . import features
@@ -34,13 +34,19 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, title, mode in NAV:
             if key == "sep":
                 self._create_nav_section(nl, title, collapsible=(mode == "collapsed"), collapsed=(mode == "collapsed"))
-                self._cur_section = title; continue
+                self._cur_section = title
+                if title == "관리":
+                    pb = QtWidgets.QPushButton("전략 운영"); pb.setObjectName("navbtn"); pb.setCursor(QtCore.Qt.PointingHandCursor)
+                    pb.setStyleSheet(f"QPushButton{{text-align:left;padding:8px 12px;border-radius:9px;color:#9ed4ff;background:#0e1b2a;border:1px solid #1f3954;font-weight:bold;}}QPushButton:hover{{background:#15283d;border-color:{T.PROFIT};color:{T.TEXT};}}")
+                    pb.clicked.connect(self.pause); self.nav_sections["관리"].addWidget(pb)
+                continue
             if "/" in key: m, s = key.split("/"); self.pages[key] = StrategyPage(m, s, title)
             target_lay = self.nav_sections.get(self._cur_section, nl) if self._cur_section else nl
             self._add_nav_button(target_lay, key, title, section=self._cur_section)
         for p in self.pages.values(): self.stack.addWidget(p)
         self.nav_titles = {k: t for k, t, _ in NAV if k != "sep"}
         self.nav_titles.setdefault("waiting", "매수대기")
+        self.nav_titles.setdefault("settings", "설정")
         nl.addStretch(1); self.engine_lbl = label("엔진 시작 중…", 8.5, muted=True); nl.addWidget(self.engine_lbl); h.addWidget(nav)
         right = QtWidgets.QVBoxLayout(); right.setContentsMargins(0, 0, 0, 0); right.setSpacing(0); h.addLayout(right, 1)
         bar = QtWidgets.QFrame(); bar.setStyleSheet(f"background:#080b11;border-bottom:1px solid {T.LINE};"); bar.setFixedHeight(46); bl = QtWidgets.QHBoxLayout(bar); bl.setContentsMargins(12, 0, 16, 0); bl.setSpacing(8)
@@ -48,12 +54,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.nav_toggle.setStyleSheet(f"QPushButton{{background:#121925;border:1px solid #243248;border-radius:9px;padding:0;font-size:12pt;color:{T.MUTED};}}QPushButton:hover{{background:#1c2738;border-color:{T.PROFIT};color:{T.TEXT};}}")
         self.nav_toggle.clicked.connect(lambda _=False: self.toggle_sidebar()); bl.addWidget(self.nav_toggle)
         self.title = label("홈", 12.5, bold=True); bl.addWidget(self.title); bl.addStretch(1); self.chips = QtWidgets.QHBoxLayout(); self.chips.setSpacing(6); bl.addLayout(self.chips)
-        self._link_pills = {}; self._last_chip_state = None; self._last_chip_read = 0.0; self._last_engine_state = None; self._page_anim = None
+        self._link_pills = {}; self._last_chip_state = None; self._last_chip_read = 0.0; self._last_chip_live_key = None; self._last_engine_state = None; self._page_anim = None
         for k, n in (("internet", "인터넷"), ("upbit", "업비트"), ("kiwoom", "키움"), ("bybit", "바이비트")):
             p_btn = QtWidgets.QPushButton(f"● {n}"); p_btn.setCursor(QtCore.Qt.PointingHandCursor); p_btn.setFixedHeight(26); p_btn.setFont(T.app_font(8.8, True))
             p_btn.clicked.connect(lambda _=False: self.go("link")); self.chips.addWidget(p_btn); self._link_pills[k] = (p_btn, n)
         if demo: d = label("DEMO 데이터 — 실제 원장이 아닙니다", 9, bold=True); d.setStyleSheet("color:#ff7b8f;background:#2a1217;border:1px solid #5a1c28;border-radius:10px;padding:3px 10px;"); bl.addWidget(d)
-        pb = QtWidgets.QPushButton("전략 운영"); pb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:4px 12px;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.pause); bl.addWidget(pb)
+        sb = QtWidgets.QPushButton("⚙ 설정"); sb.setCursor(QtCore.Qt.PointingHandCursor); sb.setFixedHeight(28)
+        sb.setStyleSheet(f"QPushButton{{background:#131b28;border:1px solid #26354d;border-radius:9px;padding:3px 12px;color:{T.TEXT};font-weight:bold;}}QPushButton:hover{{background:#1b283b;border-color:{T.PROFIT};}}")
+        sb.clicked.connect(lambda _=False: self.go("settings")); bl.addWidget(sb); self.btns["settings"] = sb
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar)
         self.banner = label("", 9.5, color=T.LOSS); self.banner.setWordWrap(True); self.banner.setStyleSheet("color:#ff9aa9;background:#2a1217;border-bottom:1px solid #5a1c28;padding:8px 16px;"); self.banner.hide(); right.addWidget(self.banner)
         right.addWidget(self.stack, 1)
@@ -133,11 +141,11 @@ class MainWindow(QtWidgets.QMainWindow):
             if key == "settings": self._update_settings_info(d)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
     def _update_settings_info(self, d):
-        snap = d.get("snapshot") or {}; started = snap.get("started")
+        snap = d.get("snapshot") or {}; started = bool(snap.get("started") or snap.get("engine_initialized"))
         self.pages["settings"].set_info(f"버전 {PC_HOST_VERSION} (PC)\n데이터 폴더: {paths.data_root()}\n원장 폴더: {paths.ledger_dir()}\n엔진: {'데모 데이터' if d.get('demo') else ('실행 중' if started else '확인 중')}\n마지막 갱신: {time.strftime('%H:%M:%S')}")
     def on_data(self, d):
         self.pages[self.current].update_data(d)
-        snap = d.get("snapshot") or {}; started = bool(snap.get("started")); demo = bool(d.get("demo"))
+        snap = d.get("snapshot") or {}; started = bool(snap.get("started") or snap.get("engine_initialized")); demo = bool(d.get("demo"))
         eng_st = (demo, started, bool(d.get("cached")))
         if eng_st != self._last_engine_state:
             self._last_engine_state = eng_st
@@ -149,20 +157,35 @@ class MainWindow(QtWidgets.QMainWindow):
         self._chips(snap)
         if self.current == "settings": self._update_settings_info(d)
     def _chips(self, snap, force=False):
+        snap = snap if isinstance(snap, dict) else {}
+        started = bool(snap.get("started") or snap.get("engine_initialized"))
+        coin_st = snap.get("coin") if isinstance(snap.get("coin"), dict) else None
+        stock_st = snap.get("stock") if isinstance(snap.get("stock"), dict) else None
+        coin_on = bool(coin_st and coin_st.get("connected"))
+        stock_on = bool(stock_st and stock_st.get("connected"))
+        live_key = (self.demo, started, coin_on, stock_on)
         now = time.monotonic()
-        if not force and now - self._last_chip_read < 10.0: return
-        self._last_chip_read = now
+        if not force and live_key == self._last_chip_live_key and now - self._last_chip_read < 5.0: return
+        self._last_chip_read = now; self._last_chip_live_key = live_key
         try:
             ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
         except Exception: ls = {}
-        state_tuple = tuple(str(ls.get(k, "") or "unk") for k in ("internet", "upbit", "kiwoom", "bybit"))
+        vals = {k: str(ls.get(k, "") or "unk") for k in ("internet", "upbit", "kiwoom", "bybit")}
+        if not self.demo:
+            if not started:
+                for k in ("upbit", "kiwoom", "bybit"):
+                    if vals[k] == "ok": vals[k] = "wait"
+            else:
+                if not coin_on and vals["upbit"] == "ok": vals["upbit"] = "wait"
+                if not stock_on and vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
+        state_tuple = tuple(vals[k] for k in ("internet", "upbit", "kiwoom", "bybit"))
         if state_tuple == self._last_chip_state: return
         self._last_chip_state = state_tuple
-        labels = {"ok": "정상", "closed": "장마감", "slow": "지연", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
+        labels = {"ok": "정상", "closed": "장마감", "slow": "지연", "wait": "시세 대기 · 준비 중", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
         for (k, (btn, name)), v in zip(self._link_pills.items(), state_tuple):
             if v == "ok": fg, bg, bd = T.PROFIT, "#0f271e", "#1e543f"
             elif v in ("down", "bad"): fg, bg, bd = T.LOSS, "#2a1218", "#5f2330"
-            elif v in ("closed", "slow"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
+            elif v in ("closed", "slow", "wait"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
             else: fg, bg, bd = T.MUTED, T.SURFACE_HIGH, T.LINE
             btn.setStyleSheet(f"QPushButton{{color:{fg};background:{bg};border:1px solid {bd};border-radius:12px;padding:2px 10px;}}QPushButton:hover{{border-color:{fg};}}")
             btn.setToolTip(f"{name} 연결 상태: {labels.get(v, v)} (클릭하여 연결·시세 화면으로 이동)")

@@ -552,9 +552,13 @@ def summarize_group(g, now_ms):
         if finite(pp): pnl += pp; pnl_known = True
         bought = useful_number(s.row, "buy_amount")
         if finite(bought) and bought > 0: cost_of_sold += bought
-        rr = trade_return_pct(s.row, "executions", pp)
+        rr = useful_number(s.row, "net_pct", "return_pct", "pnl_pct")
+        if not finite(rr): rr = trade_return_pct(s.row, "executions", pp)
         if finite(rr): rate_sum += rr; rate_count += 1
-    rate = pnl / cost_of_sold * 100.0 if pnl_known and cost_of_sold > 0 else (rate_sum / rate_count if rate_count else NAN)
+    eff_cost = cost_of_sold if cost_of_sold > 0 else (buy_amount if buy_amount > 0 else 0.0)
+    rate = (rate_sum / rate_count) if rate_count else (pnl / eff_cost * 100.0 if pnl_known and eff_cost > 0 else NAN)
+    if pnl_known and cost_of_sold > 0:
+        rate = pnl / cost_of_sold * 100.0
     state = 0 if not sells else (1 if buy_known and sell_known and sell_qty < buy_qty * 0.999 else 2)
     if buy_known and amount_known and buy_qty > 0: avg_buy = buy_amount / buy_qty
     else: avg_buy = useful_number(sells[0].row, "buy_price", "entry_price") if not buys else fill_price(buys[0].row)

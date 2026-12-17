@@ -362,3 +362,46 @@ def weekday_add(buckets, rows):
         basis = min(p["bc"], p["bc"] / p["bq"] * p["sq"]) if p["sq"] > 0 and p["bq"] > 0 else p["bc"]
         b = buckets[kst_day(p["first"]).weekday()]; b[0] += 1; b[1] += round(p["profit"]); b[2] += basis; n += 1
     return n
+
+COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap")}
+
+def wallet_summary(rec, m, s, st=None):
+    """Per-strategy wallet snapshot (seed, cash, invested, equity, vault, compound) from original ledger accounts."""
+    led = ledger(rec, m, s)
+    if st is None: st = calc_stats(rec, m, s)
+    seed = cash = invested = vault = 0.0; seed_known = cash_known = False
+    sw = led.get("swap") if isinstance(led.get("swap"), dict) else None
+    if sw and (m, s) == ("coin", "swap"):
+        sv = num(sw, "seed"); cv = num(sw, "cash"); iv = num(sw, "invested"); pv = num(sw, "pool", "withdrawn")
+        if finite(sv): seed = sv; seed_known = True
+        if finite(cv): cash = cv; cash_known = True
+        if finite(iv): invested = iv
+        if finite(pv): vault = pv
+    else:
+        accts = led.get("accounts") if isinstance(led.get("accounts"), list) else []
+        for a in accts:
+            if not isinstance(a, dict): continue
+            if s == "trend" and str(a.get("tf") or "").lower() == "5m": continue
+            sv = num(a, "seed"); cv = num(a, "cash")
+            if finite(sv) and sv > 0: seed += sv; seed_known = True
+            if finite(cv): cash += cv; cash_known = True
+        for p in st.positions:
+            paid = num(p, "buy_amount", "gmo_cost_basis", "size")
+            if not finite(paid):
+                e, q = pos_entry(p), pos_qty(p)
+                if finite(e) and finite(q): paid = e * q
+            if finite(paid) and paid > 0: invested += paid
+    unreal = st.unrealized if finite(st.unrealized) else 0.0
+    equity = (cash + invested + unreal) if cash_known else (seed + (st.total if finite(st.total) else 0.0) if seed_known else float("nan"))
+    roi = ((equity + vault - seed) / seed * 100.0) if (seed_known and seed > 0 and finite(equity)) else float("nan")
+    return {
+        "seed": seed if seed_known else float("nan"),
+        "cash": cash if cash_known else float("nan"),
+        "invested": invested,
+        "equity": equity,
+        "vault": vault if vault > 0 else float("nan"),
+        "roi": roi,
+        "compound": (m, s) in COMPOUND_STRATEGIES,
+        "held": len(st.positions),
+    }
+

@@ -298,3 +298,11 @@ If a choice is decided by the rules already given (a variant that lowers the net
 * A replaced or retired strategy (마켓트렌드, 기준봉, 판단점수) is never listed, recorded or built for. 마켓패닉 is one strategy: no "조각 / sleeve" wording in answers, screens or reasons.
 * Names beside a coin: 스와핑(롱) / 스와핑(숏) / 스와핑(채움), 마켓패닉(롱) / 마켓패닉(채움). Every time shown is a real instant; a hold is real buy to real sell.
 * A reported symptom is fixed for its whole class in one delivery. Token saving without losing quality: read ranges, run the touched tests, copy the last workflow, no recap.
+
+## R38 — Visual-first UI, no Excel-style tables, no wasted empty space (owner 2026-12-17)
+- Owner wording (summary): "나는 엑셀 표같은 형식으로 표현하는걸 매우 싫어해. 도형과 그래프로 표현해. 단순 텍스트 숫자로 표현하지마 (원칙으로 저장해). 도형 숫자 시각화로 구성해. 프로그램 내 모든 부분에 빈공간을 찾고 그 공간을 효율적으로 이용할 방법을 찾아서 적용해 (중복되는 정보는 필요없어)."
+- Rules:
+  1. Never render strategy pending lists or summary panels as raw Excel-style tables (`QTableWidget`) or plain-text number dumps; represent figures with shapes, diverging/ratio bars, charts, and structured visual cards.
+  2. Never concatenate symbol name and strategy/side label into one string (e.g. `카이아 · 스와핑(숏)`): show the symbol name cleanly on its own and place strategy/timeframe/side in a separate visual pill/badge.
+  3. Audit every screen for unused empty space (especially beside charts/donuts and hero blocks) and fill it with non-redundant, context-relevant visual KPI widgets.
+

@@ -74,11 +74,18 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     tile = Box(T.SURFACE, T.LINE, 13); outer = QtWidgets.QHBoxLayout(tile); outer.setContentsMargins(7, 9, 0, 9); outer.setSpacing(0)
     stripe = QtWidgets.QFrame(); stripe.setFixedWidth(4); stripe.setStyleSheet(f"background:{accent};border-radius:2px;"); outer.addWidget(stripe)
     bodyw = QtWidgets.QWidget(); body = QtWidgets.QVBoxLayout(bodyw); body.setContentsMargins(10, 0, 10, 0); body.setSpacing(2); outer.addWidget(bodyw, 1)
-    top = QtWidgets.QHBoxLayout(); badge = lbl(M.frame_badge(p, strategy), 11, "#9ac7ff", True, QtCore.Qt.AlignCenter); badge.setFixedSize(57, 28); badge.setStyleSheet("color:#9ac7ff;background:#253758;border-radius:8px;"); top.addWidget(badge)
-    name = M.name_of(p, market) + B.btc_tag(p) + (" · 트렌드" if B.is_trend_row(p) else ""); sym = AutoLabel(name, 16, 11, T.TEXT, True); sym.setFixedHeight(28); sym.setToolTip("더블클릭: 거래소 차트 열기")
+    top = QtWidgets.QHBoxLayout(); top.setSpacing(6)
+    btc = str(p.get("btc_follow") or "").strip()
+    badge_txt = btc if btc else M.frame_badge(p, strategy)
+    is_short_tag = "숏" in badge_txt or str(p.get("leg_side") or "").upper() == "SHORT"
+    badge = lbl(badge_txt, 10.5, "#ff9db0" if is_short_tag else "#9ac7ff", True, QtCore.Qt.AlignCenter)
+    badge.setFixedHeight(26)
+    badge.setStyleSheet(f"color:{'#ff9db0' if is_short_tag else '#9ac7ff'};background:{'#2e1722' if is_short_tag else '#1d2d47'};border:1px solid {'#5b2b42' if is_short_tag else '#304970'};border-radius:8px;padding:0 9px;")
+    top.addWidget(badge)
+    name = M.name_of(p, market); sym = AutoLabel(name, 16, 11, T.TEXT, True); sym.setFixedHeight(28); sym.setToolTip("더블클릭: 거래소 차트 열기")
     url = B.symbol_url(p, market)
     if url: sym.setCursor(QtCore.Qt.PointingHandCursor); sym.mouseDoubleClickEvent = lambda e, u=url: QtGui.QDesktopServices.openUrl(QtCore.QUrl(u))
-    top.addSpacing(8); top.addWidget(sym, 1); top.addSpacing(6)
+    top.addWidget(sym, 1)
     pill = lbl(M.signed_pct(rate) if M.finite(rate) else "—", 16, tone, True, QtCore.Qt.AlignCenter); pill.setFixedHeight(28)
     pill.setStyleSheet(f"color:{tone};background:{mcolor(tone, 34).name(QtGui.QColor.HexArgb)};border:1px solid {mcolor(tone, 90).name(QtGui.QColor.HexArgb)};border-radius:12px;padding:0 10px;"); top.addWidget(pill); body.addLayout(top)
     qty, entry, current = B.position_qty(p), B.position_entry(p), B.position_mark(p); paid = M.num(p, "buy_amount", "gmo_cost_basis")
@@ -102,9 +109,12 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     if vshort: panel_row(il, "숏 진입가" if p.get("leg_side") == "SHORT" else "롱 진입가", (B.usdt(entry) + " USDT") if M.finite(entry) and entry > 0 else "—", T.TEXT)
     else: panel_row(il, "매수가", M.price(entry) if M.finite(entry) and entry > 0 else "—", T.TEXT)
     panel_row(il, "수량", fmt_qty(qty), T.TEXT); panel_row(il, "진입금액" if vshort else "매수금액", M.won(paid) if M.finite(paid) else "—", T.TEXT)
-    if vshort:
+    is_short_leg = bool(p.get("short")) or str(p.get("leg_side") or "").upper() == "SHORT"
+    if is_short_leg:
         fp = M.num(p, "funding_pct")
-        panel_row(il, "누적 펀비(반영됨)", f"{fp:+.2f}%" if M.finite(fp) else "0.00%", T.UP if M.finite(fp) and fp > 0 else T.DOWN if M.finite(fp) and fp < 0 else T.MUTED)
+        fp_txt = f"{fp:+.2f}%" if M.finite(fp) else "조회 중"
+        fp_col = T.UP if M.finite(fp) and fp > 0 else T.DOWN if M.finite(fp) and fp < 0 else T.MUTED
+        panel_row(il, "누적 펀비", fp_txt, fp_col)
     when, wl = info_panel("시점", "#b096ff"); bought = row_timestamp(p); import datetime as dt; now_ms = int(dt.datetime.now().timestamp() * 1000)
     panel_row(wl, "진입 시각" if vshort else "매수 시각", short_kst(bought) if bought > 0 else fill_time_of(p), "#a8c1db")
     if M.is_stock_code(p): hd = p.get("hold_diagnostic") or {}; held = B.stock_label(bought, now_ms, strategy == "gmo", int(hd.get("hold_days", 0) or 0) if isinstance(hd, dict) else 0)
@@ -216,7 +226,7 @@ class StrategyBoardPage(Page):
             self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True))
             self.col.addWidget(self._subtabs(st))
             if self.subtab == "dashboard":
-                self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate)
+                self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate, rec, st)
             elif self.subtab == "positions":
                 self._render_positions(st)
             elif self.subtab == "pending":
@@ -251,8 +261,37 @@ class StrategyBoardPage(Page):
         x = lbl(feed["line"], 12, col, single=False); v.addWidget(x)
         if feed["offhours"]: v.addWidget(lbl(feed["offhours"], 12, "#ffc25b" if feed["offhours_paused"] else T.UP))
         h.addLayout(v, 1); badge = lbl(feed["badge"], 11, col, True, QtCore.Qt.AlignCenter); badge.setFixedSize(52, 22); badge.setStyleSheet(f"color:{col};background:#161a24;border:1px solid #30364a;border-radius:11px;"); h.addWidget(badge); return box
+    def _wallet_card(self, rec, st):
+        from .pages import RatioBar
+        w = M.wallet_summary(rec, self.m, self.s, st)
+        box = Box(T.SURFACE, T.LINE, 14); lay = QtWidgets.QVBoxLayout(box); lay.setContentsMargins(14, 10, 14, 10); lay.setSpacing(7)
+        top = QtWidgets.QHBoxLayout(); top.setSpacing(8)
+        top.addWidget(lbl("전략 지갑 현황", 12.5, T.TEXT, True))
+        ctag = lbl("복리 운용" if w["compound"] else "고정 시드", 10, T.UP if w["compound"] else "#9ab3d4", True)
+        ctag.setStyleSheet(f"color:{T.UP if w['compound'] else '#9ab3d4'};background:{'#0f261e' if w['compound'] else '#141e2e'};border:1px solid {'#1f5440' if w['compound'] else '#263854'};border-radius:8px;padding:1px 8px;")
+        top.addWidget(ctag); top.addStretch(1)
+        roi_col = tone_of(w["roi"], M.finite(w["roi"]))
+        roi_lbl = lbl(M.signed_pct(w["roi"]) if M.finite(w["roi"]) else "—", 12, roi_col, True)
+        roi_lbl.setStyleSheet(f"color:{roi_col};background:{mcolor(roi_col, 30).name(QtGui.QColor.HexArgb)};border:1px solid {mcolor(roi_col, 80).name(QtGui.QColor.HexArgb)};border-radius:9px;padding:1px 9px;")
+        top.addWidget(roi_lbl); lay.addLayout(top)
+        rb = RatioBar("#4fa3ff", T.UP)
+        c_val = w["cash"] if M.finite(w["cash"]) and w["cash"] > 0 else 0.0
+        i_val = w["invested"] if M.finite(w["invested"]) and w["invested"] > 0 else 0.0
+        rb.set("현금 / 투자 비중", c_val, i_val, f"현금 {M.won(c_val) if M.finite(w['cash']) else '—'}", f"투자 {M.won(i_val)}")
+        lay.addWidget(rb)
+        mrow = QtWidgets.QHBoxLayout(); mrow.setSpacing(6)
+        items = [("총 자산", M.won(w["equity"]) if M.finite(w["equity"]) else "—", T.TEXT),
+                 ("기본 시드", M.won(w["seed"]) if M.finite(w["seed"]) else "—", "#a8c1db"),
+                 ("가용 현금", M.won(w["cash"]) if M.finite(w["cash"]) else "—", "#7fb4ff"),
+                 ("투자 중", M.won(w["invested"]), T.UP)]
+        if M.finite(w["vault"]): items.append(("금고 출금", M.won(w["vault"]), "#f5c36c"))
+        for k, v, col in items:
+            pbox = QtWidgets.QFrame(); pbox.setStyleSheet("QFrame{background:#0b1018;border:1px solid #1c2636;border-radius:9px;}")
+            pl = QtWidgets.QVBoxLayout(pbox); pl.setContentsMargins(9, 4, 9, 4); pl.setSpacing(1)
+            pl.addWidget(lbl(k, 9.5, T.MUTED)); pl.addWidget(lbl(v, 11.5, col, True)); mrow.addWidget(pbox, 1)
+        lay.addLayout(mrow); return box
     # ---- StrategyBoardUi
-    def _board(self, scopes, insights, animate):
+    def _board(self, scopes, insights, animate, rec=None, st=None):
         mem, bid, accent = self.memory, f"{self.m}/{self.s}", B.palette(self.m, self.s); allsc = scopes[0]; blocks = []
         hero = Box(T.SURFACE, T.LINE, 16); h = QtWidgets.QHBoxLayout(hero); h.setContentsMargins(14, 9, 12, 9); left = QtWidgets.QVBoxLayout(); left.setSpacing(2)
         total = Glide(mem, bid + "|total", 24, 14); total.setFixedHeight(34)
@@ -268,6 +307,8 @@ class StrategyBoardPage(Page):
             if i: dv = QtWidgets.QFrame(); dv.setFixedSize(1, 14); dv.setStyleSheet(f"background:{T.LINE};"); sh.addWidget(dv)
             sh.addWidget(self._count_cell(label_, val, page, color, i, bid))
         self.col.addWidget(strip); blocks.append(strip)
+        if rec is not None:
+            wc = self._wallet_card(rec, st); self.col.addWidget(wc); blocks.append(wc)
         if len(scopes) > 1:
             bar_max = 10000.0
             for sc in scopes:

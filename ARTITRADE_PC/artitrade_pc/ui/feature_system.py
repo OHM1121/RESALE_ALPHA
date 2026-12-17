@@ -193,28 +193,30 @@ def install(win):
         cover = PreloadCover(on_reveal=_reveal_win); cover._note_cb = banner.show_note
         win.preload_splash = cover
     tracker = BO.PreloadTracker(); last_exec = {"n": None, "rec_id": None, "warmed": False, "live_seen": False}
-    def _warm_caches(d, stage_cb=None):
+    def _warm_caches(d, stage_cb=None, fast=False):
         if not (d.get("records") or {}): return
         last_exec["warmed"] = True
         def _step(p, t):
             if callable(stage_cb): stage_cb(p, t)
             QtWidgets.QApplication.processEvents()
         try:
-            _step(86, "전략별 통계 및 차트 사전 계산 중…")
+            _step(68 if fast else 86, "전략별 통계 및 차트 빠른 준비 중…" if fast else "전략별 통계 및 차트 사전 계산 중…")
             from . import strategy_board_pages as SB
             SB.board_data(d)
         except Exception: pass
         try:
-            _step(91, "홈 · 통합 보유종목 · 일별수익 화면 사전 구성 중…")
-            for pk in ("home", "holdings", "daily"):
+            _step(88 if fast else 91, "메인 화면 구성 중…" if fast else "홈 · 통합 보유종목 · 일별수익 화면 사전 구성 중…")
+            targets = ("home",) if fast else ("home", "holdings", "daily")
+            for pk in targets:
                 pg = win.pages.get(pk)
                 if pg is not None: pg.update_data(d)
         except Exception: pass
-        try:
-            _step(96, "체결이력 버킷 사전 정리 중…")
-            hp = (getattr(win, "history_pages", None) or {}).get("executions")
-            if hp is not None and hasattr(hp, "buckets"): hp.buckets.get(d)
-        except Exception: pass
+        if not fast:
+            try:
+                _step(96, "체결이력 버킷 사전 정리 중…")
+                hp = (getattr(win, "history_pages", None) or {}).get("executions")
+                if hp is not None and hasattr(hp, "buckets"): hp.buckets.get(d)
+            except Exception: pass
     def _on_boot_stage(pct, text):
         if cover is not None and not cover._dismissed:
             cover.apply_stage(pct, text)
@@ -224,14 +226,25 @@ def install(win):
         hub.boot_stage.connect(_on_boot_stage)
     if cover is not None and hasattr(hub, "boot"):
         hub.boot.connect(lambda st, _det="": cover.dismiss("") if st in ("fresh", "blocked") else None)
+    if cover is not None and has_cache:
+        cover.apply_stage(35, "저장된 원장 캐시 확인 · 빠른 사전 준비 중…")
+        cover.detail_lbl.setText("저장된 원장이 준비되어 있어 빠르게 완료한 뒤 실시간 엔진을 백그라운드로 연결합니다.")
+        def _fast_warm():
+            if cover._dismissed: return
+            d = getattr(hub, "last", None) or {}
+            _warm_caches(d, stage_cb=cover.apply_stage, fast=True)
+            cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 메인 창을 엽니다"); cover.pct_lbl.setText("100% · 완료")
+            QtWidgets.QApplication.processEvents()
+            QtCore.QTimer.singleShot(90, lambda: (cover.dismiss(""), (not last_exec["live_seen"]) and banner.show_progress(45, "실시간 엔진·시세 연결 중…")))
+        QtCore.QTimer.singleShot(60, _fast_warm)
     def on_data(d):
         try:
             rec = d.get("records") or {}; snap = d.get("snapshot") or {}; is_cached = bool(d.get("cached"))
             if not is_cached and BO.ui_ready(rec):
                 first_live = not last_exec["live_seen"]
                 last_exec["live_seen"] = True
-                if first_live:
-                    _warm_caches(d, stage_cb=(cover.apply_stage if cover is not None and not cover._dismissed else None))
+                if first_live and cover is not None and not cover._dismissed:
+                    _warm_caches(d, stage_cb=cover.apply_stage, fast=False)
                 if cover is not None and not cover._dismissed:
                     cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 모든 화면을 바로 엽니다")
                     cover.dismiss("")
@@ -248,7 +261,7 @@ def install(win):
             if win.current == "settings": card_.refresh()
         except Exception as e: F.add_fault("system_screen_update", e)
     hub.updated.connect(on_data)
-    if cover is not None:
+    if cover is not None and not has_cache:
         pt = QtCore.QTimer(win)
         def _ptick():
             if cover._dismissed: pt.stop(); return

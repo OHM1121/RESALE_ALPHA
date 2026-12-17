@@ -18,7 +18,11 @@ class Bridge:
         except Exception as e:
             traceback.print_exc(); return _err("ENGINE_CALL_FAILED:" + name, e)
     # --- reads (hub_records_ui has its own lock in Java: it must not wait behind an order) ---
-    def snapshot(self): return self._call("snapshot")
+    def snapshot(self):
+        r = self._call("snapshot")
+        if isinstance(r, dict) and "started" not in r:
+            r["started"] = bool(self.host and self.host.started)
+        return r
     def hub_records_ui(self): return self._call("hub_records_ui", lock=self.ui_lock)
     def price_snapshot(self): return self._call("price_snapshot_v089", lock=self.ui_lock)
     def score_snapshot(self): return self._call("score_snapshot_v005", lock=self.ui_lock)
