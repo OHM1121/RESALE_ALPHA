@@ -313,4 +313,8 @@ If a choice is decided by the rules already given (a variant that lowers the net
   2. Build, sign, and publish the EXE to `pc-exe-releases` **ONLY when the owner explicitly asks for the EXE** (e.g. "exe 줘", "빌드해").
   3. Supersedes R2's automatic per-fix build/handover specifically for PC EXE builds; R2 continues to govern APK builds only when explicitly requested (matching R25/R29 addendum).
 
-
+## R40 — Always provide reports inside a copyable block with a one-click Copy button (owner 2026-12-17)
+- Owner wording: "보고서 쓸때는 내가 바로 복사할수있는 버튼을 줘"
+- Rules:
+  1. Whenever delivering a report (정기 점검 회신 보고서, 작업지시서 완료 보고서, 오류 분석 보고서, GEM/타 에이전트 전달용 문서 등), wrap the entire copy-ready report text inside a fenced Markdown code block (` ```markdown ... ``` `) in the assistant reply so the UI displays a one-click **Copy** button.
+  2. Never touch or auto-fill the user's chat composer/input box (R7).
