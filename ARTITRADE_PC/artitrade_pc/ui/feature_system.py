@@ -12,16 +12,51 @@ def _btn(text, slot):
     b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:6px 14px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot); return b
 
 class ErrorsPage(Page):
-    """renderErrors: market switch, KPI strip (전체 / 인증 / 시세 / 주문), column sort + text filter (ColumnQuery), 오류 ZIP."""
+    """renderErrors: market switch, visual KPI pills (전체 / 인증 / 시세 / 주문), live Google Drive folder sync (no ZIP extraction)."""
     COLS = ["stage", "reason", "when", "status"]; NAMES = {"stage": "단계", "reason": "내용", "when": "시각", "status": "상태"}
     def __init__(self, win):
         super().__init__(); self.win = win; self.market = "all"; self.q = E.ColumnQuery(*self.COLS); self._sig = None; self._data = None
         row = QtWidgets.QHBoxLayout(); self.chips = {}
         for k, t in (("all", "통합"), ("coin", "코인"), ("stock", "주식")):
-            b = QtWidgets.QPushButton(t); b.setCheckable(True); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:12px;padding:5px 16px;}}QPushButton:checked{{background:#1a3d33;border-color:{T.PROFIT};}}"); b.clicked.connect(lambda _=False, kk=k: self._market(kk)); row.addWidget(b); self.chips[k] = b
+            b = QtWidgets.QPushButton(t); b.setCheckable(True); b.setCursor(QtCore.Qt.PointingHandCursor)
+            b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:12px;padding:5px 16px;}}QPushButton:checked{{background:#1a3d33;border-color:{T.PROFIT};}}"); b.clicked.connect(lambda _=False, kk=k: self._market(kk)); row.addWidget(b); self.chips[k] = b
         self.chips["all"].setChecked(True); row.addStretch(1); self.filter = QtWidgets.QLineEdit(); self.filter.setPlaceholderText("내용 필터"); self.filter.setFixedWidth(220); self.filter.textChanged.connect(self._filter); row.addWidget(self.filter)
-        row.addWidget(_btn("코인 오류 ZIP", lambda _=False: self._zip("coin"))); row.addWidget(_btn("주식 오류 ZIP", lambda _=False: self._zip("stock"))); self.col.addLayout(row)
-        self.kpi = label("", 10.5, muted=True); self.col.addWidget(self.kpi); self.status = label("", 9.5, color=T.WAIT); self.col.addWidget(self.status); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1)
+        row.addWidget(_btn("실시간 저장 폴더 열기", self._open_live_dir)); row.addWidget(_btn("구글 드라이브 폴더 변경", self._change_live_dir)); self.col.addLayout(row)
+        sc, scl = card(QtWidgets.QHBoxLayout, margins=(14, 8, 14, 8), spacing=10)
+        self.sync_badge = label("● 구글 드라이브 실시간 저장 중", 9.2, color=T.PROFIT, bold=True)
+        self.sync_badge.setStyleSheet("color:#2ee6a8;background:#0e241d;border:1px solid #1d4d3c;border-radius:8px;padding:2px 9px;")
+        scl.addWidget(self.sync_badge)
+        self.sync_path = label("", 9.0, muted=True); self.sync_path.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); scl.addWidget(self.sync_path, 1)
+        self.col.addWidget(sc)
+        krow = QtWidgets.QHBoxLayout(); krow.setSpacing(8); self._kpi_vals = {}
+        for kk, kt, kc in (("all", "전체 오류", T.TEXT), ("auth", "인증", "#f5c36c"), ("feed", "시세", "#7fb4ff"), ("order", "주문", T.LOSS)):
+            kb, kl = card(margins=(12, 7, 12, 7), spacing=1)
+            kl.addWidget(label(kt, 8.5, muted=True)); vl = label("0건", 14, color=kc, bold=True); kl.addWidget(vl)
+            self._kpi_vals[kk] = vl; krow.addWidget(kb, 1)
+        self.col.addLayout(krow)
+        self.status = label("", 9.5, color=T.WAIT); self.col.addWidget(self.status); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1)
+        self._refresh_sync_bar()
+    def _refresh_sync_bar(self):
+        try:
+            from .. import live_mirror as LM
+            cfg = LM.LiveMirror().get_config()
+            on = bool(cfg.get("enabled", True)); folder = str(cfg.get("folder") or "")
+            self.sync_badge.setText("● 실시간 자동 저장 중" if on else "○ 실시간 저장 꺼짐")
+            self.sync_path.setText(f"{folder}  (통합·코인·주식 오류 파일 자동 반영 · ZIP 추출 불필요)")
+        except Exception:
+            self.sync_path.setText("설정 → 실시간 로컬 저장에서 구글 드라이브 폴더를 지정할 수 있습니다.")
+    def _open_live_dir(self):
+        try:
+            from .. import live_mirror as LM
+            d = LM.LiveMirror().target_dir(); d.mkdir(parents=True, exist_ok=True)
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(d)))
+        except Exception as e:
+            self.status.setText(f"폴더 열기 실패: {e}")
+    def _change_live_dir(self):
+        sp = self.win.pages.get("settings")
+        if sp is not None and hasattr(sp, "mirror_folder_requested"):
+            sp.mirror_folder_requested.emit()
+            QtCore.QTimer.singleShot(400, self._refresh_sync_bar)
     def _market(self, k):
         self.market = k; [b.setChecked(kk == k) for kk, b in self.chips.items()]; self._sig = None; self._data and self.update_data(self._data)
     def _filter(self, text): self.q.set_filter("reason", text); self._sig = None; self._data and self.update_data(self._data)
@@ -30,23 +65,14 @@ class ErrorsPage(Page):
         self._data = d; rows = E.market_errors(d.get("records"), d.get("snapshot"), self.market, F.faults().read()); k = E.kpis(rows)
         sig = (self.market, len(rows), self.filter.text(), self.q.sort_column, self.q.descending, d.get("error"))
         if sig == self._sig: return
-        self._sig = sig; self.kpi.setText(f"전체 {k['all']}건 · 인증 {k['auth']}건 · 시세 {k['feed']}건 · 주문 {k['order']}건"); vals = {id(r): E.list_values(r) for r in rows}
+        self._sig = sig; self._refresh_sync_bar()
+        for kk in ("all", "auth", "feed", "order"): self._kpi_vals[kk].setText(f"{k[kk]}건")
+        vals = {id(r): E.list_values(r) for r in rows}
         shown = self.q.apply(rows, lambda r: vals[id(r)]); clear_layout(self.body)
         if d.get("error"): self.body.addWidget(label("화면 데이터 오류: " + d["error"], 10, color=T.LOSS))
         data = [(vals[id(r)]["when"], vals[id(r)]["stage"], vals[id(r)]["reason"][:200], vals[id(r)]["status"]) for r in shown[:600]]
         t = table(["시각", "단계", "내용", "상태"], data) if data else label("기록된 오류가 없습니다.", 10.5, muted=True); self.body.addWidget(t)
         if data: t.horizontalHeader().sectionClicked.connect(lambda i: self._sort({0: 2, 1: 0, 2: 1, 3: 3}[i]))
-    def _zip(self, scope):
-        out = QtWidgets.QFileDialog.getExistingDirectory(self.win, "오류 ZIP 저장 폴더 선택")
-        if not out: return
-        self.status.setText("오류 ZIP 만드는 중…")
-        def job():
-            try:
-                info = E.export_errors(out, scope, F.faults().read(), str(SV.health_prefs().get("last_memory_sample", "")), int(SV.health_prefs().get("last_checked_exit_ms", 0) or 0))
-                return f"오류 ZIP 완료: {info['parts']}개 파트 → {out}"
-            except E.ExportCancelled: return "오류 ZIP 취소됨"
-            except Exception as e: return f"오류 ZIP 실패: {type(e).__name__}: {e}"
-        run_bg(job, lambda msg: self.status.setText(msg))
 
 class Tray(QtCore.QObject):
     """Tray icon + toasts (the phone's foreground notification): tooltip = engine status text, balloon = fills / recovery / blocks. Close-to-tray when enabled."""

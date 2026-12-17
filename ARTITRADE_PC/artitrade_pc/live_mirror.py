@@ -195,59 +195,79 @@ class LiveMirror:
         except OSError:
             pass
 
+    def _row_market(self, row: dict, vals: dict) -> str:
+        blob = (str(row.get("market") or "") + " " + str(row.get("source") or "") + " " + str(vals.get("stage") or "") + " " + str(vals.get("reason") or "")).lower()
+        if any(k in blob for k in ("krw-", "upbit", "bybit", "coin", "swap", "panic", "업비트", "바이비트", "코인", "스와핑", "패닉")):
+            return "coin"
+        if any(k in blob for k in ("kiwoom", "stock", "gmo", "close", "nxt", "krx", "키움", "주식", "수급", "종가")):
+            return "stock"
+        return "all"
+
     def on_hub_data(self, records, snapshot):
-        """Hub overlay callback (runs on hub-poll worker thread). Appends any new errors immediately."""
+        """Hub overlay callback (runs on hub-poll worker thread). Appends new all/coin/stock errors immediately as plain files (no ZIP)."""
         cfg = self.get_config()
         if not cfg["enabled"]:
             return
         try:
-            rows = system_errors.market_errors(records or {}, snapshot or {}, "all", system_faults.faults().read())
+            rows_all = system_errors.market_errors(records or {}, snapshot or {}, "all", system_faults.faults().read())
+            rows_coin = system_errors.market_errors(records or {}, snapshot or {}, "coin", system_faults.faults().read())
+            rows_stock = system_errors.market_errors(records or {}, snapshot or {}, "stock", system_faults.faults().read())
         except Exception:
             return
         folder = pathlib.Path(cfg["folder"])
         new_entries = []
+        new_coin = []
+        new_stock = []
         with self._io_lock:
-            for row in rows:
+            for row in rows_all:
                 d = _error_digest(row)
                 if d in self._seen_set:
                     continue
                 self._seen_set.add(d)
                 self._seen_order.append(d)
                 vals = system_errors.list_values(row)
-                new_entries.append({
+                mkt = self._row_market(row, vals)
+                entry = {
                     "recorded_kst": _now_kst(),
                     "version": PC_HOST_VERSION,
+                    "market": mkt,
                     "stage": system_faults.safe(vals.get("stage", ""), 200),
                     "reason": system_faults.safe(vals.get("reason", ""), 600),
                     "when": vals.get("when", ""),
                     "status": vals.get("status", ""),
                     "raw": _sanitize_row(row),
-                })
+                }
+                new_entries.append(entry)
+                if mkt == "coin": new_coin.append(entry)
+                elif mkt == "stock": new_stock.append(entry)
             if len(self._seen_order) > MAX_SEEN:
                 drop = self._seen_order[:-MAX_SEEN]
                 self._seen_order = self._seen_order[-MAX_SEEN:]
                 for x in drop:
                     self._seen_set.discard(x)
-            if not new_entries and (folder / "errors_latest.json").is_file():
+            if not new_entries and (folder / "errors_all_latest.json").is_file():
                 return
             try:
                 folder.mkdir(parents=True, exist_ok=True)
                 self._ensure_readme(folder)
+                for fname, entries in (("errors_live.jsonl", new_entries), ("errors_coin_live.jsonl", new_coin), ("errors_stock_live.jsonl", new_stock)):
+                    if entries:
+                        with (folder / fname).open("a", encoding="utf-8") as f:
+                            for entry in entries:
+                                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                            f.flush()
                 if new_entries:
-                    with (folder / "errors_live.jsonl").open("a", encoding="utf-8") as f:
-                        for entry in new_entries:
-                            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-                        f.flush()
                     self._error_total += len(new_entries)
                     self._last_error_kst = _now_kst()
                     self._save_seen()
-                latest_payload = {
-                    "updated_kst": _now_kst(),
-                    "version": PC_HOST_VERSION,
-                    "count": len(rows),
-                    "items": [_sanitize_row(r) for r in rows[:200]],
-                }
-                _atomic_write_text(folder / "errors_latest.json", json.dumps(latest_payload, ensure_ascii=False, indent=2))
+                now_k = _now_kst()
+                def _latest_obj(rlist, scope):
+                    return {"updated_kst": now_k, "version": PC_HOST_VERSION, "scope": scope, "count": len(rlist), "kpis": system_errors.kpis(rlist), "items": [_sanitize_row(r) for r in rlist[:200]]}
+                all_obj = _latest_obj(rows_all, "all")
+                _atomic_write_text(folder / "errors_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / "errors_all_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / "errors_coin_latest.json", json.dumps(_latest_obj(rows_coin, "coin"), ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / "errors_stock_latest.json", json.dumps(_latest_obj(rows_stock, "stock"), ensure_ascii=False, indent=2))
                 self._write_status_file(folder)
             except OSError:
                 pass

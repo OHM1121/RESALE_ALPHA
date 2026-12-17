@@ -656,12 +656,12 @@ class SettingsPage(Page):
         for txt, sig in (("API 키 입력…", self.keys_requested), ("전략 운영 정지·재개…", self.pause_requested), ("원장 가져오기…", self.import_requested), ("전체 원장 백업…", self.backup_requested), ("데이터 폴더 변경…", self.change_root_requested), ("데이터 폴더 열기", self.open_folder_requested)):
             b = QtWidgets.QPushButton(txt); b.setProperty("class", "act"); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(sig); row.addWidget(b)
         row.addStretch(1); cl.addLayout(row); row2 = QtWidgets.QHBoxLayout()
-        for txt, key in (("코인 오류 ZIP", "export_errors_coin"), ("주식 오류 ZIP", "export_errors_stock"), ("연구 자료 ZIP", "export_research")):
-            b = QtWidgets.QPushButton(txt); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(lambda _=False, k=key: self.export_requested.emit(k)); row2.addWidget(b)
+        b_open_err = QtWidgets.QPushButton("실시간 오류 폴더 열기 (구글 드라이브)"); b_open_err.setStyleSheet(f"QPushButton{{background:#142820;border:1px solid {T.PROFIT};border-radius:9px;padding:8px 16px;font-weight:bold;}}QPushButton:hover{{background:#1b382d;}}"); b_open_err.clicked.connect(self.mirror_open_requested); row2.addWidget(b_open_err)
+        b_res = QtWidgets.QPushButton("연구 자료 ZIP"); b_res.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b_res.clicked.connect(lambda _=False: self.export_requested.emit("export_research")); row2.addWidget(b_res)
         row2.addStretch(1); cl.addLayout(row2); self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); cl.addWidget(self.result)
         mc, ml = card(margins=(18, 12, 18, 12), spacing=8); self.col.addWidget(mc)
-        ml.addWidget(label("실시간 로컬 저장 (추출 없이 바로 전달)", 12, bold=True))
-        self.mirror_info = label("오류 이력은 실시간, 원장은 안전한 스냅샷(latest_ledger.zip)으로 지정 폴더에 자동 저장합니다.", 9.8, muted=True); self.mirror_info.setWordWrap(True); self.mirror_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); ml.addWidget(self.mirror_info)
+        ml.addWidget(label("구글 드라이브 실시간 저장 (ZIP 추출 없이 바로 분석)", 12, bold=True))
+        self.mirror_info = label("통합·코인·주식 오류 이력은 ZIP 추출 없이 지정 폴더(구글 드라이브)에 실시간 자동 반영됩니다.", 9.8, muted=True); self.mirror_info.setWordWrap(True); self.mirror_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); ml.addWidget(self.mirror_info)
         mrow = QtWidgets.QHBoxLayout()
         self.mirror_chk = QtWidgets.QCheckBox("자동 저장 켜기"); self.mirror_chk.setChecked(True); self.mirror_chk.toggled.connect(self.mirror_toggle_requested); mrow.addWidget(self.mirror_chk)
         mrow.addWidget(label("원장 주기:", 9.5, muted=True))
