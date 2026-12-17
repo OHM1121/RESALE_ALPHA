@@ -12,7 +12,7 @@ import threading
 import time
 
 VERSION = "COIN_BOOK_GATE_V0690"
-TTL_SECONDS = 0.5
+TTL_SECONDS = 5.0
 _LOCK = threading.Lock()
 _CLOSED_ORDER_STATUSES = ("BOUGHT", "EXPIRED", "CANCELED", "CANCELLED", "REJECTED", "FILLED")
 
@@ -28,7 +28,7 @@ def _parse_entry_ts(raw):
         return 0.0
 
 
-def _refresh_state(ledger, stamp):
+def _refresh_state(ledger, stamp, clock=time.monotonic):
     try:
         with ledger.connect() as c:
             pos_rows = c.execute("SELECT market, entry_at FROM positions WHERE status='OPEN' AND qty!='0'").fetchall()
@@ -51,10 +51,12 @@ def _refresh_state(ledger, stamp):
         active_fs = frozenset(open_set | pend_set) if pend_set is not None else None
     except Exception:
         return None
-    state = (stamp, open_fs, active_fs, recent_map)
+    # Stamp at completion so slow G:/network SQLite opens do not immediately expire TTL on the next frame.
+    done = clock()
+    state = (done, open_fs, active_fs, recent_map)
     try:
         with _LOCK:
-            ledger._v0690_open_symbols = (stamp, open_fs)
+            ledger._v0690_open_symbols = (done, open_fs)
             ledger._v0690_state = state
     except Exception:
         pass
@@ -67,7 +69,7 @@ def _get_state(ledger, now=None):
     st = getattr(ledger, "_v0690_state", None)
     if st is not None and 0.0 <= stamp - st[0] < TTL_SECONDS:
         return st
-    return _refresh_state(ledger, stamp)
+    return _refresh_state(ledger, stamp, clock=clock)
 
 
 def open_symbols(ledger, now=None):
@@ -77,7 +79,7 @@ def open_symbols(ledger, now=None):
     cache = getattr(ledger, "_v0690_open_symbols", None)
     if cache is not None and 0.0 <= stamp - cache[0] < TTL_SECONDS:
         return cache[1]
-    st = _refresh_state(ledger, stamp)
+    st = _refresh_state(ledger, stamp, clock=clock)
     return None if st is None else st[1]
 
 

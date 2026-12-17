@@ -325,23 +325,32 @@ def _v074_coin_tick_worker(runner):
                     book=(getattr(runner,'last_book',{}) or {}).get(code)
             else:book=(getattr(runner,'last_book',{}) or {}).get(code)
             if not isinstance(book,dict):
-                if hold:
-                    _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
-                for tf,end in due:
-                    _record_v074_ma_observation(code,tf,end.isoformat(),
-                        ('MA_PREWATCH_BOOK_NOT_READY' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
-                         else 'UP_NO_BOOK_AFTER_FRESH_TICKER'))
-                continue
+                rest_b = _fetch_upbit_rest_book(code, now)
+                if isinstance(rest_b, dict):
+                    book = rest_b
+                else:
+                    if hold:
+                        _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
+                    for tf,end in due:
+                        _record_v074_ma_observation(code,tf,end.isoformat(),
+                            ('MA_PREWATCH_BOOK_NOT_READY' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
+                             else 'UP_NO_BOOK_AFTER_FRESH_TICKER'))
+                    continue
             stamp=book.get('timestamp')
             if not isinstance(stamp,(int,float)) or not __import__('fresh_rule_v0680').book_ok(abs(now.timestamp()-stamp/1000),'coin'):
-                if hold:
-                    _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
-                                     {'timestamp_ms':str(stamp)[:40]})
-                for tf,end in due:
-                    _record_v074_ma_observation(code,tf,end.isoformat(),
-                        ('MA_PREWATCH_BOOK_STALE' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
-                         else 'UP_CACHED_BOOK_STALE_AFTER_TICKER'))
-                continue
+                rest_b = _fetch_upbit_rest_book(code, now)
+                if isinstance(rest_b, dict):
+                    book = rest_b
+                    stamp = book.get('timestamp')
+                else:
+                    if hold:
+                        _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
+                                         {'timestamp_ms':str(stamp)[:40]})
+                    for tf,end in due:
+                        _record_v074_ma_observation(code,tf,end.isoformat(),
+                            ('MA_PREWATCH_BOOK_STALE' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
+                             else 'UP_CACHED_BOOK_STALE_AFTER_TICKER'))
+                    continue
             if ledger is not None:
                 # Same native book and original FOK; never assume a fill.
                 ledger.process_book(dict(book),now)
@@ -458,18 +467,16 @@ def _new_up_candidate(self,book,now):
             _record_v074_ma_observation(symbol,tf,end.isoformat(),reason,evidence)
         if len(self._ma_v079_prewatch_keys)>12000:self._ma_v079_prewatch_keys.clear()
     if not due:return
-    price=_recent_trade(self,symbol,now)
-    if price is None or price<=0:
-        for tf,end in due:
-            _record_v074_ma_observation(symbol,tf,end.isoformat(),
-                                        'UP_TICK_STALE_OR_MISSING')
-        return
     try:
         if not isinstance(book.get('timestamp'),(int,float)) or not __import__('fresh_rule_v0680').book_ok(abs(now.timestamp()-book['timestamp']/1000),'coin'):
-            for tf,end in due:
-                _record_v074_ma_observation(symbol,tf,end.isoformat(),
-                                            'UP_ORDERBOOK_STALE')
-            return
+            rest_b = _fetch_upbit_rest_book(symbol, now)
+            if isinstance(rest_b, dict):
+                book = rest_b
+            else:
+                for tf,end in due:
+                    _record_v074_ma_observation(symbol,tf,end.isoformat(),
+                                                'UP_ORDERBOOK_STALE')
+                return
         ask=policy.number(book['ask'])
         bid=policy.number(book['bid'])
         size=policy.number(book['ask_size'])
@@ -484,6 +491,15 @@ def _new_up_candidate(self,book,now):
         for tf,end in due:
             _record_v074_ma_observation(symbol,tf,end.isoformat(),
                                         'OPERATIONAL_MA_BOOK_'+type(exc).__name__)
+        return
+    price=_recent_trade(self,symbol,now)
+    if price is None or price<=0:
+        # Fallback to the verified fresh exchange ask price so thin/delayed ticks do not silently drop valid bar-close entries.
+        price = ask
+    if price is None or price<=0:
+        for tf,end in due:
+            _record_v074_ma_observation(symbol,tf,end.isoformat(),
+                                        'UP_TICK_STALE_OR_MISSING')
         return
     if not hasattr(self,'_ma_v067_up_keys'):self._ma_v067_up_keys=set()
     for tf,end in due:

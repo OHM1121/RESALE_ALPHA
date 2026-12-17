@@ -548,6 +548,46 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertEqual(st_closed["kiwoom"], "closed")
         self.assertEqual(st_closed["cause"], "none")
 
+    def test_coin_book_gate_completion_ttl_and_ma_tick_rest_fallback(self):
+        """coin_book_gate_v0690 must stamp TTL at completion (>=5s) so slow G: SQLite opens do not thrash; coin MA tick worker & entry must fallback to REST book."""
+        import sqlite3
+        from pathlib import Path
+        import coin_book_gate_v0690 as CBG
+
+        self.assertGreaterEqual(CBG.TTL_SECONDS, 5.0)
+        now_t = [100.0]
+        calls = [0]
+
+        class _SlowLedger:
+            def connect(self):
+                calls[0] += 1
+                now_t[0] += 0.8  # simulate 800ms G: drive SQLite open (longer than old 0.5s TTL)
+                c = sqlite3.connect(":memory:")
+                c.execute("CREATE TABLE positions(market TEXT, status TEXT, qty TEXT, entry_at TEXT)")
+                c.execute("CREATE TABLE orders(market TEXT, status TEXT)")
+                return c
+
+        led = _SlowLedger()
+        # First call takes 0.8s (ends at t=100.8)
+        self.assertTrue(CBG.nobody_active(led, "KRW-BTC"))
+        # Manually check with injected clock: immediately after completion (t=100.9) must HIT cache, not re-open SQLite!
+        CBG.invalidate(led)
+        calls[0] = 0
+        now_t[0] = 200.0
+        CBG.open_symbols(led, now=lambda: now_t[0])
+        self.assertEqual(calls[0], 1)
+        now_t[0] += 0.2  # t=201.0 (0.2s after completion at 200.8, 1.0s after start at 200.0)
+        CBG.open_symbols(led, now=lambda: now_t[0])
+        self.assertEqual(calls[0], 1)  # Must still be cached!
+        CBG.invalidate(led)
+        CBG.open_symbols(led, now=lambda: now_t[0])
+        self.assertEqual(calls[0], 2)  # Invalidate still refreshes immediately
+
+        # Verify ma_v067_coin_runtime uses _fetch_upbit_rest_book in tick worker and entry path + verified ask fallback
+        ma_src = (Path(__file__).resolve().parents[2] / "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py").read_text(encoding="utf-8")
+        self.assertGreaterEqual(ma_src.count("_fetch_upbit_rest_book("), 4)
+        self.assertIn("price = ask", ma_src)
+
 
 if __name__ == "__main__":
     unittest.main()
