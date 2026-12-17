@@ -333,6 +333,7 @@ class RemoteBridge:
         self.host = host
         self.results = {}
         self.sell_outstanding = 0
+        self._last_good_snap = {}
 
     def _rpc(self, method: str, *args, timeout: float = 90.0):
         cli = self.host._client
@@ -346,7 +347,15 @@ class RemoteBridge:
     def _call(self, name: str, *args, **_kw):
         return self._rpc("call_raw", name, *args, timeout=30.0)
 
-    def snapshot(self): return self._rpc("snapshot", timeout=15.0)
+    def snapshot(self):
+        r = self._rpc("snapshot", timeout=30.0)
+        if isinstance(r, dict) and not r.get("error"):
+            if self.host.started: r["started"] = True
+            self._last_good_snap = r
+            return r
+        if self.host.started and self.host._proc is not None and self.host._proc.poll() is None and self._last_good_snap:
+            return dict(self._last_good_snap, started=True)
+        return r
     def hub_records_ui(self): return self._rpc("hub_records_ui", timeout=120.0)
     def hub_records_ui_if_changed(self, etag: str = "", force: bool = False): return self._rpc("hub_records_ui_if_changed", etag, bool(force), timeout=120.0)
     def price_snapshot(self): return self._rpc("price_snapshot", timeout=10.0)

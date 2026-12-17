@@ -130,12 +130,16 @@ class HomePage(Page):
         top = QtWidgets.QHBoxLayout(); top.setSpacing(6)
         bar = QtWidgets.QFrame(); bar.setFixedSize(4, 15); bar.setStyleSheet(f"background:{acc};border-radius:2px;"); top.addWidget(bar)
         top.addWidget(label(title, 11.2, bold=True))
-        ctag = label("복리" if w["compound"] else "고정", 8.2, color=T.PROFIT if w["compound"] else "#9ab3d4", bold=True)
-        ctag.setStyleSheet(f"color:{T.PROFIT if w['compound'] else '#9ab3d4'};background:{'#0f261e' if w['compound'] else '#141e2e'};border:1px solid {'#1f5440' if w['compound'] else '#263854'};border-radius:7px;padding:1px 6px;")
+        if w.get("paused"):
+            ctag = label("운용 정지", 8.2, color=T.WAIT, bold=True)
+            ctag.setStyleSheet("color:#f5c36c;background:#261f10;border:1px solid #59471d;border-radius:7px;padding:1px 6px;")
+        else:
+            ctag = label("복리" if w["compound"] else "고정", 8.2, color=T.PROFIT if w["compound"] else "#9ab3d4", bold=True)
+            ctag.setStyleSheet(f"color:{T.PROFIT if w['compound'] else '#9ab3d4'};background:{'#0f261e' if w['compound'] else '#141e2e'};border:1px solid {'#1f5440' if w['compound'] else '#263854'};border-radius:7px;padding:1px 6px;")
         top.addWidget(ctag); top.addStretch(1)
         rc = T.tone(w["roi"], M.finite(w["roi"]))
-        rp = label(M.signed_pct(w["roi"]) if M.finite(w["roi"]) else "—", 9.8, color=rc, bold=True)
-        rp.setStyleSheet(f"color:{rc};background:{T.qc(rc, 30).name(QtGui.QColor.HexArgb)};border:1px solid {T.qc(rc, 80).name(QtGui.QColor.HexArgb)};border-radius:8px;padding:1px 8px;")
+        rp = label("정지" if w.get("paused") else (M.signed_pct(w["roi"]) if M.finite(w["roi"]) else "—"), 9.8, color=T.MUTED if w.get("paused") else rc, bold=True)
+        rp.setStyleSheet(f"color:{T.MUTED if w.get('paused') else rc};background:{T.qc(T.MUTED if w.get('paused') else rc, 30).name(QtGui.QColor.HexArgb)};border:1px solid {T.qc(T.MUTED if w.get('paused') else rc, 80).name(QtGui.QColor.HexArgb)};border-radius:8px;padding:1px 8px;")
         top.addWidget(rp); cl.addLayout(top)
         rb = RatioBar("#4fa3ff", T.PROFIT)
         cv = w["cash"] if M.finite(w["cash"]) and w["cash"] > 0 else 0.0
@@ -144,7 +148,7 @@ class HomePage(Page):
         cl.addWidget(rb)
         mrow = QtWidgets.QHBoxLayout(); mrow.setSpacing(6)
         cells = [("총 자산", M.won(w["equity"]) if M.finite(w["equity"]) else "—", T.TEXT),
-                 ("시드", M.won(w["seed"]) if M.finite(w["seed"]) else "—", "#a8c1db")]
+                 ("운용 시드", "0원 (정지)" if w.get("paused") else (M.won(w["seed"]) if M.finite(w["seed"]) else "—"), T.MUTED if w.get("paused") else "#a8c1db")]
         if M.finite(w["vault"]): cells.append(("금고", M.won(w["vault"]), "#f5c36c"))
         else: cells.append(("보유", f"{w['held']}종목", "#7fb4ff"))
         for k, v, col in cells:
@@ -201,7 +205,7 @@ class HomePage(Page):
             for s, title in M.dashboard_list(m):
                 st = stats[(m, s)][1]; w = M.wallet_summary(rec, m, s, st)
                 w_rows.append((m, s, title, w))
-                w_sig.append((m, s, round(w["equity"]) if M.finite(w["equity"]) else None, round(w["cash"]) if M.finite(w["cash"]) else None, round(w["invested"])))
+                w_sig.append((m, s, bool(w.get("paused")), round(w["seed"]) if M.finite(w["seed"]) else None, round(w["equity"]) if M.finite(w["equity"]) else None, round(w["cash"]) if M.finite(w["cash"]) else None, round(w["invested"])))
         w_sig_t = tuple(w_sig)
         if w_sig_t != self._wallet_sig:
             self._wallet_sig = w_sig_t

@@ -50,8 +50,8 @@ class Hub(QtCore.QObject):
     def stop(self): self._stop.set()
     def refresh_now(self): self._force = True
     def _guard_loop(self):
-        """Periodic anti-rollback recheck on its own thread (every 120s) so 3.9GB SQLite scans never stall UI polling."""
-        while not self._stop.wait(120.0):
+        """Periodic anti-rollback recheck on its own thread (every 600s) so 3.9GB SQLite scans on cloud drives (G:) do not stall live WS heartbeats."""
+        while not self._stop.wait(600.0):
             if self.bridge is not None and self.bridge.sell_outstanding > 0: continue
             try: self.host.recheck()
             except Exception as e:

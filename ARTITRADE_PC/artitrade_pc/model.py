@@ -365,35 +365,68 @@ def weekday_add(buckets, rows):
 
 COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap")}
 
+def _pause_state_safe():
+    try:
+        from . import strategy_board_model as B
+        return B.pause_state()
+    except Exception:
+        return {}
+
+def _is_paused_frame(ps, m, s, tf=""):
+    if not isinstance(ps, dict): return False
+    st = ps.get("state") if isinstance(ps.get("state"), dict) else ps
+    mm = st.get(m) if isinstance(st.get(m), dict) else {}
+    node = mm.get(s)
+    if isinstance(node, bool): return node
+    if isinstance(node, dict):
+        if node.get("paused") is True: return True
+        fr = node.get("frames") if isinstance(node.get("frames"), dict) else node
+        if tf and isinstance(fr, dict) and fr.get(tf) is True: return True
+        if not tf and isinstance(fr, dict) and fr:
+            vals = [v for k, v in fr.items() if k in ("5m", "30m", "60m", "day") and isinstance(v, bool)]
+            if vals and all(vals): return True
+    return False
+
 def wallet_summary(rec, m, s, st=None):
-    """Per-strategy wallet snapshot (seed, cash, invested, equity, vault, compound) from original ledger accounts."""
+    """Per-strategy wallet snapshot (seed, cash, invested, equity, vault, compound, paused) excluding paused strategies/timeframes."""
     led = ledger(rec, m, s)
     if st is None: st = calc_stats(rec, m, s)
+    ps = _pause_state_safe()
+    strat_paused = _is_paused_frame(ps, m, s, "")
     seed = cash = invested = vault = 0.0; seed_known = cash_known = False
     sw = led.get("swap") if isinstance(led.get("swap"), dict) else None
     if sw and (m, s) == ("coin", "swap"):
-        sv = num(sw, "seed"); cv = num(sw, "cash"); iv = num(sw, "invested"); pv = num(sw, "pool", "withdrawn")
-        if finite(sv): seed = sv; seed_known = True
-        if finite(cv): cash = cv; cash_known = True
-        if finite(iv): invested = iv
-        if finite(pv): vault = pv
+        if not strat_paused:
+            sv = num(sw, "seed"); cv = num(sw, "cash"); iv = num(sw, "invested"); pv = num(sw, "pool", "withdrawn")
+            if finite(sv): seed = sv; seed_known = True
+            if finite(cv): cash = cv; cash_known = True
+            if finite(iv): invested = iv
+            if finite(pv): vault = pv
     else:
         accts = led.get("accounts") if isinstance(led.get("accounts"), list) else []
+        active_accts = 0
         for a in accts:
             if not isinstance(a, dict): continue
-            if s == "trend" and str(a.get("tf") or "").lower() == "5m": continue
+            tf = str(a.get("tf") or "").lower()
+            if s == "trend" and tf == "5m": continue
+            if strat_paused or _is_paused_frame(ps, m, s, tf): continue
+            active_accts += 1
             sv = num(a, "seed"); cv = num(a, "cash")
             if finite(sv) and sv > 0: seed += sv; seed_known = True
             if finite(cv): cash += cv; cash_known = True
+        if accts and active_accts == 0:
+            strat_paused = True
         for p in st.positions:
             paid = num(p, "buy_amount", "gmo_cost_basis", "size")
             if not finite(paid):
                 e, q = pos_entry(p), pos_qty(p)
                 if finite(e) and finite(q): paid = e * q
             if finite(paid) and paid > 0: invested += paid
+    if strat_paused:
+        seed = 0.0; cash = 0.0; seed_known = True; cash_known = True
     unreal = st.unrealized if finite(st.unrealized) else 0.0
     equity = (cash + invested + unreal) if cash_known else (seed + (st.total if finite(st.total) else 0.0) if seed_known else float("nan"))
-    roi = ((equity + vault - seed) / seed * 100.0) if (seed_known and seed > 0 and finite(equity)) else float("nan")
+    roi = ((equity + vault - seed) / seed * 100.0) if (not strat_paused and seed_known and seed > 0 and finite(equity)) else float("nan")
     return {
         "seed": seed if seed_known else float("nan"),
         "cash": cash if cash_known else float("nan"),
@@ -402,6 +435,7 @@ def wallet_summary(rec, m, s, st=None):
         "vault": vault if vault > 0 else float("nan"),
         "roi": roi,
         "compound": (m, s) in COMPOUND_STRATEGIES,
+        "paused": strat_paused,
         "held": len(st.positions),
     }
 
