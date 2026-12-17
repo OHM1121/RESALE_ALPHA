@@ -306,3 +306,11 @@ If a choice is decided by the rules already given (a variant that lowers the net
   2. Never concatenate symbol name and strategy/side label into one string (e.g. `카이아 · 스와핑(숏)`): show the symbol name cleanly on its own and place strategy/timeframe/side in a separate visual pill/badge.
   3. Audit every screen for unused empty space (especially beside charts/donuts and hero blocks) and fill it with non-redundant, context-relevant visual KPI widgets.
 
+## R39 — Do NOT build/release EXE automatically after each fix; prepare code only until the owner explicitly asks for the EXE (owner 2026-12-17)
+- Owner wording (summary): "앞으로 내가 exe 달라고 따로 말하기 전에는 코드만 짜놓고 내가 달라고 말할 때 즉시 exe 줄 수 있도록 코드 준비만 해놔. 매번 exe 한 개 지시할 때마다 만들지 말고."
+- Rules:
+  1. For PC (`ARTITRADE_PC`) fixes and updates, implement the code, run local verification (`py_compile`, unit tests, `validate_governance.py`), and commit locally on `claude/exe-m0-spike` **without pushing or triggering the Windows EXE CI build** (`artitrade-pc-exe.yml`).
+  2. Build, sign, and publish the EXE to `pc-exe-releases` **ONLY when the owner explicitly asks for the EXE** (e.g. "exe 줘", "빌드해").
+  3. Supersedes R2's automatic per-fix build/handover specifically for PC EXE builds; R2 continues to govern APK builds only when explicitly requested (matching R25/R29 addendum).
+
+
