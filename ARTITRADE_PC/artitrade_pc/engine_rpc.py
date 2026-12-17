@@ -109,7 +109,8 @@ def run_worker(token: str, ppid: int = 0) -> int:
         try:
             host.start(on_stage=_on_stage)
             with state_lock:
-                state["boot"] = "ready"; state["pct"] = 82; state["stage"] = "엔진 기동 완료 · 원장 데이터 불러오는 중…"
+                state["boot"] = "ready"; state["pct"] = 85; state["stage"] = "엔진 기동 완료 · 화면 데이터 준비 중…"
+            threading.Thread(target=lambda: _get_records_cached("", force=False), name="worker-rec-warm", daemon=True).start()
         except FreshStartRequired as e:
             with state_lock:
                 state["boot"] = "fresh"; state["fresh"] = True; state["err"] = str(e)
@@ -295,6 +296,16 @@ class RemoteHost:
             self._client = _RpcClient(port, self._token)
             return self._client
 
+    def prewarm_async(self):
+        """Spawn the isolated engine worker and start booting immediately in parallel with GUI construction."""
+        def _run():
+            try:
+                cli = self._spawn()
+                cli.call("start_async", timeout=15.0)
+            except Exception:
+                pass
+        threading.Thread(target=_run, name="worker-prewarm", daemon=True).start()
+
     def start(self, on_stage=None):
         def _stage(p, t):
             if callable(on_stage):
@@ -318,7 +329,7 @@ class RemoteHost:
                 raise FreshStartRequired(str(st.get("err") or "fresh start required"))
             if b == "error":
                 raise RuntimeError(str(st.get("err") or "engine start failed"))
-            time.sleep(0.25)
+            time.sleep(0.12)
 
     def stop(self):
         self.started = False

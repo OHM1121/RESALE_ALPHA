@@ -250,19 +250,32 @@ def install(win):
             banner.show_progress(pct, text)
     if hasattr(hub, "boot_stage"):
         hub.boot_stage.connect(_on_boot_stage)
+    boot_ready = {"ok": False}
+    boot_t0 = time.monotonic()
+    def _finish_preload_and_reveal(d, fast=False):
+        if cover is None or cover._dismissed:
+            return
+        _warm_caches(d, stage_cb=cover.apply_stage, fast=fast)
+        cover.bar.setValue(100); cover.stage_lbl.setText("엔진 준비 완료 · 메인 창을 엽니다"); cover.pct_lbl.setText("100% · 완료")
+        QtWidgets.QApplication.processEvents()
+        QtCore.QTimer.singleShot(80, lambda: (cover.dismiss(""), (not last_exec["live_seen"]) and banner.show_progress(90, "엔진 실행 중 · 최신 원장 동기화 중…")))
+    def _on_boot_signal(st, _det=""):
+        if st in ("fresh", "blocked"):
+            if cover is not None: cover.dismiss("")
+            return
+        if st == "ready":
+            boot_ready["ok"] = True
+            if cover is not None and not cover._dismissed:
+                cover.apply_stage(85, "엔진 기동 완료 · 화면 데이터 준비 중…")
+                d = getattr(hub, "last", None) or {}
+                if has_cache and (d.get("records") or {}):
+                    d_live = dict(d, snapshot=dict(d.get("snapshot") or {}, started=True))
+                    _finish_preload_and_reveal(d_live, fast=True)
     if cover is not None and hasattr(hub, "boot"):
-        hub.boot.connect(lambda st, _det="": cover.dismiss("") if st in ("fresh", "blocked") else None)
-    if cover is not None and has_cache:
-        cover.apply_stage(35, "저장된 원장 캐시 확인 · 빠른 사전 준비 중…")
-        cover.detail_lbl.setText("저장된 원장이 준비되어 있어 빠르게 완료한 뒤 실시간 엔진을 백그라운드로 연결합니다.")
-        def _fast_warm():
-            if cover._dismissed: return
-            d = getattr(hub, "last", None) or {}
-            _warm_caches(d, stage_cb=cover.apply_stage, fast=True)
-            cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 메인 창을 엽니다"); cover.pct_lbl.setText("100% · 완료")
-            QtWidgets.QApplication.processEvents()
-            QtCore.QTimer.singleShot(90, lambda: (cover.dismiss(""), (not last_exec["live_seen"]) and banner.show_progress(45, "실시간 엔진·시세 연결 중…")))
-        QtCore.QTimer.singleShot(60, _fast_warm)
+        hub.boot.connect(_on_boot_signal)
+    if cover is not None:
+        cover.apply_stage(8, "독립 엔진 프로세스 및 원장 무결성 준비 중…")
+        cover.detail_lbl.setText("엔진 기동과 원장 준비가 완료된 뒤 메인 창을 엽니다. (준비 전에는 메인 창을 열지 않습니다)")
     def on_data(d):
         try:
             rec = d.get("records") or {}; snap = d.get("snapshot") or {}; is_cached = bool(d.get("cached"))
@@ -270,13 +283,10 @@ def install(win):
                 first_live = not last_exec["live_seen"]
                 last_exec["live_seen"] = True
                 if first_live and cover is not None and not cover._dismissed:
-                    _warm_caches(d, stage_cb=cover.apply_stage, fast=False)
-                if cover is not None and not cover._dismissed:
-                    cover.bar.setValue(100); cover.stage_lbl.setText("사전 준비 완료 · 모든 화면을 바로 엽니다")
-                    cover.dismiss("")
+                    _finish_preload_and_reveal(d, fast=False)
                 if banner.isVisible():
                     banner.hide()
-            elif cover is not None and not cover._dismissed and not is_cached:
+            elif cover is not None and not cover._dismissed and not is_cached and boot_ready["ok"]:
                 v = tracker.tick(snap, rec); cover.apply_view(v)
                 if v.get("finished") and v.get("engine_ready"): banner.hide()
             if not is_cached and id(rec) != last_exec["rec_id"]:
@@ -287,14 +297,16 @@ def install(win):
             if win.current == "settings": card_.refresh()
         except Exception as e: F.add_fault("system_screen_update", e)
     hub.updated.connect(on_data)
-    if cover is not None and not has_cache:
+    if cover is not None:
         pt = QtCore.QTimer(win)
         def _ptick():
             if cover._dismissed: pt.stop(); return
+            sec = int(time.monotonic() - boot_t0)
+            cover.eta_lbl.setText(f"경과 {sec}초 · 엔진 준비 완료 즉시 자동으로 열립니다")
             d = getattr(hub, "last", None) or {}
-            if d.get("cached"): return
+            if not boot_ready["ok"] or d.get("cached"): return
             v = tracker.tick(d.get("snapshot") or {}, d.get("records") or {}); cover.apply_view(v)
-        pt.timeout.connect(_ptick); pt.start(900)
+        pt.timeout.connect(_ptick); pt.start(500)
     old = win.closeEvent
     def closeEvent(ev):
         if tray.close_to_tray(ev): return

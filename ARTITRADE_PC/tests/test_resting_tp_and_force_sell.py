@@ -431,8 +431,25 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         rb = RemoteBridge(RemoteHost())
         self.assertIsNone(rb._last_pause_state)
 
+    def test_preload_gates_on_engine_ready_and_parallel_prewarm(self):
+        """PreloadCover must wait for engine boot 'ready' (no 60ms early dismiss), and worker prewarm must start before MainWindow."""
+        from pathlib import Path
+        fs_src = Path("ARTITRADE_PC/artitrade_pc/ui/feature_system.py").read_text(encoding="utf-8")
+        self.assertNotIn("def _fast_warm", fs_src)
+        self.assertIn("def _on_boot_signal", fs_src)
+        self.assertIn('if st == "ready":', fs_src)
+
+        app_src = Path("ARTITRADE_PC/artitrade_pc/app.py").read_text(encoding="utf-8")
+        self.assertIn("host.prewarm_async()", app_src)
+        self.assertLess(app_src.index("host.prewarm_async()"), app_src.index("MainWindow("))
+
+        guard_src = Path("ARTITRADE_PC/artitrade_pc/guard.py").read_text(encoding="utf-8")
+        self.assertIn("migrations_done_epoch", guard_src)
+        self.assertIn("ledger_rollback_guard_v002", guard_src)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

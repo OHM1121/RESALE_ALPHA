@@ -75,6 +75,7 @@ def main(argv=None):
         else:
             from .engine_rpc import RemoteHost, RemoteBridge
             host = RemoteHost(secrets); bridge = RemoteBridge(host)
+            host.prewarm_async()
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
     if host: hub.load_display_cache()
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
