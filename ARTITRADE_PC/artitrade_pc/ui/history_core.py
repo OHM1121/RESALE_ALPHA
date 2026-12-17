@@ -528,8 +528,8 @@ def fill_price(r): return useful_number(r, "price", "fill_price")
 def summarize_group(g, now_ms):
     """Every figure of buildTradeGroupCard. state: 0 open, 1 partly closed, 2 closed. tone: 'wait' | 'unknown' | 'up' | 'down'."""
     lead = g.rows[0]
-    is_short_grp = M.is_short(lead.source) or bool(lead.row.get("short")) or str(lead.row.get("leg_side") or "").upper() == "SHORT"
-    if is_short_grp:
+    inverted_short = M.is_short(lead.source) or (bool(lead.row.get("short")) and lead.source not in ("swap", "panic"))
+    if inverted_short:
         buys = [r for r in g.rows if trade_side_of(r.row) == "매도"]
         sells = [r for r in g.rows if trade_side_of(r.row) != "매도"]
     else:
@@ -537,7 +537,7 @@ def summarize_group(g, now_ms):
         sells = [r for r in g.rows if trade_side_of(r.row) == "매도"]
     buy_qty = buy_amount = 0.0; buy_known = False; amount_known = True
     for b in buys:
-        q, pr, amt = fill_qty(b.row), fill_price(b.row), useful_number(b.row, "buy_amount")
+        q, pr, amt = fill_qty(b.row), fill_price(b.row), useful_number(b.row, "buy_amount", "size")
         if finite(q) and q > 0: buy_qty += q; buy_known = True
         if finite(amt) and amt > 0: buy_amount += amt
         elif finite(q) and q > 0 and finite(pr) and pr > 0: buy_amount += q * pr
@@ -548,17 +548,18 @@ def summarize_group(g, now_ms):
         if finite(q) and q > 0:
             sell_qty += q; sell_known = True
             if finite(pr) and pr > 0: sell_amount += q * pr
-        pp = useful_number(s.row, "net_profit", "net_realized", "net_pnl", "profit") if is_short_grp else trade_pnl(s.row, "executions")
+        pp = useful_number(s.row, "net_profit", "net_realized", "net_pnl", "profit")
+        if not finite(pp): pp = trade_pnl(s.row, "executions")
         if finite(pp): pnl += pp; pnl_known = True
-        bought = useful_number(s.row, "buy_amount")
+        bought = useful_number(s.row, "buy_amount", "size")
         if finite(bought) and bought > 0: cost_of_sold += bought
         rr = useful_number(s.row, "net_pct", "return_pct", "pnl_pct")
         if not finite(rr): rr = trade_return_pct(s.row, "executions", pp)
         if finite(rr): rate_sum += rr; rate_count += 1
     eff_cost = cost_of_sold if cost_of_sold > 0 else (buy_amount if buy_amount > 0 else 0.0)
     rate = (rate_sum / rate_count) if rate_count else (pnl / eff_cost * 100.0 if pnl_known and eff_cost > 0 else NAN)
-    if pnl_known and cost_of_sold > 0:
-        rate = pnl / cost_of_sold * 100.0
+    if pnl_known and eff_cost > 0:
+        rate = pnl / eff_cost * 100.0
     state = 0 if not sells else (1 if buy_known and sell_known and sell_qty < buy_qty * 0.999 else 2)
     if buy_known and amount_known and buy_qty > 0: avg_buy = buy_amount / buy_qty
     else: avg_buy = useful_number(sells[0].row, "buy_price", "entry_price") if not buys else fill_price(buys[0].row)

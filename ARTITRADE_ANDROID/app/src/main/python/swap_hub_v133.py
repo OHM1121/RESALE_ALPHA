@@ -57,6 +57,12 @@ def _exit_iso(p):
     """1.7.6 (owner 2026-12-13: 'all 7 closed trades show exactly 48 hours'): a TIME / NO_DATA exit is booked AT THE CLOSE of the exit-day candle, i.e. at the start of the next day;
     the label used to be the candle's OPEN, so every 3-day hold of candidate 6 read 48 h. The MA5 exits are executed at the next open and keep their own day."""
     day = int(p["exit_day"]) + (1 if str(p.get("exit_kind") or "") in ("TIME", "NO_DATA") else 0)
+    entry_at = p.get("entry_at")
+    if entry_at and int(day) * 86400 < int(entry_at):
+        mark_at = p.get("mark_at")
+        if mark_at and int(mark_at) >= int(entry_at):
+            return _iso_epoch(mark_at)
+        return _iso_epoch(entry_at)
     return LG.day_iso(day)
 
 

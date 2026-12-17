@@ -318,6 +318,72 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         except ImportError:
             pass
 
+    def test_swap_short_history_grouping_and_exit_iso(self):
+        """Swap SHORT rows already emit BUY for entry and SELL for exit; summarize_group must not invert them."""
+        import datetime as dt
+        import swap_hub_v133 as SH
+        from artitrade_pc.ui import history_core as H
+
+        now_ms = int(dt.datetime(2026, 12, 17, 10, 0, tzinfo=dt.timezone(dt.timedelta(hours=9))).timestamp() * 1000)
+        def _grp(key, *hrs):
+            g = H.TradeGroup(key)
+            g.rows.extend(hrs)
+            return g
+
+        # 1. Open swap SHORT (only BUY entry row): must stay state=0 (보유 중), buys=1, sells=0
+        open_row = {
+            "position_id": 29, "position_uid": "SWAP:29", "market": "KRW-DATA", "code": "KRW-DATA",
+            "side": "BUY", "side_real": "SELL", "leg_side": "SHORT", "qty": "100", "price": "50",
+            "buy_amount": 400000.0, "net_pnl": 0, "net_profit": 0, "at": "2026-12-14T09:10:00+09:00",
+        }
+        g_open = _grp("SWAP:29", H.HistoryRow(open_row, "swap", "1d", now_ms - 86400_000))
+        s_open = H.summarize_group(g_open, now_ms)
+        self.assertEqual(s_open["state"], 0)
+        self.assertEqual(len(s_open["buys"]), 1)
+        self.assertEqual(len(s_open["sells"]), 0)
+
+        # 2. Closed swap SHORT (BUY entry + SELL exit with net_pnl): must be state=2 with real non-zero pnl & rate
+        buy_row = {
+            "position_id": 14, "position_uid": "SWAP:14", "market": "KRW-IOTX", "code": "KRW-IOTX",
+            "side": "BUY", "side_real": "SELL", "leg_side": "SHORT", "qty": "1000", "price": "400",
+            "buy_amount": 379000.0, "net_pnl": 0, "net_profit": 0, "at": "2026-12-10T09:00:00+09:00",
+        }
+        sell_row = {
+            "position_id": 14, "position_uid": "SWAP:14", "market": "KRW-IOTX", "code": "KRW-IOTX",
+            "side": "SELL", "side_real": "BUY", "leg_side": "SHORT", "qty": "1000", "price": "380",
+            "buy_amount": 379000.0, "net_pnl": 15093, "net_profit": 15093, "realized_pct": 3.98,
+            "at": "2026-12-14T09:00:00+09:00",
+        }
+        g_closed = _grp(
+            "SWAP:14",
+            H.HistoryRow(buy_row, "swap", "1d", now_ms - 4 * 86400_000),
+            H.HistoryRow(sell_row, "swap", "1d", now_ms - 86400_000),
+        )
+        s_closed = H.summarize_group(g_closed, now_ms)
+        self.assertEqual(s_closed["state"], 2)
+        self.assertEqual(len(s_closed["buys"]), 1)
+        self.assertEqual(len(s_closed["sells"]), 1)
+        self.assertEqual(s_closed["pnl"], 15093)
+        self.assertAlmostEqual(s_closed["rate"], 15093 / 379000.0 * 100.0, places=2)
+
+        # 3. Shadow virtual short (sref) still inverts SELL->entry, BUY->exit
+        v_entry = {"position_id": 1, "market": "KRW-BTC", "side": "SELL", "short": True, "qty": "1", "price": "100", "buy_amount": 100.0}
+        v_exit = {"position_id": 1, "market": "KRW-BTC", "side": "BUY", "short": True, "qty": "1", "price": "90", "buy_amount": 100.0, "net_pnl": 10}
+        g_vshort = _grp(
+            "v1",
+            H.HistoryRow(v_entry, "sref", "15m", now_ms - 3600_000),
+            H.HistoryRow(v_exit, "sref", "15m", now_ms - 600_000),
+        )
+        s_vshort = H.summarize_group(g_vshort, now_ms)
+        self.assertEqual(s_vshort["state"], 2)
+        self.assertEqual(s_vshort["pnl"], 10)
+
+        # 4. swap_hub_v133._exit_iso must never return a timestamp earlier than entry_at
+        p_fill = {"exit_day": 20801, "exit_kind": "YIELD", "entry_at": 1797288612, "mark_at": 1797292928}
+        ex_iso = SH._exit_iso(p_fill)
+        self.assertGreaterEqual(int(dt.datetime.fromisoformat(ex_iso).timestamp()), p_fill["entry_at"])
+
 
 if __name__ == "__main__":
     unittest.main()
+
