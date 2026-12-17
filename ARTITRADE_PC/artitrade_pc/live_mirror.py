@@ -251,6 +251,7 @@ class LiveMirror:
                 for x in drop:
                     self._seen_set.discard(x)
             if not new_entries and (folder / "errors_all_latest.json").is_file():
+                self._write_gem_error_summary(folder, rows_all, rows_coin, rows_stock)
                 self._sync_live_ledger(folder, records, snapshot)
                 return
             try:
@@ -274,10 +275,86 @@ class LiveMirror:
                 _atomic_write_text(folder / "errors_all_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
                 _atomic_write_text(folder / "errors_coin_latest.json", json.dumps(_latest_obj(rows_coin, "coin"), ensure_ascii=False, indent=2))
                 _atomic_write_text(folder / "errors_stock_latest.json", json.dumps(_latest_obj(rows_stock, "stock"), ensure_ascii=False, indent=2))
+                self._write_gem_error_summary(folder, rows_all, rows_coin, rows_stock, force=True)
                 self._sync_live_ledger(folder, records, snapshot)
                 self._write_status_file(folder)
             except OSError:
                 pass
+
+    def _write_gem_error_summary(self, folder: pathlib.Path, rows_all, rows_coin, rows_stock, force: bool = False):
+        """v2.7: plain-text error summary (errors_summary_for_gem.txt) overwritten every 5 min for Gemini scheduled-task readability."""
+        now_m = time.monotonic()
+        last_m = getattr(self, "_last_gem_txt_mono", 0.0)
+        dst = folder / "errors_summary_for_gem.txt"
+        if not force and last_m > 0.0 and (now_m - last_m) < 300.0 and dst.is_file():
+            return
+        try:
+            import re as _re
+            now_dt = _dt.datetime.now(KST)
+            cutoff = now_dt - _dt.timedelta(hours=3)
+            ka, ks, kc = system_errors.kpis(rows_all), system_errors.kpis(rows_stock), system_errors.kpis(rows_coin)
+            lines = [
+                "=== ARTITRADE LIVE ERROR SUMMARY FOR GEM (v2.7) ===",
+                f"갱신 시각(KST): {now_dt.strftime('%Y-%m-%d %H:%M:%S KST')}",
+                f"시스템 버전: ARTITRADE PC v{PC_HOST_VERSION}",
+                f"KPI 전체: {ka.get('all', len(rows_all))}건 (인증 {ka.get('auth', 0)} / 시세 {ka.get('feed', 0)} / 주문 {ka.get('order', 0)})",
+                f"KPI 주식: {ks.get('all', len(rows_stock))}건 (인증 {ks.get('auth', 0)} / 시세 {ks.get('feed', 0)} / 주문 {ks.get('order', 0)})",
+                f"KPI 코인: {kc.get('all', len(rows_coin))}건 (인증 {kc.get('auth', 0)} / 시세 {kc.get('feed', 0)} / 주문 {kc.get('order', 0)})",
+                "",
+                "[1] 최근 3시간 내 오류 코드별 요약",
+            ]
+            by_code = {}
+            severe_rows = []
+            for r in rows_all:
+                vals = system_errors.list_values(r)
+                code = system_faults.safe(str(r.get("code") or vals.get("stage") or "UNKNOWN"), 100)
+                msg = system_faults.safe(str(r.get("message") or vals.get("reason") or ""), 220)
+                sev = str(r.get("severity") or vals.get("status") or "").upper()
+                raw_at = r.get("at")
+                at_s = str(vals.get("when") or raw_at or "")
+                t_dt = None
+                if isinstance(raw_at, (int, float)) and raw_at > 0:
+                    ts = float(raw_at) / 1000.0 if float(raw_at) > 1e11 else float(raw_at)
+                    t_dt = _dt.datetime.fromtimestamp(ts, tz=KST)
+                    at_s = t_dt.strftime("%Y-%m-%d %H:%M:%S KST")
+                elif isinstance(at_s, str) and at_s:
+                    try:
+                        t_dt = _dt.datetime.fromisoformat(at_s.replace("Z", "+00:00"))
+                        if t_dt.tzinfo is None:
+                            t_dt = t_dt.replace(tzinfo=KST)
+                    except Exception:
+                        t_dt = None
+                in_3h = bool(t_dt is not None and t_dt >= cutoff)
+                if sev in ("ERROR", "CRITICAL", "FATAL") or "HELD_EXIT_BLOCK" in code:
+                    severe_rows.append((at_s, sev or "ERROR", code, msg[:160]))
+                if not in_3h:
+                    continue
+                ent = by_code.setdefault(code, {"count": 0, "latest": at_s, "max_ms": 0.0, "sample": msg[:140]})
+                ent["count"] += 1
+                if at_s > ent["latest"]:
+                    ent["latest"] = at_s
+                for m_s in _re.findall(r"(\d+(?:\.\d+)?)\s*s\b", msg):
+                    ent["max_ms"] = max(ent["max_ms"], float(m_s) * 1000.0)
+                for m_ms in _re.findall(r"(?:max_ms|total_ms|lag_ms|delay_ms)=?(\d+(?:\.\d+)?)", msg):
+                    ent["max_ms"] = max(ent["max_ms"], float(m_ms))
+            if not by_code:
+                lines.append("  (최근 3시간 내 신규 오류 없음)")
+            else:
+                for code, info in sorted(by_code.items(), key=lambda kv: kv[1]["count"], reverse=True)[:30]:
+                    lat = f" | max_delay={info['max_ms']:.0f}ms ({info['max_ms']/1000.0:.2f}s)" if info["max_ms"] > 0 else ""
+                    lines.append(f"  - {code}: {info['count']}건 | 최근 {info['latest']}{lat} | {info['sample']}")
+            lines.append("")
+            lines.append(f"[2] ERROR/CRITICAL 등급 이상 전수 요약 (최근 200건 중 {len(severe_rows)}건)")
+            if not severe_rows:
+                lines.append("  (해당 항목 0건)")
+            else:
+                for at_s, sev, code, msg in severe_rows[:60]:
+                    lines.append(f"  - [{sev}] {at_s} | {code} | {msg}")
+            folder.mkdir(parents=True, exist_ok=True)
+            _atomic_write_text(dst, "\n".join(lines) + "\n")
+            self._last_gem_txt_mono = now_m
+        except Exception:
+            pass
 
     def _sync_live_ledger(self, folder: pathlib.Path, records, snapshot):
         """Real-time lightweight JSON ledger mirror (ledger_live.json + ledger_summary.json):

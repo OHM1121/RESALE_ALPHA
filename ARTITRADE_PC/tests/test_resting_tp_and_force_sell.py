@@ -516,6 +516,19 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertIsNone(seen_kw["wss://api.kiwoom.com:10000/api/dostk/websocket"]["ping_timeout"])
         self.assertEqual(seen_kw["wss://api.upbit.com/websocket/v1"]["ping_interval"], 20)
 
+        # v2.7: reference_1118_runtime._is_base_coin caches Path.resolve() per path key
+        import reference_1118_runtime as R1118
+        R1118._BASE_COIN_CACHE.clear()
+        class _FakeStore:
+            def __init__(self, p):
+                self.path = p
+        s_yes = _FakeStore("/tmp/x/coin/base/upbit_paper.sqlite3")
+        s_no = _FakeStore("/tmp/x/coin/ma/upbit_paper.sqlite3")
+        self.assertTrue(R1118._is_base_coin(s_yes))
+        self.assertFalse(R1118._is_base_coin(s_no))
+        self.assertIn(str(s_yes.path), R1118._BASE_COIN_CACHE)
+        self.assertTrue(R1118._is_base_coin(s_yes))
+
 
 if __name__ == "__main__":
     unittest.main()

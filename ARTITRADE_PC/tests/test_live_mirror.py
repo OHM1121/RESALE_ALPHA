@@ -149,6 +149,36 @@ class LiveMirrorTests(unittest.TestCase):
         self.assertTrue(st["last_ledger_kst"])
         self.assertGreater(st["last_ledger_bytes"], 0)
 
+    def test_gem_plain_text_error_summary_generated_and_redacted(self):
+        import time as _time
+        from artitrade_pc.live_mirror import LiveMirror
+
+        out_dir = pathlib.Path(self._tmp.name) / "gem_txt_out"
+        m = LiveMirror()
+        m.set_config(enabled=True, folder=str(out_dir))
+        now_ms = int(_time.time() * 1000)
+        rec = {
+            "coin": {
+                "shared": {
+                    "errors": {
+                        "items": [
+                            {"at": now_ms, "code": "UPBIT_WS_BOOK_BACKLOG", "severity": "WARN", "message": "lag 12.4s max_ms=15000 appkey=SECRET_XYZ"},
+                            {"at": now_ms - 60_000, "code": "MA_V014_HELD_EXIT_BLOCK", "severity": "ERROR", "message": "BOOK_STALE 6.2s"},
+                        ]
+                    }
+                }
+            }
+        }
+        m.on_hub_data(rec, {"errors": []})
+        txt_path = out_dir / "errors_summary_for_gem.txt"
+        self.assertTrue(txt_path.is_file())
+        body = txt_path.read_text(encoding="utf-8")
+        self.assertIn("ARTITRADE LIVE ERROR SUMMARY FOR GEM", body)
+        self.assertIn("UPBIT_WS_BOOK_BACKLOG", body)
+        self.assertIn("MA_V014_HELD_EXIT_BLOCK", body)
+        self.assertIn("max_delay=15000ms", body)
+        self.assertNotIn("SECRET_XYZ", body)
+
 
 if __name__ == "__main__":
     unittest.main()
