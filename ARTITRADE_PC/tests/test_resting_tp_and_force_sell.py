@@ -502,6 +502,20 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertTrue(callable(getattr(CMA, "_fetch_upbit_rest_book", None)))
         self.assertIn(("coin", "ma"), M.COMPOUND_STRATEGIES)
 
+        # Kiwoom 65s keepalive ping timeout fix: _WebsocketsProxy disables RFC 6455 ping on kiwoom URIs only
+        import stock_feed_resilience_v0450 as SFR
+        seen_kw = {}
+        class _FakeWS:
+            def connect(self, uri, **kw):
+                seen_kw[uri] = kw
+                return "ok"
+        px = SFR._WebsocketsProxy(_FakeWS())
+        px.connect("wss://api.kiwoom.com:10000/api/dostk/websocket", ping_interval=20, ping_timeout=45)
+        px.connect("wss://api.upbit.com/websocket/v1", ping_interval=20, ping_timeout=45)
+        self.assertIsNone(seen_kw["wss://api.kiwoom.com:10000/api/dostk/websocket"]["ping_interval"])
+        self.assertIsNone(seen_kw["wss://api.kiwoom.com:10000/api/dostk/websocket"]["ping_timeout"])
+        self.assertEqual(seen_kw["wss://api.upbit.com/websocket/v1"]["ping_interval"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()
