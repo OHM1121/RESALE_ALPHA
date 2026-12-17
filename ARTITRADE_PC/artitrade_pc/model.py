@@ -363,7 +363,7 @@ def weekday_add(buckets, rows):
         b = buckets[kst_day(p["first"]).weekday()]; b[0] += 1; b[1] += round(p["profit"]); b[2] += basis; n += 1
     return n
 
-COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap")}
+COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap"), ("coin", "ma")}
 
 def _pause_state_safe():
     try:

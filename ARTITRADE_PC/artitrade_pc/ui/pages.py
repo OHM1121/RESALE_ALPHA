@@ -880,9 +880,9 @@ class OperationPage(Page):
         clear_layout(self.body)
         self.edits = {}
         info_c, info_l = card(QtWidgets.QHBoxLayout, margins=(14, 10, 14, 10), spacing=10)
-        b1 = label("복리 운용: 수급매매 · 종가베팅 · 스와핑", 9.5, color=T.PROFIT, bold=True)
+        b1 = label("복리 운용: 수급매매 · 종가베팅 · 스와핑 · 코인 MA", 9.5, color=T.PROFIT, bold=True)
         b1.setStyleSheet("color:#2ee6a8;background:#0e241d;border:1px solid #1d4d3c;border-radius:8px;padding:4px 10px;")
-        b2 = label("고정 시드: 주식 MA · 마켓트렌드 · 코인 MA · 마켓패닉", 9.5, color="#9ab3d4", bold=True)
+        b2 = label("고정 시드: 주식 MA · 마켓트렌드 · 마켓패닉", 9.5, color="#9ab3d4", bold=True)
         b2.setStyleSheet("color:#9ab3d4;background:#131d2d;border:1px solid #263854;border-radius:8px;padding:4px 10px;")
         info_l.addWidget(b1); info_l.addWidget(b2); info_l.addStretch(1)
         rb = QtWidgets.QPushButton("새로고침"); rb.setCursor(QtCore.Qt.PointingHandCursor); rb.clicked.connect(self.reload_settings)

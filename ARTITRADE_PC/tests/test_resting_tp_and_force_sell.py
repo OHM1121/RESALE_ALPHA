@@ -449,9 +449,63 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertIn("migrations_done_epoch", guard_src)
         self.assertIn("ledger_rollback_guard_v002", guard_src)
 
+    def test_work_order_20261217_four_strategies(self):
+        """Regression test for work order 20261217[1] tasks 1-4: GMO preset kwarg, close 3s/15:10-15:20, MA REST fallback, coin/ma async blackbox + REST exit + compound."""
+        import queue as _q
+        import threading as _th
+        import entry_plan_hooks_v107 as EPH
+        import rest_book_confirm_v0580 as RBC
+        import spread_blackbox_v0104 as SB
+        import ma_v067_coin_runtime as CMA
+        from artitrade_pc import model as M
+
+        # Task 1: _gmo_preplan.capture must forward preset=True without TypeError
+        called = {}
+        class _FakePreplanner:
+            def prepare(self, venue, at=None, recovery=False, preset=False):
+                called["args"] = (venue, recovery, preset)
+                return ["005930"]
+        class _FakeNative:
+            Preplanner = _FakePreplanner
+        class _FakeCore:
+            _RUNTIME = None
+        EPH._gmo_preplan(_FakeCore, _FakeNative)
+        out = _FakePreplanner().prepare("KRX", None, recovery=False, preset=True)
+        self.assertEqual(out, ["005930"])
+        self.assertEqual(called["args"], ("KRX", False, True))
+
+        # Task 2 & 3: close_pass covers 15:10-15:20 with 15s refresh and 3s threshold
+        self.assertEqual(RBC.CLOSE_STOP_HHMM, "1521")
+        self.assertEqual(RBC.CLOSE_PER_CODE_SECONDS, 15.0)
+
+        # Task 4a: spread_blackbox on_quote must not block on _LOCK when quote_queue is active
+        old_qq = SB._STATE.get("quote_queue")
+        SB._STATE["quote_queue"] = _q.Queue(maxsize=16)
+        ready = _th.Event()
+        release = _th.Event()
+        def _hold():
+            with SB._LOCK:
+                ready.set()
+                release.wait(2.0)
+        t = _th.Thread(target=_hold, daemon=True)
+        t.start()
+        ready.wait(1.0)
+        try:
+            SB.on_quote("coin", "KRW-BTC", 100.0, 101.0, 1700000000.0, 1.0, 1.0)
+            self.assertEqual(SB._STATE["quote_queue"].qsize(), 1)
+        finally:
+            release.set()
+            t.join(1.0)
+            SB._STATE["quote_queue"] = old_qq
+
+        # Task 4b & 4c: coin/ma REST exit fallback exists & compound: true
+        self.assertTrue(callable(getattr(CMA, "_fetch_upbit_rest_book", None)))
+        self.assertIn(("coin", "ma"), M.COMPOUND_STRATEGIES)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

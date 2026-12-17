@@ -832,10 +832,54 @@ def _take_levels(levels,desired):
     return used,(gross/used if used>0 else Decimal(0))
 
 
+_REST_BOOK_CACHE = {}
+_REST_BOOK_LOCK = threading.Lock()
+
+
+def _fetch_upbit_rest_book(symbol, now):
+    """Official Upbit public REST orderbook fallback for HELD_EXIT when WS orderbook is stale (throttled >=1.5s/symbol)."""
+    mono = time.monotonic()
+    with _REST_BOOK_LOCK:
+        cached = _REST_BOOK_CACHE.get(symbol)
+        if cached and mono - cached[0] < 1.5:
+            return cached[1]
+    res = None
+    try:
+        import urllib.request
+        url = f"https://api.upbit.com/v1/orderbook?markets={symbol}"
+        req = urllib.request.Request(url, headers={"User-Agent": "artitrade", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            if getattr(resp, "status", 200) == 200:
+                arr = json.loads(resp.read().decode("utf-8"))
+                if isinstance(arr, list) and arr and isinstance(arr[0], dict):
+                    units = arr[0].get("orderbook_units") or []
+                    if units:
+                        top = units[0]
+                        bid = float(top.get("bid_price") or 0)
+                        bid_sz = float(top.get("bid_size") or 0)
+                        ask = float(top.get("ask_price") or 0)
+                        ask_sz = float(top.get("ask_size") or 0)
+                        if bid > 0 and bid_sz > 0:
+                            res = {
+                                "market": symbol, "bid": bid, "bid_size": bid_sz,
+                                "ask": ask if ask > 0 else bid, "ask_size": ask_sz,
+                                "timestamp": int(arr[0].get("timestamp") or int(now.timestamp() * 1000)),
+                                "received_at": now.isoformat(), "units": units,
+                                "source": "UPBIT_REST_ORDERBOOK_FALLBACK",
+                            }
+    except Exception:
+        res = None
+    with _REST_BOOK_LOCK:
+        _REST_BOOK_CACHE[symbol] = (time.monotonic(), res)
+    return res
+
+
 def _process_v067_exits(self,book,now):
     from d_upbit import dec,qty_floor,MIN_VIRTUAL_ORDER_KRW
     if not isinstance(book,dict):return
     symbol=str(book.get('market') or '')
+    from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction or REST call for a market nobody holds
+    if nobody_holds(self,symbol):return
     trade=_recent_trade(self,symbol,now)
     # Same authentic Upbit bid/depth as before: no synthetic sale on reconnect.
     status,evidence=book_sell_evidence(book,now)
@@ -847,8 +891,13 @@ def _process_v067_exits(self,book,now):
         # below it count, and a live trade (fresh_rule print_ok) is required. Audited as MA_V152_STALE_BOOK_EXIT.
         stale_trade=trade;status='OK'
     if status!='OK':
-        _v014_exit_block(self,symbol,now,status,evidence)
-        return
+        # 2026-12-17 work order #4: when WS orderbook is stale for a held position, fall back to 1 official Upbit REST orderbook inquiry.
+        rest_book=_fetch_upbit_rest_book(symbol,now)
+        if rest_book is not None:
+            book=rest_book;status='OK';stale_trade=None
+        else:
+            _v014_exit_block(self,symbol,now,status,evidence)
+            return
     try:
         bid=dec(book['bid']);bid_qty=dec(book['bid_size'])
         if stale_trade is not None:bid=min(bid,dec(str(stale_trade)))

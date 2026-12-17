@@ -27,8 +27,8 @@ CACHE_SECONDS = 2.0
 REST_API = "ka10004"
 REST_PATH = "/api/dostk/mrkcond"
 CLOSE_START_HHMM = "1505"
-CLOSE_STOP_HHMM = "1519"
-CLOSE_PER_CODE_SECONDS = 60.0
+CLOSE_STOP_HHMM = "1521"
+CLOSE_PER_CODE_SECONDS = 15.0
 
 _STATE = {"installed": False, "lock": threading.Lock(), "last_call": 0.0, "cache": {}, "done": {}, "nofire": {}, "closes": {}, "threads": set(),
           "stats": {"inquiries": 0, "ok": 0, "invalid": 0, "price_outside_book": 0, "errors": 0, "throttled_cached": 0,
@@ -208,13 +208,14 @@ def ma_pass(runner, now=None):
     if not frames:
         return 0
     if not __import__("fresh_rule_v0680").alive("stock"):
-        # 0.8.0 (owner 2026-11-29): only while the connection is normal (network + broker stream); otherwise no inquiry, and the reason is visible.
-        for frame, remain, finish in frames:
-            token = ("MA_SKIP", frame, finish.isoformat())
-            if token not in _STATE["done"]:
-                _STATE["done"][token] = None
-                mastock._record_v076_stock_ma("__ENGINE__", frame, finish.isoformat(), "MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE")
-        return 0
+        # 2026-12-17 work order #3: when WS stream is transiently reconnecting, fall back to official REST ka10004 if runner.api is available.
+        if getattr(runner, "api", None) is None:
+            for frame, remain, finish in frames:
+                token = ("MA_SKIP", frame, finish.isoformat())
+                if token not in _STATE["done"]:
+                    _STATE["done"][token] = None
+                    mastock._record_v076_stock_ma("__ENGINE__", frame, finish.isoformat(), "MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE")
+            return 0
     codes = sorted(screening_codes(runner, service))
     for code in codes:
         with runner._quote_lock:
@@ -319,7 +320,7 @@ def close_pass(close_runner, stock_runner, now=None):
         except (KeyError, ValueError, TypeError):
             continue
         book = close_runner.books.snapshot(code)
-        if __import__('fresh_rule_v0680').print_ok(trade_age) and __import__('fresh_rule_v0680').book_ok(book["age"], "stock", 2.0):
+        if __import__('fresh_rule_v0680').print_ok(trade_age) and __import__('fresh_rule_v0680').book_ok(book["age"], "stock", 3.0):
             continue
         token = ("CLOSE", code, int(time.time() // CLOSE_PER_CODE_SECONDS))
         snap = confirm(stock_runner, code, live["price"], token, now)
@@ -357,6 +358,13 @@ def install():
         return
     import d_live
     import market_trend_runtime_v043 as runtime
+    try:
+        import at_close_engine as _ace
+        sys_cfg = (_ace.DEFAULT_PARAMS or {}).get("SYSTEM")
+        if isinstance(sys_cfg, dict):
+            sys_cfg["commit_book_age_max_sec"] = 3.0
+    except Exception:
+        pass
     native_workers = d_live.LivePaperRunner._start_market_workers
 
     def _start_market_workers(self):

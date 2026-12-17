@@ -898,6 +898,20 @@ class Preplanner:
             filled_before=sum(int(o.filled) for o in mine)
             if not place_only:
                 live=lambda: [o for o in mine if o.state in ACTIVE and int(o.filled)<int(o.requested)]
+                # 2026-12-17 work order #1: when L1 limit is unfilled and live ask is 1-2 ticks above it, requote within +2 ticks of condition price.
+                cond_cap=int(plus_ticks(int(ladder["condition_price"]),2))
+                mkt_ask=int(ask) if int(ask)>0 else int(last)
+                if mkt_ask>0:
+                    for o in live():
+                        if str(o.purpose).endswith("_L1") and int(o.filled)==0 and int(o.limit)<mkt_ask<=min(int(plus_ticks(int(o.limit),2)),cond_cap):
+                            need_extra=(mkt_ask-int(o.limit))*int(o.requested)*(1.0+float(engine.cfg.buy_fee))
+                            if engine.cash-engine._reserved_cash()>=need_extra:
+                                old_lim=int(o.limit)
+                                o.limit=mkt_ask
+                                o.reference=max(int(o.reference),mkt_ask)
+                                plan["limit_price"]=max(int(plan.get("limit_price") or 0),mkt_ask)
+                                engine._log(code,"GMO_L1_REQUOTE_2TICKS",f"order={o.id} {old_lim}->{mkt_ask} cond_cap={cond_cap}",at.isoformat())
+                                changed=True
                 if venue=="KRX" and not immediate:
                     if q is not None and not self._tick_already_matched(code,tick):
                         engine.paper_match(q)               # a rung at or above the displayed ask: fresh 0D + fresh 0B (unchanged matcher)
