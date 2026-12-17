@@ -319,6 +319,22 @@ class LiveMirror:
                 self._last_ledger_kst = now_k
                 self._last_ledger_bytes = len(payload.encode("utf-8"))
             _atomic_write_text(folder / "ledger_summary.json", json.dumps(summary, ensure_ascii=False, indent=2))
+            snap_d = snapshot if isinstance(snapshot, dict) else {}
+            diag = {
+                "updated_kst": now_k,
+                "version": PC_HOST_VERSION,
+                "snap_keys": sorted(snap_d.keys())[:30],
+                "started": snap_d.get("started"),
+                "engine_initialized": snap_d.get("engine_initialized"),
+                "snap_error": snap_d.get("error") or snap_d.get("_snap_error") or "",
+                "snap_detail": str(snap_d.get("detail") or "")[:200],
+                "snap_fallback": bool(snap_d.get("_snap_fallback")),
+                "coin": snap_d.get("coin"),
+                "stock": snap_d.get("stock"),
+                "stock_feed": snap_d.get("stock_feed"),
+                "startup_preload_v081": snap_d.get("startup_preload_v081"),
+            }
+            _atomic_write_text(folder / "runtime_diag_live.json", json.dumps(diag, ensure_ascii=False, indent=2, default=str))
             self._write_status_file(folder)
         except Exception:
             pass

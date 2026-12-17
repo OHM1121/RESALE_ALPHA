@@ -77,6 +77,13 @@ def _clean_worker_env() -> dict:
 
 def run_worker(token: str, ppid: int = 0) -> int:
     """Entry point for `--engine-worker`: runs EngineHost + Bridge in an isolated process."""
+    if os.name == "nt":
+        try:
+            import asyncio as _aio
+            if hasattr(_aio, "WindowsSelectorEventLoopPolicy"):
+                _aio.set_event_loop_policy(_aio.WindowsSelectorEventLoopPolicy())
+        except Exception:
+            pass
     from .secrets_store import Secrets
     from .host import EngineHost
     from .bridge import Bridge
@@ -89,12 +96,67 @@ def run_worker(token: str, ppid: int = 0) -> int:
     rec_cache = {"etag": "", "data": None, "at": 0.0}
     rec_gen = [0]
     rec_lock = threading.Lock()
+    snap_cache = {"data": None, "at": 0.0}
+    snap_cache_lock = threading.Lock()
     stop_evt = threading.Event()
 
     def _invalidate_records():
         """Lock-free cache invalidation so fast RPCs (strategy_pause, manual_paper_sell, etc.) never block behind a slow hub_records_ui scan."""
         rec_gen[0] += 1
         rec_cache["at"] = 0.0
+
+    def _fallback_live_snapshot(err_text: str = "") -> dict:
+        """Zero-I/O in-memory fallback snapshot directly from android_live_bridge._RUNTIME when full snapshot() errors/blocks on G:."""
+        out = {"ok": True, "started": bool(host.started), "engine_initialized": bool(host.started), "_snap_fallback": True}
+        if err_text:
+            out["_snap_error"] = err_text[:200]
+        try:
+            import android_live_bridge as _alb
+            rt = getattr(_alb, "_RUNTIME", None)
+            if rt is not None:
+                now_m = time.monotonic()
+                cr = getattr(rt, "coin_runner", None)
+                sr = getattr(rt, "stock_runner", None)
+                q_ts = float(getattr(cr, "_last_ws_quote", 0) or 0) if cr else 0.0
+                f_ts = float(getattr(cr, "_ws_last_frame", 0) or 0) if cr else 0.0
+                c_on = bool(cr is not None and getattr(cr, "_ws_connected", False) and f_ts > 0 and 0 <= now_m - f_ts <= 20.0 and q_ts > 0 and 0 <= now_m - q_ts <= 20.0)
+                s_on = bool(sr is not None and getattr(sr, "_confirmed_ws_session", False))
+                out["started"] = bool(getattr(rt, "started", host.started))
+                out["engine_initialized"] = out["started"]
+                out["coin"] = {"connected": c_on, "status": str(getattr(cr, "status", "") or "") if cr else ""}
+                out["stock"] = {"connected": s_on, "status": str(getattr(sr, "status", "") or "") if sr else ""}
+                out["stock_feed"] = {
+                    "ws_session_confirmed": s_on,
+                    "subscribed": len(getattr(sr, "subscriptions", []) or []) if sr else 0,
+                    "receive_queue_depth": getattr(sr, "_feed_message_queue", None).qsize() if sr is not None and getattr(sr, "_feed_message_queue", None) is not None else 0,
+                    "receive_max_lag_ms": round(float(getattr(sr, "_feed_lag_max_ms", 0) or 0), 1) if sr else 0.0,
+                }
+                out["startup_preload_v081"] = {
+                    "updated_at_ms": int(time.time() * 1000),
+                    "engine_initialized": out["started"],
+                    "coin": {"ws_ready": c_on, "subscriptions_requested": len(getattr(cr, "tracked", []) or []) if cr else 0},
+                    "stock": {"ws_ready": s_on, "subscriptions": len(getattr(sr, "subscriptions", []) or []) if sr else 0},
+                }
+        except Exception:
+            pass
+        return out
+
+    def _get_snapshot_cached():
+        now = time.monotonic()
+        cached = snap_cache["data"]
+        if cached is not None and (now - snap_cache["at"]) < 2.0:
+            return cached
+        with snap_cache_lock:
+            now = time.monotonic()
+            if snap_cache["data"] is not None and (now - snap_cache["at"]) < 2.0:
+                return snap_cache["data"]
+            res = bridge.snapshot()
+            if not isinstance(res, dict) or res.get("error"):
+                err_txt = f"{res.get('error', '')} {res.get('detail', '')}".strip() if isinstance(res, dict) else "INVALID_SNAPSHOT"
+                res = _fallback_live_snapshot(err_txt)
+            snap_cache["data"] = res
+            snap_cache["at"] = time.monotonic()
+            return res
 
     def _on_stage(pct, text):
         with state_lock:
@@ -149,7 +211,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
             host.recheck()
             return {"ok": True}
         if method == "snapshot":
-            return bridge.snapshot()
+            return _get_snapshot_cached()
         if method == "hub_records_ui":
             return _get_records_cached("", force=True).get("records") or {}
         if method == "hub_records_ui_if_changed":

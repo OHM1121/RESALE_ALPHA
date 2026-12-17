@@ -157,19 +157,26 @@ class MainWindow(QtWidgets.QMainWindow):
             elif d.get("cached"): txt, col = "캐시 표시 · 엔진 시작 중…", T.WAIT
             else: txt, col = "엔진 확인 중…", T.MUTED
             self.engine_lbl.setText(txt); self.engine_lbl.setStyleSheet(f"color:{col};background:transparent;")
-        self._chips(snap)
+        self._chips(snap, d.get("records"))
         if self.current == "settings": self._update_settings_info(d)
-    def _chips(self, snap, force=False):
+    def _chips(self, snap, rec=None, force=False):
         snap = snap if isinstance(snap, dict) else {}
+        rec = rec if isinstance(rec, dict) else {}
+        health = rec.get("market_feed_health_v004") if isinstance(rec.get("market_feed_health_v004"), dict) else (snap.get("market_feed_health_v004") if isinstance(snap.get("market_feed_health_v004"), dict) else {})
+        ch = health.get("coin") if isinstance(health.get("coin"), dict) else {}
+        sh = health.get("stock") if isinstance(health.get("stock"), dict) else {}
         pre = snap.get("startup_preload_v081") if isinstance(snap.get("startup_preload_v081"), dict) else {}
         pre_c = pre.get("coin") if isinstance(pre.get("coin"), dict) else {}
         pre_s = pre.get("stock") if isinstance(pre.get("stock"), dict) else {}
         sfeed = snap.get("stock_feed") if isinstance(snap.get("stock_feed"), dict) else {}
-        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or (self.hub and getattr(self.hub, "host", None) and getattr(self.hub.host, "started", False)))
+        ch_age = ch.get("last_ws_quote_age_sec")
+        ch_ws_ok = bool(ch.get("ws_connected") and (ch_age is None or float(ch_age) < 30.0))
+        sh_ws_ok = bool(sh.get("ws_registered"))
+        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or ch_ws_ok or sh_ws_ok or (self.hub and getattr(self.hub, "host", None) and getattr(self.hub.host, "started", False)))
         coin_st = snap.get("coin") if isinstance(snap.get("coin"), dict) else None
         stock_st = snap.get("stock") if isinstance(snap.get("stock"), dict) else None
-        coin_on = bool((coin_st and coin_st.get("connected")) or pre_c.get("ws_ready"))
-        stock_on = bool((stock_st and stock_st.get("connected")) or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed"))
+        coin_on = bool((coin_st and coin_st.get("connected")) or pre_c.get("ws_ready") or ch_ws_ok)
+        stock_on = bool((stock_st and stock_st.get("connected")) or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed") or sh_ws_ok)
         stock_sess_req = pre_s.get("session_required")
         live_key = (self.demo, started, coin_on, stock_on, stock_sess_req)
         now = time.monotonic()

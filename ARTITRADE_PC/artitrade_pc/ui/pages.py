@@ -768,21 +768,28 @@ class LinkPage(Page):
         import json
         from .. import paths
         snap = d.get("snapshot") or {}; rec = d.get("records") or {}; health = rec.get("market_feed_health_v004") or {}
+        if not isinstance(health, dict) or not health:
+            health = snap.get("market_feed_health_v004") if isinstance(snap.get("market_feed_health_v004"), dict) else {}
         pre = snap.get("startup_preload_v081") if isinstance(snap.get("startup_preload_v081"), dict) else {}
         pre_c = pre.get("coin") if isinstance(pre.get("coin"), dict) else {}
         pre_s = pre.get("stock") if isinstance(pre.get("stock"), dict) else {}
-        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized"))
         coin_st = snap.get("coin") if isinstance(snap.get("coin"), dict) else {}
         stock_st = snap.get("stock") if isinstance(snap.get("stock"), dict) else {}
         sfeed = snap.get("stock_feed") if isinstance(snap.get("stock_feed"), dict) else {}
         ch = health.get("coin") if isinstance(health.get("coin"), dict) else {}
         sh = health.get("stock") if isinstance(health.get("stock"), dict) else {}
+        sdiag = (rec.get("stock") or {}).get("display_quote_diagnostic_v066") if isinstance(rec.get("stock"), dict) else {}
+        if not isinstance(sdiag, dict): sdiag = {}
         try: ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
         except Exception: ls = {}
         errs = [e for e in (snap.get("errors") or []) if isinstance(e, dict)]
-        coin_on = bool(coin_st.get("connected") or pre_c.get("ws_ready"))
-        stock_on = bool(stock_st.get("connected") or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed"))
-        sig = (started, coin_on, stock_on, str(ls), len(errs), str(ch)[:200], str(sh)[:200], str(sfeed)[:180], pre_c.get("subscriptions_requested"), pre_s.get("subscriptions"))
+        ch_age = ch.get("last_ws_quote_age_sec")
+        ch_ws_ok = bool(ch.get("ws_connected") and (ch_age is None or float(ch_age) < 30.0))
+        sh_ws_ok = bool(sh.get("ws_registered") or sdiag.get("connected"))
+        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or ch_ws_ok or sh_ws_ok or (not d.get("cached") and bool(health)))
+        coin_on = bool(coin_st.get("connected") or pre_c.get("ws_ready") or ch_ws_ok)
+        stock_on = bool(stock_st.get("connected") or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed") or sh_ws_ok)
+        sig = (started, coin_on, stock_on, str(ls), len(errs), str(ch)[:220], str(sh)[:220], str(sfeed)[:180], pre_c.get("subscriptions_requested"), pre_s.get("subscriptions"), sdiag.get("captured_stock_venue_pairs"))
         if sig == self._sig: return
         self._sig = sig
         clear_layout(self.body)
@@ -818,11 +825,14 @@ class LinkPage(Page):
         self.body.addLayout(top_row)
         self.body.addWidget(heading("시장별 시세 · 작업량", T.COIN))
         det_row = QtWidgets.QHBoxLayout(); det_row.setSpacing(12)
-        coin_subs = int(pre_c.get("subscriptions_requested") or (M.num(ch, "subscribed", "symbols", "count") if M.finite(M.num(ch, "subscribed", "symbols", "count")) else 0))
-        stock_subs = int(sfeed.get("subscribed") or pre_s.get("subscriptions") or (M.num(sh, "subscribed", "symbols") if M.finite(M.num(sh, "subscribed", "symbols")) else 0))
+        coin_subs = int(ch.get("active_ticker_count") or ch.get("requested_ticker_count") or pre_c.get("subscriptions_requested") or 0)
+        stock_subs = int(sfeed.get("subscribed") or pre_s.get("subscriptions") or sdiag.get("captured_stock_venue_pairs") or 0)
+        coin_lat = (float(ch_age) * 1000.0) if ch_age not in (None, "") else None
         stock_lat = sfeed.get("receive_max_lag_ms")
+        if stock_lat in (None, "") and sh.get("last_0b_exchange_age_sec") not in (None, ""):
+            stock_lat = float(sh.get("last_0b_exchange_age_sec")) * 1000.0
         for title, acc, st_d, h_d, on_flag, sub_n, q_n, lat_override in (
-            ("코인 · 업비트 / 바이비트", T.COIN, coin_st, ch, coin_on, coin_subs, q_coin, None),
+            ("코인 · 업비트 / 바이비트", T.COIN, coin_st, ch, coin_on, coin_subs, q_coin, coin_lat),
             ("주식 · 키움", T.STOCK, stock_st, sh, stock_on, stock_subs, q_stock, stock_lat),
         ):
             dc, dl = card(margins=(16, 12, 16, 12), spacing=8)
