@@ -423,7 +423,8 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         self.assertIn("markets", got.get("state") or {})
 
         # Verify engine_rpc.py never acquires rec_lock inside action/read dispatchers
-        rpc_src = Path("ARTITRADE_PC/artitrade_pc/engine_rpc.py").read_text(encoding="utf-8")
+        pc_root = Path(__file__).resolve().parents[1]
+        rpc_src = (pc_root / "artitrade_pc/engine_rpc.py").read_text(encoding="utf-8")
         self.assertNotIn('with rec_lock: rec_cache["at"] = 0.0', rpc_src)
         self.assertIn("def _invalidate_records():", rpc_src)
 
@@ -434,16 +435,17 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
     def test_preload_gates_on_engine_ready_and_parallel_prewarm(self):
         """PreloadCover must wait for engine boot 'ready' (no 60ms early dismiss), and worker prewarm must start before MainWindow."""
         from pathlib import Path
-        fs_src = Path("ARTITRADE_PC/artitrade_pc/ui/feature_system.py").read_text(encoding="utf-8")
+        pc_root = Path(__file__).resolve().parents[1]
+        fs_src = (pc_root / "artitrade_pc/ui/feature_system.py").read_text(encoding="utf-8")
         self.assertNotIn("def _fast_warm", fs_src)
         self.assertIn("def _on_boot_signal", fs_src)
         self.assertIn('if st == "ready":', fs_src)
 
-        app_src = Path("ARTITRADE_PC/artitrade_pc/app.py").read_text(encoding="utf-8")
+        app_src = (pc_root / "artitrade_pc/app.py").read_text(encoding="utf-8")
         self.assertIn("host.prewarm_async()", app_src)
         self.assertLess(app_src.index("host.prewarm_async()"), app_src.index("MainWindow("))
 
-        guard_src = Path("ARTITRADE_PC/artitrade_pc/guard.py").read_text(encoding="utf-8")
+        guard_src = (pc_root / "artitrade_pc/guard.py").read_text(encoding="utf-8")
         self.assertIn("migrations_done_epoch", guard_src)
         self.assertIn("ledger_rollback_guard_v002", guard_src)
 
