@@ -67,7 +67,9 @@ class Bridge:
             if "ok" not in res: res = _err("MANUAL_SELL_RESULT_INVALID")
             res["elapsed_ms"] = int((time.time() - began) * 1000)
         res["request_id"] = rid; res["completed_at"] = int(time.time() * 1000); self.results[rid] = res; return res
-    def strategy_pause(self, request: dict): return self._call("strategy_pause_v0730", json.dumps(request))
+    def strategy_pause(self, request: dict):
+        lk = self.lock if isinstance(request, dict) and request.get("op") == "set" else self.snap_lock
+        return self._call("strategy_pause_v0730", json.dumps(request), lock=lk)
     def gmo_immediate_buy(self, code: str): return self._call("gmo_immediate_buy_v145", json.dumps({"code": code}))
     def set_trend_manual(self, market, enabled):
         if market not in ("stock", "coin"): return _err("INVALID_TREND_MARKET")

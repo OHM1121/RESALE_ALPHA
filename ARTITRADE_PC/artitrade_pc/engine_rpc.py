@@ -87,8 +87,14 @@ def run_worker(token: str, ppid: int = 0) -> int:
     state = {"boot": "idle", "pct": 5, "stage": "엔진 워커 준비 중…", "err": "", "fresh": False}
     state_lock = threading.Lock()
     rec_cache = {"etag": "", "data": None, "at": 0.0}
+    rec_gen = [0]
     rec_lock = threading.Lock()
     stop_evt = threading.Event()
+
+    def _invalidate_records():
+        """Lock-free cache invalidation so fast RPCs (strategy_pause, manual_paper_sell, etc.) never block behind a slow hub_records_ui scan."""
+        rec_gen[0] += 1
+        rec_cache["at"] = 0.0
 
     def _on_stage(pct, text):
         with state_lock:
@@ -116,11 +122,12 @@ def run_worker(token: str, ppid: int = 0) -> int:
         with rec_lock:
             now = time.monotonic()
             if force or rec_cache["data"] is None or (now - rec_cache["at"] >= 20.0):
+                gen_before = rec_gen[0]
                 data = bridge.hub_records_ui()
                 raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 rec_cache["etag"] = hashlib.sha256(raw).hexdigest()[:20]
                 rec_cache["data"] = data
-                rec_cache["at"] = now
+                rec_cache["at"] = time.monotonic() if rec_gen[0] == gen_before else 0.0
             if client_etag and client_etag == rec_cache["etag"]:
                 return {"unchanged": True, "etag": rec_cache["etag"]}
             return {"unchanged": False, "etag": rec_cache["etag"], "records": rec_cache["data"]}
@@ -154,15 +161,17 @@ def run_worker(token: str, ppid: int = 0) -> int:
             return bridge.score_snapshot()
         if method == "manual_paper_sell":
             res = bridge.manual_paper_sell(args[0])
-            with rec_lock: rec_cache["at"] = 0.0
+            _invalidate_records()
             return res
         if method == "strategy_pause":
-            res = bridge.strategy_pause(args[0])
-            with rec_lock: rec_cache["at"] = 0.0
+            req = args[0] if args else {}
+            res = bridge.strategy_pause(req)
+            if isinstance(req, dict) and req.get("op") == "set":
+                _invalidate_records()
             return res
         if method == "gmo_immediate_buy":
             res = bridge.gmo_immediate_buy(args[0])
-            with rec_lock: rec_cache["at"] = 0.0
+            _invalidate_records()
             return res
         if method == "set_trend_manual":
             return bridge.set_trend_manual(args[0], args[1])
@@ -174,7 +183,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
             return bridge.operation_settings()
         if method == "apply_operation":
             res = bridge.apply_operation(args[0])
-            with rec_lock: rec_cache["at"] = 0.0
+            _invalidate_records()
             return res
         if method == "export_bundle":
             return bridge.export_bundle(*args)
@@ -341,6 +350,7 @@ class RemoteBridge:
         self.results = {}
         self.sell_outstanding = 0
         self._last_good_snap = {}
+        self._last_pause_state = None
 
     def _rpc(self, method: str, *args, timeout: float = 90.0):
         cli = self.host._client
@@ -359,6 +369,9 @@ class RemoteBridge:
         if isinstance(r, dict) and not r.get("error"):
             if self.host.started: r["started"] = True
             self._last_good_snap = r
+            sp = r.get("strategy_pause")
+            if isinstance(sp, dict) and isinstance(sp.get("markets"), dict):
+                self._last_pause_state = sp
             return r
         if self.host.started and self.host._proc is not None and self.host._proc.poll() is None and self._last_good_snap:
             return dict(self._last_good_snap, started=True)
@@ -377,7 +390,11 @@ class RemoteBridge:
             return res
         finally:
             self.sell_outstanding -= 1
-    def strategy_pause(self, request: dict): return self._rpc("strategy_pause", request, timeout=20.0)
+    def strategy_pause(self, request: dict):
+        res = self._rpc("strategy_pause", request, timeout=20.0)
+        if isinstance(res, dict) and res.get("ok") and isinstance(res.get("state"), dict):
+            self._last_pause_state = res["state"]
+        return res
     def gmo_immediate_buy(self, code: str): return self._rpc("gmo_immediate_buy", code, timeout=30.0)
     def set_trend_manual(self, market, enabled): return self._rpc("set_trend_manual", market, bool(enabled), timeout=20.0)
     def set_live(self, market, enabled):

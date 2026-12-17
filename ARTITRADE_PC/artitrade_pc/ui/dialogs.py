@@ -69,11 +69,49 @@ def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: Non
         QtWidgets.QMessageBox.information(parent, title, msg); on_finished()
     run_bg(lambda: bridge.manual_paper_sell(req), done)
 
+def _initial_pause_state(bridge):
+    """Instant (<2ms) initial state for pause_dialog from RAM cache, last snapshot, or local strategy_pause_v0730.json."""
+    st = getattr(bridge, "_last_pause_state", None)
+    if isinstance(st, dict) and isinstance(st.get("markets"), dict):
+        return st
+    snap = getattr(bridge, "_last_good_snap", None)
+    if isinstance(snap, dict):
+        sp = snap.get("strategy_pause")
+        if isinstance(sp, dict) and isinstance(sp.get("markets"), dict):
+            return sp
+    try:
+        import json as _json
+        from .. import paths as _paths
+        p = _paths.ledger_dir() / "strategy_pause_v0730.json"
+        paused = {}
+        if p.is_file():
+            raw = _json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict) and isinstance(raw.get("paused"), dict):
+                paused = raw["paused"]
+        catalog = {
+            "coin": [("swap", "스와핑", ()), ("panic", "마켓패닉", ()), ("ma", "MA", ("5m", "30m", "60m", "day")), ("trend", "마켓트렌드", ("30m", "60m", "day"))],
+            "stock": [("ma", "MA", ("5m", "30m", "60m", "day")), ("trend", "마켓트렌드", ("30m", "60m", "day")), ("gmo", "수급매매", ()), ("close", "종가베팅", ())],
+        }
+        markets = {}
+        for m, items in catalog.items():
+            rows = []
+            for sid, lbl, frames in items:
+                whole = f"{m}/{sid}/*" in paused
+                rows.append({"id": sid, "label": lbl, "frames": list(frames), "paused": whole,
+                             "paused_frames": [f for f in frames if f"{m}/{sid}/{f}" in paused]})
+            markets[m] = rows
+        return {"version": "STRATEGY_PAUSE_V0730", "markets": markets, "_local": True}
+    except Exception:
+        return None
+
+
 def pause_dialog(parent, bridge):
     d = QtWidgets.QDialog(parent); d.setWindowTitle("전략 운영 (정지 · 재개)"); d.resize(520, 620); lay = QtWidgets.QVBoxLayout(d)
     note = QtWidgets.QLabel("체크 = 운영 중. 체크를 끄면 그 전략(또는 시간봉)은 새 매수대기·신규매수를 하지 않고, 이미 매수대기 중인 주문은 취소됩니다. 보유 종목의 매도는 계속 유지됩니다. 한 시간봉만 끄면 같은 전략의 다른 시간봉은 그 종목을 정상적으로 매수합니다."); note.setWordWrap(True); lay.addWidget(note)
-    area = QtWidgets.QScrollArea(); area.setWidgetResizable(True); host = QtWidgets.QWidget(); body = QtWidgets.QVBoxLayout(host); area.setWidget(host); lay.addWidget(area, 1); boxes = {}; syncing = [False]; status = QtWidgets.QLabel(""); lay.addWidget(status)
+    area = QtWidgets.QScrollArea(); area.setWidgetResizable(True); host = QtWidgets.QWidget(); body = QtWidgets.QVBoxLayout(host); area.setWidget(host); lay.addWidget(area, 1); boxes = {}; syncing = [False]; built = [False]; alive = [True]; status = QtWidgets.QLabel(""); lay.addWidget(status)
+    d.finished.connect(lambda _=0: alive.__setitem__(0, False))
     def sync(state):
+        if not alive[0]: return
         syncing[0] = True
         try:
             for market in ("coin", "stock"):
@@ -85,12 +123,19 @@ def pause_dialog(parent, bridge):
                         if fb: fb.setChecked(not whole and f not in (row.get("paused_frames") or [])); fb.setEnabled(not whole)
         finally: syncing[0] = False
     def send(market, sid, frame, running):
-        if syncing[0]: return
+        if syncing[0] or not alive[0]: return
+        status.setText("적용 중…")
         def done(res):
-            if res.get("ok") and res.get("state"): sync(res["state"]); status.setText("")
-            else: status.setText(f"변경 실패: {res.get('error', '')} {res.get('detail', '')}")
+            if not alive[0]: return
+            if res.get("ok") and res.get("state"): sync(res["state"]); status.setText("적용 완료")
+            else:
+                err = str(res.get("error") or "")
+                det = str(res.get("detail") or "")
+                status.setText(f"변경 실패: {err} {det}".strip())
         run_bg(lambda: bridge.strategy_pause({"op": "set", "market": market, "strategy": sid, "frame": frame or "*", "paused": not running}), done)
     def build(state):
+        if built[0] or not alive[0]: return
+        built[0] = True
         for market, title in (("coin", "코인 · 업비트"), ("stock", "주식")):
             h = QtWidgets.QLabel(title); h.setStyleSheet("font-weight:bold;font-size:13pt;padding-top:10px;color:#8fb8ff;"); body.addWidget(h)
             for row in (state.get("markets") or {}).get(market, []):
@@ -105,9 +150,25 @@ def pause_dialog(parent, bridge):
                     fb = QtWidgets.QCheckBox(f"    {lbl_txt} · {ftxt}"); fb.setChecked(not row.get("paused") and f not in (row.get("paused_frames") or [])); fb.setEnabled(not row.get("paused"))
                     boxes[(market, sid, f)] = fb; fb.toggled.connect(lambda on, m=market, s=sid, fr=f: send(m, s, fr, on)); body.addWidget(fb)
         body.addStretch(1)
+    init_state = _initial_pause_state(bridge)
+    if init_state:
+        build(init_state)
+        if init_state.get("_local"):
+            status.setText("엔진 상태 동기화 중…")
     def loaded(res):
-        if res.get("ok") and res.get("state"): build(res["state"])
-        else: body.addWidget(QtWidgets.QLabel("\n전략 운영 상태를 아직 읽지 못했습니다. 엔진이 시작된 뒤 다시 열어 주세요."))
+        if not alive[0]: return
+        if res.get("ok") and res.get("state"):
+            if built[0]: sync(res["state"])
+            else: build(res["state"])
+            status.setText("")
+        else:
+            err = str(res.get("error") or "")
+            det = str(res.get("detail") or "")
+            if built[0]:
+                status.setText("저장된 운영 설정 표시 중 · 엔진 동기화 대기" if err == "ENGINE_NOT_READY" else f"엔진 동기화 지연 ({err})")
+            else:
+                msg = "\n엔진이 아직 시작 중입니다. 잠시 후 다시 열어 주세요." if err == "ENGINE_NOT_READY" else f"\n전략 운영 상태 조회 실패 ({err} {det})"
+                body.addWidget(QtWidgets.QLabel(msg))
     run_bg(lambda: bridge.strategy_pause({"op": "get"}), loaded); close = QtWidgets.QPushButton("닫기"); close.clicked.connect(d.accept); lay.addWidget(close); d.exec()
 
 def keys_dialog(parent, secrets, on_saved):

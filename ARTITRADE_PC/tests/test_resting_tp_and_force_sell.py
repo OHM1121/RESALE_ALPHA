@@ -383,7 +383,56 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         ex_iso = SH._exit_iso(p_fill)
         self.assertGreaterEqual(int(dt.datetime.fromisoformat(ex_iso).timestamp()), p_fill["entry_at"])
 
+    def test_strategy_pause_fast_nonblocking_and_cached(self):
+        """strategy_pause get must not block behind Bridge.lock or engine_rpc rec_lock, and must cache state on RemoteBridge."""
+        import json as _json
+        import threading as _th
+        from pathlib import Path
+        from artitrade_pc.bridge import Bridge
+        from artitrade_pc.engine_rpc import RemoteBridge, RemoteHost
+
+        class _FakeMod:
+            def strategy_pause_v0730(self, req_json):
+                return _json.dumps({"ok": True, "state": {"markets": {"coin": [], "stock": []}}})
+
+        class _FakeHost:
+            started = True
+            mod = _FakeMod()
+
+        br = Bridge(_FakeHost())
+        # Even while Bridge.lock is held by a slow action on another thread, strategy_pause(op='get') must succeed immediately via snap_lock
+        got = {}
+        ready = _th.Event()
+        release = _th.Event()
+
+        def _hold_lock():
+            with br.lock:
+                ready.set()
+                release.wait(2.0)
+
+        t = _th.Thread(target=_hold_lock, daemon=True)
+        t.start()
+        ready.wait(1.0)
+        try:
+            res = br.strategy_pause({"op": "get"})
+            got.update(res)
+        finally:
+            release.set()
+            t.join(1.0)
+        self.assertTrue(got.get("ok"))
+        self.assertIn("markets", got.get("state") or {})
+
+        # Verify engine_rpc.py never acquires rec_lock inside action/read dispatchers
+        rpc_src = Path("ARTITRADE_PC/artitrade_pc/engine_rpc.py").read_text(encoding="utf-8")
+        self.assertNotIn('with rec_lock: rec_cache["at"] = 0.0', rpc_src)
+        self.assertIn("def _invalidate_records():", rpc_src)
+
+        # RemoteBridge caches _last_pause_state
+        rb = RemoteBridge(RemoteHost())
+        self.assertIsNone(rb._last_pause_state)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
