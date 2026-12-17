@@ -1,7 +1,7 @@
 import json, os, pathlib, sys, time
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
-from .widgets import label
+from .widgets import label, fade_in
 from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage, WaitingPage, MarketPage, LinkPage, OperationPage, AnalysisPage
 from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
@@ -139,6 +139,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if d:
             page.update_data(d)
             if key == "settings": self._update_settings_info(d)
+        if prev != key:
+            fade_in(page, index=0, ms=160)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
     def _update_settings_info(self, d):
         snap = d.get("snapshot") or {}; started = bool(snap.get("started") or snap.get("engine_initialized"))

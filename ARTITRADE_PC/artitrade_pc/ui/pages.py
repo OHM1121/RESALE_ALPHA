@@ -1,6 +1,7 @@
 """Screens. Same information and visual language as the phone; layout adapts to the window width (14-inch laptop first)."""
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
+from .motion import Tween, decelerate
 from .widgets import label, card, Pill, GlideLabel, PnlSplit, Donut, Spark, PriceLadder, fade_in
 from .. import model as M
 
@@ -58,11 +59,20 @@ class Tile(QtWidgets.QFrame):
         self.strip.setText(f"보유 {st.held}건  ·  매도 {st.closed}건  ·  {win}" + (f"  ·  금고 {M.won(vault)}" if M.finite(vault) else ""))
 
 class RatioBar(QtWidgets.QWidget):
-    """Sleek two-tone horizontal proportion bar with left/right labels (R38: visual shapes instead of plain text)."""
+    """Sleek two-tone horizontal proportion bar with smooth Tween fill animation (R38: visual shapes instead of plain text)."""
     def __init__(self, left_col=T.PROFIT, right_col=T.LOSS):
-        super().__init__(); self.lc, self.rc = left_col, right_col; self.lv = self.rv = 0.0; self.lt = self.rt = ""; self.title = ""; self.setFixedHeight(32)
-    def set(self, title, left_val, right_val, left_text, right_text):
-        self.title, self.lv, self.rv, self.lt, self.rt = title, float(left_val or 0), float(right_val or 0), str(left_text), str(right_text); self.update()
+        super().__init__(); self.lc, self.rc = left_col, right_col; self.lv = self.rv = 0.0; self.lt = self.rt = ""; self.title = ""
+        self._progress = 1.0; self._sig = None; self._tw = Tween(self); self.setFixedHeight(32)
+    def set(self, title, left_val, right_val, left_text, right_text, animate=True):
+        lv, rv = float(left_val or 0), float(right_val or 0)
+        sig = (title, round(lv, 2), round(rv, 2), str(left_text), str(right_text))
+        if sig == self._sig: return
+        self._sig = sig; self.title, self.lv, self.rv, self.lt, self.rt = title, lv, rv, str(left_text), str(right_text)
+        if animate and (lv > 0 or rv > 0):
+            self._progress = 0.0; self.update()
+            self._tw.start(520, decelerate(1.6), lambda p: (setattr(self, "_progress", p), self.update()))
+        else:
+            self._tw.stop(); self._progress = 1.0; self.update()
     def paintEvent(self, e):
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w = self.width()
         p.setFont(T.app_font(8.5, True)); p.setPen(T.qc(T.MUTED)); p.drawText(0, 11, self.title)
@@ -70,11 +80,12 @@ class RatioBar(QtWidgets.QWidget):
         y, bh = 18, 9; tot = self.lv + self.rv
         p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor("#141b26")); p.drawRoundedRect(QtCore.QRectF(0, y, w, bh), 4.5, 4.5)
         if tot > 0:
-            lw = max(6.0 if self.lv > 0 else 0.0, w * (self.lv / tot))
-            if self.rv > 0 and lw > w - 6.0: lw = w - 6.0
-            if lw > 0: p.setBrush(QtGui.QColor(self.lc)); p.drawRoundedRect(QtCore.QRectF(0, y, lw, bh), 4.5, 4.5)
-            rw = w - lw - (2.0 if lw > 0 and self.rv > 0 else 0.0)
-            if self.rv > 0 and rw > 0: p.setBrush(QtGui.QColor(self.rc)); p.drawRoundedRect(QtCore.QRectF(w - rw, y, rw, bh), 4.5, 4.5)
+            eff_w = w * max(0.0, min(1.0, self._progress))
+            lw = max(6.0 if self.lv > 0 else 0.0, eff_w * (self.lv / tot))
+            if self.rv > 0 and lw > eff_w - 6.0: lw = max(0.0, eff_w - 6.0)
+            if lw > 0.5: p.setBrush(QtGui.QColor(self.lc)); p.drawRoundedRect(QtCore.QRectF(0, y, lw, bh), 4.5, 4.5)
+            rw = eff_w - lw - (2.0 if lw > 0 and self.rv > 0 else 0.0)
+            if self.rv > 0 and rw > 0.5: p.setBrush(QtGui.QColor(self.rc)); p.drawRoundedRect(QtCore.QRectF(w - rw, y, rw, bh), 4.5, 4.5)
 
 class HomePage(Page):
     open_strategy = QtCore.Signal(str, str)
@@ -379,7 +390,7 @@ class HoldingsPage(Page):
                 sbar = QtWidgets.QFrame(); sbar.setFixedSize(4, 16); sbar.setStyleSheet(f"background:{acc};border-radius:2px;"); st_top.addWidget(sbar)
                 st_top.addWidget(label(f"{title} 보유 합계", 11.2, bold=True)); st_top.addStretch(1)
                 s_tot = GlideLabel(17); s_tot.set(st.unrealized); st_top.addWidget(s_tot); sl.addLayout(st_top)
-                s_split = PnlSplit(rows=("평가손익",)); s_split.setFixedHeight(28); s_split.set([st.unrealized], scale, animate=False); sl.addWidget(s_split)
+                s_split = PnlSplit(rows=("평가손익",)); s_split.setFixedHeight(28); s_split.set([st.unrealized], scale, animate=True); sl.addWidget(s_split)
                 gw = sum(1 for p in st.positions if M.finite(M.pos_pnl(p)) and M.pos_pnl(p) > 0)
                 gl = sum(1 for p in st.positions if M.finite(M.pos_pnl(p)) and M.pos_pnl(p) < 0)
                 sl.addWidget(label(f"보유 {len(st.positions)}종목  ·  수익 {gw}건 / 손실 {gl}건", 9.0, muted=True))
@@ -624,7 +635,7 @@ class DailyPage(Page):
         for i, b in enumerate(wk):
             row_w = QtWidgets.QWidget(); rl = QtWidgets.QHBoxLayout(row_w); rl.setContentsMargins(0, 2, 0, 2); rl.setSpacing(10)
             dl = label(M.WEEKDAYS[i], 10.5, bold=True); dl.setFixedWidth(28); rl.addWidget(dl)
-            bar_w = PnlSplit(rows=("",)); bar_w.setFixedHeight(22); bar_w.set([b[1] if b[0] > 0 else float("nan")], max_abs, animate=False); rl.addWidget(bar_w, 1)
+            bar_w = PnlSplit(rows=("",)); bar_w.setFixedHeight(22); bar_w.set([b[1] if b[0] > 0 else float("nan")], max_abs, animate=True); rl.addWidget(bar_w, 1)
             cnt_l = label(f"{b[0]}건", 9.5, muted=True, align=QtCore.Qt.AlignRight); cnt_l.setFixedWidth(48); rl.addWidget(cnt_l)
             pct_s = f"{100.0 * b[1] / b[2]:+.2f}%" if b[2] > 0 else "—"
             pct_l = label(pct_s, 9.5, color=T.tone(b[1], b[0] > 0), bold=True, align=QtCore.Qt.AlignRight); pct_l.setFixedWidth(64); rl.addWidget(pct_l)
