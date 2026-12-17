@@ -145,7 +145,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pages["settings"].set_info(f"버전 {PC_HOST_VERSION} (PC)\n데이터 폴더: {paths.data_root()}\n원장 폴더: {paths.ledger_dir()}\n엔진: {'데모 데이터' if d.get('demo') else ('실행 중' if started else '확인 중')}\n마지막 갱신: {time.strftime('%H:%M:%S')}")
     def on_data(self, d):
         self.pages[self.current].update_data(d)
-        snap = d.get("snapshot") or {}; started = bool(snap.get("started") or snap.get("engine_initialized")); demo = bool(d.get("demo"))
+        snap = d.get("snapshot") or {}
+        pre = snap.get("startup_preload_v081") if isinstance(snap.get("startup_preload_v081"), dict) else {}
+        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or (self.hub and getattr(self.hub, "host", None) and getattr(self.hub.host, "started", False)))
+        demo = bool(d.get("demo"))
         eng_st = (demo, started, bool(d.get("cached")))
         if eng_st != self._last_engine_state:
             self._last_engine_state = eng_st
@@ -158,14 +161,19 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.current == "settings": self._update_settings_info(d)
     def _chips(self, snap, force=False):
         snap = snap if isinstance(snap, dict) else {}
-        started = bool(snap.get("started") or snap.get("engine_initialized"))
+        pre = snap.get("startup_preload_v081") if isinstance(snap.get("startup_preload_v081"), dict) else {}
+        pre_c = pre.get("coin") if isinstance(pre.get("coin"), dict) else {}
+        pre_s = pre.get("stock") if isinstance(pre.get("stock"), dict) else {}
+        sfeed = snap.get("stock_feed") if isinstance(snap.get("stock_feed"), dict) else {}
+        started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or (self.hub and getattr(self.hub, "host", None) and getattr(self.hub.host, "started", False)))
         coin_st = snap.get("coin") if isinstance(snap.get("coin"), dict) else None
         stock_st = snap.get("stock") if isinstance(snap.get("stock"), dict) else None
-        coin_on = bool(coin_st and coin_st.get("connected"))
-        stock_on = bool(stock_st and stock_st.get("connected"))
-        live_key = (self.demo, started, coin_on, stock_on)
+        coin_on = bool((coin_st and coin_st.get("connected")) or pre_c.get("ws_ready"))
+        stock_on = bool((stock_st and stock_st.get("connected")) or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed"))
+        stock_sess_req = pre_s.get("session_required")
+        live_key = (self.demo, started, coin_on, stock_on, stock_sess_req)
         now = time.monotonic()
-        if not force and live_key == self._last_chip_live_key and now - self._last_chip_read < 5.0: return
+        if not force and live_key == self._last_chip_live_key and now - self._last_chip_read < 1.0: return
         self._last_chip_read = now; self._last_chip_live_key = live_key
         try:
             ls = json.loads(json.loads((paths.state_dir() / "link_status_v0760.json").read_text(encoding="utf-8"))["state"])
@@ -176,8 +184,12 @@ class MainWindow(QtWidgets.QMainWindow):
                 for k in ("upbit", "kiwoom", "bybit"):
                     if vals[k] == "ok": vals[k] = "wait"
             else:
-                if not coin_on and vals["upbit"] == "ok": vals["upbit"] = "wait"
-                if not stock_on and vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
+                if coin_on: vals["upbit"] = "ok"
+                elif vals["upbit"] == "ok": vals["upbit"] = "wait"
+                if stock_on: vals["kiwoom"] = "ok"
+                elif stock_sess_req is False: vals["kiwoom"] = "closed"
+                elif vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
+                if vals["internet"] == "unk" and (coin_on or stock_on): vals["internet"] = "ok"
         state_tuple = tuple(vals[k] for k in ("internet", "upbit", "kiwoom", "bybit"))
         if state_tuple == self._last_chip_state: return
         self._last_chip_state = state_tuple

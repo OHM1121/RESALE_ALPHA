@@ -9,7 +9,7 @@ class Hub(QtCore.QObject):
     boot = QtCore.Signal(str, str)       # ("fresh" | "blocked" | "ready", detail): start-up gate of the ledger guards
     boot_stage = QtCore.Signal(int, str) # (percent 0..100, korean stage text) during cold engine startup
     updated = QtCore.Signal(dict)        # {"records": hub_records_ui tree, "snapshot": engine snapshot, "at": ms, "demo": bool, "error": str, "cached": bool}
-    def __init__(self, host=None, bridge=None, demo_file=None, records_every=30.0, snap_every=4.0):
+    def __init__(self, host=None, bridge=None, demo_file=None, records_every=45.0, snap_every=1.5):
         super().__init__(); self.host, self.bridge, self.demo_file = host, bridge, demo_file; self._stop = threading.Event(); self._t = None; self._gt = None
         self.records_every, self.snap_every = records_every, snap_every; self.last = {}; self._last_cache_save = 0.0
         self.overlays = []          # display-only post-processors fn(records, snapshot) (live price overlay); a failing one never stops the feed

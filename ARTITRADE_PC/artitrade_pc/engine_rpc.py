@@ -122,7 +122,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
         import hashlib
         with rec_lock:
             now = time.monotonic()
-            if force or rec_cache["data"] is None or (now - rec_cache["at"] >= 20.0):
+            if force or rec_cache["data"] is None or (now - rec_cache["at"] >= 40.0):
                 gen_before = rec_gen[0]
                 data = bridge.hub_records_ui()
                 raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")

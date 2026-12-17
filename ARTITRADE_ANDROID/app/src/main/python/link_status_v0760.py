@@ -210,7 +210,7 @@ def _loop(runtime_stop, report, clock=time.monotonic, sleep=None, sampler=sample
             step(clock, sampler, probe, session_open, publish, report, publish_pause, bybit_probe)
         except Exception:
             pass
-        if wait(10.0):
+        if wait(3.0):
             break
 
 
