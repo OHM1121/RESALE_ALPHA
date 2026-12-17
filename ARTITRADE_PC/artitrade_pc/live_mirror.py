@@ -27,11 +27,12 @@ ALLOWED_INTERVALS = (5, 15, 30, 60)
 MAX_SEEN = 5000
 
 README_TEXT = (
-    "ARTITRADE PC 실시간 로컬 저장 폴더 (자동 생성)\n"
-    "- errors_live.jsonl : 새 오류가 생길 때마다 실시간으로 추가 저장됩니다.\n"
-    "- errors_latest.json : 최근 오류 요약입니다.\n"
-    "- latest_ledger.zip : 실행 중인 원장을 안전하게(WAL-safe) 주기적으로 스냅샷한 최신 원장 파일입니다.\n"
-    "프로그램 안에서 추출 버튼을 누르지 않고 이 폴더의 파일만 바로 전달하시면 됩니다.\n"
+    "ARTITRADE PC 실시간 구글 드라이브 저장 폴더 (자동 생성)\n"
+    "- ledger_live.json : 전 전략 최신 원장(보유·대기·체결·지갑)이 변경될 때마다 실시간 자동 반영됩니다.\n"
+    "- ledger_summary.json : 전략별 손익·지갑·보유 요약 파일입니다.\n"
+    "- errors_live.jsonl / errors_coin_live.jsonl / errors_stock_live.jsonl : 새 오류 실시간 누적 기록입니다.\n"
+    "- errors_all_latest.json / errors_coin_latest.json / errors_stock_latest.json : 최근 오류 요약입니다.\n"
+    "- latest_ledger.zip : 수동 '지금 갱신' 시 생성되는 원본 SQLite 백업입니다.\n"
     "주의: API 키·비밀번호 등 민감한 정보는 포함되지 않습니다.\n"
 )
 
@@ -124,6 +125,10 @@ class LiveMirror:
         self._load_seen()
         self._error_total = len(self._seen_order)
         self._last_error_kst = ""
+        self._last_ledger_mono = 0.0
+        self._last_ledger_hash = ""
+        self._last_ledger_kst = ""
+        self._last_ledger_bytes = 0
         self._last_snap_ts = 0.0
         self._last_snap_kst = ""
         self._last_snap_bytes = 0
@@ -246,6 +251,7 @@ class LiveMirror:
                 for x in drop:
                     self._seen_set.discard(x)
             if not new_entries and (folder / "errors_all_latest.json").is_file():
+                self._sync_live_ledger(folder, records, snapshot)
                 return
             try:
                 folder.mkdir(parents=True, exist_ok=True)
@@ -268,9 +274,54 @@ class LiveMirror:
                 _atomic_write_text(folder / "errors_all_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
                 _atomic_write_text(folder / "errors_coin_latest.json", json.dumps(_latest_obj(rows_coin, "coin"), ensure_ascii=False, indent=2))
                 _atomic_write_text(folder / "errors_stock_latest.json", json.dumps(_latest_obj(rows_stock, "stock"), ensure_ascii=False, indent=2))
+                self._sync_live_ledger(folder, records, snapshot)
                 self._write_status_file(folder)
             except OSError:
                 pass
+
+    def _sync_live_ledger(self, folder: pathlib.Path, records, snapshot):
+        """Real-time lightweight JSON ledger mirror (ledger_live.json + ledger_summary.json):
+        writes read-only hub_records_ui (~1-5 MB instead of 3.9 GB ZIP) at most every 30s when changed."""
+        if not isinstance(records, dict) or not records:
+            return
+        now_m = time.monotonic()
+        if self._last_ledger_mono > 0.0 and (now_m - self._last_ledger_mono) < 30.0 and (folder / "ledger_live.json").is_file():
+            return
+        try:
+            raw_text = json.dumps(records, ensure_ascii=False, separators=(",", ":"), default=str)
+            digest = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()[:24]
+            self._last_ledger_mono = now_m
+            if digest == self._last_ledger_hash and (folder / "ledger_live.json").is_file() and (folder / "ledger_summary.json").is_file():
+                return
+            from . import model as M
+            now_k = _now_kst()
+            summary = {"updated_kst": now_k, "version": PC_HOST_VERSION, "strategies": {}}
+            for m in ("stock", "coin"):
+                for s, title in M.dashboard_list(m):
+                    st = M.calc_stats(records, m, s, snapshot)
+                    w = M.wallet_summary(records, m, s, st)
+                    summary["strategies"][f"{m}/{s}"] = {
+                        "title": title,
+                        "realized_pnl": round(st.realized) if M.finite(st.realized) else None,
+                        "unrealized_pnl": round(st.unrealized) if M.finite(st.unrealized) else None,
+                        "total_pnl": round(st.total) if M.finite(st.total) else None,
+                        "held": st.held,
+                        "pending": len(st.pending),
+                        "closed": st.closed,
+                        "win_pct": round(st.win, 2) if M.finite(st.win) else None,
+                        "wallet": {k: (round(v, 2) if isinstance(v, float) and M.finite(v) else (None if isinstance(v, float) else v)) for k, v in w.items()},
+                    }
+            folder.mkdir(parents=True, exist_ok=True)
+            self._ensure_readme(folder)
+            payload = '{"updated_kst":' + json.dumps(now_k) + ',"version":' + json.dumps(PC_HOST_VERSION) + ',"records":' + raw_text + "}"
+            if _atomic_write_text(folder / "ledger_live.json", payload):
+                self._last_ledger_hash = digest
+                self._last_ledger_kst = now_k
+                self._last_ledger_bytes = len(payload.encode("utf-8"))
+            _atomic_write_text(folder / "ledger_summary.json", json.dumps(summary, ensure_ascii=False, indent=2))
+            self._write_status_file(folder)
+        except Exception:
+            pass
 
     def snapshot_now(self, reason: str = "manual") -> dict:
         """Create a WAL-safe verified ledger snapshot and atomically replace latest_ledger.zip."""
@@ -377,6 +428,8 @@ class LiveMirror:
             "interval_min": cfg["interval_min"],
             "error_total": self._error_total,
             "last_error_kst": self._last_error_kst,
+            "last_ledger_kst": self._last_ledger_kst,
+            "last_ledger_bytes": self._last_ledger_bytes,
             "last_snapshot_kst": self._last_snap_kst,
             "last_snapshot_bytes": self._last_snap_bytes,
             "last_snapshot_sha256": self._last_snap_sha,

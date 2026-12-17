@@ -126,6 +126,29 @@ class LiveMirrorTests(unittest.TestCase):
         cfg2 = m.set_config(interval_min=999)
         self.assertEqual(cfg2["interval_min"], 30)
 
+    def test_ledger_json_is_mirrored_realtime_without_zip(self):
+        from artitrade_pc.live_mirror import LiveMirror
+
+        out_dir = pathlib.Path(self._tmp.name) / "ledger_live_out"
+        m = LiveMirror()
+        m.set_config(enabled=True, folder=str(out_dir))
+        rec = {
+            "stock": {"gmo": {"ledger": {"accounts": [{"tf": "gmo", "seed": 2000000, "cash": 1500000}], "positions": [], "pending": [], "executions": []}}},
+            "coin": {"swap": {"ledger": {"swap": {"seed": 2000000, "cash": 1200000, "invested": 800000, "pool": 50000}, "positions": [], "pending": [], "executions": []}}},
+        }
+        m.on_hub_data(rec, {"started": True, "errors": []})
+        self.assertTrue((out_dir / "ledger_live.json").is_file())
+        self.assertTrue((out_dir / "ledger_summary.json").is_file())
+        live = json.loads((out_dir / "ledger_live.json").read_text(encoding="utf-8"))
+        summary = json.loads((out_dir / "ledger_summary.json").read_text(encoding="utf-8"))
+        self.assertIn("records", live)
+        self.assertIn("stock/gmo", summary["strategies"])
+        self.assertIn("coin/swap", summary["strategies"])
+        self.assertEqual(summary["strategies"]["coin/swap"]["wallet"]["vault"], 50000.0)
+        st = m.status()
+        self.assertTrue(st["last_ledger_kst"])
+        self.assertGreater(st["last_ledger_bytes"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
