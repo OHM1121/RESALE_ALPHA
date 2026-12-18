@@ -1948,6 +1948,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_cpu_diet_v0331"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:feed_priority_v105"
     },
     {
@@ -2784,6 +2789,16 @@
       "from": "overlay:entry_rr_v0540",
       "kind": "import_or_dynamic_import",
       "to": "overlay:position_uid_v015"
+    },
+    {
+      "from": "overlay:feed_cpu_diet_v0331",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_gmo_runtime"
+    },
+    {
+      "from": "overlay:feed_cpu_diet_v0331",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:spread_blackbox_v0104"
     },
     {
       "from": "overlay:feed_priority_v105",
@@ -4528,6 +4543,11 @@
     {
       "from": "overlay:runtime_diag_v104",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_cpu_diet_v0331"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:feed_priority_v105"
     },
     {
@@ -6142,6 +6162,7 @@
         "entry_failure_audit_v075",
         "entry_plan_hooks_v107",
         "fast_strptime_v104",
+        "feed_cpu_diet_v0331",
         "feed_priority_v105",
         "feed_retry_v0710",
         "gmo_d1_preplan_v097",
@@ -6253,26 +6274,26 @@
       ],
       "monkeypatches": [
         {
-          "line": 298,
+          "line": 307,
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2797,
+          "line": 2806,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2798,
+          "line": 2807,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3069,
+          "line": 3078,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "7715d3be049055f9e2eed88d349109318de42c5a783312b28b439b5de7c5820c"
+      "sha256": "269018a90ef8051830e121ad1e80c50f775c9923a0aeb727c34e2d98b3ccb253"
     },
     {
       "defined_classes": [],
@@ -11469,6 +11490,7 @@
         "android_live_bridge",
         "collections",
         "datetime",
+        "feed_cpu_diet_v0331",
         "feed_priority_v105",
         "gc",
         "json",
@@ -11483,7 +11505,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9483ca4ba6ecdd92b40e0e0cac3cd790250be2294e02295bc531ad94e4964c6b"
+      "sha256": "498864b5329df3f7167fc83ac0faccdeb0ee7bb61f964ff4b35f1b88a842a896"
     },
     {
       "defined_classes": [
@@ -17264,13 +17286,61 @@
       "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
       "references": [],
       "sha256": "7b76a1173de4487cc9ebd8f2a0647bc2a3990df631d98e9efe00e1ffd406d4b7"
+    },
+    {
+      "defined_classes": [
+        "TapQueue"
+      ],
+      "defined_functions": [
+        "__init__",
+        "__len__",
+        "_background",
+        "_memo",
+        "_refresh",
+        "_set_native_priority",
+        "_stat_key",
+        "_try_calendar",
+        "_try_tap",
+        "drain",
+        "handler",
+        "in_session",
+        "index",
+        "install",
+        "patch_calendar",
+        "patch_spread_tap",
+        "put",
+        "run",
+        "stats",
+        "stock_message",
+        "sweep",
+        "wanted_priority"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:feed_cpu_diet_v0331",
+      "imports": [
+        "__future__",
+        "collections",
+        "ctypes",
+        "d_gmo_runtime",
+        "os",
+        "pathlib",
+        "spread_blackbox_v0104",
+        "sys",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "db5d8b4924d3745c51c66e88a73308e9942c5334a6a7c4504ec7e68aa3b2a508"
     }
   ],
   "schema": "ARTITRADE_FULL_SOURCE_GRAPH_V007",
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 210,
-    "total_nodes": 349
+    "overlay_python_files": 212,
+    "total_nodes": 351
   }
 }

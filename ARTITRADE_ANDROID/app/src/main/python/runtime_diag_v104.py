@@ -170,6 +170,11 @@ def cpu_row(previous, current, seconds):
         row["feed_priority"] = _fp.stats()
     except Exception:
         pass
+    try:
+        import feed_cpu_diet_v0331 as _fd                      # 0.3.31: memo hits / tap queue / thread priorities changed
+        row["feed_cpu_diet"] = _fd.stats()
+    except Exception:
+        pass
     return row
 
 

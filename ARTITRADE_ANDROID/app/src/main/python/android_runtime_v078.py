@@ -29,6 +29,15 @@ except Exception as _fp_exc:
         _core.__dict__.setdefault('_v105_feed_priority_error',repr(_fp_exc)[:200])
     except Exception:
         pass
+try:
+    # 0.3.31: the feed threads stop waiting for the GMO calendar lock (memoised closed-date lookups), the spread black box leaves the receiving thread, research threads yield the CPU (Windows)
+    import feed_cpu_diet_v0331 as _feed_cpu_diet_v0331
+    _feed_cpu_diet_v0331.install()
+except Exception as _fd_exc:
+    try:
+        _core.__dict__.setdefault('_v0331_feed_cpu_diet_error',repr(_fd_exc)[:200])
+    except Exception:
+        pass
 from android_sqlite_reader import db_rows
 from android_live_position_guard_v049 import (
     refuse_paper_sell_if_live_open, verified_gmo_live_quantity, UnsafePaperExit)
