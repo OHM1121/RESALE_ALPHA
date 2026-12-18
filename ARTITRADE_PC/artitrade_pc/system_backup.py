@@ -72,7 +72,13 @@ class _Engine:
     def __getattr__(self, name):
         import importlib
         mod = {"due_json": "android_daily_paper_backup_v003", "prepare": "android_daily_paper_backup_v003", "validate_backup_json": "android_ledger_backup"}[name]
-        return getattr(importlib.import_module(mod), name)
+        try: m = importlib.import_module(mod)
+        except ModuleNotFoundError:                                                  # engine dir missing from sys.path (e.g. worker started before host.start) - add it once and retry
+            import sys
+            ep = str(paths.engine_python_dir())
+            if ep not in sys.path: sys.path.insert(0, ep)
+            importlib.invalidate_caches(); m = importlib.import_module(mod)
+        return getattr(m, name)
 
 class DailyBackup:
     def __init__(self, engine=None, clock=time.time, cache_dir=None):
