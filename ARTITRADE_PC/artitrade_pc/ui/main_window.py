@@ -7,7 +7,7 @@ from . import dialogs
 from .. import paths, PC_HOST_VERSION, model as M
 
 NAV = [("home", "홈", None), ("holdings", "통합 보유종목", None), ("daily", "일별수익", None),
-       ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드", None),
+       ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/news", "뉴스매매", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드", None),
        ("sep", "코인", None), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
        ("sep", "분석 · 리서치", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
        ("sep", "가상 숏 · 임박", "collapsed"),
