@@ -96,6 +96,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
     rec_cache = {"etag": "", "data": None, "at": 0.0}
     rec_gen = [0]
     rec_lock = threading.Lock()
+    recheck_lock = threading.Lock()
     snap_cache = {"data": None, "at": 0.0}
     snap_cache_lock = threading.Lock()
     stop_evt = threading.Event()
@@ -208,7 +209,10 @@ def run_worker(token: str, ppid: int = 0) -> int:
             host.stop()
             return {"ok": True}
         if method == "recheck":
-            host.recheck()
+            if not recheck_lock.acquire(blocking=False):     # 0.3.34: a slow recheck is still running - never stack a second full ledger scan on top of it
+                return {"ok": True, "result": {"busy": True}}
+            try: host.recheck()
+            finally: recheck_lock.release()
             return {"ok": True}
         if method == "snapshot":
             return _get_snapshot_cached()

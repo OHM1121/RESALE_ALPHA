@@ -402,6 +402,19 @@ def _pause_state_safe():
 
 def _is_paused_frame(ps, m, s, tf=""):
     if not isinstance(ps, dict): return False
+    if isinstance(ps.get("markets"), dict):
+        # 0.3.34: the format the engine writes (STRATEGY_PAUSE_V0730: markets -> [{id, paused, frames, paused_frames}]),
+        # read the same way as the dashboard (strategy_board_model.strategy_stopped). The wallet read only an older
+        # shape, so stopped time frames were never seen: coin MA showed 7,000,000 seed instead of 4,000,000 (30m + day).
+        sid = "reference" if s == "general" else s
+        for row in ps["markets"].get(m) or []:
+            if not isinstance(row, dict) or row.get("id") != sid: continue
+            if row.get("paused"): return True
+            pf = {str(x) for x in (row.get("paused_frames") or [])}
+            if tf: return str(tf) in pf
+            fr = [str(x) for x in (row.get("frames") or [])]
+            return bool(fr) and all(f in pf for f in fr)
+        return False
     st = ps.get("state") if isinstance(ps.get("state"), dict) else ps
     mm = st.get(m) if isinstance(st.get(m), dict) else {}
     node = mm.get(s)
@@ -421,7 +434,7 @@ def wallet_summary(rec, m, s, st=None):
     if st is None: st = calc_stats(rec, m, s)
     ps = _pause_state_safe()
     strat_paused = _is_paused_frame(ps, m, s, "")
-    seed = cash = invested = vault = 0.0; seed_known = cash_known = False
+    seed = cash = invested = vault = 0.0; seed_known = cash_known = False; frame_unreal = 0.0; frame_cut = False
     sw = led.get("swap") if isinstance(led.get("swap"), dict) else None
     if sw and (m, s) == ("coin", "swap"):
         if not strat_paused:
@@ -444,7 +457,13 @@ def wallet_summary(rec, m, s, st=None):
             if finite(cv): cash += cv; cash_known = True
         if accts and active_accts == 0:
             strat_paused = True
+        frame_unreal = 0.0; frame_cut = False
         for p in st.positions:
+            ptf = str(p.get("tf") or p.get("timeframe") or p.get("frame") or "").lower() if isinstance(p, dict) else ""
+            if ptf and _is_paused_frame(ps, m, s, ptf):     # 0.3.34: a stopped frame's seed is left out, so its held position is left out too
+                frame_cut = True; continue
+            pu = _sum([p], False)
+            if finite(pu): frame_unreal += pu
             paid = num(p, "buy_amount", "gmo_cost_basis", "size")
             if not finite(paid):
                 e, q = pos_entry(p), pos_qty(p)
@@ -452,7 +471,7 @@ def wallet_summary(rec, m, s, st=None):
             if finite(paid) and paid > 0: invested += paid
     if strat_paused:
         seed = 0.0; cash = 0.0; seed_known = True; cash_known = True
-    unreal = st.unrealized if finite(st.unrealized) else 0.0
+    unreal = frame_unreal if frame_cut else (st.unrealized if finite(st.unrealized) else 0.0)
     equity = (cash + invested + unreal) if cash_known else (seed + (st.total if finite(st.total) else 0.0) if seed_known else float("nan"))
     roi = ((equity + vault - seed) / seed * 100.0) if (not strat_paused and seed_known and seed > 0 and finite(equity)) else float("nan")
     return {

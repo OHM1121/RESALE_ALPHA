@@ -14069,6 +14069,55 @@
       "UI_DASHBOARD_CARDS_V0240": "OK: additive overlay modules with kill switches (ARTITRADE_DISABLE_GC_JANITOR, ARTITRADE_DISABLE_UPBIT_PING_WIDEN, ARTITRADE_DISABLE_NEWS_RUNNER); diagnostics rows gain fields; UI pill / card order of checks and count boxes only; no trading rule, threshold, price or order path changed (news is PAPER).",
       "UI_RECORDS": "OK: additive overlay modules with kill switches (ARTITRADE_DISABLE_GC_JANITOR, ARTITRADE_DISABLE_UPBIT_PING_WIDEN, ARTITRADE_DISABLE_NEWS_RUNNER); diagnostics rows gain fields; UI pill / card order of checks and count boxes only; no trading rule, threshold, price or order path changed (news is PAPER)."
     }
+  },
+  {
+    "id": "ENGINE-ANSWER-BACKUP-WALLET-0334-01",
+    "issue": -10,
+    "family": "LEDGER_GUARD_BLOCK",
+    "found": "owner 2026-12-18 23:20 (0.3.32 screenshot 22:01 + 0.3.33): red banner 'engine start blocked - ledger guard refused: TimeoutError: timed out' again; daily backup failing again (GEM #015 1st priority); 계좌설정 seed change not shown in the strategy wallets",
+    "category": "FALSE_BLOCK_BACKUP_WALLET",
+    "title": "One verdict for engine errors (no answer = never a guard block, recheck keeps running); one root-file list for backup writer and checker; wallet reads the pause file in the engine's format",
+    "evidence": "Banner: hub._guard_loop turned the 600 s recheck's TimeoutError (engine busy, 120 s RPC deadline) into 'blocked' and stopped rechecking; 0.3.32 had fixed only the start path for ConnectionRefused/Reset. Backup: on 0.3.33 the module import works (23:18 stock attempt reached the engine module) but failed EXISTING_DAILY_ZIP_UNVERIFIED_NO_REPLACEMENT; validate_backup on the real 23:18 zip: 'Unexpected ledger backup path' for spread_blackbox_v0104.sqlite3 (writer list has it since 0.10.4, checker list did not); with the shared list the same real zip validates (70 files). Wallet: pause file is STRATEGY_PAUSE_V0730 (markets -> rows with paused_frames); model._is_paused_frame read only an older shape, so coin MA wallet seed 7,000,000 (5m + 30m + 60m + day) instead of 4,000,000 (30m + day); stock MA 8,000,000 instead of 2,000,000. Saved settings reach the engine (pc_state 20:44 == ANDROID_OPERATION_V074.json).",
+    "root": "Each caller decided on its own what an engine error means ('any exception = blocked'); the backup writer and checker kept two copies of one list; the wallet and the dashboard read the same pause file in two different ways. In all three a second copy of one decision drifted.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.34",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_PC/artitrade_pc/boot_verdict.py",
+      "ARTITRADE_PC/artitrade_pc/hub.py",
+      "ARTITRADE_PC/artitrade_pc/app.py",
+      "ARTITRADE_PC/artitrade_pc/engine_rpc.py",
+      "ARTITRADE_PC/artitrade_pc/ui/main_window.py",
+      "ARTITRADE_PC/artitrade_pc/model.py",
+      "ARTITRADE_ANDROID/app/src/main/python/android_ledger_backup.py"
+    ],
+    "data_touch": "Creates pc_state/engine_answer_v0334.json (recheck timing evidence, screen side only); backup ZIP content unchanged (the checker now accepts the file the writer already included); no ledger written",
+    "creates_files": true,
+    "nodes": [
+      "LEDGER_BACKUP_SPLIT_V0110"
+    ],
+    "tests": [
+      "ARTITRADE_PC/tests/test_v0334_boot_verdict.py",
+      "ARTITRADE_PC/tests/test_v0334_wallet_pause.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0334_backup_root_files.py"
+    ],
+    "notes": "UNVERIFIED until 0.3.34 runs: daily coin/stock backup success at the next due time; why one recheck took more than 120 s (now timed into engine_answer_v0334.json). A real guard refusal still blocks: the engine stops itself and the next recheck answers LEDGER_ROLLBACK_PREVIOUSLY_BLOCKED.",
+    "impact_reviewed": {
+      "ACTIVITY_UI": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "AI_RESEARCH": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "ANTI_ROLLBACK": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "BACKUP": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "BROKER_SELL_READONLY_V008": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "CANDIDATE_RESET_V0150": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "FRESH_EPOCH": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "HISTORY_RESET_V0140": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "LEDGER_UNBLOCK_V0850": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "POST_EXIT": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "PYTHON_RUNTIME": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed.",
+      "SQLITE_HEADER_GUARD_V095": "OK: ACTIVITY_UI / AI_RESEARCH / HISTORY_EXPORT / ANTI_ROLLBACK / FRESH_EPOCH / BACKUP / other walkers - the backup file set is unchanged (writer list identical), only the checker accepts what the writer already wrote; imports of a full backup made since 0.10.4 now pass instead of failing. Guard: real GuardBlocked answers still block; only transport errors (no answer) are not shown as a block. Wallet: display only, no trading rule, seed, order or ledger changed."
+    }
   }
   ],
   "known_normal": [

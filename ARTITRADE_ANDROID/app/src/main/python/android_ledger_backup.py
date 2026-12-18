@@ -27,6 +27,14 @@ PRIVATE = ("credential", "secret", "token", "password", "apikey",
            "api_key", "private_key", "access_key", "refresh_key", "auth",
            "oauth", "keyring", "keystore", "dpapi", "cookie", "pairing")
 SKIP_PARTS = {"tmp", "temp", "cache", "__pycache__", "logs", "backups"}
+# 0.3.34: ONE list of root-level files for the writer (_candidate) AND the checker (validate_backup).
+# Two copies drifted: 0.10.4 added spread_blackbox_v0104.sqlite3 to the writer only, so every backup since then
+# failed its own check (daily backup: EXISTING_DAILY_ZIP_UNVERIFIED_NO_REPLACEMENT; a full backup could not be imported).
+ROOT_FILES = ("market_research_v033.sqlite3", "market_trend_v043.sqlite3", "phone_buy_evidence_v035.sqlite3",
+              "POST_EXIT_HIGH_V053.sqlite3", "execution_decisions_v074.sqlite3", "execution_entry_plans_v107.sqlite3",
+              "entry_failure_audit_v075.sqlite3", "entry_failure_audit_v075.json", "execution_evidence_v074.sqlite3",
+              "ARTITRADE_FRESH_EPOCH_V106.json", "ANDROID_OPERATION_V074.json",
+              "spread_blackbox_v0104.sqlite3")     # 0.10.4: the spread trails before surges are research evidence and travel with the exports
 
 
 def _sha256(file: Path, check_cancel=None) -> str:
@@ -44,20 +52,7 @@ def _candidate(root: Path, file: Path) -> bool:
     rel = file.relative_to(root)
     # Paper trading capital/slot settings are part of the reproducible research.
     # This exact local JSON contains limits, never broker API credentials.
-    if rel.as_posix() in ("market_research_v033.sqlite3",
-                          "market_trend_v043.sqlite3",
-                          "phone_buy_evidence_v035.sqlite3",
-                          "POST_EXIT_HIGH_V053.sqlite3",
-                          "execution_decisions_v074.sqlite3"):
-        return True
-    if rel.as_posix() in (
-        "ANDROID_OPERATION_V074.json",
-        "ARTITRADE_FRESH_EPOCH_V106.json",
-        "execution_entry_plans_v107.sqlite3",
-        "entry_failure_audit_v075.sqlite3",
-        "entry_failure_audit_v075.json",
-        "execution_evidence_v074.sqlite3",
-        "spread_blackbox_v0104.sqlite3"):     # 0.10.4: the spread trails before surges are research evidence and travel with the exports
+    if rel.as_posix() in ROOT_FILES:
         return True
     parts = rel.parts
     if not parts or parts[0] not in ("stock", "coin"):
@@ -430,17 +425,7 @@ def validate_backup(archive_path: str) -> dict:
             if rel in files:
                 # Root-level research/score journals are legitimate entries
                 # produced by _candidate(). Match the writer allowlist exactly.
-                root_journals=("market_research_v033.sqlite3",
-                               "market_trend_v043.sqlite3",
-                               "phone_buy_evidence_v035.sqlite3",
-                               "POST_EXIT_HIGH_V053.sqlite3",
-                               "execution_decisions_v074.sqlite3",
-                               "execution_entry_plans_v107.sqlite3",
-                               "entry_failure_audit_v075.sqlite3",
-                               "entry_failure_audit_v075.json",
-                               "execution_evidence_v074.sqlite3",
-                               "ARTITRADE_FRESH_EPOCH_V106.json",
-                               "ANDROID_OPERATION_V074.json")
+                root_journals=ROOT_FILES      # 0.3.34: the same list the writer uses
                 if (not rel.startswith(("stock/","coin/")) and
                         rel not in root_journals) or ".." in Path(rel).parts:
                     raise ValueError("Unexpected ledger backup path")

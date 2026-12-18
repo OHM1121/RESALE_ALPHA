@@ -254,6 +254,14 @@ class MainWindow(QtWidgets.QMainWindow):
     def on_boot(self, state, detail):
         """Start-up gate of the ledger guards (FreshEpochGate / anti-rollback). There is no way around a block: no engine, no orders."""
         if state == "ready": self.banner.hide(); return
+        from .. import boot_verdict as BV
+        if state == "blocked" and BV.kind_of_text(detail) == BV.TRANSPORT: state = "stalled"   # 0.3.34: a caller that still says 'blocked' for a missing answer is corrected here
+        if state == "stalled":
+            self.banner.setText("엔진 응답 지연 · 원장 보호장치 거절이 아닙니다: " + detail + "\n엔진이 바빠 화면 요청에 제때 답하지 못했습니다. 매매는 엔진이 계속 수행하며 화면이 자동으로 다시 확인합니다. 응답이 오면 이 표시는 사라집니다."); self.banner.show(); return
+        if state == "unreachable":
+            self.banner.setText("엔진이 약 10분간 응답하지 않습니다 · 원장 보호장치 거절이 아닙니다: " + detail + "\n프로그램을 종료한 뒤 다시 실행하세요. 원장은 그대로 보존됩니다."); self.banner.show(); return
+        if state == "failed":
+            self.banner.setText("엔진 시작 실패 · 원장 보호장치 거절이 아닙니다: " + detail + "\n프로그램을 다시 실행하세요. 같은 표시가 반복되면 오류 ZIP을 만들어 확인하세요."); self.banner.show(); return
         if state == "blocked":
             self.banner.setText("엔진 시작 차단 · 원장 보호장치가 거절했습니다: " + detail + "\n기존 데이터는 자동으로 고치거나 덮어쓰지 않습니다. 폰에서 받은 정상 백업을 '설정 → 원장 가져오기'로 가져오거나 오류 ZIP을 만들어 확인하세요."); self.banner.show(); return
         box = QtWidgets.QMessageBox(self); box.setWindowTitle("새 설치 · 신규 PAPER 원장"); box.setText("이 PC에는 아직 원장이 없습니다.\n\n· 폰의 '전체 원장 백업'이 있으면 [원장 가져오기]를 고르세요(폰의 기록 이어서 사용).\n· 없으면 [새 원장으로 시작]: 모든 전략이 0건에서 시작하는 새 PAPER 원장을 만듭니다.")
@@ -264,5 +272,5 @@ class MainWindow(QtWidgets.QMainWindow):
             def job():
                 from .. import guard; from ..host import FreshStartRequired
                 guard.fresh_start(); self.hub.host.start(); return {"ok": True}
-            dialogs.run_bg(job, lambda r: (self.hub.boot.emit("ready", "") if r.get("ok") else self.hub.boot.emit("blocked", f"{r.get('error')} {r.get('detail')}"), self.hub_start() if r.get("ok") and self.hub_start else None))
+            dialogs.run_bg(job, lambda r: (self.hub.boot.emit("ready", "") if r.get("ok") else self.hub.boot.emit("blocked" if "GuardBlocked" in f"{r.get('error')} {r.get('detail')}" else "failed", f"{r.get('error')} {r.get('detail')}"), self.hub_start() if r.get("ok") and self.hub_start else None))
         else: self.banner.setText("원장이 없어 엔진이 시작되지 않았습니다. 설정에서 원장을 가져오거나 프로그램을 다시 시작해 새 원장을 만드세요."); self.banner.show()

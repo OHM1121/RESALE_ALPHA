@@ -87,13 +87,17 @@ def main(argv=None):
         mirror = LiveMirror()
         hub.overlays.append(mirror.on_hub_data)
         def boot():
-            for attempt in range(6):           # 0.3.32: a refused / reset connection while the engine is busy is retried, only a real guard answer blocks
+            from . import boot_verdict as BV
+            for attempt in range(40):          # 0.3.34: no answer / refused while the engine is busy is retried (about 10 min); only a GuardBlocked answer is a block
                 try: host.start(on_stage=lambda p, t: hub.boot_stage.emit(int(p), str(t)))
                 except FreshStartRequired: hub.boot.emit("fresh", ""); return
-                except (ConnectionError, TimeoutError, OSError) as e:
-                    if attempt < 5: time.sleep(3.0); continue
-                    hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
-                except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
+                except Exception as e:
+                    k = BV.kind(e); BV.note("boot_" + k, {"attempt": attempt, "error": BV.detail(e)})
+                    if k == BV.TRANSPORT:
+                        if attempt >= 2: hub.boot.emit("stalled", BV.detail(e))
+                        if attempt < 39: time.sleep(min(30.0, 3.0 * (attempt + 1))); continue
+                        hub.boot.emit("unreachable", BV.detail(e)); return
+                    hub.boot.emit("blocked" if k == BV.GUARD else "failed", BV.detail(e)); return
                 break
             hub.boot.emit("ready", ""); hub.start(); mirror.start(initial_delay_sec=60.0)
         win.boot_fn = boot; win.hub_start = hub.start
