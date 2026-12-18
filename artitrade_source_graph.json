@@ -5179,6 +5179,11 @@
       "from": "overlay:runtime_diag_v104",
       "kind": "import_or_dynamic_import",
       "to": "overlay:gmo_stale_book_v0332"
+    },
+    {
+      "from": "overlay:feed_cpu_diet_v0331",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:runtime_diag_v104"
     }
   ],
   "explanation": "Static AST/text inventory; actual dynamically wired dependencies must be reviewed against docs/artitrade/dependency_graph.json.",
@@ -7624,12 +7629,14 @@
         "__init__",
         "__len__",
         "_background",
+        "_boost_loop",
         "_memo",
         "_refresh",
         "_set_native_priority",
         "_stat_key",
         "_try_calendar",
         "_try_tap",
+        "boost_step",
         "drain",
         "handler",
         "in_session",
@@ -7653,6 +7660,7 @@
         "d_gmo_runtime",
         "os",
         "pathlib",
+        "runtime_diag_v104",
         "spread_blackbox_v0104",
         "sys",
         "threading",
@@ -7662,7 +7670,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "db5d8b4924d3745c51c66e88a73308e9942c5334a6a7c4504ec7e68aa3b2a508"
+      "sha256": "bb3fb456b034ae907889c049626143c525a0c0406daf58a15a64c5f5f11b0988"
     },
     {
       "defined_classes": [

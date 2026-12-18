@@ -39,7 +39,7 @@ CLOSED_FILE = "krx_closed_dates.txt"
 LOWER = ("short_shadow", "postsale-research", "research-evidence", "ai-evidence", "ma-signal-audit", "mt_history_derive", "mt_history_preload",
          "candidate_research", "diagnostics_only", "all_venue_probe", "v0331_feed_tap", "spread-blackbox")
 HIGHER = ("d_realtime_readonly", "v071_ws_ordered_receiver", "at_close_stock_shared", "upbit-public-ws", "upbit-ws-events", "gmo_priority_ticks",
-          "d_fast_paper_ticks")
+          "d_fast_paper_ticks", "rpc-srv")          # 0.3.32: the PC screen -> engine RPC accept loop must not starve behind busy research threads
 BELOW_NORMAL, ABOVE_NORMAL = -1, 1
 
 _STATE = {"installed": False, "calendar": False, "tap": False, "priority": False, "memo_hits": 0, "memo_misses": 0, "tap_in": 0, "tap_done": 0,

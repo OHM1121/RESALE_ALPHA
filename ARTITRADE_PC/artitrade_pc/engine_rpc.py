@@ -276,6 +276,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
     class _Server(socketserver.ThreadingTCPServer):
         allow_reuse_address = True
         daemon_threads = True
+        request_queue_size = 128          # 0.3.32: the default backlog of 5 overflowed while the engine was busy -> WinError 10061 shown as "engine start blocked"
 
     srv = _Server(("127.0.0.1", 0), _Handler)
     port = srv.server_address[1]
@@ -301,7 +302,10 @@ class _RpcClient:
     def __init__(self, port: int, token: str):
         self.port, self.token = port, token
 
-    def call(self, method: str, *args, timeout: float = 120.0):
+    CONNECT_RETRIES = 8                   # 0.3.32: a busy engine may refuse / reset a connection for a moment; that is not a failed start
+    CONNECT_PAUSE = 0.25
+
+    def _call_once(self, method: str, args, timeout: float):
         with socket.create_connection(("127.0.0.1", self.port), timeout=timeout) as sock:
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.settimeout(timeout)
@@ -310,6 +314,16 @@ class _RpcClient:
             if not resp.get("ok"):
                 raise RuntimeError(str(resp.get("error") or "RPC_ERROR"))
             return resp.get("result")
+
+    def call(self, method: str, *args, timeout: float = 120.0):
+        last = None
+        for attempt in range(self.CONNECT_RETRIES):
+            try:
+                return self._call_once(method, args, timeout)
+            except (ConnectionRefusedError, ConnectionResetError) as exc:      # nothing was processed by the engine: safe to repeat any method
+                last = exc
+                time.sleep(min(2.0, self.CONNECT_PAUSE * (attempt + 1)))
+        raise last
 
 
 class RemoteHost:
