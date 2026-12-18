@@ -17,10 +17,18 @@ class Motion(unittest.TestCase):
     def test_tap_motion_follows_the_phone_numbers_and_never_swallows_the_click(self):
         from PySide6 import QtCore, QtTest, QtWidgets
         from artitrade_pc.ui import motion_effects as ME
+        import gc; [self.app.removeEventFilter(o) for o in gc.get_objects() if isinstance(o, ME.TapFilter)]  # 0.3.30: filters left installed by earlier tests (main window) would run a second tap animation on the same button
         win = QtWidgets.QWidget(); lay = QtWidgets.QVBoxLayout(win); b = QtWidgets.QPushButton("확인"); lay.addWidget(b); win.show(); f = ME.TapFilter(win); self.app.installEventFilter(f); clicks = []; b.clicked.connect(lambda: clicks.append(1))
         QtTest.QTest.mousePress(b, QtCore.Qt.LeftButton); self.wait(140); eff = b.graphicsEffect()
+        for _ in range(150):   # 0.3.30: engine threads left running by earlier tests can starve the 16 ms timer on a small CI machine: wait for the press animation to finish (it is wall-clock based) instead of one fixed 140 ms
+            if eff is not None and eff.values()[0] <= 0.915: break
+            self.wait(20); eff = b.graphicsEffect()
         self.assertIsNotNone(eff); o, dx, dy, sc = eff.values(); self.assertAlmostEqual(o, 0.91, places=2); self.assertAlmostEqual(sc, 0.975, places=3)
-        QtTest.QTest.mouseRelease(b, QtCore.Qt.LeftButton); self.wait(260); self.assertIsNone(b.graphicsEffect()); self.assertEqual(clicks, [1]); self.app.removeEventFilter(f)
+        QtTest.QTest.mouseRelease(b, QtCore.Qt.LeftButton); self.wait(260)
+        for _ in range(150):
+            if b.graphicsEffect() is None: break
+            self.wait(20)
+        self.assertIsNone(b.graphicsEffect()); self.assertEqual(clicks, [1]); self.app.removeEventFilter(f)
     def test_page_entrance_staggers_12_blocks_and_cleans_up(self):
         from PySide6 import QtWidgets
         from artitrade_pc.ui import motion_effects as ME
