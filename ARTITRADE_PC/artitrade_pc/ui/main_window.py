@@ -46,6 +46,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pages["operation"].save_requested.connect(self.save_operation); sp.keys_requested.connect(self.keys); sp.pause_requested.connect(self.pause)
         self.current = None; self.boot_fn = None; self.hub_start = None; hub.boot.connect(self.on_boot); self.topbar = bl; self.topbar_anchor = self.clock
         features.install_all(self)
+        from . import motion_effects; motion_effects.install(self)
         self.current = None; self.go("home"); hub.updated.connect(self.on_data); t = QtCore.QTimer(self); t.timeout.connect(self._tick); t.start(1000); self._tick()
     def _add_nav_button(self, layout, key, title, index=None):
         b = QtWidgets.QPushButton(title); b.setObjectName("navbtn"); b.setCursor(QtCore.Qt.PointingHandCursor); b.clicked.connect(lambda _=False, k=key: self.go(k))
@@ -76,6 +77,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for k, b in self.btns.items(): b.setProperty("active", k == key); b.style().unpolish(b); b.style().polish(b)
         d = self.hub.last
         if d: self.pages[key].update_data(d)
+        if getattr(self, '_on_page_motion', None): self._on_page_motion(key)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
     def on_data(self, d):
         self.pages[self.current].update_data(d)
