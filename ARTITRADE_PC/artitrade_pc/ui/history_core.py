@@ -17,7 +17,10 @@ def sel_frame(raw):
     if x in ("day", "1d", "d", "daily", "일봉"): return "day"
     return ""
 def frame_label(frame): return {"5m": "5분봉", "30m": "30분봉", "60m": "1시간봉", "day": "일봉"}.get(sel_frame(frame), "시간봉 미분류")
+_NEWS_TIER_KO = {"DAILY": "데일리", "WEEKLY": "주간", "MONTHLY": "월간"}
+NEWS_FILTERS = ("news", "DAILY", "WEEKLY", "MONTHLY")
 def strategy_tag(strategy, tf):
+    if strategy == "news": return "뉴스매매 > " + _NEWS_TIER_KO[str(tf).upper()] if str(tf).upper() in _NEWS_TIER_KO else "뉴스매매"      # 0.3.33: the "frame" of a news row is its tier
     if strategy == "gmo": return "수급매매"
     if strategy == "close": return "종가베팅"
     if strategy == "trend": return "마켓트렌드 · " + frame_label(tf)
@@ -27,7 +30,7 @@ def strategy_tag(strategy, tf):
     if strategy == "sma": return "MA(S) · " + frame_label(tf)
     return ("MA · " if strategy == "ma" else "기준봉 · ") + frame_label(tf)
 def filter_label(f):
-    return {"current": "현재 전략", "all": "전체", "gmo": "수급매매", "close": "종가베팅"}.get(f) or frame_label(f)
+    return {"current": "현재 전략", "all": "전체", "gmo": "수급매매", "close": "종가베팅", "news": "뉴스매매 전체", "DAILY": "뉴스매매 > 데일리", "WEEKLY": "뉴스매매 > 주간", "MONTHLY": "뉴스매매 > 월간"}.get(f) or frame_label(f)
 def sel_matches(strategy, tf, flt):
     if flt is None or flt == "all": return True
     if flt in ("gmo", "close"): return flt == strategy
@@ -53,7 +56,8 @@ def pager_previous(offset, total): return pager_start(max(0, pager_start(offset,
 def history_key(market, strategy, kind, flt):
     if not flt or flt == "current": return f"{market}/{strategy}/{kind}/all"
     if flt == "all": return f"{market}/all/{kind}/all"
-    if flt in ("gmo", "close", "at", "ma", "general", "swap", "panic", "trend", "sref", "sma"): return f"{market}/{flt}/{kind}/all"
+    if flt in ("gmo", "close", "at", "ma", "general", "swap", "panic", "trend", "sref", "sma", "news"): return f"{market}/{flt}/{kind}/all"
+    if flt in NEWS_FILTERS: return f"stock/news/{kind}/{flt}"
     tf = sel_frame(flt); return f"{market}/{strategy}/{kind}/{tf if tf else 'all'}"
 def show_frame_charts(strategy): return strategy not in ("close", "gmo", "swap", "panic")
 def policy_symbol(raw):
@@ -283,6 +287,10 @@ def trade_side_of(row):
     return "체결"
 def trade_reason_of(row, action):
     from ..reasons import short_reason
+    if str(row.get("strategy") or "").lower() == "news":
+        from .. import news_view as NV
+        t = NV.explain_reason(row.get("wait_reason") if action == "매수" and row.get("wait_reason") else row.get("reason"))
+        if t: return t
     sell_keys = ("sell_reason", "exit_reason", "sell_cause", "exit_cause", "fill_reason", "execution_reason", "order_reason", "reason", "purpose", "exit_signal", "decision", "cause")
     buy_keys = ("buy_reason", "entry_reason", "buy_cause", "entry_cause", "fill_reason", "execution_reason", "order_reason", "reason", "purpose", "signal_reason", "decision", "cause")
     keys = sell_keys if action == "매도" else buy_keys if action == "매수" else ("reason", "decision", "cause", "signal_reason", "purpose")
@@ -449,7 +457,7 @@ def overlay_live_stock_quotes(snapshot, positions):
                     stock_quote_exchange_at=q.get("exchange_at") or "", stock_quote_received_at=q.get("received_at") or "", stock_quote_expires_ms=int(q.get("expires_ms") or 0), stock_quote_display_price=price)
 
 # ---------------------------------------------------------------- HistoryRow / prepareHistories / selectedHistory
-STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend"], "coin": ["swap", "panic", "general", "sref", "ma", "sma", "trend"]}
+STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend", "news"], "coin": ["swap", "panic", "general", "sref", "ma", "sma", "trend"]}
 class HistoryRow:
     __slots__ = ("row", "source", "frame", "at", "market")
     def __init__(self, row, source, frame, at, market=""): self.row, self.source, self.frame, self.at, self.market = row, source, frame, at, market
@@ -471,7 +479,7 @@ def prepare_histories(rec, snapshot=None):
             for kind, data in (("positions", st.positions), ("pending", st.pending), ("executions", st.executions)):
                 for row in data:
                     if not isinstance(row, dict): continue
-                    frame = time_frame_of(row)
+                    frame = str(row.get("news_tier") or "").upper() if s == "news" else time_frame_of(row)
                     if s == "trend" and frame == "5m" and kind != "positions": continue          # retired trend 5m never reappears in pending / fills
                     item = HistoryRow(row, s, frame, row_timestamp(row), m)
                     buckets.setdefault(f"{m}/{s}/{kind}/all", []).append(item)

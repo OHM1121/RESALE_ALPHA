@@ -269,7 +269,10 @@
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/StrategyRuntimeBridge.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/UnifiedTradingService.java",
         "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/LargeRecordStoreV087.java",
-        "ARTITRADE_ANDROID/app/src/main/python/android_sqlite_reader.py"
+        "ARTITRADE_ANDROID/app/src/main/python/android_sqlite_reader.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py"
       ],
       "depends_on": [
         "HUB_DECORATORS",

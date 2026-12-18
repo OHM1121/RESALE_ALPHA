@@ -2368,6 +2368,12 @@ def _hub_records_v078(self,for_ui=False):
             _mphub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('market_panic_ledger_v159',exc)
+        # 0.3.33: the ledger of 뉴스매매 (데일리 / 주간 / 월간) as a hub record (own read-only connection; absent until the first directive was queued)
+        try:
+            import news_execution_bridge as _newshub
+            _newshub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('news_execution_bridge_v0333',exc)
         # 1.7.0: Korean coin names on the coin rows (display only, cached; never blocks the snapshot)
         try:
             import display_names_v170 as _dn

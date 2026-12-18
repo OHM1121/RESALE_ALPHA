@@ -2,7 +2,7 @@
 preferences and trade evidence. Port of renderList / renderPolicyHistory and their helpers (see docs/artitrade/exe/parity_history.md)."""
 import json, time
 from PySide6 import QtCore, QtGui, QtWidgets
-from .. import guard, model as M, paths
+from .. import guard, model as M, paths, news_view as NV
 from . import theme as T, history_core as H
 from .widgets import label, card
 from .pages import Page, clear_layout, heading, position_card
@@ -66,20 +66,23 @@ class HistoryListPage(_Base):
     # --- state
     def table_id(self): return f"list/{self.market}/{self.strategy}/{self.kind}"
     def _fill_strategies(self):
-        self.scombo.blockSignals(True); self.scombo.clear(); items = M.strategy_list(self.market)
+        self.scombo.blockSignals(True); self.scombo.clear(); items = M.strategy_list(self.market) + ([M.NEWS_STRATEGY] if self.market == "stock" and self.news_on() else [])
         for s, t in items: self.scombo.addItem(t if self.market == "stock" else t, s)
         if self.strategy not in [s for s, _ in items]: self.strategy = items[0][0]
         self.scombo.setCurrentIndex([s for s, _ in items].index(self.strategy)); self.scombo.blockSignals(False)
+    def news_on(self): return NV.news_present(((self.data or {}).get("records")) or {})
     def _market_changed(self, i):
         self.market = "coin" if i == 0 else "stock"; self.strategy = M.strategy_list(self.market)[0][0]; self.show_legacy_ma = False; self._fill_strategies(); self._reset(); self.render()
     def _strategy_changed(self, i):
         self.strategy = self.scombo.itemData(i); self.show_legacy_ma = False; self._reset(); self.render()
     def _reset(self): self.context = ""; self.offset = 0; self.query = TablePrefs.query(self.table_id(), *LIST_COLUMNS); self._sig = None
     def active_filter(self):
-        chosen = self.filters[self.market]; return "current" if self.strategy == "trend" and chosen == "5m" else chosen
+        chosen = self.filters[self.market]
+        if chosen in H.NEWS_FILTERS and not (self.market == "stock" and self.news_on()): return "current"      # 0.3.33: a saved news filter never hides everything while no news ledger exists
+        return "current" if self.strategy == "trend" and chosen == "5m" else chosen
     def filter_menu(self):
         menu = QtWidgets.QMenu(self)
-        for choice in FILTERS[self.market]:
+        for choice in FILTERS[self.market] + (list(H.NEWS_FILTERS) if self.market == "stock" and self.news_on() else []):
             if self.strategy == "trend" and choice == "5m": continue
             a = menu.addAction(H.filter_label(choice)); a.setCheckable(True); a.setChecked(choice == self.active_filter()); a.triggered.connect(lambda _=False, c=choice: self.set_filter(c))
         menu.exec(self.filter_btn.mapToGlobal(QtCore.QPoint(0, self.filter_btn.height())))
@@ -101,7 +104,9 @@ class HistoryListPage(_Base):
     def update_data(self, d):
         rec = (d or {}).get("records")
         if rec is not None and id(rec) == getattr(self, "_last_rec_id", None): return
-        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d); self.render()
+        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d)
+        if self.market == "stock" and self.news_on() != (self.scombo.findData("news") >= 0): self._fill_strategies()      # the news entry appears / disappears with the news ledger
+        self.render()
     def render(self):
         if self.data is None: return
         history = self.selected()
@@ -126,8 +131,12 @@ class HistoryListPage(_Base):
     def _rows_sig(self, groups, history, first, last, grouped):
         if grouped: return tuple((g.key, len(g.rows), g.rows[-1].at) for g in groups[first:last])
         return tuple((H.trade_evidence_key(x, self.market), round(H.trade_pnl(x.row, self.kind), 2) if M.finite(H.trade_pnl(x.row, self.kind)) else None, str(x.row.get("status") or "")) for x in history[first:last])
+    def _keep_pager(self):
+        """The pager lives in the body layout, and clear_layout() deleteLater()s every widget of it: detach it first (and rebuild it if an earlier render already lost it), so a list that switches empty <-> filled keeps working."""
+        try: self.body.removeWidget(self.pager); self.pager.setParent(None)
+        except RuntimeError: self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
     def _draw(self, history, groups, first, last, total, grouped):
-        clear_layout(self.body)
+        self._keep_pager(); clear_layout(self.body)
         if total == 0:
             self.body.addWidget(label("선택한 목록에 기록 없음" if (self.data.get("records") or {}) else "원장 화면 사전로딩 중", 10.5, muted=True))
             if self.market == "coin" and self.strategy == "ma" and self.kind in ("pending", "positions"):

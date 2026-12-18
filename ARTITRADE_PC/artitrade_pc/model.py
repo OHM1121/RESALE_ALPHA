@@ -19,16 +19,22 @@ def num(o, *keys):
 # strategyTable / dashboardList of the phone (discarded strategies and the coin shorts never appear)
 STOCK_STRATEGIES = [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")]
 COIN_STRATEGIES = [("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
+NEWS_STRATEGY = ("news", "뉴스매매")
 def _discarded(m, s): return (m == "coin" and s in ("general", "trend")) or (m == "stock" and s == "at")
 def _short(s): return s in ("sref", "sma")
-def dashboard_list(m):
+def dashboard_list(m, rec=None):
     t = STOCK_STRATEGIES if m == "stock" else COIN_STRATEGIES
-    return [d for d in t if not _discarded(m, d[0]) and not _short(d[0])]
+    out = [d for d in t if not _discarded(m, d[0]) and not _short(d[0])]
+    if m == "stock" and rec is not None:                              # 0.3.33: 뉴스매매 only once the engine delivered its ledger (the four screens pass rec)
+        from . import news_view as NV
+        if NV.news_present(rec): out.append(NEWS_STRATEGY)
+    return out
 def strategy_list(m):
     t = STOCK_STRATEGIES if m == "stock" else COIN_STRATEGIES
     return [d for d in t if not _discarded(m, d[0])]
 
 def ledger(rec, m, s):
+    if m == "stock" and s == "news": return (((rec.get("stock") or {}).get("news") or {}).get("ledger")) or {}
     if s == "trend" or (m == "coin" and (_short(s) or s in ("swap", "panic"))):
         return (((rec.get(m) or {}).get(s) or {}).get("ledger")) or {}
     if m == "coin": return (((rec.get("coin") or {}).get("ma" if s == "ma" else "general") or {}).get("ledger")) or {}
@@ -159,6 +165,18 @@ def calc_stats(rec, m, s, snapshot=None, price_rev="") -> Stats:
     _STATS_CACHE[ck] = st
     return st
 
+def news_filtered(st, flt):
+    """뉴스매매 rows of one tier (or all news rows) with the totals recomputed from the kept rows; the filter "all" returns the cached object untouched."""
+    if flt in (None, "", "all"): return st
+    import dataclasses
+    from . import news_view as NV
+    pos, pend, ex = NV.filter_rows(st.positions, flt), NV.filter_rows(st.pending, flt), NV.filter_rows(st.executions, flt)
+    unreal = sum(v for v in (pos_pnl(p) for p in pos) if finite(v)) if pos else 0.0
+    sells = [r for r in ex if trade_side(r) == "매도"]
+    realized = sum(v for v in (exec_profit(r) for r in sells) if finite(v)) if sells else 0.0
+    closed = len({r.get("position_id") for r in sells})
+    return dataclasses.replace(st, positions=pos, pending=pend, executions=ex, unrealized=unreal, realized=realized, total=realized + unreal, held=len(pos), closed=closed, win=position_win_rate(ex))
+
 def swap_vault(rec):
     sw = ledger(rec, "coin", "swap").get("swap") or {}
     v = sw.get("withdrawn")
@@ -197,6 +215,9 @@ def pos_mark(r):
     return num(r, "last_price", "mark", "current_price", "market_price")
 def pos_qty(r): return num(r, "qty", "quantity", "holding_qty")
 def pos_pnl(r):
+    if str(r.get("strategy") or "").lower() == "news":                # 뉴스매매: the engine already netted fees and tax
+        v = num(r, "unrealized_pnl")
+        if finite(v): return v
     if is_stock_code(r):
         mark, entry, q = pos_mark(r), pos_entry(r), pos_qty(r)
         if finite(mark) and mark > 0:
@@ -261,6 +282,10 @@ def cumulative_realized(rows):
 def is_short(s): return s in ("sref", "sma")
 def wait_reason(c):
     """R30: a waiting row always carries WHY it waits."""
+    if str(c.get("strategy") or "").lower() == "news":
+        from . import news_view as NV
+        t = NV.explain_reason(c.get("wait_reason"))
+        return t or "진입 조건 대기"
     for k in ("wait_reason", "reason", "status", "state", "block_reason", "gate_reason"):
         v = str(c.get(k) or "").strip()
         if v and v.lower() != "null": return v
@@ -272,6 +297,9 @@ _BUY_KEYS = ("buy_reason", "entry_reason", "buy_cause", "entry_cause", "fill_rea
 _ANY_KEYS = ("reason", "decision", "cause", "signal_reason", "purpose")
 def trade_reason(row, action):
     """tradeReasonOf: first non-empty reason field, explained in Korean; a bare BUY signal never explains a SELL."""
+    if str(row.get("strategy") or "").lower() == "news" and str(row.get("reason") or "").strip():
+        from . import news_view as NV
+        return NV.explain_reason(row.get("reason"))
     for k in (_SELL_KEYS if action == "매도" else _BUY_KEYS if action == "매수" else _ANY_KEYS):
         v = row.get(k)
         if v is None: continue
