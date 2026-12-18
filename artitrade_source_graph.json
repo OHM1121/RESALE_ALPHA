@@ -5184,6 +5184,16 @@
       "from": "overlay:feed_cpu_diet_v0331",
       "kind": "import_or_dynamic_import",
       "to": "overlay:runtime_diag_v104"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ssl_context_cache_v0333"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ssl_context_cache_v0333"
     }
   ],
   "explanation": "Static AST/text inventory; actual dynamically wired dependencies must be reviewed against docs/artitrade/dependency_graph.json.",
@@ -6267,6 +6277,7 @@
         "spread_blackbox_v0104",
         "sqlite3",
         "sqlite_header_guard_v095",
+        "ssl_context_cache_v0333",
         "stock_all_venue_bars_v0440",
         "stock_at_catchup_v086",
         "stock_at_policy_reconcile_v091",
@@ -6305,26 +6316,26 @@
       ],
       "monkeypatches": [
         {
-          "line": 316,
+          "line": 325,
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2815,
+          "line": 2824,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2816,
+          "line": 2825,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3087,
+          "line": 3096,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "dc2e9399c39126ddca6162351a4bb772bb987f3371dbad91c5b1873d2aafff1f"
+      "sha256": "3ef4d79209a7815ddfa66fdfbdbd9dce0e411ac7e5bb6d29eb6adce6e45f16ae"
     },
     {
       "defined_classes": [],
@@ -10529,7 +10540,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/net_diag_v0720.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "8d38fbf722c871c79ace6c98a420d7d3046e256b5410980acd5d937f44f6c7e0"
+      "sha256": "b265a5b46949a14bcd94df45956b1aa957a56129bf75a96f54b5c152fdd753f0"
     },
     {
       "defined_classes": [],
@@ -11622,6 +11633,7 @@
         "json",
         "os",
         "pathlib",
+        "ssl_context_cache_v0333",
         "sys",
         "threading",
         "time",
@@ -11631,7 +11643,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "81a09db1fb770a96c4503a7c49ef28cc46edd2bb885a9878d1d5284e01d354d9"
+      "sha256": "baffb64b488b3ead4c66a7254e6cac9373f35ef1517ad81a9610285f7cf14c8c"
     },
     {
       "defined_classes": [
@@ -12066,6 +12078,7 @@
         "pressure",
         "record_disconnect",
         "sample",
+        "session_label",
         "shed",
         "wait_calm",
         "wrapper"
@@ -12088,7 +12101,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/stock_feed_resilience_v0450.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6fee0d7229f4473871e4c4282c5c5556d843ec6b2db651d3b1987be669f9d40b"
+      "sha256": "b7bc2bd2463e2013b069351f853606c55bb88e551db846de23f85dd45cc933a0"
     },
     {
       "defined_classes": [
@@ -17416,13 +17429,35 @@
       "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
       "references": [],
       "sha256": "7b76a1173de4487cc9ebd8f2a0647bc2a3990df631d98e9efe00e1ffd406d4b7"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_cached_https_context",
+        "install",
+        "stats",
+        "uninstall"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:ssl_context_cache_v0333",
+      "imports": [
+        "os",
+        "ssl",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "1ff0ec9099fb98e62e8eb228cabaa3b88b9b1c9d703d15a18da33a016dbd5cbe"
     }
   ],
   "schema": "ARTITRADE_FULL_SOURCE_GRAPH_V007",
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 213,
-    "total_nodes": 352
+    "overlay_python_files": 214,
+    "total_nodes": 353
   }
 }

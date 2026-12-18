@@ -62,7 +62,7 @@ def probe_tcp_tls(host=HOST, port=443, limit=3, connect_timeout=5.0, tls_timeout
             out.append("%s tcp=%s" % (ip, type(exc).__name__))
             continue
         try:
-            ctx = ssl.create_default_context()
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # 0.3.33: CERT_NONE below, so no certificate store load (it cost ~73 ms of GIL time per probe)
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE  # handshake timing only: no request is sent over this socket
             raw.settimeout(tls_timeout)
@@ -140,7 +140,7 @@ def probe_tls(target, sni=None, tls12=False, timeout=6.0, port=443):
     raw = None
     try:
         raw = socket.create_connection((target, port), timeout=min(timeout, 5.0))
-        ctx = ssl.create_default_context()
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # 0.3.33: CERT_NONE below, so no certificate store load (it cost ~73 ms of GIL time per probe)
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
         if tls12:

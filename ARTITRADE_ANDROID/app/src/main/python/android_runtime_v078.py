@@ -39,6 +39,15 @@ except Exception as _fd_exc:
     except Exception:
         pass
 try:
+    # 0.3.33: urllib/http.client HTTPS calls reuse one SSL context (each build read the Windows certificate store: 20 % of GIL time on 2026-12-18)
+    import ssl_context_cache_v0333 as _ssl_context_cache_v0333
+    _ssl_context_cache_v0333.install()
+except Exception as _scc_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_ssl_context_cache_error',repr(_scc_exc)[:200])
+    except Exception:
+        pass
+try:
     # 0.3.32: a late 0B print of a stock waiting for its entry is checked with ONE order-book inquiry instead of being refused (수급매매; GEM #008 CC-2)
     import gmo_stale_book_v0332 as _gmo_stale_book_v0332
     _gmo_stale_book_v0332.install()

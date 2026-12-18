@@ -90,6 +90,25 @@ def in_hours(now=None):
     return now.weekday() < 5 and "0855" <= now.strftime("%H%M") <= "1540"
 
 
+# 0.3.33 (GEM CC-7): which market session a health row belongs to, so a minute with no ticks is never read as a stall when none are expected (owner-confirmed 2026-12-18).
+# KRX regular 09:00-15:20, closing call auction 15:20-15:30 (no price movement, settles 15:30), 15:30-16:00 temporary pause (zero ticks is normal), NXT pre-market 08:00-08:50 and
+# after-market 16:00-20:00 (ticks flow: zero ticks there IS a stall). Weekends are CLOSED; exchange holidays are not known here (the label then says a session that did not exist).
+SESSIONS = (("0800", "0850", "NXT_PRE", True), ("0850", "0900", "OPEN_CALL", False), ("0900", "1520", "REGULAR", True), ("1520", "1530", "CLOSE_CALL", False),
+            ("1530", "1600", "PAUSE", False), ("1600", "2000", "NXT_AFTER", True))
+
+
+def session_label(now=None):
+    """(label, ticks_expected) for a KST datetime. Boundaries: start inclusive, end exclusive."""
+    now = now or dt.datetime.now(KST)
+    if now.weekday() >= 5:
+        return "CLOSED", False
+    hhmm = now.strftime("%H%M")
+    for start, end, label, ticks in SESSIONS:
+        if start <= hhmm < end:
+            return label, ticks
+    return "CLOSED", False
+
+
 def pressure(runner=None):
     """Reason text when the real-time path is lagging, else None. Never raises."""
     runner = runner if runner is not None else _runner()
@@ -314,6 +333,10 @@ def sample(runner, now=None):
     row = {"at": now.isoformat(timespec="seconds"), "delta": delta, "pressure": pressure(runner) if runner is not None else None,
            "lag_ms": {"max": round(max(lag), 1) if lag else None, "p95": round(sorted(lag)[int(len(lag) * .95)], 1) if lag else None},
            "confirmed": bool(getattr(runner, "_confirmed_ws_session", False)) if runner is not None else None}
+    try:
+        row["session"], row["ticks_expected"] = session_label(now)
+    except Exception:
+        pass
     try:
         row["feed_q"] = runner._feed_message_queue.qsize()
         row["tick_q"] = runner._tick_queue.qsize()

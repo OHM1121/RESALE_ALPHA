@@ -203,6 +203,11 @@ def cpu_row(previous, current, seconds):
         row["gmo_stale_book"] = _gs.stats()
     except Exception:
         pass
+    try:
+        import ssl_context_cache_v0333 as _sc                    # 0.3.33: one shared HTTPS certificate setup (hits = builds avoided)
+        row["ssl_context_cache"] = _sc.stats()
+    except Exception:
+        pass
     return row
 
 
