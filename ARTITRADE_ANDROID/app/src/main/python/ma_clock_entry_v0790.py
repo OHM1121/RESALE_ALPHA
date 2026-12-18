@@ -115,6 +115,18 @@ def aligned_markets(history_of, symbols, prices, remain, policy, tf, now):
     return hits
 
 
+SCAN_LOG = []          # 0.3.33: the last scans with their outcome (frame, bar end, symbols, rule hits, registered, why nothing) for the diagnostics row
+SCAN_LOG_MAX = 24
+
+
+def _note_scan(tf, end, outcome, symbols=0, hits=0, registered=0):
+    row = {"tf": tf, "end": end.isoformat() if hasattr(end, "isoformat") else str(end), "outcome": outcome, "symbols": int(symbols), "hits": int(hits), "registered": int(registered)}
+    with _LOCK:
+        SCAN_LOG.append(row)
+        del SCAN_LOG[:-SCAN_LOG_MAX]
+    return row
+
+
 def clock_scan(runner, ledger, tf, end, now, rt, now_fn=None):
     """One frame, one bar end. `rt` = ma_v067_coin_runtime. Returns the number of candidates registered."""
     import ma_v061_coin_runtime as legacy
@@ -126,23 +138,28 @@ def clock_scan(runner, ledger, tf, end, now, rt, now_fn=None):
     # Owner 2026-11-29: only while the connection is normal (network + exchange). A stream that is not alive means the cached values cannot be trusted.
     if not __import__("fresh_rule_v0680").alive("coin"):
         rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_COIN_STREAM_NOT_ALIVE")
+        _note_scan(tf, end, "SKIP_STREAM_NOT_ALIVE", len(symbols))
         return 0
     try:
         prices = last_trade_prices(client.tickers(), set(symbols))   # the exchange's CURRENT price of every KRW market, fetched now
     except Exception as exc:
         rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_REST_TICKER_FAILED", {"error": type(exc).__name__})
+        _note_scan(tf, end, "SKIP_REST_TICKER_FAILED", len(symbols))
         return 0
     if not prices:
         rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_SKIPPED_REST_TICKER_EMPTY")
+        _note_scan(tf, end, "SKIP_REST_TICKER_EMPTY", len(symbols))
         return 0
     hits = aligned_markets(rt._prior_verified_closes, symbols, prices, remain, policy, tf, now)
     if not hits:
+        _note_scan(tf, end, "NO_SYMBOL_MEETS_RULE" if symbols else "NO_VERIFIED_HISTORY", len(symbols))
         return 0
     codes = [s for s, _ in hits]
     try:
         raw = client.orderbooks(codes)
     except Exception as exc:
         rt._record_v074_ma_observation("all", tf, end.isoformat(), "MA_CLOCK_REST_BOOK_FAILED", {"error": type(exc).__name__})
+        _note_scan(tf, end, "SKIP_REST_BOOK_FAILED", len(symbols), len(hits))
         return 0
     registered = 0
     clock = now_fn or (lambda: dt.datetime.now(KST))
@@ -171,6 +188,7 @@ def clock_scan(runner, ledger, tf, end, now, rt, now_fn=None):
     with _LOCK:
         _STATE["scans"] += 1
         _STATE["registered"] += registered
+    _note_scan(tf, end, "REGISTERED" if registered else "HITS_NOT_REGISTERED", len(symbols), len(hits), registered)
     return registered
 
 
@@ -286,4 +304,6 @@ def ensure_started(runner):
 
 def stats():
     with _LOCK:
-        return {k: _STATE[k] for k in ("scans", "registered", "pushed", "last_error")}
+        out = {k: _STATE[k] for k in ("scans", "registered", "pushed", "last_error")}
+        out["recent"] = list(SCAN_LOG[-8:])
+        return out

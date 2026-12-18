@@ -42,6 +42,22 @@ def heading(text, accent=None, right=None):
     if right is not None: h.addWidget(right)
     return w
 
+class CountChips(QtWidgets.QWidget):
+    """0.3.33 (owner 12-18): 보유 / 매도 / 매수대기 / 승률 as four separate boxes, each with its own colour, instead of one line of text."""
+    KINDS = (("held", "보유", "#7fb4ff", "#0e1826", "#22406a"), ("closed", "매도", "#c9d4e2", "#121821", "#2a3646"),
+             ("pending", "매수대기", "#f5c36c", "#1f1a0e", "#59471d"), ("win", "승률", "#4fd1a1", "#0d2019", "#1f5440"))
+    def __init__(self):
+        super().__init__(); h = QtWidgets.QHBoxLayout(self); h.setContentsMargins(0, 2, 0, 0); h.setSpacing(5); self.vals = {}
+        for key, name, col, bg, bd in self.KINDS:
+            box = QtWidgets.QFrame(); box.setStyleSheet(f"QFrame{{background:{bg};border:1px solid {bd};border-radius:7px;}}")
+            bl = QtWidgets.QVBoxLayout(box); bl.setContentsMargins(7, 3, 7, 3); bl.setSpacing(0)
+            k = label(name, 7.8, muted=True); k.setStyleSheet("border:none;background:transparent;"); bl.addWidget(k)
+            v = label("—", 10.2, color=col, bold=True); v.setStyleSheet(f"border:none;background:transparent;color:{col};"); bl.addWidget(v)
+            self.vals[key] = v; h.addWidget(box, 1)
+    def set(self, held, closed, pending, win):
+        self.vals["held"].setText(f"{int(held)}건"); self.vals["closed"].setText(f"{int(closed)}건"); self.vals["pending"].setText(f"{int(pending)}건")
+        self.vals["win"].setText(f"{win:.0f}%" if M.finite(win) else "—")
+
 class Tile(QtWidgets.QFrame):
     """One strategy result tile: title, big total, 확정/보유 bars, win rate and counts as a slim strip (R29: counts smaller than the result)."""
     clicked = QtCore.Signal(str, str)
@@ -50,13 +66,14 @@ class Tile(QtWidgets.QFrame):
         top = QtWidgets.QHBoxLayout(); bar = QtWidgets.QFrame(); bar.setFixedSize(4, 16); bar.setStyleSheet(f"background:{accent};border-radius:2px;"); top.addWidget(bar); top.addWidget(label(title, 11.5, bold=True)); top.addStretch(1)
         self.err = label("원장 조회 오류", 8.5, color=T.LOSS); self.err.hide(); top.addWidget(self.err); lay.addLayout(top)
         self.total = GlideLabel(20); lay.addWidget(self.total); self.split = PnlSplit(); self.split.setMinimumHeight(52); lay.addWidget(self.split)
-        self.strip = label("", 9, muted=True); lay.addWidget(self.strip)
+        self.chips = CountChips(); lay.addWidget(self.chips)
+        self.strip = label("", 8.6, color="#f5c36c"); self.strip.hide(); lay.addWidget(self.strip)
     def mousePressEvent(self, e): self.clicked.emit(self.m, self.s)
     def set(self, st, scale, vault=float("nan")):
         self.total.set(st.total); real = st.realized - vault if M.finite(vault) and M.finite(st.realized) else st.realized
         self.split.set([real, st.unrealized], scale); self.err.setVisible(st.source_error)
-        win = f"승률 {st.win:.0f}%" if M.finite(st.win) else "승률 —"
-        self.strip.setText(f"보유 {st.held}건  ·  매도 {st.closed}건  ·  {win}" + (f"  ·  금고 {M.won(vault)}" if M.finite(vault) else ""))
+        self.chips.set(st.held, st.closed, len(st.pending or []), st.win)
+        self.strip.setVisible(M.finite(vault)); self.strip.setText(f"금고 {M.won(vault)}" if M.finite(vault) else "")
 
 class RatioBar(QtWidgets.QWidget):
     """Sleek two-tone horizontal proportion bar with smooth Tween fill animation (R38: visual shapes instead of plain text)."""
@@ -116,7 +133,7 @@ class HomePage(Page):
             s_top.addWidget(label(f"{title} 전체 합산", 11.2, bold=True)); s_top.addStretch(1)
             s_tot = GlideLabel(18); s_top.addWidget(s_tot); sl.addLayout(s_top)
             s_split = PnlSplit(); s_split.setMinimumHeight(52); sl.addWidget(s_split)
-            s_strip = label("", 9, muted=True); sl.addWidget(s_strip)
+            s_strip = CountChips(); sl.addWidget(s_strip)
             sc.hide(); mcol.addWidget(sc)
             self._summary_cards[m] = (sc, s_tot, s_split, s_strip)
             fl = Flow(240, gap=8); self.groups[m] = fl; mcol.addWidget(fl)
@@ -197,19 +214,19 @@ class HomePage(Page):
                 for i, (s, title) in enumerate(mlist):
                     t = Tile(m, s, title, T.STOCK if m == "stock" else T.COIN); t.clicked.connect(self.open_strategy); tiles.append(t)
                 fl.set_items(tiles)
-            m_real = m_unreal = 0.0; m_kr = m_ku = m_held = m_closed = 0
+            m_real = m_unreal = 0.0; m_kr = m_ku = m_held = m_closed = m_pending = 0; m_exec = []
             for t in fl.items:
                 st = stats[(t.m, t.s)][1]
                 t.set(st, scale, vault if (t.m, t.s) == ("coin", "swap") else float("nan"))
                 if M.finite(st.realized): m_real += st.realized; m_kr += 1
                 if M.finite(st.unrealized): m_unreal += st.unrealized; m_ku += 1
-                m_held += st.held; m_closed += st.closed
+                m_held += st.held; m_closed += st.closed; m_pending += len(st.pending or []); m_exec += [dict(r, position_id=f"{t.s}:{r.get('position_id') or r.get('position_uid') or r.get('pid') or id(r)}") for r in st.executions if isinstance(r, dict)]
             _, s_tot, s_split, s_strip = self._summary_cards[m]
             m_tot = (m_real + m_unreal) if (m_kr and m_ku) else (m_real if m_kr else float("nan"))
             m_real_disp = (m_real - vault) if (m == "coin" and M.finite(vault) and m_kr) else (m_real if m_kr else float("nan"))
             s_tot.set(m_tot)
             s_split.set([m_real_disp, m_unreal if m_ku else float("nan")], max(scale, abs(m_tot) if M.finite(m_tot) else 1.0), animate=False)
-            s_strip.setText(f"전략 {len(mlist)}개  ·  보유 {m_held}건  ·  매도 {m_closed}건")
+            s_strip.set(m_held, m_closed, m_pending, M.position_win_rate(m_exec))
         w_rows = []
         w_sig = []
         for m in ("stock", "coin"):
@@ -819,7 +836,8 @@ class LinkPage(Page):
         net_s, net_c = st_info(net_raw)
         up_raw = "ok" if coin_on else str(ls.get("upbit") or "wait")
         if started and not coin_on and up_raw == "ok": up_raw = "wait"
-        kw_raw = "ok" if stock_on else ("break" if _is_break else ("closed" if pre_s.get("session_required") is False else str(ls.get("kiwoom") or "wait")))
+        _closed_now = _kst.weekday() >= 5 or _hm < 480 or _hm >= 1200   # 0.3.33: session first; an open socket after 20:00 is not live quotes
+        kw_raw = "closed" if (_closed_now or pre_s.get("session_required") is False) else ("break" if _is_break else ("ok" if stock_on else str(ls.get("kiwoom") or "wait")))
         if started and not stock_on and kw_raw == "ok": kw_raw = "wait"
         by_raw = str(ls.get("bybit") or "unk")
         up_s, up_c = st_info(up_raw); kw_s, kw_c = st_info(kw_raw); by_s, by_c = st_info(by_raw)

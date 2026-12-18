@@ -39,6 +39,15 @@ except Exception as _fd_exc:
     except Exception:
         pass
 try:
+    # 0.3.33: periodic full garbage collection (unclosed SQLite connections are reference cycles: 15,000 alive, 2.5 GB) and a longer pong deadline for Upbit sessions
+    import feed_stability_v0333 as _feed_stability_v0333
+    _feed_stability_v0333.install()
+except Exception as _fs_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_feed_stability_error',repr(_fs_exc)[:200])
+    except Exception:
+        pass
+try:
     # 0.3.33: urllib/http.client HTTPS calls reuse one SSL context (each build read the Windows certificate store: 20 % of GIL time on 2026-12-18)
     import ssl_context_cache_v0333 as _ssl_context_cache_v0333
     _ssl_context_cache_v0333.install()

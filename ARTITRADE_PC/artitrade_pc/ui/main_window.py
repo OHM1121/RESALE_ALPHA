@@ -194,6 +194,7 @@ class MainWindow(QtWidgets.QMainWindow):
         _hm = _kst.hour * 60 + _kst.minute
         _is_break = _kst.weekday() < 5 and ((530 <= _hm < 540) or (930 <= _hm < 940))
         _off_st = "break" if _is_break else "closed"
+        _closed_now = _kst.weekday() >= 5 or _hm < 480 or _hm >= 1200
         if not self.demo:
             if not started:
                 for k in ("upbit", "kiwoom", "bybit"):
@@ -201,9 +202,10 @@ class MainWindow(QtWidgets.QMainWindow):
             else:
                 if coin_on: vals["upbit"] = "ok"
                 elif vals["upbit"] == "ok": vals["upbit"] = "wait"
-                if stock_on: vals["kiwoom"] = "ok"
+                # 0.3.33 (owner 12-18): the session decides first - after 20:00 / before 08:00 / weekends the Kiwoom socket may still be open but no quotes come, so it is 장마감, not 정상
+                if _closed_now or stock_sess_req is False: vals["kiwoom"] = "closed"
                 elif _is_break: vals["kiwoom"] = "break"
-                elif stock_sess_req is False: vals["kiwoom"] = _off_st
+                elif stock_on: vals["kiwoom"] = "ok"
                 elif vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
                 if vals["internet"] == "unk" and (coin_on or stock_on): vals["internet"] = "ok"
         state_tuple = tuple(vals[k] for k in ("internet", "upbit", "kiwoom", "bybit"))

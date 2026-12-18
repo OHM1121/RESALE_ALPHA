@@ -204,6 +204,16 @@ def cpu_row(previous, current, seconds):
     except Exception:
         pass
     try:
+        import ma_clock_entry_v0790 as _mce                      # 0.3.33: coin MA clock scans - why a bar registered nothing
+        row["ma_clock"] = _mce.stats()
+    except Exception:
+        pass
+    try:
+        import feed_stability_v0333 as _fst                      # 0.3.33: garbage collection passes and Upbit pong deadline
+        row["feed_stability"] = _fst.stats()
+    except Exception:
+        pass
+    try:
         import ssl_context_cache_v0333 as _sc                    # 0.3.33: one shared HTTPS certificate setup (hits = builds avoided)
         row["ssl_context_cache"] = _sc.stats()
     except Exception:
