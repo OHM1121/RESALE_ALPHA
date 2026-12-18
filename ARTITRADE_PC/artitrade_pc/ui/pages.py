@@ -768,9 +768,9 @@ class WaitingPage(Page):
             for s, title in M.dashboard_list(m, rec):
                 if flt != "all" and s != "news": continue
                 for c in (M.news_filtered(M.calc_stats(rec, m, s), flt) if s == "news" else M.calc_stats(rec, m, s)).pending: rows.append((M.row_ts(c), m, s, title, c))
-        rows.sort(key=lambda x: x[0], reverse=True); sig = (flt,) + tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
-        if sig == self._sig: return
-        self._sig = sig
+        rows.sort(key=lambda x: x[0], reverse=True); sig = tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
+        if (flt, sig) == getattr(self, "_key", None) and self._sig is not None: return   # the tier filter is part of the key, not of the row signature
+        self._key = (flt, sig); self._sig = sig
         clear_layout(self.body)
         self.body.addWidget(heading(f"매수 대기 {len(rows)}건", T.WAIT))
         if not rows: self.body.addWidget(label("대기 중인 주문이 없습니다.", 10.5, muted=True)); return
