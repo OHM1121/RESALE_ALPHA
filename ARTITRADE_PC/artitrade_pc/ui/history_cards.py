@@ -2,11 +2,12 @@
 import time
 from PySide6 import QtCore, QtGui, QtWidgets
 from .. import model as M
+from .. import news_view as NV
 from . import theme as T, history_core as H
 from .widgets import label, card
 from .history_widgets import (MetricTile, TradeCycleView, TradeGeometryView, SymbolLabel, chip, css, qcol, UP, DOWN, TONE, BUY_BG, BUY_FG, SELL_BG, SELL_FG)
 
-PALETTE = {"stock/at": (112, 166, 255), "stock/ma": (176, 150, 255), "stock/close": (255, 170, 110), "stock/gmo": (96, 214, 226), "stock/trend": (240, 128, 196), "coin/general": (74, 222, 160),
+PALETTE = {"stock/news": (245, 195, 108), "stock/at": (112, 166, 255), "stock/ma": (176, 150, 255), "stock/close": (255, 170, 110), "stock/gmo": (96, 214, 226), "stock/trend": (240, 128, 196), "coin/general": (74, 222, 160),
            "coin/swap": (98, 190, 255), "coin/panic": (255, 196, 92), "coin/ma": (226, 206, 84), "coin/trend": (255, 132, 120)}
 def accent_of(market, strategy): return QtGui.QColor(*PALETTE.get(f"{market}/{strategy}", (160, 172, 190)))
 def small_button(text, slot, pt=9.5):
@@ -79,7 +80,7 @@ def pending_card(page, item, market, buy_now_signal):
     top.addWidget(chip("가상체결" if virtual else "매수대기", qcol(68, 59, 34), qcol(255, 215, 137), 9.5, 68))
     top.addWidget(SymbolLabel(H.name_of(r, market), r, market, 12.0))
     btc = str(r.get("btc_follow") or "").strip()
-    strat_txt = btc if btc else H.strategy_tag(source, item.frame)
+    strat_txt = btc if btc else (NV.tag_of(r) or H.strategy_tag(source, item.frame))
     if H.is_trend_row(r): strat_txt += " · 트렌드"
     is_short_tag = "숏" in strat_txt or str(r.get("leg_side") or "").upper() == "SHORT"
     top.addWidget(_tag_pill(strat_txt, bg="#281620" if is_short_tag else "#142033", fg="#ff9db0" if is_short_tag else "#8fb8ff", bd="#54283c" if is_short_tag else "#263c5e"))
@@ -104,7 +105,7 @@ def pending_card(page, item, market, buy_now_signal):
     info_box = QtWidgets.QFrame(); info_box.setStyleSheet("QFrame{background:#090d14;border:1px solid #18202e;border-radius:8px;}")
     il = QtWidgets.QHBoxLayout(info_box); il.setContentsMargins(10, 6, 10, 6); il.setSpacing(10)
     when = label("접수 " + H.fill_time_of(r, "pending", source), 8.8, color="#8ea7c2"); when.setWordWrap(True)
-    reason = H.trade_reason_of(r, "매수")
+    reason = M.wait_reason(r) if NV.is_news(r) else H.trade_reason_of(r, "매수")
     if r.get("gmo_buy_rule"): reason = str(r.get("gmo_buy_rule")) + " · " + reason
     why = label(reason, 9.0, color="#c2d6ea"); why.setWordWrap(True)
     il.addWidget(when, 10); il.addWidget(why, 18); lay.addWidget(info_box)

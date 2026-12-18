@@ -209,6 +209,11 @@ def cpu_row(previous, current, seconds):
     except Exception:
         pass
     try:
+        import news_runner_v0333 as _nrn                         # 0.3.33: 뉴스매매 directive reads, inquiries, queue size
+        row["news_runner"] = _nrn.stats()
+    except Exception:
+        pass
+    try:
         import feed_stability_v0333 as _fst                      # 0.3.33: garbage collection passes and Upbit pong deadline
         row["feed_stability"] = _fst.stats()
     except Exception:

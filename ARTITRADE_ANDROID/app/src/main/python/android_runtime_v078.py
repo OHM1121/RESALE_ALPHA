@@ -2386,6 +2386,12 @@ def _hub_records_v078(self,for_ui=False):
             _mphub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('market_panic_ledger_v159',exc)
+        # 0.3.33: the ledger of 뉴스매매 (데일리 / 주간 / 월간) as a hub record (own read-only connection; absent until the first directive was queued)
+        try:
+            import news_execution_bridge as _newshub
+            _newshub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('news_execution_bridge_v0333',exc)
         # 1.7.0: Korean coin names on the coin rows (display only, cached; never blocks the snapshot)
         try:
             import display_names_v170 as _dn
@@ -3360,6 +3366,16 @@ try:
 except Exception as _rbc_exc:
     try:
         _core.__dict__.setdefault('_v0580_rest_book_confirm_error',repr(_rbc_exc)[:200])
+    except Exception:
+        pass
+
+# 0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder from 07:50, live Kiwoom quotes for its waiting / held codes. PAPER only. Failure-tolerant.
+try:
+    import news_runner_v0333 as _news_runner_v0333
+    _news_runner_v0333.install()
+except Exception as _nr_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_news_runner_error',repr(_nr_exc)[:200])
     except Exception:
         pass
 

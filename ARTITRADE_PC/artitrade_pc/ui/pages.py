@@ -4,6 +4,8 @@ from . import theme as T
 from .motion import Tween, decelerate
 from .widgets import label, card, Pill, GlideLabel, PnlSplit, Donut, Spark, PriceLadder, fade_in
 from .. import model as M
+from .. import news_view as NV
+from .news_tier_bar import TierFilterBar
 
 def clear_layout(lay):
     """Remove and delete every widget of a layout (the widget is fetched ONCE: after setParent(None) the layout item no longer knows it)."""
@@ -104,6 +106,7 @@ class RatioBar(QtWidgets.QWidget):
             rw = eff_w - lw - (2.0 if lw > 0 and self.rv > 0 else 0.0)
             if self.rv > 0 and rw > 0.5: p.setBrush(QtGui.QColor(self.rc)); p.drawRoundedRect(QtCore.QRectF(w - rw, y, rw, bh), 4.5, 4.5)
 
+NEWS_ACC = "#f5c36c"
 class HomePage(Page):
     open_strategy = QtCore.Signal(str, str)
     def __init__(self):
@@ -140,6 +143,13 @@ class HomePage(Page):
             mcol.addStretch(1)
             split_row.addLayout(mcol, 1)
         self.col.addLayout(split_row)
+        self.news_head = heading("뉴스매매 · 데일리 / 주간 / 월간", NEWS_ACC); self.news_bar = TierFilterBar(); self.news_bar.changed.connect(lambda _k: self._paint_news(self._rec))
+        self.news_box, nl = card(margins=(16, 10, 16, 10), spacing=6)
+        n_top = QtWidgets.QHBoxLayout(); n_top.addWidget(label("선택 계층 합계 (확정 + 보유)", 9.5, muted=True)); n_top.addStretch(1); self.news_total = GlideLabel(20); n_top.addWidget(self.news_total); nl.addLayout(n_top)
+        self.news_strip = label("", 9.0, muted=True); nl.addWidget(self.news_strip)
+        self.news_rows = QtWidgets.QVBoxLayout(); self.news_rows.setSpacing(3); nl.addLayout(self.news_rows)
+        for w in (self.news_head, self.news_bar, self.news_box): self.col.addWidget(w); w.setVisible(False)
+        self._rec = {}
         self.col.addWidget(heading("전략별 지갑 현황", "#7fb4ff"))
         self.wallet_flow = Flow(320, gap=10); self.col.addWidget(self.wallet_flow)
         self.col.addStretch(1); self._sig = None; self._wallet_sig = None
@@ -184,17 +194,30 @@ class HomePage(Page):
             pl = QtWidgets.QVBoxLayout(pb); pl.setContentsMargins(8, 4, 8, 4); pl.setSpacing(0)
             pl.addWidget(label(k, 8.0, muted=True)); pl.addWidget(label(v, 9.6, color=col, bold=True)); mrow.addWidget(pb, 1)
         cl.addLayout(mrow); return c
+    def _paint_news(self, rec):
+        """뉴스매매 card of the dashboard: one row per tier (데일리 / 주간 / 월간) + the 5-slot strip; the filter picks the tiers that make the total."""
+        present = NV.news_present(rec); self.news_bar.set_present(present)
+        for w in (self.news_head, self.news_box): w.setVisible(present)
+        if not present: return
+        sm = NV.tier_summary(rec, self.news_bar.value); t = sm["total"]
+        self.news_total.set(t["realized"] + t["unrealized"])
+        self.news_strip.setText(f"슬롯 {sm['slots_used']}/{sm['slots_max']}  ·  시드 {M.won(sm['seed'])}  ·  보유 {t['held']}건  ·  매수대기 {t['pending']}건  ·  청산 {t['closed']}건  ·  모의(PAPER)")
+        clear_layout(self.news_rows)
+        for x in sm["shown"]:
+            row = QtWidgets.QHBoxLayout(); row.addWidget(label(f"뉴스매매 > {x['label']}", 10.5, bold=True), 3)
+            row.addWidget(label(f"보유 {x['held']}건 · 대기 {x['pending']}건 · 청산 {x['closed']}건", 9.2, muted=True), 4)
+            tot = x["realized"] + x["unrealized"]; row.addWidget(label(M.signed_won(tot), 11, color=T.tone(tot, True), bold=True), 2, QtCore.Qt.AlignRight); self.news_rows.addLayout(row)
     def update_data(self, d):
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
         price_rev = str(d.get("price_rev") or "")
         key = (id(rec), live_rev, price_rev)
         if key == getattr(self, "_last_key", None): return
-        self._last_key = key
+        self._last_key = key; self._rec = rec; self._paint_news(rec)
         real = unreal = 0.0; kr = ku = n = 0; err = False; stats = {}
         vault = M.swap_vault(rec); allexec = []
         for m in ("stock", "coin"):
-            for s, title in M.dashboard_list(m):
+            for s, title in M.dashboard_list(m, rec):
                 st = M.calc_stats(rec, m, s, snap, price_rev); stats[(m, s)] = (title, st); n += 1; err |= st.source_error; allexec += st.executions
                 if M.finite(st.realized): real += st.realized; kr += 1
                 if M.finite(st.unrealized): unreal += st.unrealized; ku += 1
@@ -208,7 +231,7 @@ class HomePage(Page):
             tss, vals = M.cumulative_realized_dated(allexec)
             self.spark.set(vals, animate=False, timestamps=tss); self._sig = sig
         for m, fl in self.groups.items():
-            mlist = M.dashboard_list(m)
+            mlist = M.dashboard_list(m, rec)
             if not fl.items or len(fl.items) != len(mlist):
                 tiles = []
                 for i, (s, title) in enumerate(mlist):
@@ -230,7 +253,7 @@ class HomePage(Page):
         w_rows = []
         w_sig = []
         for m in ("stock", "coin"):
-            for s, title in M.dashboard_list(m):
+            for s, title in M.dashboard_list(m, rec):
                 st = stats[(m, s)][1]; w = M.wallet_summary(rec, m, s, st)
                 w_rows.append((m, s, title, w))
                 w_sig.append((m, s, bool(w.get("paused")), round(w["seed"]) if M.finite(w["seed"]) else None, round(w["equity"]) if M.finite(w["equity"]) else None, round(w["cash"]) if M.finite(w["cash"]) else None, round(w["invested"])))
@@ -245,7 +268,7 @@ def position_card(p, m, s, accent, on_sell=None, on_detail=None):
     if on_detail: f.setCursor(QtCore.Qt.PointingHandCursor); f.setToolTip("더블클릭: 거래 상세 · 사유"); f.mouseDoubleClickEvent = lambda e: on_detail(p, m, s)
     pnl, rate = M.pos_pnl(p), M.pos_rate(p); col = T.tone(pnl if M.finite(pnl) else rate, M.finite(pnl) or M.finite(rate))
     top = QtWidgets.QHBoxLayout(); top.setSpacing(6)
-    btc = str(p.get("btc_follow") or "").strip(); badge_txt = btc if btc else M.frame_badge(p, s)
+    btc = str(p.get("btc_follow") or "").strip(); badge_txt = btc if btc else (NV.tag_of(p) or M.frame_badge(p, s))
     is_short_tag = "숏" in badge_txt or str(p.get("leg_side") or "").upper() == "SHORT"
     b = label(badge_txt, 8.8, color="#ff9db0" if is_short_tag else "#9ac7ff", bold=True)
     b.setStyleSheet(f"color:{'#ff9db0' if is_short_tag else '#9ac7ff'};background:{'#2e1722' if is_short_tag else '#1d2d47'};border:1px solid {'#5b2b42' if is_short_tag else '#304970'};border-radius:7px;padding:2px 8px;")
@@ -336,7 +359,11 @@ class HoldingsPage(Page):
         self.worst_pill.setStyleSheet("color:#ff6b81;background:#261218;border:1px solid #54222f;border-radius:8px;padding:4px 10px;")
         hl_row.addWidget(self.best_pill, 1); hl_row.addWidget(self.worst_pill, 1); kpi_col.addLayout(hl_row)
         tl.addLayout(kpi_col, 6)
-        self.col.addWidget(top); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
+        self.col.addWidget(top); self.bar = TierFilterBar(); self.bar.changed.connect(self._refilter); self.col.addWidget(self.bar)
+        self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None; self._data = None
+    def _refilter(self, _k=None):
+        self._last_key = None; self._sig = None
+        if self._data is not None: self.update_data(self._data)
     def _toggle_group(self, key, acc):
         folded = not self._folded.get(key, False); self._folded[key] = folded
         rec = self._sec_widgets.get(key)
@@ -350,15 +377,18 @@ class HoldingsPage(Page):
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
         price_rev = str(d.get("price_rev") or "")
-        key = (id(rec), live_rev, price_rev)
+        self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
+        key = (id(rec), live_rev, price_rev, flt)
         if key == getattr(self, "_last_key", None): return
         self._last_key = key
         groups = []
         for m in ("stock", "coin"):
-            for s, title in M.dashboard_list(m):
+            for s, title in M.dashboard_list(m, rec):
+                if flt != "all" and s != "news": continue
                 st = M.calc_stats(rec, m, s, snap, price_rev)
+                if s == "news": st = M.news_filtered(st, flt)
                 if st.positions: groups.append((m, s, title, st))
-        sig = tuple((m, s, len(st.positions), tuple(round(M.pos_pnl(p)) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions)) for m, s, _, st in groups)
+        sig = (flt,) + tuple((m, s, len(st.positions), tuple(round(M.pos_pnl(p)) if M.finite(M.pos_pnl(p)) else 0 for p in st.positions)) for m, s, _, st in groups)
         if sig == self._sig: return
         first = self._sig is None; self._sig = sig
         pal = ["#82a5ff", "#3fdeb0", "#f5c36c", "#b096ff", "#ff7b8f", "#6fd3ff", "#e6a4ff"]
@@ -420,13 +450,19 @@ class HoldingsPage(Page):
 
 class TradesPage(Page):
     detail_requested = QtCore.Signal(object, str, str, str)
-    def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
+    def __init__(self):
+        super().__init__(); self.bar = TierFilterBar(); self.bar.changed.connect(self._refilter); self.col.addWidget(self.bar)
+        self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None; self._data = None
+    def _refilter(self, _k=None):
+        self._sig = None
+        if self._data is not None: self.update_data(self._data)
     def update_data(self, d):
-        rec = d.get("records") or {}; rows = []
+        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
         for m in ("stock", "coin"):
-            for s, title in M.dashboard_list(m):
-                for r in M.calc_stats(rec, m, s).executions: rows.append((M.row_ts(r), title, m, r))
-        rows.sort(key=lambda x: x[0], reverse=True); sig = len(rows)
+            for s, title in M.dashboard_list(m, rec):
+                if flt != "all" and s != "news": continue
+                for r in (M.news_filtered(M.calc_stats(rec, m, s), flt) if s == "news" else M.calc_stats(rec, m, s)).executions: rows.append((M.row_ts(r), NV.tag_of(r) or title, m, r))
+        rows.sort(key=lambda x: x[0], reverse=True); sig = (len(rows), flt)
         if sig == self._sig: return
         self._sig = sig
         clear_layout(self.body)
@@ -720,13 +756,19 @@ class SettingsPage(Page):
 class WaitingPage(Page):
     """매수대기 across strategies. R30/R38: sleek visual cards (no Excel tables), every card says WHY it waits."""
     buy_now_requested = QtCore.Signal(str)
-    def __init__(self): super().__init__(); self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None
+    def __init__(self):
+        super().__init__(); self.bar = TierFilterBar(); self.bar.changed.connect(self._refilter); self.col.addWidget(self.bar)
+        self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._sig = None; self._data = None
+    def _refilter(self, _k=None):
+        self._sig = None
+        if self._data is not None: self.update_data(self._data)
     def update_data(self, d):
-        rec = d.get("records") or {}; rows = []
+        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
         for m in ("stock", "coin"):
-            for s, title in M.dashboard_list(m):
-                for c in M.calc_stats(rec, m, s).pending: rows.append((M.row_ts(c), m, s, title, c))
-        rows.sort(key=lambda x: x[0], reverse=True); sig = tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
+            for s, title in M.dashboard_list(m, rec):
+                if flt != "all" and s != "news": continue
+                for c in (M.news_filtered(M.calc_stats(rec, m, s), flt) if s == "news" else M.calc_stats(rec, m, s)).pending: rows.append((M.row_ts(c), m, s, title, c))
+        rows.sort(key=lambda x: x[0], reverse=True); sig = (flt,) + tuple((m, s, str(c.get("code")), M.wait_reason(c)) for _, m, s, _, c in rows)
         if sig == self._sig: return
         self._sig = sig
         clear_layout(self.body)
