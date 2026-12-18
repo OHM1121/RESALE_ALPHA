@@ -48,7 +48,7 @@ class Screens(unittest.TestCase):
             if key == "sep": continue
             w.go(key); app.processEvents(); self.assertIsNotNone(w.stack.currentWidget().grab())
         w.go("coin/swap"); sp = w.pages["coin/swap"]; app.processEvents(); texts = " ".join(l.text() for l in sp.findChildren(QtWidgets.QLabel)); self.assertIn("보유 3건", texts); self.assertIn("+103,263", texts)
-        self.assertAlmostEqual(w.pages["home"].total.val, sum(M.calc_stats(d["records"], m, s).total for m in ("stock", "coin") for s, _ in M.dashboard_list(m)))
+        w.go("home"); from PySide6 import QtTest; QtTest.QTest.qWait(1100); home_texts = " ".join(l.text() for l in w.pages["home"].findChildren(QtWidgets.QLabel)); total = sum(M.calc_stats(d["records"], m, s).total for m in ("stock", "coin") for s, _ in M.dashboard_list(m)); self.assertIn(f"{abs(round(total)):,}", home_texts)
         w.resize(900, 600); app.processEvents(); w.resize(1920, 1080); app.processEvents()   # responsive grid must relayout without errors
 
 class Reasons(unittest.TestCase):

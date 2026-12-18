@@ -124,7 +124,7 @@ class ResearchPage(Page):
         out = QtWidgets.QFileDialog.getExistingDirectory(self, "연구 ZIP 저장 폴더 선택")
         if not out: return
         self.status.setText("연구 ZIP 만드는 중…")
-        _run_bg(lambda: self.win.bridge.export_bundle(out, scope, "research"), lambda r: self.status.setText(f"완료: {r['parts']}개 파트 → {out}" if r.get("parts") else f"실패: {r.get('error', '')} {r.get('detail', '')}"))
+        _run_bg(lambda: X.export_research(out, scope), lambda r: self.status.setText(f"완료: {r['parts']}개 파트 → {out}" if r.get("parts") else f"실패: {r.get('error', '')} {r.get('detail', '')}"))
     def refresh(self):
         m, s = self.scope.market, self.scope.strategy; rows = R.research_rows(self.rec, m, s, self.flt, self.legacy); items_n = len(R.research_items(self.rec, m, s))
         sig = (m, s, self.flt, self.legacy, self.offset, len(rows), sum(h.at for h in rows[:50]), items_n, self.query.edit.text(), self.query.combo.currentIndex(), self.query.desc.isChecked())

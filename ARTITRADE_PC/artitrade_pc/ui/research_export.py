@@ -1,9 +1,10 @@
 """Engine calls of the research area (no Qt): AI analysis (ai_strategy_analysis_v040.analyze) and the AI evidence ZIP
 (android_ai_evidence_export_v046.build_reports -> android_research_bundle.make_bundle kind 'ai'), exactly the Java sequence of runAiAnalysis / exportBundleToFolder."""
-import importlib, json, pathlib, traceback
+import hashlib, importlib, json, pathlib, re, traceback
 from .. import paths
 from . import research_model as R
-PART_BYTES = 29 * 1024 * 1024
+PART_BYTES = 29_000_000        # GPT_SAFE_ZIP_PART_BYTES of the phone (owner rule 2026-11-20: every part < 30 MB = 29,000,000 bytes)
+_PART_NAME = re.compile(r"ARTITRADE_[A-Z]+_(RESEARCH|LEDGER_BACKUP|AI_DEEP)_[A-Za-z0-9_]+_PART_[0-9]{3}_OF_[0-9]{3}\.zip")
 
 def _err(code, e=None): return {"ok": False, "error": code, "detail": f"{type(e).__name__}: {e}" if e else "", "message": code}
 
@@ -33,8 +34,32 @@ def export_ai_evidence(out_dir, scope, report, snapshot=None):
         metadata = importlib.import_module("android_ai_evidence_export_v046").build_reports(str(root), scope, json.dumps(report, ensure_ascii=False, default=str), json.dumps(perf, ensure_ascii=False))
         out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True); prog = paths.state_dir() / "export_progress_ai.json"; prog.parent.mkdir(parents=True, exist_ok=True)
         raw = importlib.import_module("android_research_bundle").make_bundle(str(root), str(out), "all", PART_BYTES, str(prog), "ai", None, None, metadata)
-        info = json.loads(raw) if isinstance(raw, str) else raw
-        if not info.get("ok") or int(info.get("parts", 0)) <= 0: return _err("EXPORT_VERIFY_FAILED") | {"info": info}
-        return info
+        return _verified(raw, out)
+    except Exception as e:
+        traceback.print_exc(); return _err("EXPORT_FAILED", e)
+
+def _verified(raw, out):
+    """The phone's checks before a part counts as saved: list == count, safe name, size == manifest and <= 29,000,000 bytes, SHA-256 equal to the manifest."""
+    info = json.loads(raw) if isinstance(raw, str) else raw; out = pathlib.Path(out)
+    if not info.get("ok") or int(info.get("parts", 0)) <= 0: return _err("EXPORT_VERIFY_FAILED") | {"info": info}
+    files = info.get("files") or []
+    if len(files) != int(info.get("parts", 0)): return _err("EXPORT_PART_LIST_MISMATCH")
+    for it in files:
+        f = out / it["name"]
+        if not _PART_NAME.fullmatch(it["name"]): return _err("EXPORT_UNSAFE_FILE_NAME")
+        if not f.is_file() or f.stat().st_size != int(it["bytes"]) or f.stat().st_size > PART_BYTES: return _err("EXPORT_PART_SIZE_CHECK_FAILED")
+        h = hashlib.sha256()
+        with open(f, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""): h.update(chunk)
+        if it.get("sha256") and h.hexdigest().lower() != str(it["sha256"]).lower(): return _err("EXPORT_SHA256_MISMATCH")
+    return info
+
+def export_research(out_dir, scope):
+    """requestCombinedResearch / exportCombinedResearchToFolder: scope 'stock' | 'coin' | 'all' -> verified split ZIP parts (kind 'research') in out_dir."""
+    if scope not in ("stock", "coin", "all"): return _err("EXPORT_SCOPE_INVALID")
+    try:
+        out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True); prog = paths.state_dir() / "export_progress_research.json"; prog.parent.mkdir(parents=True, exist_ok=True)
+        raw = importlib.import_module("android_research_bundle").make_bundle(str(paths.ledger_dir()), str(out), scope, PART_BYTES, str(prog), "research", None, None, None)
+        return _verified(raw, out)
     except Exception as e:
         traceback.print_exc(); return _err("EXPORT_FAILED", e)
