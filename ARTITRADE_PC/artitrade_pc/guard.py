@@ -74,7 +74,7 @@ def fresh_start():
     if mandatory_fresh_start_pending(): raise GuardBlocked("FRESH_PAPER_MARKER_NOT_COMMITTED")
     return phase
 
-_once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False}
+_once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False, "ma5m": False}
 def verify(migrations=True) -> dict:
     """LedgerAntiRollbackV002.verify: raises GuardBlocked when the ledger cannot be proven monotonic. The one-time historic migrations run in the phone's order, once per process.
     migrations=False is the periodic re-proof while the engine runs: the migrations are written to run BEFORE any engine starts (they rewrite / delete ledger files; Android allows that on open files, Windows does not)."""
@@ -94,17 +94,36 @@ def verify(migrations=True) -> dict:
     independent = _files() / DISK_WITNESS
     if remembered and not independent.is_file(): raise GuardBlocked("LEDGER_GUARD_WITNESS_MISSING_NO_AUTORESET")
     def mod(n): return importlib.import_module(n)
-    if migrations and root.is_dir() and independent.is_file(): mod("legacy_purge_v012").run_once(str(root))
-    if migrations and not _once["cfg"] and root.is_dir() and independent.is_file():
-        try:
-            r = json.loads(mod("cfg_single_paper_cleanup_v015").run_json(str(root))); w.put(cfg_single_v015_status=r.get("status", "UNVERIFIED"), cfg_single_v015_reason=r.get("reason", ""))
-        finally: _once["cfg"] = True
-    for key, name, pref, need_witness in (("r0130", "ledger_reset_v0130", "ledger_reset_v0130_status", True), ("r114", "ledger_reset_v114", "ledger_reset_v114_status", True), ("h0140", "history_reset_v0140", "history_reset_v0140_status", False), ("c0150", "candidate_reset_v0150", "candidate_reset_v0150_status", False)):
-        if not migrations or _once[key] or not root.is_dir() or (need_witness and not independent.is_file()): continue
-        _once[key] = True
-        try:
-            r = json.loads(mod(name).run_json(str(root))); w.put(**{pref: r.get("status", r.get("skipped", "UNVERIFIED"))})
-        except Exception as e: w.put(**{pref: "FAILED:" + type(e).__name__})      # a failed one-time reset must never block trading (restored inside the module)
+    skip_done_migs = (w.get("migrations_done_epoch") == eid)
+    if migrations and not skip_done_migs:
+        all_ok = True
+        if root.is_dir() and independent.is_file():
+            mod("legacy_purge_v012").run_once(str(root))
+        if not _once["cfg"] and root.is_dir() and independent.is_file():
+            try:
+                r = json.loads(mod("cfg_single_paper_cleanup_v015").run_json(str(root))); st = r.get("status", "UNVERIFIED")
+                w.put(cfg_single_v015_status=st, cfg_single_v015_reason=r.get("reason", ""))
+                if str(st).startswith("FAILED") or st == "UNVERIFIED": all_ok = False
+            finally: _once["cfg"] = True
+        for key, name, pref, need_witness in (("r0130", "ledger_reset_v0130", "ledger_reset_v0130_status", True), ("r114", "ledger_reset_v114", "ledger_reset_v114_status", True), ("h0140", "history_reset_v0140", "history_reset_v0140_status", False), ("c0150", "candidate_reset_v0150", "candidate_reset_v0150_status", False)):
+            if _once[key] or not root.is_dir() or (need_witness and not independent.is_file()): continue
+            _once[key] = True
+            try:
+                r = json.loads(mod(name).run_json(str(root))); st = r.get("status", r.get("skipped", "UNVERIFIED"))
+                w.put(**{pref: st})
+            except Exception as e:
+                w.put(**{pref: "FAILED:" + type(e).__name__}); all_ok = False
+        if not _once["ma5m"] and root.is_dir():
+            _once["ma5m"] = True
+            try:
+                from . import coin_ma_5m_purge_v0321 as _p5m
+                r = _p5m.run_once(root); st = r.get("status", "UNVERIFIED")
+                w.put(coin_ma_5m_purge_v0321_status=st)
+                if str(st).startswith("FAILED"): all_ok = False
+            except Exception as e:
+                w.put(coin_ma_5m_purge_v0321_status="FAILED:" + type(e).__name__); all_ok = False
+        if all_ok and root.is_dir() and independent.is_file():
+            w.put(migrations_done_epoch=eid)
     raw, last = None, None
     for attempt in range(3):
         try: raw = mod("ledger_rollback_guard_v002").verify_json(str(root), bool(remembered)); break

@@ -7,7 +7,7 @@ def _err(code, e=None):
 
 class Bridge:
     def __init__(self, host):
-        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.results = {}; self.sell_outstanding = 0    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
+        self.host = host; self.lock = threading.RLock(); self.ui_lock = threading.Lock(); self.snap_lock = threading.Lock(); self.results = {}; self.sell_outstanding = 0    # request_id -> result (what SharedPreferences "artitrade_manual_sale_v085" kept)
     def _mod(self): return self.host.mod if self.host and self.host.started else None
     def _call(self, name, *args, lock=None, module=None):
         m = module or self._mod()
@@ -18,24 +18,58 @@ class Bridge:
         except Exception as e:
             traceback.print_exc(); return _err("ENGINE_CALL_FAILED:" + name, e)
     # --- reads (hub_records_ui has its own lock in Java: it must not wait behind an order) ---
-    def snapshot(self): return self._call("snapshot")
+    def snapshot(self):
+        r = self._call("snapshot", lock=self.snap_lock)
+        if isinstance(r, dict) and "started" not in r:
+            r["started"] = bool(self.host and self.host.started)
+        return r
     def hub_records_ui(self): return self._call("hub_records_ui", lock=self.ui_lock)
     def price_snapshot(self): return self._call("price_snapshot_v089", lock=self.ui_lock)
     def score_snapshot(self): return self._call("score_snapshot_v005", lock=self.ui_lock)
     # --- actions ---
+    def _fresh_qty(self, market, strategy, code, pid):
+        try:
+            rec = self.hub_records_ui()
+            from . import model as M
+            for p in M.calc_stats(rec, market, strategy).positions:
+                p_code = str(p.get("code") or p.get("symbol") or p.get("market") or "").strip()
+                if market == "stock":
+                    if p_code.endswith("_NX"): p_code = p_code[:-3]
+                    if p_code.startswith("A") and len(p_code) == 7 and p_code[1:].isdigit(): p_code = p_code[1:]
+                if p_code != code: continue
+                if strategy != "gmo":
+                    p_id = next((int(str(p[k]).strip()) for k in ("id", "position_id", "source_position_id") if p.get(k) not in (None, "") and str(p[k]).strip().isdigit()), -1)
+                    if p_id != pid: continue
+                for qk in ("qty", "quantity", "holding_qty"):
+                    if p.get(qk) not in (None, ""): return str(p[qk]).strip()
+        except Exception:
+            pass
+        return ""
+
     def manual_paper_sell(self, request: dict):
         """Paper wallet only; requires user_confirmed (the dialog sets it). The result is kept under its request id like the phone did."""
+        import uuid as _uuid
         rid = str(request.get("request_id") or "")
         if not request.get("user_confirmed"): res = _err("MANUAL_SELL_CONFIRMATION_REQUIRED")
         elif self._mod() is None: res = _err("PAPER_STRATEGY_NOT_RUNNING")
         else:
             began = time.time(); self.sell_outstanding += 1
-            try: res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
+            try:
+                res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
+                if not res.get("ok") and str(res.get("error") or "").endswith("QTY_CHANGED_RECONFIRM"):
+                    fresh = self._fresh_qty(request.get("market"), request.get("strategy"), str(request.get("code") or ""), int(request.get("position_id", -1)))
+                    if fresh and fresh != str(request.get("expected_qty") or ""):
+                        retry_req = dict(request, expected_qty=fresh, request_id=str(_uuid.uuid4()))
+                        res = self._call("manual_paper_sell", json.dumps(retry_req, ensure_ascii=False))
+                if not res.get("ok") and "NOT_OPEN" in str(res.get("error") or ""):
+                    res["detail"] = "이미 청산된 포지션입니다. 화면을 새로고침해 확인하세요. (" + str(res.get("error") or "") + ")"
             finally: self.sell_outstanding -= 1
             if "ok" not in res: res = _err("MANUAL_SELL_RESULT_INVALID")
             res["elapsed_ms"] = int((time.time() - began) * 1000)
         res["request_id"] = rid; res["completed_at"] = int(time.time() * 1000); self.results[rid] = res; return res
-    def strategy_pause(self, request: dict): return self._call("strategy_pause_v0730", json.dumps(request))
+    def strategy_pause(self, request: dict):
+        lk = self.lock if isinstance(request, dict) and request.get("op") == "set" else self.snap_lock
+        return self._call("strategy_pause_v0730", json.dumps(request), lock=lk)
     def gmo_immediate_buy(self, code: str): return self._call("gmo_immediate_buy_v145", json.dumps({"code": code}))
     def set_trend_manual(self, market, enabled):
         if market not in ("stock", "coin"): return _err("INVALID_TREND_MARKET")

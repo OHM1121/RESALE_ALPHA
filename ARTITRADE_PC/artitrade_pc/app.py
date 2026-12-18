@@ -23,7 +23,10 @@ def _selftest(out):
             for f in sorted(d.glob("*.py")):
                 try: importlib.import_module(f.stem)
                 except Exception as e: bad[f.stem] = f"{type(e).__name__}: {str(e)[:100]}"
-        res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py"))
+        for fname in ("strategy_board", "research", "history", "shorts", "system"):
+            try: importlib.import_module(f"artitrade_pc.ui.feature_{fname}")
+            except Exception as e: bad[f"feature_{fname}"] = f"{type(e).__name__}: {str(e)[:100]}"
+        res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py")) + 5
         h.stop()
         res.update(ok=bool(r.get("ok") and r.get("started")) and not res.get("modules_failed"), live_enabled=r.get("live_enabled"), snapshot_keys=sorted(snap)[:12], ledger_dir=str(paths.ledger_dir()))
     except Exception as e: res["error"] = f"{type(e).__name__}: {e}"; res["trace"] = traceback.format_exc()[-1500:]
@@ -31,7 +34,17 @@ def _selftest(out):
 
 def main(argv=None):
     _ensure_utf8()
-    ap = argparse.ArgumentParser(); ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)"); ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760"); ap.add_argument("--selftest", help="headless: start the engine, wait, write a JSON result to this path, exit"); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--demo", help="show this records JSON instead of the engine (screens only; marked DEMO)")
+    ap.add_argument("--shot"); ap.add_argument("--page", default="home"); ap.add_argument("--size", default="1280x760")
+    ap.add_argument("--selftest", help="headless: start the engine, wait, write a JSON result to this path, exit")
+    ap.add_argument("--engine-worker", action="store_true", help="internal: run trading engine in isolated process")
+    ap.add_argument("--token", default=""); ap.add_argument("--ppid", type=int, default=0)
+    ap.add_argument("--in-process", action="store_true", help="run engine in-process instead of isolated worker")
+    a = ap.parse_args(argv)
+    if a.engine_worker:
+        from .engine_rpc import run_worker
+        return run_worker(a.token, a.ppid)
     if a.selftest: return _selftest(a.selftest)
     from PySide6 import QtWidgets, QtCore, QtGui
     from .ui import theme as T
@@ -41,30 +54,60 @@ def main(argv=None):
     app = QtWidgets.QApplication(sys.argv[:1]); app.setStyleSheet(T.QSS); app.setFont(T.app_font(10.5)); app.setApplicationName("ARTITRADE")
     host = None; bridge = None; secrets = None; lock = SingleInstance()
     if not a.demo:
-        if not lock.acquire(): QtWidgets.QMessageBox.warning(None, "ARTITRADE", "이미 실행 중입니다."); return 2
+        pending_imp = (paths.state_dir() / "pending_import.json").is_file()
+        relaunch = os.environ.get("ARTITRADE_PC_RELAUNCH") == "1"
+        if not lock.acquire(wait_sec=12.0 if (pending_imp or relaunch) else 3.0):
+            pid = lock.holder_pid()
+            box = QtWidgets.QMessageBox(); box.setIcon(QtWidgets.QMessageBox.Warning); box.setWindowTitle("ARTITRADE")
+            box.setText(f"이미 ARTITRADE가 실행 중입니다" + (f" (PID {pid})" if pid else "") + ".\n(창을 닫아도 우측 하단 시스템 트레이에 숨어 실행 중일 수 있습니다.)\n\n기존 실행을 종료하고 지금 새로 실행할까요?")
+            btn_kill = box.addButton("기존 실행 종료 후 바로 시작", QtWidgets.QMessageBox.AcceptRole)
+            box.addButton("취소", QtWidgets.QMessageBox.RejectRole); box.exec()
+            if box.clickedButton() is not btn_kill or not (lock.terminate_holder() and lock.acquire(wait_sec=6.0)):
+                return 2
+        if pending_imp:
+            time.sleep(0.3)
+            from .ui import dialogs as _dlg
+            _dlg.run_import_with_progress()
         from .secrets_store import Secrets; from .bridge import Bridge
-        secrets = Secrets(); host = EngineHost(secrets); bridge = Bridge(host)
+        secrets = Secrets()
+        if a.in_process or os.environ.get("ARTITRADE_PC_IN_PROCESS") == "1":
+            host = EngineHost(secrets); bridge = Bridge(host)
+        else:
+            from .engine_rpc import RemoteHost, RemoteBridge
+            host = RemoteHost(secrets); bridge = RemoteBridge(host)
+            host.prewarm_async()
     hub = Hub(host=host, bridge=bridge, demo_file=a.demo); actions = {}
+    if host: hub.load_display_cache()
     win = MainWindow(hub, demo=bool(a.demo), actions=actions, bridge=bridge, secrets=secrets); w, h = (int(x) for x in a.size.split("x")); win.resize(w, h)
+    mirror = None
     if host:
         from .host import FreshStartRequired
         from . import guard
+        from .live_mirror import LiveMirror
+        mirror = LiveMirror()
+        hub.overlays.append(mirror.on_hub_data)
         def boot():
-            try: host.start()
+            try: host.start(on_stage=lambda p, t: hub.boot_stage.emit(int(p), str(t)))
             except FreshStartRequired: hub.boot.emit("fresh", ""); return
             except Exception as e: hub.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
-            hub.boot.emit("ready", ""); hub.start()
+            hub.boot.emit("ready", ""); hub.start(); mirror.start(initial_delay_sec=60.0)
         win.boot_fn = boot; win.hub_start = hub.start
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
-        from .actions import install_actions; install_actions(win, host, hub, actions, bridge)
+        from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror, lock=lock)
     else: hub.start()
-    win.show(); win.go(a.page)
+    win.go(a.page)
+    splash = getattr(win, "preload_splash", None)
+    if splash is not None and not a.shot:
+        splash.center_on_screen(); splash.show(); splash.raise_()
+    else:
+        win.show()
     if a.shot:
         def shot():
             win.grab().save(a.shot); app.quit()
         QtCore.QTimer.singleShot(2500, shot)
-    code = app.exec(); hub.stop()
+    code = app.exec(); hub.stop(); hub.save_display_cache_now()
     if host: host.stop()
+    if mirror: mirror.stop(final_snapshot=True)
     return code
 
 if __name__ == "__main__": sys.exit(main())

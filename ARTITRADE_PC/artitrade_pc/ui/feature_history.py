@@ -56,8 +56,8 @@ class HistoryListPage(_Base):
     """renderList for one kind. Controls: market, strategy, list filter (목록 ▾), 정렬·필터, (과거 MA), (정책이력)."""
     def __init__(self, win, store, buckets, kind):
         super().__init__(win, store, buckets); self.kind = kind; self.strategy = "swap"; self.show_legacy_ma = False; prefs = guard.Prefs(NAV_PREF); self.filters = {"stock": prefs.get("stock_filter_v2", "current"), "coin": prefs.get("coin_filter_v2", "current")}
-        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
-        self.legacy_btn = small_button("과거 MA", self.toggle_legacy); self.policy_btn = small_button("정책이력", lambda: win.open_policy_all(self.market)); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
+        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda _=False: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
+        self.legacy_btn = small_button("과거 MA", self.toggle_legacy); self.policy_btn = small_button("정책이력", lambda _=False: win.open_policy_all(self.market)); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
         for w in (self.mcombo, self.scombo, self.filter_btn): self.control_row.addWidget(w)
         self.control_row.addWidget(self.title, 1)
         for w in (self.legacy_btn, self.arrange, self.policy_btn): self.control_row.addWidget(w)
@@ -99,7 +99,9 @@ class HistoryListPage(_Base):
         return out
     # --- render
     def update_data(self, d):
-        self.data = d; self.buckets.get(d); self.render()
+        rec = (d or {}).get("records")
+        if rec is not None and id(rec) == getattr(self, "_last_rec_id", None): return
+        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d); self.render()
     def render(self):
         if self.data is None: return
         history = self.selected()
@@ -162,7 +164,10 @@ class PolicyPage(_Base):
     def clear_target(self): self.target = ("", "", ""); self._reset(); self.render()
     def set_offset(self, off): self.offset = off; self._sig = None; self.render()
     def open_options(self): table_options_dialog(self, self.table_id(), self.query, lambda: (setattr(self, "_sig", None), self.render()))
-    def update_data(self, d): self.data = d; self.buckets.get(d); self.render()
+    def update_data(self, d):
+        rec = (d or {}).get("records")
+        if rec is not None and id(rec) == getattr(self, "_last_rec_id", None): return
+        self._last_rec_id = id(rec); self.data = d; self.buckets.get(d); self.render()
     def render(self):
         if self.data is None: return
         scoped = self.scoped(); entries = H.policy_entries(self.buckets.value, self.market, scoped, *self.target)
@@ -189,13 +194,13 @@ class _Store(EvidenceStore, QtCore.QObject):
 def install(win):
     store = _Store(report=lambda stage, err: None); buckets = Buckets()
     trades = HistoryListPage(win, store, buckets, "executions"); win.replace_page("trades", trades)
-    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "기록")
-    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "기록")
-    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "기록")
+    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "분석 · 리서치", show_in_nav=False)
+    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "분석 · 리서치", show_in_nav=False)
+    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "분석 · 리서치")
     def open_policy_for_position(position, market, source):
         selected = H.policy_symbol(position.get("code") or position.get("market") or "")
         if not selected:
             QtWidgets.QMessageBox.information(win, "정책이력 확인 불가", "이 보유종목의 원본 코드가 없어 다른 종목 이력을 표시하지 않습니다."); return
         policy.set_target(market, source, selected); win.go("policy")
     def open_policy_all(market): policy.clear_target(); policy.market = market; policy.mcombo.blockSignals(True); policy.mcombo.setCurrentIndex(0 if market == "coin" else 1); policy.mcombo.blockSignals(False); policy._reset(); win.go("policy")
-    win.open_policy_for_position = open_policy_for_position; win.open_policy_all = open_policy_all; win.history_pages = {"executions": trades, "positions": positions, "pending": pending, "policy": policy}
+    win.open_policy_for_position = open_policy_for_position; win.open_policy_all = open_policy_all; win.history_store = store; win.history_pages = {"executions": trades, "positions": positions, "pending": pending, "policy": policy}

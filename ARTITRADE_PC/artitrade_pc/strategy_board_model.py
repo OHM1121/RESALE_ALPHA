@@ -132,9 +132,10 @@ def stock_quote_current(r, now_ms=None):
     return exp > 0 and now <= exp and now >= exp - 12000
 def position_mark(r):
     if M.is_stock_code(r):
-        if r.get("stock_quote_checked_v066"): return num(r, "stock_quote_display_price")
-        if is_trend_row(r) and r.get("valuation_source") == "ORIGINAL_MT54_SAVED_MARK_NOT_LIVE": return num(r, "last_price", "mark")
-        return NAN
+        if r.get("stock_quote_checked_v066"):
+            v = num(r, "stock_quote_display_price")
+            if finite(v) and v > 0: return v
+        return num(r, "last_price", "mark", "current_price", "market_price")
     return num(r, "last_price", "mark", "current_price", "market_price")
 def position_entry(r): return num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
 def position_qty(r): return num(r, "qty", "quantity", "holding_qty")
@@ -142,7 +143,7 @@ def trade_pnl(r):
     """tradePnL(r,"positions")"""
     if M.is_stock_code(r):
         mark = position_mark(r)
-        if not finite(mark) or mark <= 0: return NAN
+        if not finite(mark) or mark <= 0: return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
         if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
             qty, acq, fee, tax = position_qty(r), num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
             if finite(qty) and qty > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1: return mark * qty * (1 - fee - tax) - acq
@@ -155,6 +156,8 @@ def trade_pnl(r):
     entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
     return (mark - entry) * qty if finite(entry) and entry > 0 and finite(mark) and mark > 0 and finite(qty) and qty > 0 else NAN
 def trade_return_pct(r, profit):
+    up = num(r, "unrealized_pct")
+    if finite(up): return up
     entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
     if finite(profit) and r.get("gmo"):
         paid = num(r, "gmo_cost_basis")
@@ -163,12 +166,13 @@ def trade_return_pct(r, profit):
     return (mark / entry - 1.0) * 100.0 if finite(entry) and entry > 0 and finite(mark) and mark > 0 else NAN
 def overlay_live_stock_quotes(snapshot, positions):
     """Only quote evidence from the 2.5 s heartbeat, never an executable depth or a fill (overlayLiveStockQuotes)."""
-    live = ((snapshot or {}).get("stock_quote_live_v086") or {}); quotes = live.get("quotes") if isinstance(live, dict) else None
+    live = ((snapshot or {}).get("stock_quote_live_v086") or ((snapshot or {}).get("strategy_runtime") or {}).get("stock_quote_live_v086") or {}); quotes = live.get("quotes") if isinstance(live, dict) else None
     if not isinstance(quotes, dict): return
     for h in positions:
         if not M.is_stock_code(h): continue
         code = str(h.get("code") or h.get("symbol") or "").strip()
         if code.startswith("A") and len(code) == 7: code = code[1:]
+        if code.endswith("_NX"): code = code[:-3]
         q = quotes.get(code)
         if not isinstance(q, dict): continue
         price = num(q, "price")
@@ -183,13 +187,13 @@ class ExtStats(M.Stats):
 
 def _reconcile_stock_holding(st, m):
     if m != "stock" or not st.positions: return
-    total, complete = 0.0, True
+    total, any_known = 0.0, False
     for h in st.positions:
         v = trade_pnl(h)
-        if not finite(v): complete = False; break
-        total += v
-    st.unrealized = total if complete else NAN
-    st.total = (st.realized + total) if finite(st.realized) and complete else NAN
+        if finite(v): total += v; any_known = True
+    if any_known:
+        st.unrealized = total
+        if finite(st.realized): st.total = st.realized + total
 def _normalize_fresh_zero(st):
     if not st.source_ready: return
     if st.flow_sold == 0 and not st.executions and not finite(st.realized): st.realized = 0.0
@@ -241,14 +245,14 @@ def calc_ext(rec, m, s, snapshot=None):
     if not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
     if m == "stock": _reconcile_stock_holding(st, m)
-    sell = buy = known = wins = 0
-    for r in st.executions:
-        side = side_of(r)
-        if "BUY" in side or "매수" in side: buy += 1
+    buy_pids, sell_pids = set(), set(); known = wins = 0
+    for idx, r in enumerate(st.executions):
+        side = side_of(r); pk = M._exec_pos_key(r, idx)
+        if "BUY" in side or "매수" in side: buy_pids.add(pk)
         if "SELL" in side or "매도" in side:
-            sell += 1; p = sell_pnl(r)
+            sell_pids.add(pk); p = sell_pnl(r)
             if finite(p): known += 1; wins += p > 0
-    if m == "stock" and s == "gmo": buy, sell = gmo_buy_sell(st.executions)
+    buy, sell = len(buy_pids), len(sell_pids)
     st.closed = sell
     if known > 0: st.win = wins * 100.0 / known
     pw = position_win_rate(st.executions)

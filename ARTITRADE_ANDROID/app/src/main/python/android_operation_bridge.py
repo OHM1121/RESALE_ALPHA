@@ -220,6 +220,32 @@ def refresh_compounding(rt):
                 changed['stock.close']={'per_symbol_limit':want}
     except Exception as exc:
         changed['error_close']=type(exc).__name__+': '+str(exc)[:160]
+    try:
+        cma=getattr(rt,'coin_ma_ledger',None)
+        if cma is not None and hasattr(cma,'snapshot') and hasattr(cma,'save_allocation'):
+            root=_compound_root(rt)
+            snap=cma.snapshot() or {}
+            accts={str(a.get('tf') or ''):a for a in (snap.get('accounts') or []) if isinstance(a,dict)}
+            frames_payload={}; touched=False
+            for tf in FRAMES:
+                a=accts.get(tf)
+                if not a: continue
+                cur_alloc=int(float(a.get('allocated_krw') or a.get('seed') or 0))
+                maxp=max(1,int(a.get('max_positions') or 1))
+                realized=float(a.get('realized_pnl') or 0.0)
+                if cur_alloc<=0: continue
+                base=wc.base_of(root,f'coin.ma.{tf}',cur_alloc)
+                extra=wc.extra_won(realized)
+                want_alloc=base+extra
+                frames_payload[tf]={'allocated_krw':want_alloc,'max_positions':maxp}
+                if cur_alloc!=want_alloc:
+                    wc.remember(root,f'coin.ma.{tf}',base,extra)
+                    touched=True
+            if touched and frames_payload:
+                cma.save_allocation({'frames':frames_payload})
+                changed['coin.ma']={tf:v['allocated_krw'] for tf,v in frames_payload.items()}
+    except Exception as exc:
+        changed['error_coin_ma']=type(exc).__name__+': '+str(exc)[:160]
     return changed
 
 

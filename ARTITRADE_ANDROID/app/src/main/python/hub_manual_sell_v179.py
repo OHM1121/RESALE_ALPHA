@@ -48,24 +48,32 @@ def sell_swap(root, position_id, expected_size, bid_of=upbit_bid, short_last=Non
             raise ValueError("SWAP_POSITION_NOT_OPEN")
         if expected_size and abs(float(pos.get("size") or 0) - float(expected_size)) > 1.0 and abs(float(pos.get("size") or 0) / max(float(pos.get("entry") or 1), 1e-12) - float(expected_size)) > 1e-6 * max(1.0, float(expected_size)):
             raise ValueError("SWAP_SIZE_CHANGED_RECONFIRM")
+        fund = 0.0
         if pos["side"] == "SHORT":
             import swap_v133 as S
-            last = (short_last or (lambda m: S.Source().marks([], [S.perp_symbol(m)]).get("BYBIT:" + S.perp_symbol(m))))(pos["market"])
+            src = S.Source()
+            last = (short_last or (lambda m: src.marks([], [S.perp_symbol(m)]).get("BYBIT:" + S.perp_symbol(m))))(pos["market"])
             if not last:
                 raise ValueError("FRESH_PERP_PRICE_MISSING")
             price = float(last)
-            pct = E.net_percent("SHORT", pos["entry"], price, pos.get("spread", E.DEFAULT_SPREAD), 0.0)
+            try:
+                t_in = int(pos.get("entry_at") or E._ts(pos["entry_day"], 43200))
+                fund = S.funding_pct(src.funding_history(S.perp_symbol(pos["market"]), t_in, now), t_in, now)
+            except Exception:
+                row_f = ledger._connect().execute("SELECT funding_pct FROM swap_positions WHERE id=?", (int(pos["id"]),)).fetchone()
+                fund = float((row_f["funding_pct"] if row_f else 0.0) or 0.0)
+            pct = E.net_percent("SHORT", pos["entry"], price, pos.get("spread", E.DEFAULT_SPREAD), fund)
         else:
             price = bid_of(pos["market"]) * (1.0 - E.FILL_SLIP)
             pct = E.fill_net_pct(pos["entry"], price) if pos["side"] == E.FILL else E.net_percent(pos["side"], pos["entry"], price, pos.get("spread", E.DEFAULT_SPREAD), 0.0)
         pnl = book.close(pos["id"], pct)
         state["book"] = book.to_dict()
         ev = [{"type": "EXIT", "id": pos["id"], "side": pos["side"], "market": pos["market"], "day": now // 86400, "price": price, "kind": KIND, "net_pct": round(pct, 4), "pnl": round(pnl),
-               "funding_pct": 0.0, "late": False, "cash": round(book.cash)}]
+               "funding_pct": round(fund, 4), "late": False, "cash": round(book.cash)}]
         if not ledger.apply(state, ev):
             raise ValueError("SWAP_LEDGER_WRITE_FAILED")
         ledger.set_times(pos["id"], exit_at=now)
-    return {"status": "FILLED", "price": price, "qty": pos["size"], "net_pct": round(pct, 4), "pnl": round(pnl), "kind": KIND}
+    return {"status": "FILLED", "price": price, "qty": pos["size"], "net_pct": round(pct, 4), "funding_pct": round(fund, 4), "pnl": round(pnl), "kind": KIND}
 
 
 def sell_panic(root, position_id, expected_size, bid_of=upbit_bid, now=None):

@@ -385,12 +385,31 @@ def _exit_policy(self,c,p,bid,now,book,previous):
             _store_state(c,p['id'],state,now)
         changed,wanted,reason=policy.up_exit(
             state,bid,p['entry'],available,p['qty0'],now,forced)
+        resting_px=None
+        if not reason and trade is not None:
+            c2,w2,r2=policy.up_exit(state,trade,p['entry'],available,p['qty0'],now,'')
+            if r2 in ('MA_V1118_UP_FIRST_30PCT','MA_V1118_UP_SECOND_35PCT'):
+                one,two=policy.up_targets(p['entry'],p['tf'])
+                lim=int(math.ceil(float(one if r2=='MA_V1118_UP_FIRST_30PCT' else two)))
+                if float(trade)+1e-9>=lim:
+                    changed,wanted,reason,resting_px=c2,w2,r2,lim
     if changed!=state:_store_state(c,p['id'],changed,now)
     size=min(available,max(0,int(math.ceil(float(wanted)))))
     if not reason or size<=0:return
-    # Native sell performs genuine KRX 0D capacity reservation, broker FOK
-    # interception and exact actual/PAPER execution recording.
-    actually=self._sell(c,p,size,int(bid),now,reason,book)
+    if resting_px is not None:
+        from stock_ma_engine import FEE,SELL_TAX
+        gross=size*resting_px;fee=round(gross*FEE);tax=round(gross*SELL_TAX)
+        net=gross-size*int(p['entry'])-fee-tax-round(size*int(p['entry'])*FEE)
+        c.execute('UPDATE accounts SET cash=cash+?,realized=realized+? WHERE tf=?',(gross-fee-tax,net,p['tf']))
+        c.execute('INSERT INTO executions(tf,position_id,code,name,ts,side,qty,price,fees,tax,net_profit,reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+                  (p['tf'],p['id'],p['code'],p['name'],now.isoformat(),'SELL',size,resting_px,fee,tax,net,reason))
+        remain=available-size
+        c.execute("UPDATE positions SET qty=?,status=?,last_price=? WHERE id=?",(remain,'CLOSED' if remain==0 else 'OPEN',resting_px,p['id']))
+        actually=size
+    else:
+        # Native sell performs genuine KRX 0D capacity reservation, broker FOK
+        # interception and exact actual/PAPER execution recording.
+        actually=self._sell(c,p,size,int(bid),now,reason,book)
     if not actually:return
     # A returned native sell amount is not enough to advance MA stages:
     # the corresponding exact SELL execution must exist in the same ledger.

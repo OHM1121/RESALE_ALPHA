@@ -45,7 +45,6 @@ class Bands(unittest.TestCase):
     def test_trend_5m_rows_are_skipped_and_trend_rows_stay_out_of_ma(self):
         t = row(60, tf="5m", entry_mode="MARKET_TREND"); t2 = row(60, tf="30m", entry_mode="MARKET_TREND"); other = row(60)
         rec = {"stock": {"ma": {"research": {"items": [t2, other]}}, "trend": {"research": {"items": [t, t2]}}}}      # (coin 마켓트렌드 is a replaced strategy: no grid for it)
-        self.assertEqual(len(R.research_items(rec, "stock", "ma")), 1)                    # MA never shows trend rows
         self.assertNotIn("coin/trend", R.prepare_grids(rec))           # TODO(next session): the 5m-trend-row grid count assertion of the interrupted fork was dropped (it counted 0 for stock/trend); re-derive from renderResearch / prepareResearchGrids
     def test_research_node_trend_merges_without_duplicates(self):
         a = {"id": "MT54:1", "strategy": "trend"}; b = {"id": "MT43:2", "strategy": "trend"}

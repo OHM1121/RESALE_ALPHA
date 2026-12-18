@@ -136,8 +136,16 @@ def on_trade(market, code, price, t=None):
 
 def on_quote(market, code, bid, ask, t=None, bid_size=None, ask_size=None):
     try:
+        ts = time.time() if t is None else t
+        qq = _STATE.get("quote_queue")
+        if qq is not None:
+            try:
+                qq.put_nowait((market, code, float(bid), float(ask), ts, bid_size, ask_size))
+            except queue.Full:
+                _STATE["dropped"] += 1
+            return
         with _LOCK:
-            push_quote(market, code, float(bid), float(ask), time.time() if t is None else t, bid_size, ask_size)
+            push_quote(market, code, float(bid), float(ask), ts, bid_size, ask_size)
     except Exception:
         _STATE["errors"] += 1
 
@@ -225,8 +233,25 @@ def _writer():
             _STATE["errors"] += 1
 
 
+def _quote_worker():
+    qq = _STATE["quote_queue"]
+    while True:
+        item = qq.get()
+        try:
+            with _LOCK:
+                push_quote(*item)
+                for _ in range(63):
+                    try:
+                        nxt = qq.get_nowait()
+                    except queue.Empty:
+                        break
+                    push_quote(*nxt)
+        except Exception:
+            _STATE["errors"] += 1
+
+
 def start(root):
-    """Start the writer once. Safe to call repeatedly."""
+    """Start the writer and async quote consumer once. Safe to call repeatedly."""
     if _STATE["thread"] is not None or root is None:
         return False
     try:
@@ -235,9 +260,13 @@ def start(root):
         return False
     _STATE["root"] = Path(root)
     _STATE["queue"] = queue.Queue(maxsize=QUEUE_MAX)
+    _STATE["quote_queue"] = queue.Queue(maxsize=4096)
     t = threading.Thread(target=_writer, name="spread-blackbox-v0104", daemon=True)
     t.start()
+    qt = threading.Thread(target=_quote_worker, name="spread-blackbox-quotes", daemon=True)
+    qt.start()
     _STATE["thread"] = t
+    _STATE["quote_thread"] = qt
     return True
 
 

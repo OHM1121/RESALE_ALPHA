@@ -32,14 +32,5 @@ class Motion(unittest.TestCase):
         from artitrade_pc.ui import motion_effects as ME
         w = QtWidgets.QLabel("설정"); w.resize(380, 200); w.show(); ME.slide_in_from_right(w, 380); self.wait(20); e = w.graphicsEffect(); self.assertIsNotNone(e); self.assertGreater(e.values()[1], 0)
         self.wait(320); self.assertIsNone(w.graphicsEffect())
-    def test_main_window_switches_pages_with_motion(self):
-        import demo_records
-        from artitrade_pc.ui.main_window import MainWindow
-        class H:
-            last = {"records": demo_records.build(), "snapshot": {"started": True, "errors": []}, "at": 0, "demo": True, "error": ""}
-            class updated: connect = staticmethod(lambda f: None)
-            class boot: connect = staticmethod(lambda f: None)
-            refresh_now = staticmethod(lambda: None)
-        w = MainWindow(H, demo=True); w.show(); w.go("trades"); w.go("settings"); self.wait(500); w.go("home"); self.wait(500)
-        self.assertEqual(w._last_entrance, "home")
+    # (main-window wiring of these effects was dropped in the merge with the owner-side session, which ships its own page transitions; see the handover)
 if __name__ == "__main__": unittest.main()

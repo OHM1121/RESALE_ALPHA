@@ -250,7 +250,10 @@ def perform(raw):
         req=json.loads(raw) if isinstance(raw,str) else raw
         if not isinstance(req,dict):return _fail('INVALID_REQUEST')
         market=req.get('market');strategy=req.get('strategy')
-        code=str(req.get('code') or '')
+        code=str(req.get('code') or '').strip()
+        if market=='stock':
+            if code.endswith('_NX'):code=code[:-3]
+            if code.startswith('A') and len(code)==7 and code[1:].isdigit():code=code[1:]
         if market not in ('stock','coin'):return _fail('INVALID_MARKET')
         if strategy not in ('at','ma','general','trend','gmo','close','swap','panic'):
             return _fail('INVALID_STRATEGY')

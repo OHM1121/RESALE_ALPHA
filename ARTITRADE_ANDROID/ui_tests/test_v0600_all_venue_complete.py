@@ -199,5 +199,18 @@ class Status(Base):
         self.assertEqual((s["phase"], s["label"]), ("running", "장마감 후 통합봉 수집·저장 중 7/100"))
 
 
+class WeekendBudget(unittest.TestCase):
+    def test_the_weekend_budget_covers_a_full_pass_of_a_large_stock_list(self):
+        # 12-11: 662 stocks x 2 frames x 6 pages = 7944 requests; the old flat 6000 stopped it at 495 stocks for good
+        self.assertGreater(al.request_cap(662, al.WEEKEND_PAGES), 662 * len(al.FRAMES) * al.WEEKEND_PAGES)
+        self.assertEqual(al.request_cap(100, al.PAGES), al.MAX_REQUESTS)
+
+    def test_the_run_loop_uses_the_scaled_budget(self):
+        import inspect
+        src = inspect.getsource(al.run)
+        self.assertIn("request_cap(len(codes), pages)", src)
+        self.assertNotIn(">= MAX_REQUESTS", src)
+
+
 if __name__ == "__main__":
     unittest.main()

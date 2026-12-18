@@ -82,7 +82,7 @@ class ShortBoard(QtWidgets.QWidget):
     def _row_style(self, selected): return _rounded("#111821" if selected else T.SURFACE, "#4a78b2" if selected else T.LINE, 13)
     def _rule_row(self, i, rank, s, max_abs):
         rule = SM.RULES[i]; closed = int(SM.jnum(s, "closed", 0)) if s else 0; net = SM.jnum(s, "net_krw", 0.0) if s else 0.0; ref = SM.REF[i]
-        row = Clickable(); row.setObjectName("rulerow"); row.setStyleSheet("QFrame#rulerow{" + self._row_style(rule == self.sel_rule) + "}"); row.clicked.connect(lambda r=rule: self.select(r)); v = QtWidgets.QVBoxLayout(row); v.setContentsMargins(12, 9, 12, 9); v.setSpacing(5)
+        row = Clickable(); row.setObjectName("rulerow"); row.setStyleSheet("QFrame#rulerow{" + self._row_style(rule == self.sel_rule) + "}"); row.clicked.connect(lambda _=False, r=rule: self.select(r)); v = QtWidgets.QVBoxLayout(row); v.setContentsMargins(12, 9, 12, 9); v.setSpacing(5)
         top = QtWidgets.QHBoxLayout(); rk = QtWidgets.QLabel("참" if ref else str(rank)); rk.setFixedSize(18, 18); rk.setAlignment(QtCore.Qt.AlignCenter); rk.setFont(T.app_font(7.5, True)); rk.setStyleSheet(f"color:{T.MUTED};{_rounded(T.SURFACE_HIGH, T.LINE, 9)}"); top.addWidget(rk)
         nm = _lbl(SM.RULE_NAME[i] + ("  · 참고" if ref else ""), 10.5, T.MUTED if ref else T.TEXT, True); top.addWidget(nm, 1)
         amount = label("—", 11, bold=True, align=QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter); amount.setStyleSheet(f"color:{T.MUTED if ref else TONE[SM.tone_key(net, closed > 0)]};background:transparent;")
@@ -164,7 +164,7 @@ class ShortBoardPage(Page):
     def __init__(self, scope):
         super().__init__(); self.scope, self.kind = scope, SM.KIND_OF[scope]; self.board_host = QtWidgets.QVBoxLayout(); self.col.addLayout(self.board_host); self.rest = QtWidgets.QVBoxLayout(); self.col.addLayout(self.rest); self.col.addStretch(1)
         self._sig = None; self._visit = True; self.board = None
-    def showEvent(self, e): super().showEvent(e); self._visit = True; self._sig = None           # the rise-in plays once per visit, not at every refresh
+    def showEvent(self, e): super().showEvent(e)
     def update_data(self, d):
         led = M.ledger(d.get("records") or {}, "coin", self.scope); paused = SM.board_paused(self.kind); summ = SM.ShadowSummary.read(); link = SM.link_of(summ)
         sel = _SEL.get(self.scope, ""); sig = (hashlib_sig(led), paused, link, sel)
@@ -331,8 +331,8 @@ class OperationShortsPage(Page):
 # ---------------------------------------------------------------- install
 def install(win):
     hook = getattr(win, "live_price", None)
-    for scope in ("sref", "sma"): win.add_page(f"coin/{scope}", SM.STRATEGY_TITLE[scope], ShortBoardPage(scope), "코인 · 업비트")
-    win.add_page("coin/ma_wait", "코인 MA 매수 임박", MaWaitPage("coin", hook), "코인 · 업비트")
-    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "주식")
-    win.add_page("shadow_short", "가상 숏 · Bybit", ShadowShortPage(), "기록")
-    win.add_page("operation_shorts", "가상 숏 설정", OperationShortsPage(), "기록")
+    for scope in ("sref", "sma"): win.add_page(f"coin/{scope}", SM.STRATEGY_TITLE[scope], ShortBoardPage(scope), "가상 숏 · 임박")
+    win.add_page("coin/ma_wait", "코인 MA 매수 임박", MaWaitPage("coin", hook), "가상 숏 · 임박")
+    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "가상 숏 · 임박")
+    win.add_page("shadow_short", "가상 숏 · Bybit", ShadowShortPage(), "가상 숏 · 임박")
+    win.add_page("operation_shorts", "가상 숏 설정", OperationShortsPage(), "가상 숏 · 임박")

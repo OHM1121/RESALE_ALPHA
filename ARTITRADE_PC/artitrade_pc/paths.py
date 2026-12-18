@@ -5,11 +5,40 @@ import os, pathlib, sys
 LEDGER_DIR_NAME = "ARTITRADE_PHONE_MAIN_V070"      # same as StrategyRuntimeBridge.start
 CORE_DIR_NAME = "strategy_v070_core"               # same as StrategyRuntimeBridge.prepareCore
 
+def default_data_root() -> pathlib.Path:
+    if sys.platform == "win32": return pathlib.Path(os.environ.get("APPDATA") or pathlib.Path.home() / "AppData/Roaming") / "ARTITRADE"
+    return pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "ARTITRADE"
+
+def _custom_root_file() -> pathlib.Path: return default_data_root() / "data_root.txt"
+
+def _read_custom_root():
+    try:
+        txt = _custom_root_file().read_text(encoding="utf-8").strip()
+        return pathlib.Path(txt) if txt else None
+    except OSError:
+        return None
+
+def has_custom_data_root() -> bool:
+    return not os.environ.get("ARTITRADE_PC_HOME") and _read_custom_root() is not None
+
+def set_custom_data_root(folder) -> pathlib.Path:
+    p = pathlib.Path(str(folder)).expanduser()
+    p.mkdir(parents=True, exist_ok=True)
+    f = _custom_root_file(); f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp"); tmp.write_text(str(p), encoding="utf-8"); os.replace(tmp, f)
+    return p
+
 def data_root() -> pathlib.Path:
     env = os.environ.get("ARTITRADE_PC_HOME")
     if env: return pathlib.Path(env)
-    if sys.platform == "win32": return pathlib.Path(os.environ.get("APPDATA") or pathlib.Path.home() / "AppData/Roaming") / "ARTITRADE"
-    return pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "ARTITRADE"
+    custom = _read_custom_root()
+    if custom is not None: return custom
+    return default_data_root()
+
+def lock_file() -> pathlib.Path:
+    """Keep the 0-byte OS lock on local NTFS when custom data_root is used (e.g. Google Drive G:), where msvcrt.locking can fail."""
+    if os.environ.get("ARTITRADE_PC_HOME"): return data_root() / "host.lock"
+    return default_data_root() / "host.lock"
 
 def ledger_dir() -> pathlib.Path: return data_root() / "files" / LEDGER_DIR_NAME
 def core_dir() -> pathlib.Path: return data_root() / "files" / CORE_DIR_NAME

@@ -1,11 +1,27 @@
-"""Feature registry. Each name is a module ui/feature_<name>.py with install(win); it adds its own pages with win.add_page(...), top-bar buttons with
-win.add_topbar_button(...) and may read win.hub / win.bridge / win.secrets / win.actions. A failing feature must not stop the program: the error is shown in the 오류 page."""
-import importlib, traceback
-FEATURES = ["strategy_board", "research", "history", "shorts", "system"]
+"""Feature registry. Each module ui/feature_<name>.py has install(win); static imports ensure PyInstaller bundles every feature into the frozen exe."""
+import traceback
+from . import (
+    feature_strategy_board,
+    feature_research,
+    feature_history,
+    feature_shorts,
+    feature_system,
+)
+
+FEATURES = ["history", "strategy_board", "research", "shorts", "system"]
+_MODULES = {
+    "strategy_board": feature_strategy_board,
+    "research": feature_research,
+    "history": feature_history,
+    "shorts": feature_shorts,
+    "system": feature_system,
+}
 FAILED = {}
+
 def install_all(win):
     for name in FEATURES:
-        try: importlib.import_module(f"{__package__}.feature_{name}").install(win)
-        except ModuleNotFoundError as e:
-            if f"feature_{name}" not in str(e): FAILED[name] = traceback.format_exc()
-        except Exception: FAILED[name] = traceback.format_exc(); traceback.print_exc()
+        try:
+            _MODULES[name].install(win)
+        except Exception:
+            FAILED[name] = traceback.format_exc()
+            traceback.print_exc()

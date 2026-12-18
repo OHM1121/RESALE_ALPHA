@@ -26,6 +26,36 @@ DISK_WITNESS = "ARTITRADE_LEDGER_GUARD_V002.json"
 WITNESS_PREFS = ("artitrade_fresh_epoch_applied_v106", "artitrade_ledger_guard_v002")
 
 
+# 1.8.9: one-time reset jobs keep a DONE file in files/ (the PARENT of the ledger folder, so it is not part of any backup). On a
+# fresh install the next start would run them again and reset the imported wallets / the 수급매매 account to the seed.
+# The imported ledger already passed every one of them on the old phone, so the import writes their DONE files.
+DONE_FILES = (
+    "ARTITRADE_LEDGER_RESET_V114_DONE.json",
+    "ARTITRADE_GMO_LEDGER_RESET_V116_DONE.json",
+    "ARTITRADE_NL1120_LEDGER_RESET_V0130_DONE.json",
+    "ARTITRADE_NL1120_HISTORY_RESET_V0140_DONE.json",
+    "ARTITRADE_NL1120_CANDIDATE_RESET_V0150_DONE.json",
+    "ARTITRADE_NL1118_PURGE_V012_DONE.json",
+)
+GMO_RESTORE_FILES = ("stock/PROJECTGMO_V1.0_account_state.json", "stock/gmo_held_lane_v0550.json")
+
+
+def _write_done_markers(files_dir, now):
+    written = []
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S+09:00", time.gmtime(int(now) + 9 * 3600))
+    for name in DONE_FILES:
+        path = Path(files_dir) / name
+        if path.exists():
+            continue
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({"tag": name.replace("_DONE.json", ""), "status": "DONE", "at": stamp,
+                                   "source": "LEDGER_IMPORT_V189", "note": "the imported ledger already passed this one-time job on the old device"},
+                                  ensure_ascii=False), "utf-8")
+        os.replace(tmp, path)
+        written.append(name)
+    return written
+
+
 def find_first_part(folder):
     """The newest `..._LEDGER_BACKUP_..._PART_001_OF_...zip` of a folder (the parts of one backup share the prefix)."""
     cands = [p for p in Path(folder).glob("*_LEDGER_BACKUP_*_PART_001_OF_*.zip")]
@@ -97,10 +127,67 @@ def restore(folder, files_dir, now=None, replace_existing=False):
             (files_dir / DISK_WITNESS).unlink()
         except FileNotFoundError:
             pass
+        done_written = _write_done_markers(files_dir, now)
         return {"ok": True, "reason": "IMPORTED", "epoch_id": m["epoch_id"], "databases": dbs, "executions": executions,
-                "kept_previous_as": kept.name if kept else "", "clear_prefs": list(WITNESS_PREFS), "part": first.name}
+                "kept_previous_as": kept.name if kept else "", "clear_prefs": list(WITNESS_PREFS), "part": first.name,
+                "done_markers_written": done_written}
     except Exception as exc:
         return {"ok": False, "reason": "IMPORT_ERROR", "detail": (type(exc).__name__ + ": " + str(exc))[:160]}
+
+
+def restore_gmo_only(folder, files_dir, now=None):
+    """1.8.9: put ONLY the 수급매매 account of a backup into the live ledger; every other record of this install stays.
+
+    For an install that already trades (an emulator) whose 수급매매 account was overwritten by an engine that outlived a
+    full import. The two files replaced are copied first to files/ARTITRADE_GMO_BEFORE_IMPORT_<time>/ ; nothing is deleted."""
+    now = int(now or time.time())
+    try:
+        first = find_first_part(folder)
+        if first is None:
+            return {"ok": False, "reason": "NO_LEDGER_BACKUP_PARTS_IN_FOLDER"}
+        files_dir = Path(files_dir)
+        live = files_dir / ROOT_NAME
+        if not live.is_dir():
+            return {"ok": False, "reason": "NO_LIVE_LEDGER_FOLDER"}
+        tmp = files_dir / "ARTITRADE_IMPORT_TMP"
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        try:
+            _recover(first, tmp)
+        except Exception as exc:
+            shutil.rmtree(tmp, ignore_errors=True)
+            return {"ok": False, "reason": "BACKUP_PARTS_INVALID", "detail": (type(exc).__name__ + ": " + str(exc))[:160]}
+        try:
+            src_state = tmp / GMO_RESTORE_FILES[0]
+            state = json.loads(src_state.read_text("utf-8"))
+            if not isinstance(state, dict) or not isinstance(state.get("positions"), dict) or "cash" not in state:
+                raise ValueError("shape")
+        except (OSError, ValueError):
+            shutil.rmtree(tmp, ignore_errors=True)
+            return {"ok": False, "reason": "BACKUP_HAS_NO_GMO_ACCOUNT_STATE"}
+        keep = files_dir / ("ARTITRADE_GMO_BEFORE_IMPORT_%d" % now)
+        for rel in GMO_RESTORE_FILES:
+            src, dst = tmp / rel, live / rel
+            if not src.is_file():
+                continue
+            if dst.is_file():
+                (keep / Path(rel).parent).mkdir(parents=True, exist_ok=True)
+                shutil.copy2(dst, keep / rel)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            part = dst.with_name(dst.name + ".import.tmp")
+            shutil.copy2(src, part)
+            os.replace(part, dst)
+        shutil.rmtree(tmp, ignore_errors=True)
+        done_written = _write_done_markers(files_dir, now)
+        return {"ok": True, "reason": "GMO_RESTORED", "positions": len(state.get("positions") or {}), "orders": len(state.get("orders") or {}),
+                "fills": len(state.get("fills") or []), "buy_fills": len(state.get("buy_fills") or []), "cash": state.get("cash"),
+                "kept_previous_as": keep.name if keep.exists() else "", "done_markers_written": done_written, "part": first.name}
+    except Exception as exc:
+        return {"ok": False, "reason": "IMPORT_ERROR", "detail": (type(exc).__name__ + ": " + str(exc))[:160]}
+
+
+def restore_gmo_json(folder, files_dir):
+    return json.dumps(restore_gmo_only(folder, files_dir), ensure_ascii=False)
 
 
 def restore_json(folder, files_dir, replace_existing=""):

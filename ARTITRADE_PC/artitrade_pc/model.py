@@ -57,7 +57,9 @@ def _sum(rows, sells_only):
             side = str(r.get("side", r.get("type", ""))).upper()
             if not ("SELL" in side or "매도" in side): continue
             v = num(r, "net_profit", "net_realized", "net_pnl", "pnl", "profit")
-        else: v = num(r, "net_pnl", "unrealized_pnl", "pnl", "paper_pnl")
+        else:
+            v = pos_pnl(r) if is_stock_code(r) else num(r, "net_pnl", "unrealized_pnl", "pnl", "paper_pnl")
+            if not finite(v): v = pos_pnl(r)
         if finite(v): t += v; known = True
     return t if known else NAN
 
@@ -77,24 +79,74 @@ class Stats:
     realized: float = NAN; unrealized: float = NAN; total: float = NAN; win: float = NAN
     bought: int = 0; closed: int = 0; held: int = 0; source_ready: bool = False; source_error: bool = False
 
-def calc_stats(rec, m, s) -> Stats:
-    l = ledger(rec, m, s); st = Stats(); st.source_ready = _source_ready(l)
+def _overlay_stock_quotes_inline(snapshot, positions):
+    if not isinstance(snapshot, dict) or not positions: return
+    live = snapshot.get("stock_quote_live_v086") or (snapshot.get("strategy_runtime") or {}).get("stock_quote_live_v086") or {}
+    quotes = live.get("quotes") if isinstance(live, dict) else None
+    if not isinstance(quotes, dict) or not quotes: return
+    for h in positions:
+        if not isinstance(h, dict) or not is_stock_code(h): continue
+        code = str(h.get("code") or h.get("symbol") or "").strip()
+        if code.startswith("A") and len(code) == 7: code = code[1:]
+        if code.endswith("_NX"): code = code[:-3]
+        q = quotes.get(code)
+        if not isinstance(q, dict): continue
+        p = num(q, "price")
+        if not finite(p) or p <= 0: continue
+        h["stock_quote_checked_v066"] = True
+        h["stock_quote_display_price"] = p
+        if q.get("status"): h["stock_quote_status"] = str(q.get("status"))
+
+_STATS_CACHE = {}
+_STATS_CACHE_REC_ID = None
+
+def _exec_pos_key(r, idx):
+    uid = str(r.get("position_uid") or "").strip()
+    if uid: return "u:" + uid
+    pid = r.get("position_id") or r.get("source_position_id") or r.get("pid")
+    code = str(r.get("code") or r.get("market") or r.get("symbol") or "").strip()
+    tf = str(r.get("tf") or r.get("frame") or r.get("timeframe") or "").strip().lower()
+    if pid not in (None, ""): return f"p:{tf}|{code}|{pid}"
+    return f"r:{idx}"
+
+def calc_stats(rec, m, s, snapshot=None, price_rev="") -> Stats:
+    global _STATS_CACHE_REC_ID
+    rid = id(rec)
+    live_rev = str(price_rev or "")
+    if isinstance(snapshot, dict):
+        lq = snapshot.get("stock_quote_live_v086") or (snapshot.get("strategy_runtime") or {}).get("stock_quote_live_v086")
+        if isinstance(lq, dict) and lq.get("revision"): live_rev = f"{live_rev}|{lq.get('revision')}"
+    if rid != _STATS_CACHE_REC_ID:
+        _STATS_CACHE.clear(); _STATS_CACHE_REC_ID = rid
+    l = ledger(rec, m, s)
+    ck = (m, s, live_rev,
+          len(_first_list(l, "positions", "holdings")),
+          len(_first_list(l, "pending", "pending_orders", "orders", "candidates")),
+          len(_first_list(l, "executions", "fills", "transactions", "trades")),
+          l.get("realized_pnl"), l.get("unrealized_pnl"))
+    cached = _STATS_CACHE.get(ck)
+    if cached is not None: return cached
+    st = Stats(); st.source_ready = _source_ready(l)
     st.source_error = bool(re.search(r"ERROR|CORRUPT|FAIL", str((l.get("load_diagnostic") or {}).get("stage", "")).upper()))
     st.positions = [p for p in _first_list(l, "positions", "holdings") if isinstance(p, dict)]
     if s == "trend": st.positions = [p for p in st.positions if p.get("status") == "TREND_OPEN" and (num(p, "qty") or 0) > 0]
+    if m == "stock" and snapshot is not None: _overlay_stock_quotes_inline(snapshot, st.positions)
     st.pending = [c for c in _first_list(l, "pending", "pending_orders", "orders", "candidates") if isinstance(c, dict) and not c.get("ledger_is_virtual_only") and not c.get("virtual_entered")]
     st.executions = [r for r in _first_list(l, "executions", "fills", "transactions", "trades") if isinstance(r, dict)]
     st.realized = num(l, "realized_pnl", "realized_profit", "net_realized", "realized")
     st.unrealized = num(l, "unrealized_pnl", "unrealized_profit", "holding_pnl", "holding")
     if not finite(st.realized): st.realized = _sum(st.executions, True)
-    if not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
+    pos_sum = _sum(st.positions, False) if st.positions else NAN
+    if finite(pos_sum): st.unrealized = pos_sum
+    elif not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
-    buys = sells = 0
-    for r in st.executions:
+    buy_pids, sell_pids = set(), set()
+    for idx, r in enumerate(st.executions):
         side = str(r.get("side", r.get("type", ""))).upper()
-        if "BUY" in side or "매수" in side: buys += 1
-        if "SELL" in side or "매도" in side: sells += 1
-    st.bought, st.closed, st.held = buys, sells, len(st.positions)
+        pk = _exec_pos_key(r, idx)
+        if "BUY" in side or "매수" in side: buy_pids.add(pk)
+        if "SELL" in side or "매도" in side: sell_pids.add(pk)
+    st.bought, st.closed, st.held = len(buy_pids), len(sell_pids), len(st.positions)
     w = position_win_rate(st.executions); st.win = w if finite(w) else NAN
     rw = num(l, "win_rate", "win_rate_pct")
     if finite(rw): st.win = rw
@@ -103,6 +155,8 @@ def calc_stats(rec, m, s) -> Stats:
         if st.closed == 0 and not st.executions and not finite(st.realized): st.realized = 0.0
         if not st.positions and not finite(st.unrealized): st.unrealized = 0.0
         if finite(st.realized) and finite(st.unrealized): st.total = st.realized + st.unrealized
+    if len(_STATS_CACHE) > 64: _STATS_CACHE.clear()
+    _STATS_CACHE[ck] = st
     return st
 
 def swap_vault(rec):
@@ -135,18 +189,33 @@ def name_of(r, market="coin"):
     return x
 def pos_entry(r): return num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
 def pos_mark(r):
-    if is_stock_code(r): return num(r, "stock_quote_display_price") if r.get("stock_quote_checked_v066") else NAN
+    if is_stock_code(r):
+        if r.get("stock_quote_checked_v066"):
+            v = num(r, "stock_quote_display_price")
+            if finite(v) and v > 0: return v
+        return num(r, "last_price", "mark", "current_price", "market_price")
     return num(r, "last_price", "mark", "current_price", "market_price")
 def pos_qty(r): return num(r, "qty", "quantity", "holding_qty")
 def pos_pnl(r):
     if is_stock_code(r):
         mark, entry, q = pos_mark(r), pos_entry(r), pos_qty(r)
-        return (mark - entry) * q if finite(mark) and mark > 0 and finite(entry) and entry > 0 and finite(q) and q > 0 else NAN
+        if finite(mark) and mark > 0:
+            if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
+                acq, fee, tax = num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
+                if finite(q) and q > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1:
+                    return mark * q * (1 - fee - tax) - acq
+            if finite(entry) and entry > 0 and finite(q) and q > 0:
+                return (mark - entry) * q
+        return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     v = num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     if finite(v): return v
     e, m, q = pos_entry(r), pos_mark(r), pos_qty(r)
     return (m - e) * q if finite(e) and e > 0 and finite(m) and m > 0 and finite(q) and q > 0 else NAN
 def pos_rate(r):
+    up = num(r, "unrealized_pct")
+    if finite(up): return up
+    pnl, bought = pos_pnl(r), num(r, "buy_amount", "gmo_cost_basis")
+    if finite(pnl) and finite(bought) and bought > 0: return pnl / bought * 100
     e, m = pos_entry(r), pos_mark(r)
     return (m / e - 1) * 100 if finite(e) and e > 0 and finite(m) and m > 0 else NAN
 def to_ms(raw):
@@ -177,12 +246,17 @@ def trade_side(r):
     return "매수" if ("BUY" in s or "매수" in s) else "매도" if ("SELL" in s or "매도" in s) else (s or "—")
 def exec_profit(r): return num(r, "net_profit", "net_realized", "net_pnl", "profit") if trade_side(r) == "매도" else NAN
 
+def cumulative_realized_dated(rows):
+    """Cumulative realized result over time with timestamps: returns (timestamps_ms, cumulative_values)."""
+    pts = sorted(((row_ts(r), exec_profit(r)) for r in rows if trade_side(r) == "매도" and finite(exec_profit(r))), key=lambda x: x[0])
+    tss, vals, acc = [], [], 0.0
+    for ts, v in pts:
+        acc += v; tss.append(ts); vals.append(acc)
+    return tss, vals
+
 def cumulative_realized(rows):
     """Cumulative realized result over time (sell rows with a known profit), for the trend line."""
-    pts = sorted(((row_ts(r), exec_profit(r)) for r in rows if trade_side(r) == "매도" and finite(exec_profit(r))), key=lambda x: x[0])
-    out, acc = [], 0.0
-    for _, v in pts: acc += v; out.append(acc)
-    return out
+    return cumulative_realized_dated(rows)[1]
 
 def is_short(s): return s in ("sref", "sma")
 def wait_reason(c):
@@ -288,3 +362,80 @@ def weekday_add(buckets, rows):
         basis = min(p["bc"], p["bc"] / p["bq"] * p["sq"]) if p["sq"] > 0 and p["bq"] > 0 else p["bc"]
         b = buckets[kst_day(p["first"]).weekday()]; b[0] += 1; b[1] += round(p["profit"]); b[2] += basis; n += 1
     return n
+
+COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap"), ("coin", "ma")}
+
+def _pause_state_safe():
+    try:
+        from . import strategy_board_model as B
+        return B.pause_state()
+    except Exception:
+        return {}
+
+def _is_paused_frame(ps, m, s, tf=""):
+    if not isinstance(ps, dict): return False
+    st = ps.get("state") if isinstance(ps.get("state"), dict) else ps
+    mm = st.get(m) if isinstance(st.get(m), dict) else {}
+    node = mm.get(s)
+    if isinstance(node, bool): return node
+    if isinstance(node, dict):
+        if node.get("paused") is True: return True
+        fr = node.get("frames") if isinstance(node.get("frames"), dict) else node
+        if tf and isinstance(fr, dict) and fr.get(tf) is True: return True
+        if not tf and isinstance(fr, dict) and fr:
+            vals = [v for k, v in fr.items() if k in ("5m", "30m", "60m", "day") and isinstance(v, bool)]
+            if vals and all(vals): return True
+    return False
+
+def wallet_summary(rec, m, s, st=None):
+    """Per-strategy wallet snapshot (seed, cash, invested, equity, vault, compound, paused) excluding paused strategies/timeframes."""
+    led = ledger(rec, m, s)
+    if st is None: st = calc_stats(rec, m, s)
+    ps = _pause_state_safe()
+    strat_paused = _is_paused_frame(ps, m, s, "")
+    seed = cash = invested = vault = 0.0; seed_known = cash_known = False
+    sw = led.get("swap") if isinstance(led.get("swap"), dict) else None
+    if sw and (m, s) == ("coin", "swap"):
+        if not strat_paused:
+            sv = num(sw, "seed"); cv = num(sw, "cash"); iv = num(sw, "invested"); pv = num(sw, "pool", "withdrawn")
+            if finite(sv): seed = sv; seed_known = True
+            if finite(cv): cash = cv; cash_known = True
+            if finite(iv): invested = iv
+            if finite(pv): vault = pv
+    else:
+        accts = led.get("accounts") if isinstance(led.get("accounts"), list) else []
+        active_accts = 0
+        for a in accts:
+            if not isinstance(a, dict): continue
+            tf = str(a.get("tf") or "").lower()
+            if s == "trend" and tf == "5m": continue
+            if strat_paused or _is_paused_frame(ps, m, s, tf): continue
+            active_accts += 1
+            sv = num(a, "seed"); cv = num(a, "cash")
+            if finite(sv) and sv > 0: seed += sv; seed_known = True
+            if finite(cv): cash += cv; cash_known = True
+        if accts and active_accts == 0:
+            strat_paused = True
+        for p in st.positions:
+            paid = num(p, "buy_amount", "gmo_cost_basis", "size")
+            if not finite(paid):
+                e, q = pos_entry(p), pos_qty(p)
+                if finite(e) and finite(q): paid = e * q
+            if finite(paid) and paid > 0: invested += paid
+    if strat_paused:
+        seed = 0.0; cash = 0.0; seed_known = True; cash_known = True
+    unreal = st.unrealized if finite(st.unrealized) else 0.0
+    equity = (cash + invested + unreal) if cash_known else (seed + (st.total if finite(st.total) else 0.0) if seed_known else float("nan"))
+    roi = ((equity + vault - seed) / seed * 100.0) if (not strat_paused and seed_known and seed > 0 and finite(equity)) else float("nan")
+    return {
+        "seed": seed if seed_known else float("nan"),
+        "cash": cash if cash_known else float("nan"),
+        "invested": invested,
+        "equity": equity,
+        "vault": vault if vault > 0 else float("nan"),
+        "roi": roi,
+        "compound": (m, s) in COMPOUND_STRATEGIES,
+        "paused": strat_paused,
+        "held": len(st.positions),
+    }
+

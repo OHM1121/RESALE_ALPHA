@@ -56,8 +56,10 @@ def format_kst(v):
 
 def list_values(row):
     """errorListValues: the four sortable / filterable columns."""
-    return {"stage": str(row.get("stage") or row.get("error_type") or row.get("code") or "오류"), "reason": str(row.get("message") or row.get("detail") or ""),
-            "when": format_kst(row.get("at")), "status": str(row.get("status") or row.get("result") or "ERROR")}
+    return {"stage": str(row.get("stage") or row.get("error_type") or row.get("code") or row.get("event") or "오류"),
+            "reason": str(row.get("message") or row.get("detail") or row.get("detail_json") or ""),
+            "when": format_kst(row.get("at") or row.get("ts")),
+            "status": str(row.get("status") or row.get("result") or row.get("level") or "ERROR")}
 
 def kpis(rows):
     """The three counters of the header strip (same keyword rules as the phone)."""

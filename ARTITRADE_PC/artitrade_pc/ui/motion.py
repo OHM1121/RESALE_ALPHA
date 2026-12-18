@@ -19,12 +19,13 @@ def path_interp(x1, y1, x2, y2):
         return bez(y1, y2, (lo + hi) / 2)
     return f
 
-SOFT = path_interp(0.2, 0.8, 0.2, 1.0)   # the phone's entrance curve
+SOFT = path_interp(0.2, 0.8, 0.2, 1.0)       # the phone's entrance curve
+SPRING_OUT = path_interp(0.16, 1.0, 0.3, 1.0) # crisp expo-out curve for charts and bars
 
 class Tween(QtCore.QObject):
-    """Runs on_value(progress 0..1 after easing) for `ms` milliseconds using a monotonic clock, ~120 updates/s max; a new start() replaces the old one."""
+    """Runs on_value(progress 0..1 after easing) for `ms` milliseconds using a monotonic clock, ~60 updates/s; a new start() replaces the old one."""
     def __init__(self, parent=None):
-        super().__init__(parent); self._timer = QtCore.QTimer(self); self._timer.setInterval(8); self._timer.timeout.connect(self._tick)
+        super().__init__(parent); self._timer = QtCore.QTimer(self); self._timer.setInterval(16); self._timer.timeout.connect(self._tick)
         self._clock = QtCore.QElapsedTimer(); self._ms = 1; self._ease = decelerate(1); self._cb = None; self._done = None; self._delay = 0
     def start(self, ms, ease, on_value, on_done=None, delay_ms=0):
         self._ms, self._ease, self._cb, self._done, self._delay = max(1, ms), ease, on_value, on_done, delay_ms

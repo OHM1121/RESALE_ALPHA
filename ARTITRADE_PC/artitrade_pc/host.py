@@ -11,29 +11,78 @@ def _ensure_utf8():
 class SingleInstance:
     """One host per data folder (plan 3-2 / 3-7): an OS file lock that dies with the process."""
     def __init__(self): self.fh = None
-    def acquire(self) -> bool:
-        paths.data_root().mkdir(parents=True, exist_ok=True); self.fh = open(paths.data_root() / "host.lock", "a+")
+    def acquire(self, wait_sec: float = 0.0) -> bool:
+        lf = paths.lock_file(); lf.parent.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + max(0.0, float(wait_sec or 0.0))
+        while True:
+            fh = open(lf, "a+")
+            try:
+                if sys.platform == "win32":
+                    import msvcrt; fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl; fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                try:
+                    fh.seek(0); fh.truncate(); fh.write(str(os.getpid())); fh.flush()
+                except OSError:
+                    pass
+                self.fh = fh
+                return True
+            except OSError:
+                try: fh.close()
+                except OSError: pass
+                if time.monotonic() >= deadline: return False
+                time.sleep(0.25)
+    def holder_pid(self):
+        try:
+            txt = paths.lock_file().read_text(encoding="utf-8", errors="ignore").strip()
+            pid = int(txt) if txt.isdigit() else None
+            return pid if pid and pid != os.getpid() else None
+        except OSError:
+            return None
+    def terminate_holder(self) -> bool:
+        pid = self.holder_pid()
+        if not pid: return False
         try:
             if sys.platform == "win32":
-                import msvcrt; self.fh.seek(0); msvcrt.locking(self.fh.fileno(), msvcrt.LK_NBLCK, 1)
+                import subprocess
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
             else:
-                import fcntl; fcntl.flock(self.fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                os.kill(pid, signal.SIGTERM)
             return True
-        except OSError: return False
+        except Exception:
+            return False
+    def release(self):
+        if self.fh is not None:
+            try:
+                if sys.platform == "win32":
+                    import msvcrt; self.fh.seek(0); msvcrt.locking(self.fh.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl; fcntl.flock(self.fh, fcntl.LOCK_UN)
+            except OSError: pass
+            try: self.fh.close()
+            except OSError: pass
+            self.fh = None
 
 class EngineHost:
     def __init__(self, secrets=None): self.mod = None; self.ops = None; self.started = False; self.secrets = secrets
-    def start(self) -> dict:
+    def start(self, on_stage=None) -> dict:
+        def _st(p, t):
+            if on_stage:
+                try: on_stage(p, t)
+                except Exception: pass
+        _st(10, "1/4 단계: 엔진 코어 무결성 확인 중…")
         shims.install()
         src = core.prepare_core()
         for p in (str(src), str(paths.engine_python_dir())): 
             if p not in sys.path: sys.path.insert(0, p)
         from . import importer; importer.apply_pending()      # a recorded ledger import runs first, in a process that holds no ledger file open
         import importlib
+        _st(28, "2/4 단계: 원장 보호장치(무결성) 확인 중…")
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
         if guard.mandatory_fresh_start_pending(): raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
         guard.verify()          # raises GuardBlocked when the ledger cannot be proven monotonic: no engine, no orders
+        _st(62, "3/4 단계: 주식·코인 자동매매 엔진 기동 중…")
         k = self.secrets.get() if self.secrets else {}
         reply = json.loads(self.mod.start(str(root), k.get("kiwoom_key", ""), k.get("kiwoom_secret", ""), k.get("upbit_access", ""), k.get("upbit_secret", ""), False, False))   # live flags always off (R28)
         live = reply.get("live_enabled") or {}
@@ -42,6 +91,7 @@ class EngineHost:
         self.started = True
         try: self.ops.apply_saved()
         except Exception as e: print("apply_saved failed:", type(e).__name__, e, file=sys.stderr)
+        _st(86, "4/4 단계: 원장·전략별 화면 데이터 로딩 중…")
         return reply
     def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
     def recheck(self):

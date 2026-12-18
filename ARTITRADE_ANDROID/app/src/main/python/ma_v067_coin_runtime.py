@@ -325,23 +325,32 @@ def _v074_coin_tick_worker(runner):
                     book=(getattr(runner,'last_book',{}) or {}).get(code)
             else:book=(getattr(runner,'last_book',{}) or {}).get(code)
             if not isinstance(book,dict):
-                if hold:
-                    _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
-                for tf,end in due:
-                    _record_v074_ma_observation(code,tf,end.isoformat(),
-                        ('MA_PREWATCH_BOOK_NOT_READY' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
-                         else 'UP_NO_BOOK_AFTER_FRESH_TICKER'))
-                continue
+                rest_b = _fetch_upbit_rest_book(code, now)
+                if isinstance(rest_b, dict):
+                    book = rest_b
+                else:
+                    if hold:
+                        _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
+                    for tf,end in due:
+                        _record_v074_ma_observation(code,tf,end.isoformat(),
+                            ('MA_PREWATCH_BOOK_NOT_READY' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
+                             else 'UP_NO_BOOK_AFTER_FRESH_TICKER'))
+                    continue
             stamp=book.get('timestamp')
             if not isinstance(stamp,(int,float)) or not __import__('fresh_rule_v0680').book_ok(abs(now.timestamp()-stamp/1000),'coin'):
-                if hold:
-                    _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
-                                     {'timestamp_ms':str(stamp)[:40]})
-                for tf,end in due:
-                    _record_v074_ma_observation(code,tf,end.isoformat(),
-                        ('MA_PREWATCH_BOOK_STALE' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
-                         else 'UP_CACHED_BOOK_STALE_AFTER_TICKER'))
-                continue
+                rest_b = _fetch_upbit_rest_book(code, now)
+                if isinstance(rest_b, dict):
+                    book = rest_b
+                    stamp = book.get('timestamp')
+                else:
+                    if hold:
+                        _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
+                                         {'timestamp_ms':str(stamp)[:40]})
+                    for tf,end in due:
+                        _record_v074_ma_observation(code,tf,end.isoformat(),
+                            ('MA_PREWATCH_BOOK_STALE' if policy.in_ma_prewatch_window(_bar_close(now,tf)[0])
+                             else 'UP_CACHED_BOOK_STALE_AFTER_TICKER'))
+                    continue
             if ledger is not None:
                 # Same native book and original FOK; never assume a fill.
                 ledger.process_book(dict(book),now)
@@ -458,18 +467,16 @@ def _new_up_candidate(self,book,now):
             _record_v074_ma_observation(symbol,tf,end.isoformat(),reason,evidence)
         if len(self._ma_v079_prewatch_keys)>12000:self._ma_v079_prewatch_keys.clear()
     if not due:return
-    price=_recent_trade(self,symbol,now)
-    if price is None or price<=0:
-        for tf,end in due:
-            _record_v074_ma_observation(symbol,tf,end.isoformat(),
-                                        'UP_TICK_STALE_OR_MISSING')
-        return
     try:
         if not isinstance(book.get('timestamp'),(int,float)) or not __import__('fresh_rule_v0680').book_ok(abs(now.timestamp()-book['timestamp']/1000),'coin'):
-            for tf,end in due:
-                _record_v074_ma_observation(symbol,tf,end.isoformat(),
-                                            'UP_ORDERBOOK_STALE')
-            return
+            rest_b = _fetch_upbit_rest_book(symbol, now)
+            if isinstance(rest_b, dict):
+                book = rest_b
+            else:
+                for tf,end in due:
+                    _record_v074_ma_observation(symbol,tf,end.isoformat(),
+                                                'UP_ORDERBOOK_STALE')
+                return
         ask=policy.number(book['ask'])
         bid=policy.number(book['bid'])
         size=policy.number(book['ask_size'])
@@ -484,6 +491,15 @@ def _new_up_candidate(self,book,now):
         for tf,end in due:
             _record_v074_ma_observation(symbol,tf,end.isoformat(),
                                         'OPERATIONAL_MA_BOOK_'+type(exc).__name__)
+        return
+    price=_recent_trade(self,symbol,now)
+    if price is None or price<=0:
+        # Fallback to the verified fresh exchange ask price so thin/delayed ticks do not silently drop valid bar-close entries.
+        price = ask
+    if price is None or price<=0:
+        for tf,end in due:
+            _record_v074_ma_observation(symbol,tf,end.isoformat(),
+                                        'UP_TICK_STALE_OR_MISSING')
         return
     if not hasattr(self,'_ma_v067_up_keys'):self._ma_v067_up_keys=set()
     for tf,end in due:
@@ -832,10 +848,54 @@ def _take_levels(levels,desired):
     return used,(gross/used if used>0 else Decimal(0))
 
 
+_REST_BOOK_CACHE = {}
+_REST_BOOK_LOCK = threading.Lock()
+
+
+def _fetch_upbit_rest_book(symbol, now):
+    """Official Upbit public REST orderbook fallback for HELD_EXIT when WS orderbook is stale (throttled >=1.5s/symbol)."""
+    mono = time.monotonic()
+    with _REST_BOOK_LOCK:
+        cached = _REST_BOOK_CACHE.get(symbol)
+        if cached and mono - cached[0] < 1.5:
+            return cached[1]
+    res = None
+    try:
+        import urllib.request
+        url = f"https://api.upbit.com/v1/orderbook?markets={symbol}"
+        req = urllib.request.Request(url, headers={"User-Agent": "artitrade", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            if getattr(resp, "status", 200) == 200:
+                arr = json.loads(resp.read().decode("utf-8"))
+                if isinstance(arr, list) and arr and isinstance(arr[0], dict):
+                    units = arr[0].get("orderbook_units") or []
+                    if units:
+                        top = units[0]
+                        bid = float(top.get("bid_price") or 0)
+                        bid_sz = float(top.get("bid_size") or 0)
+                        ask = float(top.get("ask_price") or 0)
+                        ask_sz = float(top.get("ask_size") or 0)
+                        if bid > 0 and bid_sz > 0:
+                            res = {
+                                "market": symbol, "bid": bid, "bid_size": bid_sz,
+                                "ask": ask if ask > 0 else bid, "ask_size": ask_sz,
+                                "timestamp": int(arr[0].get("timestamp") or int(now.timestamp() * 1000)),
+                                "received_at": now.isoformat(), "units": units,
+                                "source": "UPBIT_REST_ORDERBOOK_FALLBACK",
+                            }
+    except Exception:
+        res = None
+    with _REST_BOOK_LOCK:
+        _REST_BOOK_CACHE[symbol] = (time.monotonic(), res)
+    return res
+
+
 def _process_v067_exits(self,book,now):
     from d_upbit import dec,qty_floor,MIN_VIRTUAL_ORDER_KRW
     if not isinstance(book,dict):return
     symbol=str(book.get('market') or '')
+    from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction or REST call for a market nobody holds
+    if nobody_holds(self,symbol):return
     trade=_recent_trade(self,symbol,now)
     # Same authentic Upbit bid/depth as before: no synthetic sale on reconnect.
     status,evidence=book_sell_evidence(book,now)
@@ -847,8 +907,13 @@ def _process_v067_exits(self,book,now):
         # below it count, and a live trade (fresh_rule print_ok) is required. Audited as MA_V152_STALE_BOOK_EXIT.
         stale_trade=trade;status='OK'
     if status!='OK':
-        _v014_exit_block(self,symbol,now,status,evidence)
-        return
+        # 2026-12-17 work order #4: when WS orderbook is stale for a held position, fall back to 1 official Upbit REST orderbook inquiry.
+        rest_book=_fetch_upbit_rest_book(symbol,now)
+        if rest_book is not None:
+            book=rest_book;status='OK';stale_trade=None
+        else:
+            _v014_exit_block(self,symbol,now,status,evidence)
+            return
     try:
         bid=dec(book['bid']);bid_qty=dec(book['bid_size'])
         if stale_trade is not None:bid=min(bid,dec(str(stale_trade)))

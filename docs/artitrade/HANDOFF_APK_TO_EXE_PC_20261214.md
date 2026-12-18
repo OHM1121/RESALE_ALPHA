@@ -2,6 +2,11 @@
 
 ARTITRADE 자동매매 앱(PAPER 전용)을 PC용 exe로 옮기는 작업. 기준 계획서: `APK_TO_EXE_PLAN_20261213.md`(§7~10에 측정값), 이전 인수인계서: `HANDOFF_APK_TO_EXE_20261213.md`. 이 문서는 **이번 세션에서 한 일, 지금 상태, 다음 할 일**만 적는다.
 
+## 0-a. 꼭 먼저 알 것: 같은 브랜치에 오너 쪽 다른 세션이 동시에 작업 중
+- 이번 세션 막바지에 `claude/exe-m0-spike`에 **다른 세션(커밋 작성자 OHM1121, 버전 0.3.27→0.3.29)의 커밋 12개가 먼저 올라와 있었다**: PC 엔진 RPC(`engine_rpc.py`), 코인 MA 5분 정리(`coin_ma_5m_purge_v0321.py`), Windows 이벤트 루프 정책, 시장 상태(휴장/일시휴장) 분류, 폰 엔진 수정(coin/ma 책 게이트, 키움 WS 핑 타임아웃, 스와핑·GMO 작업지시 20261217), 화면(전략 보드 하위 탭 `_set_subtab`, 페이지 전환 `fade_in`, 풍부한 애니메이션 f680ab0)이 들어 있다. 문서 `USER_STANDING_RULES.md`에 R40(복사 가능한 보고 블록) 등 새 규칙도 생겼으니 **먼저 읽을 것**.
+- 병합 때 충돌한 5개 파일(`feature_strategy_board.py`, `feature_system.py`, `main_window.py`, `strategy_board_pages.py`, `tests/test_m3_screens.py`)은 **그쪽 버전을 채택**했다. 따라서 이번 세션이 만든 `HomeBoardPage/HoldingsBoardPage`, `feature_system.py`(트레이·토스트·자동시작·일일백업 연결), `motion_effects.py` 연결은 **연결이 빠진 상태**다(파일 `motion_effects.py`와 그 시험은 남아 있으나 `main_window`에 연결 안 됨). 다음 세션은 그쪽 화면 구조를 기준으로 필요한 것만 다시 얹을 것(중복 구현 금지).
+- 시험 `ARTITRADE_PC/tests`는 이제 131개(그쪽 `test_resting_tp_and_force_sell.py`, `test_live_mirror.py` 포함) 전부 통과(병합 직후 확인). 주의: 로컬에 `python pcbuild/prepare.py`를 돌리면 `ARTITRADE_PC/engine`·`assets`(복사본, gitignore)가 생기고 `paths.engine_python_dir()`가 그걸 우선해서 **최신 엔진을 가려 시험이 실패**한다 — 시험 전에 지울 것.
+
 ## 0. 한 줄 상태
 - 브랜치 `claude/exe-m0-spike`(저장소 `OHM1121/RESALE_ALPHA`). 최신 빌드 exe **0.3.2**(서명, 단일 exe, Windows CI 시험 통과). 폰 화면의 대부분이 PC로 옮겨졌고 **실제 폰 원장으로는 한 번도 안 돌려 봤다.**
 - 오너 상태: 매우 화가 나 있음(욕설). 이유의 대부분은 **exe를 못 받은 것**. 아래 §1을 먼저 읽을 것.

@@ -159,3 +159,13 @@ class Ledger:
         except sqlite3.Error as exc:
             self.errors += 1
             self.last_error = type(exc).__name__ + ": " + str(exc)[:100]
+
+    def update_funding(self, funding_map):
+        """Accrued funding_pct of open SHORT positions (display & unrealized PnL only; exit re-reads exact history)."""
+        cx = self._connect()
+        try:
+            for pid, pct in (funding_map or {}).items():
+                cx.execute("UPDATE swap_positions SET funding_pct=? WHERE id=? AND status='OPEN'", (round(float(pct), 4), int(pid)))
+        except sqlite3.Error as exc:
+            self.errors += 1
+            self.last_error = type(exc).__name__ + ": " + str(exc)[:100]

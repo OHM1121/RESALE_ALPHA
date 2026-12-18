@@ -106,9 +106,80 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
             r.update(stock_quote_checked_v066=True, stock_quote_status=str(quote.get("status") or "LAST"), stock_quote_source=str(quote.get("source") or ""), stock_quote_venue=str(quote.get("venue") or ""),
                      stock_quote_exchange_at=str(quote.get("exchange_at") or ""), stock_quote_expires_ms=int(_num(quote, "expires_ms")) if _finite(_num(quote, "expires_ms")) else 0, stock_quote_display_price=price)
         else:
+            if r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT":
+                continue
             if "ledger_last_price" not in r: r["ledger_last_price"] = r.get("last_price")
-            r["last_price"] = price                                  # the card's 현재가 / 수익률 follow the live mark; net_pnl etc. stay the ledger's
+            r["last_price"] = price                                  # display-only live mark; original ledger value kept in ledger_last_price
+            entry = _num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
+            qty = _num(r, "qty", "quantity", "holding_qty")
+            if _finite(entry) and entry > 0 and _finite(qty) and qty > 0:
+                if "ledger_unrealized_pnl" not in r: r["ledger_unrealized_pnl"] = r.get("unrealized_pnl")
+                live_pnl = (price - entry) * qty
+                r["unrealized_pnl"] = live_pnl
+                r["net_pnl"] = live_pnl
+                r["unrealized_pct"] = (price / entry - 1.0) * 100.0
     return records
+
+_FUNDING_CACHE = {}   # (symbol, entry_sec) -> (fetched_mono, pct_float_or_None)
+
+def _bybit_perp_symbol(code_raw: str) -> str:
+    s = str(code_raw or "").strip().upper()
+    if s.startswith("KRW-"): s = s[4:]
+    elif s.startswith("USDT-"): s = s[5:]
+    return s if s.endswith("USDT") else (s + "USDT" if s else "")
+
+def _fetch_bybit_funding_pct(code_raw: str, entry_sec: int, now_sec: int):
+    """Cached (5m) read-only Bybit public funding history sum (%) over (entry_sec, now_sec] for an open SHORT."""
+    sym = _bybit_perp_symbol(code_raw)
+    if not sym or entry_sec <= 0 or now_sec <= entry_sec: return None
+    key = (sym, int(entry_sec))
+    now_m = time.monotonic()
+    hit = _FUNDING_CACHE.get(key)
+    if hit is not None and now_m - hit[0] < 300.0:
+        return hit[1]
+    pct = None
+    try:
+        import urllib.request, urllib.parse, json as _json
+        qs = urllib.parse.urlencode({"category": "linear", "symbol": sym, "startTime": int(entry_sec) * 1000, "endTime": int(now_sec) * 1000, "limit": 200})
+        req = urllib.request.Request("https://api.bybit.com/v5/market/funding/history?" + qs, headers={"User-Agent": "ARTITRADE-PC"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            obj = _json.loads(resp.read().decode("utf-8", "replace"))
+        rows = ((obj.get("result") or {}).get("list")) or []
+        total = 0.0
+        for row in rows:
+            ts = int(row.get("fundingRateTimestamp") or 0) // 1000
+            if entry_sec < ts <= now_sec:
+                total += float(row.get("fundingRate") or 0.0)
+        pct = round(100.0 * total, 4)
+    except Exception:
+        pct = hit[1] if hit is not None else None
+    _FUNDING_CACHE[key] = (now_m, pct)
+    return pct
+
+def _apply_live_short_funding(records, now_ms: int):
+    now_sec = int(now_ms // 1000)
+    for r in _walk_rows(records):
+        if not (r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT"): continue
+        if str(r.get("status") or "").upper() not in ("", "OPEN"): continue
+        fp_existing = _num(r, "funding_pct")
+        if _finite(fp_existing) and r.get("_funding_live_src") != "bybit":
+            continue
+        entry_raw = _num(r, "entry_at", "buy_at", "entry_ts", "created_at")
+        entry_sec = int(entry_raw // 1000) if _finite(entry_raw) and entry_raw > 1e11 else (int(entry_raw) if _finite(entry_raw) and entry_raw > 1e8 else 0)
+        if entry_sec <= 0: continue
+        fp = _fetch_bybit_funding_pct(_code_of(r), entry_sec, now_sec)
+        if fp is None: continue
+        r["funding_pct"] = fp; r["_funding_live_src"] = "bybit"
+        entry = _num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
+        mark = _num(r, "last_price", "mark", "current_price", "market_price")
+        size = _num(r, "buy_amount", "size", "entry_amount")
+        if _finite(entry) and entry > 0 and _finite(mark) and mark > 0 and _finite(size) and size > 0:
+            net_pct = -100.0 * (mark / entry - 1.0) + fp - 0.21
+            net_krw = size * net_pct / 100.0
+            r["unrealized_pnl"] = net_krw
+            r["net_pnl"] = net_krw
+            r["unrealized_pct"] = net_pct
+            r["return_pct"] = net_pct
 
 class PriceOverlay:
     """Callable for Hub.overlays: pulls the price plane (cheap, own lock) and applies it. Failures never reach the screen path."""
@@ -120,8 +191,11 @@ class PriceOverlay:
             if self.bridge is not None and now - self._at >= self.min_gap:
                 self._at = now; snap = self.bridge.price_snapshot()
                 if isinstance(snap, dict) and snap.get("ready"):                    # same rule as the service: publish only when ready and the revision changed
-                    self._plane = snap; self.last_revision = str(snap.get("revision") or "")
+                    self._plane = snap; self._rev = str(snap.get("revision") or snap.get("updated_at_ms") or int(now * 1000))
             apply_price_overlay(records, snapshot, self._plane, int(now * 1000))
+            _apply_live_short_funding(records, int(now * 1000))
+            srev = live_quote_revision(snapshot)
+            self.last_revision = f"{srev}|{self._rev}" if (srev or self._rev) else ""
         except Exception:
             pass
         return records

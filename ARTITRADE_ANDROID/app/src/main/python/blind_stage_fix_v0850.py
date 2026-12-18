@@ -156,6 +156,7 @@ class StockBarEvidence:
     def fill(self, pos, since_ms, target, qty_needed, until_ms):
         code = pos["symbol"]
         stamp = dt.datetime.fromtimestamp(since_ms / 1000, KST).strftime("%Y%m%d%H%M%S")
+        target_won = Decimal(int(math.ceil(target)))
         try:
             with self.connect() as c:
                 for frame, seconds in (("1m", 60), ("5m", 300)):
@@ -168,11 +169,11 @@ class StockBarEvidence:
                         end_ms = _ms(start) + seconds * 1000
                         if _ms(start) <= since_ms or end_ms > until_ms:
                             continue
-                        if Decimal(str(r[1])) <= target:
+                        if Decimal(str(r[1])) < target_won:
                             continue
                         cum += Decimal(str(r[2] or 0))
                         if cum >= qty_needed:
-                            return {"at_ms": end_ms, "price": Decimal(int(math.ceil(target))), "evidence": "OFFICIAL_BAR_STRICTLY_ABOVE_TARGET"}
+                            return {"at_ms": end_ms, "price": target_won, "evidence": "OFFICIAL_BAR_REACHED_TARGET"}
         except Exception:
             return None
         return None
@@ -882,11 +883,15 @@ class StockMA(_Base):
             c.execute("INSERT INTO executions(tf,position_id,code,name,ts,side,qty,price,fees,tax,net_profit,reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                       (p["tf"], p["id"], p["code"], p["name"], at.isoformat(), "SELL", qty, int(fill["price"]), fee, tax, net, stage["reason"]))
             remain = int(p["qty"]) - qty
-            c.execute("UPDATE positions SET qty=?,status=?,last_price=? WHERE id=?", (remain, "CLOSED" if remain == 0 else "OPEN", int(fill["price"]), p["id"]))
             state = policy.apply_up_fill(json.loads(p["state_json"] or "{}"), stage["reason"], Decimal(qty), at, Decimal(int(p["qty0"])), Decimal(int(fill["price"])))
+            first_goal, second_goal = policy.up_stage_quantities(state, Decimal(int(p["qty0"])))
+            first_done = 1 if (first_goal > 0 and (policy.number(state.get("first_sold")) or Decimal(0)) >= first_goal) else 0
+            second_done = 1 if (second_goal > 0 and (policy.number(state.get("second_sold")) or Decimal(0)) >= second_goal) else 0
+            c.execute("UPDATE positions SET qty=?,status=?,last_price=?,first_sold=CASE WHEN ? THEN 1 ELSE first_sold END,second_sold=CASE WHEN ? THEN 1 ELSE second_sold END WHERE id=?",
+                      (remain, "CLOSED" if remain == 0 else "OPEN", int(fill["price"]), first_done, second_done, p["id"]))
             c.execute("UPDATE ma_v067_positions SET state_json=?,updated_at=? WHERE position_id=?", (json.dumps(state, ensure_ascii=False), dt.datetime.now(KST).isoformat(), p["id"]))
             self._resting(c, p["id"])
-            self.note(c, "STOCK_TARGET_RECOVERED_V0850", "stock_ma %s id=%s stage %d booked at the first official bar strictly above the target (%s)" % (p["code"], p["id"], stage["no"], at.strftime("%m-%d %H:%M")), dt.datetime.now(KST).isoformat())
+            self.note(c, "STOCK_TARGET_RECOVERED_V0850", "stock_ma %s id=%s stage %d booked at the first official bar at/above the target (%s)" % (p["code"], p["id"], stage["no"], at.strftime("%m-%d %H:%M")), dt.datetime.now(KST).isoformat())
         return True
 
 

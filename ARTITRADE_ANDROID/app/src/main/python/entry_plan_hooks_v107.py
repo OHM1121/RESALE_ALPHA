@@ -100,11 +100,11 @@ def _close_entry(core,native):
 
 def _gmo_preplan(core,native):
     original=native.Preplanner.prepare
-    def capture(self,venue,at=None,recovery=False):
+    def capture(self,venue,at=None,recovery=False,*args,**kwargs):
         # The 0.0.9 phone trace proved this observational hook blocked D+1
-        # after reconnect: capture() rejected the new recovery kwarg.
-        # Forward it to the true owner WITHOUT altering the original result.
-        result=original(self,venue,at,recovery=recovery)
+        # after reconnect: capture() rejected new kwargs (recovery, preset).
+        # Forward all args/kwargs to the true owner WITHOUT altering the original result.
+        result=original(self,venue,at,recovery=recovery,*args,**kwargs)
         root=_root(core)
         if not root:return result
         selected=set(result or ())

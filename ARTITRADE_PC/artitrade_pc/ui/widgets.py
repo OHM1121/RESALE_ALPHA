@@ -14,62 +14,106 @@ def card(layout_cls=QtWidgets.QVBoxLayout, margins=(14, 10, 14, 10), spacing=6):
     f = QtWidgets.QFrame(); f.setObjectName("card"); lay = layout_cls(f); lay.setContentsMargins(*margins); lay.setSpacing(spacing); return f, lay
 
 class Pill(QtWidgets.QFrame):
-    """확정 / 보유 / 금고 pill: tinted background (11% fill, 30% border) like PremiumUi.rounded."""
+    """확정 / 보유 / 금고 pill: tinted background (11% fill, 30% border) with APK count-up & live delta glow."""
     def __init__(self, name, value=float("nan")):
         super().__init__(); lay = QtWidgets.QHBoxLayout(self); lay.setContentsMargins(11, 3, 11, 3)
         self.k = label(name, 9.5, muted=True); self.v = label("—", 11, bold=True, align=QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
-        lay.addWidget(self.k); lay.addWidget(self.v, 1); self.shown = 0.0; self.set(value, animate=False); self._tw = Tween(self)
+        lay.addWidget(self.k); lay.addWidget(self.v, 1); self.shown = None; self._tw = Tween(self); self._tw_flash = Tween(self)
+        self.set(value, animate=False)
+    def _apply_pill_style(self, col, boost=0.0):
+        bg_a = int(28 + 38 * boost)
+        bd_a = int(77 + 125 * boost)
+        self.setStyleSheet(f"Pill{{background:{T.qc(col, bg_a).name(QtGui.QColor.HexArgb)};border:1px solid {T.qc(col, bd_a).name(QtGui.QColor.HexArgb)};border-radius:15px;}}")
     def set(self, v, animate=True):
         known = M.finite(v); col = T.tone(v, known)
-        self.setStyleSheet(f"Pill{{background:{T.qc(col, 28).name(QtGui.QColor.HexArgb)};border:1px solid {T.qc(col, 77).name(QtGui.QColor.HexArgb)};border-radius:15px;}}")
+        if known and self.shown is not None and self.v.text() != "—" and abs(self.shown - v) < .5: return
+        self._apply_pill_style(col, 0.0)
         self.v.setStyleSheet(f"color:{col};background:transparent;border:none;")
-        if not known: self.v.setText("—"); return
-        a = self.shown if animate else v; self.shown = v
-        if not animate or abs(a - v) < .5: self.v.setText(M.signed_won(v)); return
-        ease = decelerate(1.6); self._tw.start(650, ease, lambda p: self.v.setText(M.signed_won(a + (v - a) * p)))
+        if not known: self.shown = None; self.v.setText("—"); return
+        first_show = self.shown is None
+        a = (0.0 if first_show else self.shown) if animate else v
+        delta = v - a
+        self.shown = v
+        if not animate or abs(delta) < .5: self.v.setText(M.signed_won(v)); return
+        dur = 650 if first_show else 460
+        self._tw.start(dur, decelerate(1.6), lambda p: self.v.setText(M.signed_won(a + delta * p)))
+        if not first_show:
+            fcol = T.PROFIT if delta > 0 else T.LOSS
+            self._tw_flash.start(520, decelerate(1.4), lambda p: self._apply_pill_style(fcol if p < 0.7 else col, max(0.0, 1.0 - p)), lambda: self._apply_pill_style(col, 0.0))
 
 class GlideLabel(QtWidgets.QLabel):
-    """Big number that glides from the last shown value to the new one (HoldingsOverviewUi.glide, 650 ms Decelerate 1.6)."""
-    def __init__(self, pt=26, bold=True): super().__init__("—"); self.setFont(T.app_font(pt, bold)); self.shown = None; self._tw = Tween(self); self.val = float("nan")
+    """Big number that glides from 0 (first show) or last shown value to the new one with live direction pulse (HoldingsOverviewUi.glide)."""
+    def __init__(self, pt=26, bold=True):
+        super().__init__("—"); self.setFont(T.app_font(pt, bold)); self.shown = None; self._tw = Tween(self); self._tw_pulse = Tween(self); self.val = float("nan")
+    def _set_col(self, col, bg_alpha=0):
+        if bg_alpha > 2:
+            bg = T.qc(col, bg_alpha).name(QtGui.QColor.HexArgb)
+            self.setStyleSheet(f"color:{col};background:{bg};border-radius:8px;padding:0px 4px;")
+        else:
+            self.setStyleSheet(f"color:{col};background:transparent;")
     def set(self, v, suffix="원", signed=True):
         self.val = v
-        if not M.finite(v): self.setText("—"); self.setStyleSheet(f"color:{T.MUTED};background:transparent;"); self.shown = None; return
-        self.setStyleSheet(f"color:{T.tone(v)};background:transparent;")
+        if not M.finite(v):
+            if self.text() != "—": self.setText("—"); self._set_col(T.MUTED)
+            self.shown = None; return
+        if self.shown is not None and abs(self.shown - v) < .5: return
+        col = T.tone(v); self._set_col(col)
         fmt = (lambda x: M.signed_n(x) + suffix) if signed else (lambda x: f"{round(x):,}{suffix}")
-        a = 0.0 if self.shown is None else self.shown; self.shown = v
-        if abs(a - v) < .5: self.setText(fmt(v)); return
-        self._tw.start(650, decelerate(1.6), lambda p: self.setText(fmt(a + (v - a) * p)))
+        first_show = self.shown is None
+        a = 0.0 if first_show else self.shown
+        delta = v - a
+        self.shown = v
+        if abs(delta) < .5: self.setText(fmt(v)); return
+        dur = 700 if first_show else 460
+        self._tw.start(dur, decelerate(1.6), lambda p: self.setText(fmt(a + delta * p)))
+        if not first_show:
+            pcol = T.PROFIT if delta > 0 else T.LOSS
+            self._tw_pulse.start(520, decelerate(1.4), lambda p: self._set_col(col, int(44 * (1.0 - p))), lambda: self._set_col(col, 0))
 
 class PnlSplit(QtWidgets.QWidget):
-    """Diverging 확정 / 보유 bars: losses left of the centre line, profits right, glides to its value (BarView)."""
+    """Diverging 확정 / 보유 bars: losses left of the centre line, profits right, with visible minimum bar + exact won label."""
     def __init__(self, rows=("확정", "보유")): super().__init__(); self.rows = [[r, float("nan"), 0.0] for r in rows]; self.scale = 1.0; self.setMinimumHeight(26 * len(rows)); self._tw = Tween(self)
     def set(self, values, scale, animate=True):
-        old = [r[2] for r in self.rows]; self.scale = max(scale, 1.0)
+        old_vals = [r[1] for r in self.rows]; old = [r[2] for r in self.rows]; self.scale = max(scale, 1.0)
         for r, v in zip(self.rows, values): r[1] = v
-        tgt = [(0.0 if not M.finite(r[1]) else max(-1, min(1, r[1] / self.scale))) for r in self.rows]
-        if not animate: [r.__setitem__(2, t) for r, t in zip(self.rows, tgt)]; self.update(); return
+        tgt = [(0.0 if not M.finite(r[1]) else max(-1.0, min(1.0, r[1] / self.scale))) for r in self.rows]
+        same_t = all(abs(a - b) < 1e-4 for a, b in zip(old, tgt))
+        same_v = all((not M.finite(a) and not M.finite(b)) or (M.finite(a) and M.finite(b) and abs(a - b) < 0.5) for a, b in zip(old_vals, values))
+        if same_t and same_v: return
+        if not animate or same_t:
+            [r.__setitem__(2, t) for r, t in zip(self.rows, tgt)]; self.update(); return
         def step(p):
             for r, a, b in zip(self.rows, old, tgt): r[2] = a + (b - a) * p
             self.update()
-        self._tw.start(720, decelerate(1.7), step)
+        self._tw.start(480, decelerate(1.7), step)
     def paintEvent(self, e):
-        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w = self.width(); rh = 14; cx = w / 2
+        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w = self.width(); rh = 16; cx = w / 2
         for i, (name, v, shown) in enumerate(self.rows):
-            top = 4 + i * 26; rect = QtCore.QRectF(0, top, w, rh); p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc((22, 28, 38))); p.drawRoundedRect(rect, rh / 2, rh / 2)
+            top = 3 + i * 26; rect = QtCore.QRectF(0, top, w, rh); p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc((22, 28, 38))); p.drawRoundedRect(rect, rh / 2, rh / 2)
             ln = abs(shown) * w / 2
+            if M.finite(v) and abs(v) >= 1.0 and ln < 5.0:
+                ln = 5.0
             if ln > .5:
-                c = QtGui.QColor(T.PROFIT if shown >= 0 else T.LOSS); x0, x1 = (cx, cx + ln) if shown >= 0 else (cx - ln, cx)
-                g = QtGui.QLinearGradient(x0, 0, x1, 0); a, b = (QtGui.QColor(c), QtGui.QColor(c)); a.setAlpha(0x66 if shown >= 0 else 255); b.setAlpha(255 if shown >= 0 else 0x66)
-                g.setColorAt(0, a); g.setColorAt(1, b); p.setBrush(g); p.drawRoundedRect(QtCore.QRectF(x0, top, x1 - x0, rh), rh / 2, rh / 2)
+                pos = (v >= 0) if M.finite(v) else (shown >= 0)
+                c = QtGui.QColor(T.PROFIT if pos else T.LOSS); x0, x1 = (cx, min(w, cx + ln)) if pos else (max(0.0, cx - ln), cx)
+                g = QtGui.QLinearGradient(x0, 0, x1, 0); a, b = (QtGui.QColor(c), QtGui.QColor(c)); a.setAlpha(0x77 if pos else 255); b.setAlpha(255 if pos else 0x77)
+                g.setColorAt(0, a); g.setColorAt(1, b); p.setBrush(g); p.drawRoundedRect(QtCore.QRectF(x0, top, max(2.0, x1 - x0), rh), rh / 2, rh / 2)
             p.setPen(QtGui.QPen(T.qc((70, 82, 100)), 2)); p.drawLine(QtCore.QPointF(cx, top + 1), QtCore.QPointF(cx, top + rh - 1))
-            p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5)); p.drawText(QtCore.QRectF(6, top - 1, 60, rh + 2), QtCore.Qt.AlignVCenter, name)
+            p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5)); p.drawText(QtCore.QRectF(6, top - 1, 56, rh + 2), QtCore.Qt.AlignVCenter, name)
+            if M.finite(v):
+                p.setPen(QtGui.QColor(T.PROFIT if v > 0 else T.LOSS if v < 0 else T.MUTED))
+                p.setFont(T.app_font(8.2, True))
+                p.drawText(QtCore.QRectF(w - 110, top - 1, 104, rh + 2), QtCore.Qt.AlignVCenter | QtCore.Qt.AlignRight, M.signed_won(v))
 
 class Donut(QtWidgets.QWidget):
-    """Holdings per strategy; sweep grows 0 -> 360 deg in 900 ms (Decelerate 1.5), total in the middle."""
-    def __init__(self, slices=(), size=120): super().__init__(); self.slices = list(slices); self.progress = 1.0; self.setFixedSize(size, size); self._tw = Tween(self)
+    """Holdings per strategy; sweep grows 0 -> 360 deg in 880 ms (Decelerate 1.5), animated total in the middle."""
+    def __init__(self, slices=(), size=120):
+        super().__init__(); self.slices = list(slices); self.progress = 1.0; self._sig = None; self.setFixedSize(size, size); self._tw = Tween(self)
     def set(self, slices, animate=True):
-        self.slices = [(n, c, k) for n, c, k in slices]; self.progress = 0.0 if animate else 1.0; self.update()
-        if animate: self._tw.start(900, decelerate(1.5), lambda p: (setattr(self, "progress", p), self.update()))
+        new_slices = [(n, c, k) for n, c, k in slices]
+        if new_slices == self._sig: return
+        self._sig = new_slices; self.slices = new_slices; self.progress = 0.0 if animate else 1.0; self.update()
+        if animate: self._tw.start(880, decelerate(1.5), lambda p: (setattr(self, "progress", p), self.update()))
     def paintEvent(self, e):
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h = self.width(), self.height(); sw = 10; s = sw / 2 + 1
         r = QtCore.QRectF(s, s, w - 2 * s, h - 2 * s); pen = QtGui.QPen(T.qc((24, 30, 40)), sw); pen.setCapStyle(QtCore.Qt.FlatCap); p.setPen(pen); p.drawEllipse(r)
@@ -81,39 +125,143 @@ class Donut(QtWidgets.QWidget):
                 if draw > 0:
                     pen.setColor(QtGui.QColor(col)); p.setPen(pen); p.drawArc(r, int(-(start + gap / 2) * 16), int(-draw * 16))
                 start += span
-        p.setPen(T.qc(T.TEXT)); p.setFont(T.app_font(20, True)); p.drawText(self.rect(), QtCore.Qt.AlignCenter, str(total))
+        shown_n = int(round(total * self.progress)) if self.progress < 1.0 else total
+        p.setPen(T.qc(T.TEXT)); p.setFont(T.app_font(20, True)); p.drawText(self.rect(), QtCore.Qt.AlignCenter, str(shown_n))
 
 class Spark(QtWidgets.QWidget):
-    """Cumulative result curve that draws itself left to right (SparkView): dashed zero line, area gradient, round-capped line, end dot."""
-    def __init__(self, height=84): super().__init__(); self.values = []; self.progress = 1.0; self.setMinimumHeight(height); self._tw = Tween(self)
-    def set(self, values, animate=True):
-        self.values = list(values); self.progress = 0.0 if animate else 1.0; self.update()
-        if animate: self._tw.start(900, decelerate(1.4), lambda p: (setattr(self, "progress", p), self.update()))
+    """Cumulative profit line chart: APK left-to-right draw animation with glowing frontier dot, green >= 0, red < 0, X-axis dates, Y-axis profit ticks, high/low circle markers."""
+    def __init__(self, height=130):
+        super().__init__(); self.values = []; self.timestamps = []; self.progress = 1.0; self._sig = None
+        self.setMinimumHeight(max(115, height)); self._tw = Tween(self)
+    def set(self, values, animate=True, timestamps=None):
+        vals = list(values)
+        tss = list(timestamps) if timestamps is not None else []
+        if len(vals) > 180:
+            n = len(vals); idxs = [int(i * (n - 1) / 179) for i in range(180)]
+            vals = [vals[i] for i in idxs]
+            if len(tss) == n: tss = [tss[i] for i in idxs]
+        sig = (len(vals), round(vals[0], 1) if vals else 0, round(vals[-1], 1) if vals else 0, round(min(vals), 1) if vals else 0, round(max(vals), 1) if vals else 0, tss[-1] if tss else 0)
+        if sig == self._sig: return
+        self._sig = sig
+        self.values = vals; self.timestamps = tss if len(tss) == len(vals) else []
+        if animate and len(vals) >= 2:
+            self.progress = 0.0; self.update()
+            self._tw.start(900, decelerate(1.4), lambda p: (setattr(self, "progress", p), self.update()))
+        else:
+            self._tw.stop(); self.progress = 1.0; self.update()
+    @staticmethod
+    def _fmt_date(ts):
+        import datetime as dt
+        if not ts or ts <= 0: return ""
+        return dt.datetime.fromtimestamp(ts / 1000.0, M.KST).strftime("%m.%d")
     def paintEvent(self, e):
         n = len(self.values)
-        if n < 2: return
-        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h, pad = self.width(), self.height(), 6.0
-        lo, hi = min(0, min(self.values)), max(0, max(self.values)); hi = lo + 1 if hi - lo < 1e-9 else hi
-        y0 = pad + (hi - 0) / (hi - lo) * (h - 2 * pad); pen = QtGui.QPen(T.qc((48, 58, 74)), 1); pen.setDashPattern([6, 5]); p.setPen(pen); p.drawLine(QtCore.QPointF(0, y0), QtCore.QPointF(w, y0))
-        if self.progress <= .001: return
-        pts = [(pad + (w - 2 * pad) * i / (n - 1), pad + (hi - v) / (hi - lo) * (h - 2 * pad)) for i, v in enumerate(self.values)]
-        segs = [math.dist(pts[i], pts[i + 1]) for i in range(n - 1)]; goal = sum(segs) * self.progress; part = [pts[0]]; acc = 0.0
-        for i, sg in enumerate(segs):
-            if acc + sg >= goal:
-                t = (goal - acc) / sg if sg else 0; a, b = pts[i], pts[i + 1]; part.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); break
-            part.append(pts[i + 1]); acc += sg
-        col = QtGui.QColor(T.PROFIT if self.values[-1] >= 0 else T.LOSS); path = QtGui.QPainterPath(QtCore.QPointF(*part[0])); [path.lineTo(QtCore.QPointF(*q)) for q in part[1:]]
-        fill = QtGui.QPainterPath(path); fill.lineTo(part[-1][0], y0); fill.lineTo(pad, y0); fill.closeSubpath()
-        g = QtGui.QLinearGradient(0, 0, 0, h); a0 = QtGui.QColor(col); a0.setAlpha(0x44); a1 = QtGui.QColor(col); a1.setAlpha(0); g.setColorAt(0, a0); g.setColorAt(1, a1)
-        p.setPen(QtCore.Qt.NoPen); p.fillPath(fill, g); p.setPen(QtGui.QPen(col, 2, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap, QtCore.Qt.RoundJoin)); p.setBrush(QtCore.Qt.NoBrush); p.drawPath(path)
-        p.setPen(QtCore.Qt.NoPen); p.setBrush(col); p.drawEllipse(QtCore.QPointF(*part[-1]), 3.5, 3.5)
+        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing)
+        w, h = float(self.width()), float(self.height())
+        if w <= 20 or h <= 20: return
+        left, right, top, bottom = 58.0, w - 12.0, 20.0, h - 22.0
+        if n < 2 or right <= left or bottom <= top:
+            p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5))
+            p.drawText(self.rect(), QtCore.Qt.AlignCenter, "체결이 쌓이면 수익 곡선이 표시됩니다"); return
+        lo = min(0.0, min(self.values)); hi = max(0.0, max(self.values))
+        if hi - lo < 1e-6: hi = lo + 1.0; lo -= 1.0
+        pad = (hi - lo) * 0.10; lo -= pad; hi += pad
+        def Y(v): return bottom - (v - lo) / (hi - lo) * (bottom - top)
+        def X(i):
+            if self.timestamps and self.timestamps[-1] > self.timestamps[0]:
+                return left + (right - left) * (self.timestamps[i] - self.timestamps[0]) / float(self.timestamps[-1] - self.timestamps[0])
+            return left + (right - left) * i / float(n - 1)
+        # Y-axis grid & profit labels
+        dash = QtGui.QPen(T.qc((42, 52, 68)), 1); dash.setDashPattern([4, 4])
+        p.setFont(T.app_font(7.8))
+        for frac in (0.0, 0.5, 1.0):
+            tv = lo + (hi - lo) * frac; yy = Y(tv)
+            p.setPen(dash); p.drawLine(QtCore.QPointF(left, yy), QtCore.QPointF(right, yy))
+            p.setPen(T.qc(T.MUTED))
+            lbl_y = "0원" if abs(tv) < 0.5 else M.compact_won(round(tv)) + "원"
+            p.drawText(QtCore.QRectF(2, yy - 8, left - 6, 16), QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter, lbl_y)
+        # Zero baseline
+        y0 = Y(0.0)
+        p.setPen(QtGui.QPen(T.qc((96, 110, 130)), 1.0)); p.drawLine(QtCore.QPointF(left, y0), QtCore.QPointF(right, y0))
+        # Curve + area clipped horizontally by progress (0..1) and vertically at y0: green above 0, red below 0
+        xs = [X(i) for i in range(n)]; ys = [Y(v) for v in self.values]
+        reveal_x = left + (right - left) * max(0.0, min(1.0, self.progress))
+        path = QtGui.QPainterPath(QtCore.QPointF(xs[0], ys[0]))
+        for i in range(1, n): path.lineTo(QtCore.QPointF(xs[i], ys[i]))
+        area = QtGui.QPainterPath(path); area.lineTo(xs[-1], y0); area.lineTo(xs[0], y0); area.closeSubpath()
+        rw = max(0.0, (reveal_x - left) + 4.0)
+        for upper in (True, False):
+            col = QtGui.QColor(T.PROFIT if upper else T.LOSS)
+            p.save()
+            clip = QtCore.QRectF(left - 2, top - 10, rw, max(0.0, y0 - (top - 10))) if upper else QtCore.QRectF(left - 2, y0, rw, max(0.0, (bottom + 10) - y0))
+            p.setClipRect(clip)
+            g = QtGui.QLinearGradient(0, top if upper else y0, 0, y0 if upper else bottom)
+            a0, a1 = QtGui.QColor(col), QtGui.QColor(col); a0.setAlpha(0x52); a1.setAlpha(0x04)
+            g.setColorAt(0, a0 if upper else a1); g.setColorAt(1, a1 if upper else a0)
+            p.setPen(QtCore.Qt.NoPen); p.fillPath(area, g)
+            p.setPen(QtGui.QPen(col, 2.0, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap, QtCore.Qt.RoundJoin))
+            p.setBrush(QtCore.Qt.NoBrush); p.drawPath(path)
+            p.restore()
+        # Glowing frontier tip while drawing
+        if 0.02 < self.progress < 0.995:
+            tip_i = 0
+            for i in range(n):
+                if xs[i] <= reveal_x: tip_i = i
+                else: break
+            tx, ty = xs[tip_i], ys[tip_i]
+            tc = QtGui.QColor(T.PROFIT if self.values[tip_i] >= 0 else T.LOSS)
+            halo = QtGui.QColor(tc); halo.setAlpha(90)
+            p.setPen(QtCore.Qt.NoPen); p.setBrush(halo); p.drawEllipse(QtCore.QPointF(tx, ty), 7.0, 7.0)
+            p.setBrush(tc); p.drawEllipse(QtCore.QPointF(tx, ty), 3.4, 3.4)
+        # Highest & Lowest points pop in once sweep passes them
+        hi_i = max(range(n), key=lambda i: self.values[i])
+        lo_i = min(range(n), key=lambda i: self.values[i])
+        f_tag = T.app_font(7.8, True); fm = QtGui.QFontMetricsF(f_tag)
+        def _draw_ext(idx, is_hi):
+            vx, vy, val = xs[idx], ys[idx], self.values[idx]
+            if vx > reveal_x + 1.0: return
+            c = QtGui.QColor(T.PROFIT if val >= 0 else T.LOSS)
+            p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor(T.BG)); p.drawEllipse(QtCore.QPointF(vx, vy), 5.2, 5.2)
+            p.setBrush(c); p.drawEllipse(QtCore.QPointF(vx, vy), 3.4, 3.4)
+            dt_s = self._fmt_date(self.timestamps[idx]) if self.timestamps else ""
+            prefix = "최고 " if is_hi else "최저 "
+            tag = f"{prefix}{M.compact_won(round(val))}원" + (f" ({dt_s})" if dt_s else "")
+            tw = fm.horizontalAdvance(tag)
+            tx = max(left + 2, min(right - tw - 2, vx - tw / 2.0))
+            ty = max(12.0, vy - 7.0) if is_hi else min(bottom - 2.0, vy + 14.0)
+            p.setFont(f_tag); p.setPen(c); p.drawText(QtCore.QPointF(tx, ty), tag)
+        _draw_ext(hi_i, True)
+        if lo_i != hi_i:
+            _draw_ext(lo_i, False)
+        # X-axis date ticks (first, middle, last)
+        p.setFont(T.app_font(7.8)); p.setPen(T.qc(T.MUTED))
+        if self.timestamps:
+            f_txt = self._fmt_date(self.timestamps[0]); l_txt = self._fmt_date(self.timestamps[-1])
+            p.drawText(QtCore.QPointF(left, h - 5), f_txt)
+            if n >= 3:
+                m_txt = self._fmt_date(self.timestamps[n // 2])
+                if m_txt and m_txt not in (f_txt, l_txt):
+                    mw = p.fontMetrics().horizontalAdvance(m_txt)
+                    p.drawText(QtCore.QPointF((left + right) / 2.0 - mw / 2.0, h - 5), m_txt)
+            lw = p.fontMetrics().horizontalAdvance(l_txt)
+            p.drawText(QtCore.QPointF(right - lw, h - 5), l_txt)
 
 class PriceLadder(QtWidgets.QWidget):
-    """Stop - buy price - first target with the current price on it (PriceLadderView, simplified: one row)."""
-    def __init__(self): super().__init__(); self.v = (float("nan"),) * 4; self.setFixedHeight(34)
-    def set(self, stop, entry, target, current): self.v = (stop, entry, target, current); self.update()
+    """Stop - buy price - first target with smooth animated current-price marker + halo."""
+    def __init__(self):
+        super().__init__(); self.v = (float("nan"),) * 4; self._cur_shown = float("nan"); self._tw = Tween(self); self.setFixedHeight(34)
+    def set(self, stop, entry, target, current):
+        old_cur = self._cur_shown
+        self.v = (stop, entry, target, current)
+        if not M.finite(current) or current <= 0:
+            self._cur_shown = current; self.update(); return
+        if not M.finite(old_cur) or old_cur <= 0 or abs(old_cur - current) / max(current, 1e-9) < 1e-5:
+            self._cur_shown = current; self.update(); return
+        self._tw.start(420, decelerate(1.7), lambda p: (setattr(self, "_cur_shown", old_cur + (current - old_cur) * p), self.update()))
     def paintEvent(self, e):
-        stop, entry, target, cur = self.v; pts = [x for x in (stop, entry, target, cur) if M.finite(x) and x > 0]
+        stop, entry, target, cur = self.v
+        shown_cur = self._cur_shown if M.finite(self._cur_shown) and self._cur_shown > 0 else cur
+        pts = [x for x in (stop, entry, target, shown_cur) if M.finite(x) and x > 0]
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w = self.width(); y = 15
         p.setPen(QtGui.QPen(T.qc((40, 45, 54)), 4, QtCore.Qt.SolidLine, QtCore.Qt.RoundCap)); p.drawLine(6, y, w - 6, y)
         if len(pts) < 2: return
@@ -122,12 +270,14 @@ class PriceLadder(QtWidgets.QWidget):
             if M.finite(v) and v > 0:
                 p.setPen(QtGui.QPen(QtGui.QColor(c), 3)); p.drawLine(QtCore.QPointF(X(v), y - 7), QtCore.QPointF(X(v), y + 7))
                 p.setPen(QtGui.QColor(c)); p.setFont(T.app_font(7.5)); p.drawText(QtCore.QPointF(min(max(0, X(v) - 9), w - 22), y + 20), txt)
-        if M.finite(cur) and cur > 0:
-            p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor(T.TEXT)); p.drawEllipse(QtCore.QPointF(X(cur), y), 5, 5)
+        if M.finite(shown_cur) and shown_cur > 0:
+            cx = X(shown_cur)
+            p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc(T.TEXT, 55)); p.drawEllipse(QtCore.QPointF(cx, y), 8.0, 8.0)
+            p.setBrush(QtGui.QColor(T.TEXT)); p.drawEllipse(QtCore.QPointF(cx, y), 4.6, 4.6)
 
-def fade_in(widget, index=0):
-    """Entrance: fade + short lift on the soft curve, 460 ms, 50 ms stagger (IntegratedBoardUi.rise)."""
+def fade_in(widget, index=0, ms=280):
+    """Entrance: lightweight fade on the soft curve, cleans up graphicsEffect on finish."""
     eff = QtWidgets.QGraphicsOpacityEffect(widget); eff.setOpacity(0.0); widget.setGraphicsEffect(eff); tw = Tween(widget)
     def step(p): eff.setOpacity(p)
     def done(): widget.setGraphicsEffect(None)
-    tw.start(460, SOFT, step, done, delay_ms=min(index, 14) * 50); widget._tw_fade = tw
+    tw.start(ms, SOFT, step, done, delay_ms=min(index, 12) * 35); widget._tw_fade = tw

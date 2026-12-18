@@ -342,6 +342,23 @@ def in_hours_wide(now=None):
 
 # --------------------------------------------------------------------------------------------------- install
 
+class _WebsocketsProxy:
+    """2026-12-17: Kiwoom WS uses application-level {'trnm':'PING'} JSON echo rather than RFC 6455 control-frame PING/PONG.
+    Disabling client RFC 6455 ping_interval/ping_timeout for Kiwoom stops websockets 15.0.1 from killing healthy sessions every 65s (1011 keepalive ping timeout)."""
+
+    def __init__(self, real):
+        object.__setattr__(self, "_real", real)
+
+    def __getattr__(self, name):
+        return getattr(object.__getattribute__(self, "_real"), name)
+
+    def connect(self, uri, *args, **kwargs):
+        if "kiwoom" in str(uri or "").lower():
+            kwargs["ping_interval"] = None
+            kwargs["ping_timeout"] = None
+        return object.__getattribute__(self, "_real").connect(uri, *args, **kwargs)
+
+
 def install(d_live=None, threads=True):
     """Wrap the analytics entry points, the health callback and the reconnect pause. Idempotent."""
     if _STATE["installed"]:
@@ -354,6 +371,8 @@ def install(d_live=None, threads=True):
         runner_type._report_pipeline_observation = _wrap_observation(runner_type._report_pipeline_observation)
     if not isinstance(getattr(d_live, "asyncio", None), _AsyncioProxy):
         d_live.asyncio = _AsyncioProxy(getattr(d_live, "asyncio", _real_asyncio))
+    if hasattr(d_live, "websockets") and not isinstance(getattr(d_live, "websockets", None), _WebsocketsProxy):
+        d_live.websockets = _WebsocketsProxy(d_live.websockets)
     if hasattr(runner_type, "_process_completed_records"):
         runner_type._process_completed_records = shed("history", runner_type._process_completed_records)
     for module_name, attribute, label in (("d_candidate_history", "observe_live_batch", "research"),

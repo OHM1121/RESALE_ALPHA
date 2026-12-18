@@ -54,11 +54,21 @@ _TBL="""CREATE TABLE IF NOT EXISTS nl1118_reference_positions(
     market TEXT NOT NULL,frame TEXT NOT NULL,symbol TEXT NOT NULL,
     intent_json TEXT NOT NULL,updated_at TEXT NOT NULL)"""
 
+_BASE_COIN_CACHE={}
+
 def _is_base_coin(self):
     try:
-        p=Path(self.path).resolve()
-        return (p.name=="upbit_paper.sqlite3" and p.parent.name=="base"
-                and p.parent.parent.name=="coin")
+        raw=getattr(self,"path",None)
+        if raw is None:return False
+        key=str(raw)
+        hit=_BASE_COIN_CACHE.get(key)
+        if hit is not None:return hit
+        p=Path(raw).resolve()
+        res=(p.name=="upbit_paper.sqlite3" and p.parent.name=="base"
+             and p.parent.parent.name=="coin")
+        if len(_BASE_COIN_CACHE)>256:_BASE_COIN_CACHE.clear()
+        _BASE_COIN_CACHE[key]=res
+        return res
     except (AttributeError,TypeError,OSError):return False
 
 def _market_score(root,market):

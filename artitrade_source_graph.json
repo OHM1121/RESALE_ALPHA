@@ -5675,6 +5675,7 @@
         "load_state",
         "log",
         "managed",
+        "request_cap",
         "run",
         "save_state",
         "store_rows"
@@ -5697,7 +5698,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/all_venue_complete_v0600.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3de15292a8cd7c690a40d772ac6466bd80b1e0ddefcec8fa6a320392bafdd256"
+      "sha256": "d8f3a10c5e561db62f9ec24172e335427f727b09b80166410fbf95d4c813f65f"
     },
     {
       "defined_classes": [],
@@ -6016,6 +6017,7 @@
         "_gmo_fill_evidence",
         "_gmo_fill_identity",
         "_gmo_original_record",
+        "_gmo_restored_ledger_v185",
         "_guard_live_position_from_paper_exit",
         "_hub_records_v078",
         "_ma_pending_diagnostics",
@@ -6032,14 +6034,18 @@
         "_research_record",
         "_research_scope",
         "_research_source_audit",
+        "_restored_epoch_ok_v186",
+        "_restored_status_v187",
         "_sell_net_stock",
         "_serialize_hub_v104",
         "_start_with_signed_score_publisher",
         "_stock_at_ledger_v19",
         "_stock_at_research",
+        "_stock_at_restored_v186",
         "_stock_at_v19_full",
         "_stock_ma_full",
         "_stock_ma_research",
+        "_stock_ma_restored_v186",
         "_target_summary",
         "_ui_read_ctx",
         "_ui_view_only_v104",
@@ -6214,6 +6220,7 @@
         "time",
         "trade_score_v104",
         "trend_partial_entry_v094",
+        "types",
         "ui_exec_window_v0210",
         "ui_ledger_ro_v0460",
         "unified_recovery_v092",
@@ -6230,22 +6237,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2655,
+          "line": 2797,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2656,
+          "line": 2798,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 2927,
+          "line": 3069,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "0e0dd9b6ed2e51a846332b4d5ca8bb19b34e4db61010359d0c162757de097e37"
+      "sha256": "7715d3be049055f9e2eed88d349109318de42c5a783312b28b439b5de7c5820c"
     },
     {
       "defined_classes": [],
@@ -8287,9 +8294,12 @@
       "defined_classes": [],
       "defined_functions": [
         "_recover",
+        "_write_done_markers",
         "executions_in",
         "find_first_part",
         "restore",
+        "restore_gmo_json",
+        "restore_gmo_only",
         "restore_json"
       ],
       "dynamic_imports": [],
@@ -8309,7 +8319,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_import_v183.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "107431b1228ae7eaea8e1c3ee522cc095dcf95080fb9949a1f2c8e9653416c9c"
+      "sha256": "8f8023dafdda658d5f05c9df1ef56c983bb99ff24db1d04b84c5a8b98dc2bd4e"
     },
     {
       "defined_classes": [
@@ -17136,7 +17146,7 @@
         "WeekdayProfitV1590",
         "WonFormat"
       ],
-      "sha256": "fe487e0eb34931a64719b2b543019a4e1493b22f0c6d3aabe037743121bd947e"
+      "sha256": "f43dc7a5cc29446a4d43ff3c03fd94fd73f2536185a3806103a98f1ec9777f83"
     },
     {
       "id": "java:WebTransportV0750",
