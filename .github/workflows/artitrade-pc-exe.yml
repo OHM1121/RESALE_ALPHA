@@ -80,7 +80,7 @@ jobs:
           @("version=$v","signer_thumbprint=$tp","signed=self-made certificate (not a public CA)","real_broker_enabled=false","device_verified=false","paper_only=true","engine=unchanged phone engine + hash-locked vendor core") | Set-Content "out\ARTITRADE_PC_$v.txt"
           echo "PC_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: actions/upload-artifact@v4
-        with: {name: ARTITRADE_PC_WIN64, path: ARTITRADE_PC/out/*}
+        with: {name: "ARTITRADE_PC_${{ env.PC_VERSION }}", path: ARTITRADE_PC/out/*}
       - uses: actions/upload-artifact@v4
         with: {name: ARTITRADE_PC_SCREENSHOTS, path: ARTITRADE_PC/shot_*.png}
       - name: "Release (best effort - the token may not create releases; the artifact is the deliverable)"
