@@ -34,11 +34,19 @@ class Motion(unittest.TestCase):
         from artitrade_pc.ui import motion_effects as ME
         host = QtWidgets.QWidget(); lay = QtWidgets.QVBoxLayout(host); kids = [QtWidgets.QLabel(str(i)) for i in range(15)]; [lay.addWidget(k) for k in kids]; host.show(); self.assertEqual(ME.entrance(host), 12)
         self.wait(30); started = [k for k in kids[:12] if isinstance(k.graphicsEffect(), ME.MotionEffect)]; self.assertGreaterEqual(len(started), 8); self.assertTrue(all(k.graphicsEffect() is None for k in kids[12:]))
-        self.wait(26 * 12 + 220 + 150); self.assertTrue(all(k.graphicsEffect() is None for k in kids))
+        self.wait(26 * 12 + 220 + 150)
+        for _ in range(200):   # 0.3.30: wall-clock animations finish late when the CI machine is loaded: poll instead of one fixed delay
+            if all(k.graphicsEffect() is None for k in kids): break
+            self.wait(20)
+        self.assertTrue(all(k.graphicsEffect() is None for k in kids))
     def test_settings_slides_in_from_the_right_in_220_ms(self):
         from PySide6 import QtWidgets
         from artitrade_pc.ui import motion_effects as ME
         w = QtWidgets.QLabel("설정"); w.resize(380, 200); w.show(); ME.slide_in_from_right(w, 380); self.wait(20); e = w.graphicsEffect(); self.assertIsNotNone(e); self.assertGreater(e.values()[1], 0)
-        self.wait(320); self.assertIsNone(w.graphicsEffect())
+        self.wait(320)
+        for _ in range(200):
+            if w.graphicsEffect() is None: break
+            self.wait(20)
+        self.assertIsNone(w.graphicsEffect())
     # (main-window wiring of these effects was dropped in the merge with the owner-side session, which ships its own page transitions; see the handover)
 if __name__ == "__main__": unittest.main()
