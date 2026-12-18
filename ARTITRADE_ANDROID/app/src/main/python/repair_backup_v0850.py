@@ -33,21 +33,57 @@ def backup_dir(db_path):
     return Path(db_path).resolve().parent.parent / BACKUP_DIR_NAME   # tests / desktop: still outside the ledger folder
 
 
+MIN_FREE_BYTES = 2 * 1024 ** 3     # keep at least this much free on the backup drive after the copy
+
+
+def _drop(path):
+    try:
+        Path(path).unlink()
+        return True
+    except OSError:
+        return False
+
+
+def purge_partials(folder, tag, stem):
+    """Delete the unfinished `<tag>_<stem>_*.bak.part` copies a crashed / failed earlier backup left behind. Returns how many were removed."""
+    return sum(1 for old in Path(folder).glob("%s_%s_*.bak.part" % (tag, stem)) if _drop(old))
+
+
 def make_backup(db_path, tag):
+    """Copy `db_path` to `ARTITRADE_REPAIR_BACKUPS/<tag>_<stem>_<stamp>.bak` and return that path.
+
+    0.3.30 (issue: 20 GB of `*.bak.part` in 8 hours on Windows): `with sqlite3.connect(...)` only commits, it does NOT close the connection, so the open handle on the
+    `.part` file made `Path.replace` fail with WinError 32; the failure left the finished 513 MB copy behind (`KEEP` only rotated `*.bak`), and the caller retried every 10 minutes.
+    Now both connections are closed before the rename, a failed backup removes its own `.part`, leftovers of earlier failures are purged first, and a copy that would
+    leave less than MIN_FREE_BYTES free is refused up front (OSError, nothing written)."""
     db_path = Path(db_path)
     folder = backup_dir(db_path)
     folder.mkdir(parents=True, exist_ok=True)
+    purge_partials(folder, tag, db_path.stem)
+    import shutil
+    need = db_path.stat().st_size + MIN_FREE_BYTES
+    free = shutil.disk_usage(str(folder)).free
+    if free < need:
+        raise OSError("BACKUP_SKIPPED_LOW_DISK free=%d need=%d" % (free, need))
     stamp = dt.datetime.now(KST).strftime("%Y%m%d%H%M%S")
     final = folder / ("%s_%s_%s.bak" % (tag, db_path.stem, stamp))
     temp = folder / (final.name + ".part")
-    with sqlite3.connect(str(db_path)) as src, sqlite3.connect(str(temp)) as dst:
-        src.backup(dst)
-    temp.replace(final)
-    for old in sorted(folder.glob("%s_%s_*.bak" % (tag, db_path.stem)))[:-KEEP]:
+    try:
+        src = sqlite3.connect(str(db_path))
         try:
-            old.unlink()
-        except OSError:
-            pass
+            dst = sqlite3.connect(str(temp))
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            src.close()
+        temp.replace(final)
+    except BaseException:
+        _drop(temp)
+        raise
+    for old in sorted(folder.glob("%s_%s_*.bak" % (tag, db_path.stem)))[:-KEEP]:
+        _drop(old)
     return final
 
 

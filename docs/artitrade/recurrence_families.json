@@ -1027,6 +1027,31 @@
     "candles (one market per request)": "not affected",
     "stock": "not affected (other broker)"
    }
+  },
+ {
+  "id": "REPAIR_BACKUP_LEAK",
+  "title": "A safety backup that fails on Windows leaves a full-size partial copy behind and the retry loop fills the disk",
+  "keywords": [
+   "bak.part",
+   "WinError 32",
+   "repair_backup",
+   "ARTITRADE_REPAIR_BACKUPS",
+   "pre_v0840_repair",
+   "디스크",
+   "백업",
+   "누수",
+   "PermissionError"
+  ],
+  "history": [
+   "0.8.4/0.8.5 #205 (phone, 11-29): the repair backup inside the guarded tree blocked all strategies; fixed by moving it to ARTITRADE_REPAIR_BACKUPS and a .part-then-rename write.",
+   "0.3.30 (PC EXE, 12-18): the same .part-then-rename write failed on Windows because the sqlite connections were not closed; 40 partial copies, 19.6 GB, in 8 hours."
+  ],
+  "why_it_came_back": "The 0.8.5 fix handled only WHERE the backup lives and the rename-when-complete order; nobody covered the failure path (rename fails) or Windows file locking, because the code was written and tested for Android where an open file can be renamed.",
+  "root_fix": "repair_backup_v0850.make_backup: close both connections, remove own .part on any failure, purge older .part of the same tag/db first, refuse up front when free space is below size + 2 GB.",
+  "coverage": {
+   "coin_ledger_repair_v0840": "0.3.30",
+   "blind_stage_fix_v0850": "0.3.30"
   }
+ }
  ]
 }

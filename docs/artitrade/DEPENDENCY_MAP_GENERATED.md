@@ -459,7 +459,7 @@ flowchart LR
 | market_score_observations | ai_research_v040.py | ai_trade_lifecycle_v042.py, entry_ctx_backfill_v0600.py |
 | minute_path | post_exit_high_v053.py, post_exit_store_v092.py | - |
 | nl1118_reference_positions | blind_stage_fix_v0850.py, entry_ctx_backfill_v0600.py, entry_ctx_backfill_v0620.py, reference_1118_runtime.py | legacy_purge_v012.py, position_view_v0200.py, rr_size_v0340.py |
-| orders | coin_btc_context_v0100.py, ledger_reset_v114.py, legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v067_coin_runtime.py, reference_integrity_v059.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, ma_clock_entry_v0790.py, market_trend_wallet_v043.py |
+| orders | coin_btc_context_v0100.py, ledger_reset_v114.py, legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v067_coin_runtime.py, reference_integrity_v059.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, coin_book_gate_v0690.py, ma_clock_entry_v0790.py, market_trend_wallet_v043.py |
 | position_observations | ai_research_v040.py | ai_trade_lifecycle_v042.py |
 | position_state | market_trend_v043.py | ai_approved_collect_v048.py, ai_strategy_analysis_v040.py |
 | positions | blind_stage_fix_v0850.py, coin_ledger_repair_v0840.py, coin_partial_entry_v094.py, coin_target_recovery_v0830.py, entry_ctx_backfill_v0600.py, entry_ctx_backfill_v0620.py, ledger_reset_v0130.py, ledger_reset_v114.py, legacy_purge_v012.py, ma_v061_coin_runtime.py, ma_v061_stock_runtime.py, ma_v067_coin_runtime.py, ma_v067_stock_runtime.py, market_trend_runtime_v043.py, market_trend_wallet_v043.py, market_trend_wallet_v054.py, reference_1118_runtime.py, short_ledger_v120.py, stock_at_policy_reconcile_v091.py, stock_manual_v086.py, trend_partial_entry_v094.py | ai_approved_collect_v048.py, ai_trend_analysis_v047.py, android_manual_paper_sell_v085.py, android_runtime_v078.py, buy_indicators_v178.py, cfg_single_paper_cleanup_v015.py, coin_book_gate_v0690.py, coin_mark_refresh_v097.py, feed_priority_v105.py, ma_epoch_v062.py, ma_epoch_v067.py, ma_v061_fast_entry.py, night_futures_gate_v0260.py, panic_account_v164.py, phone_buy_evidence_v035.py, phone_policy_reference_v059.py, position_uid_v015.py, short_hub_v115.py, stock_indicators_night_v180.py, stock_ma_scan_fast_v166.py, stock_priority_runtime_v093.py, stock_quote_truth_v066.py, stock_remainder_guard_v104.py, trade_decision_basis_v095.py, trade_history_evidence_v057.py, ui_ledger_ro_v0460.py |
@@ -471,7 +471,7 @@ flowchart LR
 | stop_reentry_blocks | market_trend_v043.py | android_ai_evidence_export_v046.py |
 | swap_months | swap_ledger_v133.py | swap_hub_v133.py |
 | swap_orders | swap_ledger_v133.py | market_panic_ledger_v159.py, swap_hub_v133.py |
-| swap_positions | market_panic_ledger_v159.py, swap_ledger_v133.py | swap_hub_v133.py, trade_basis_hub_v174.py |
+| swap_positions | market_panic_ledger_v159.py, swap_ledger_v133.py | hub_manual_sell_v179.py, swap_hub_v133.py, trade_basis_hub_v174.py |
 | swap_state | swap_ledger_v133.py | market_panic_ledger_v159.py, panic_account_v164.py, swap_hub_v133.py |
 | trade_cases | ai_comprehensive_v052.py | trade_history_evidence_v057.py |
 | v19_accounts | android_operation_bridge.py, market_trend_wallet_v043.py | android_runtime_v078.py |

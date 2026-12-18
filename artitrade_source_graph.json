@@ -11215,10 +11215,12 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_drop",
         "backup_dir",
         "guard_root",
         "guard_status",
-        "make_backup"
+        "make_backup",
+        "purge_partials"
       ],
       "dynamic_imports": [],
       "id": "overlay:repair_backup_v0850",
@@ -11227,13 +11229,14 @@
         "datetime",
         "ledger_rollback_guard_v002",
         "pathlib",
+        "shutil",
         "sqlite3"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/repair_backup_v0850.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "643ac31bdcffbba50f03ceccb52e5a5a2008ab1424a9ff7960cc859c9af2fd0d"
+      "sha256": "4f291c79d01f54324ad98a405465071d635ebabfb05caf4f34a4f4255e7ff089"
     },
     {
       "defined_classes": [],
