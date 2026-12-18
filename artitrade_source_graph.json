@@ -4016,6 +4016,16 @@
       "to": "overlay:rr_size_v0340"
     },
     {
+      "from": "overlay:missed_buy_audit_v0330",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:repair_backup_v0850"
+    },
+    {
+      "from": "overlay:missed_buy_audit_v0330",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:rest_book_confirm_v0580"
+    },
+    {
       "from": "overlay:mt_armed_audit_v097",
       "kind": "import_or_dynamic_import",
       "to": "overlay:fresh_rule_v0680"
@@ -4423,6 +4433,11 @@
     {
       "from": "overlay:rest_book_confirm_v0580",
       "kind": "import_or_dynamic_import",
+      "to": "native:at_close_engine"
+    },
+    {
+      "from": "overlay:rest_book_confirm_v0580",
+      "kind": "import_or_dynamic_import",
       "to": "native:d_live"
     },
     {
@@ -4459,6 +4474,11 @@
       "from": "overlay:rest_book_confirm_v0580",
       "kind": "import_or_dynamic_import",
       "to": "overlay:market_trend_runtime_v043"
+    },
+    {
+      "from": "overlay:rest_book_confirm_v0580",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:missed_buy_audit_v0330"
     },
     {
       "from": "overlay:rest_book_confirm_v0580",
@@ -11280,12 +11300,14 @@
       ],
       "dynamic_imports": [
         "fresh_rule_v0680",
+        "missed_buy_audit_v0330",
         "strategy_pause_v0730"
       ],
       "id": "overlay:rest_book_confirm_v0580",
       "imports": [
         "__future__",
         "android_runtime_v078",
+        "at_close_engine",
         "d_live",
         "d_minute_repair_fast",
         "datetime",
@@ -11300,7 +11322,47 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/rest_book_confirm_v0580.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "482ecf940dbacdfa1b37631256499515e938b5572159402f2aec3de4240af911"
+      "sha256": "b23e0ccd97902a81a6b6b27f53eff9d82430f98eff544d4b41654fe2fd75c5a8"
+    },
+    {
+      "defined_classes": [
+        "JitLatest"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_age",
+        "_gmo_loop",
+        "_wrap_scan",
+        "_wrap_store",
+        "audit_dir",
+        "ensure_installed",
+        "get",
+        "gmo_rows",
+        "make_verifier",
+        "record_scan_skip",
+        "scan_once",
+        "start_gmo_tail",
+        "stats",
+        "verify",
+        "write"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:missed_buy_audit_v0330",
+      "imports": [
+        "__future__",
+        "datetime",
+        "json",
+        "pathlib",
+        "repair_backup_v0850",
+        "rest_book_confirm_v0580",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "11f33b487f312faf74d64475b68c129e713659b5899c3394e262ef2680811895"
     },
     {
       "defined_classes": [],

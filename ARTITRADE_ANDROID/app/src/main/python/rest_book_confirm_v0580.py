@@ -347,6 +347,7 @@ def _loop(runner):
             rt = getattr(getattr(bridge, "_core", None), "_RUNTIME", None)
             close_runner = getattr(rt, "close_runner", None)
             if close_runner is not None:
+                __import__("missed_buy_audit_v0330").ensure_installed(close_runner, runner)   # 0.3.30: verify a quiet stock where the scan asks for it + skip / entry history
                 close_pass(close_runner, runner)
         except Exception:
             pass
