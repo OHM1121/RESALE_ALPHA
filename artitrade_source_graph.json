@@ -5194,6 +5194,76 @@
       "from": "overlay:runtime_diag_v104",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ssl_context_cache_v0333"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_stability_v0333"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_execution_bridge"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_runner_v0333"
+    },
+    {
+      "from": "overlay:news_execution_bridge",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_directive_loader"
+    },
+    {
+      "from": "overlay:news_execution_bridge",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_risk_guard"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_live"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:android_runtime_v078"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:kiwoom_rate_gate_v148"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_directive_loader"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_execution_bridge"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:rest_book_confirm_v0580"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_stability_v0333"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_clock_entry_v0790"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_runner_v0333"
     }
   ],
   "explanation": "Static AST/text inventory; actual dynamically wired dependencies must be reviewed against docs/artitrade/dependency_graph.json.",
@@ -6205,6 +6275,7 @@
         "feed_cpu_diet_v0331",
         "feed_priority_v105",
         "feed_retry_v0710",
+        "feed_stability_v0333",
         "gmo_d1_preplan_v097",
         "gmo_d_universe_v0320",
         "gmo_entry_time_v036",
@@ -6252,6 +6323,8 @@
         "math",
         "mt_armed_audit_v097",
         "net_diag_v0720",
+        "news_execution_bridge",
+        "news_runner_v0333",
         "night_futures_gate_v0260",
         "nl1118_strict_entry_v012",
         "offhours_prework_v0530",
@@ -6316,26 +6389,26 @@
       ],
       "monkeypatches": [
         {
-          "line": 325,
+          "line": 334,
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2824,
+          "line": 2839,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2825,
+          "line": 2840,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3096,
+          "line": 3111,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3ef4d79209a7815ddfa66fdfbdbd9dce0e411ac7e5bb6d29eb6adce6e45f16ae"
+      "sha256": "2cb46ddf74344fb244302a0cac16609603ccd514e7d846fcf24b17373ce25e2f"
     },
     {
       "defined_classes": [],
@@ -8762,6 +8835,7 @@
       "defined_classes": [],
       "defined_functions": [
         "_loop",
+        "_note_scan",
         "_push",
         "aligned_markets",
         "book_from_rest",
@@ -8795,7 +8869,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "4fdcead1435c0b4472715fc51311d257611b688fcd9b0cdebb59e6afde6fc8ba"
+      "sha256": "623275ae7647b33fd13e6105d7c797742ec2ad5fe184b0e656e9ed9d42f5ca19"
     },
     {
       "defined_classes": [],
@@ -11628,9 +11702,12 @@
         "datetime",
         "feed_cpu_diet_v0331",
         "feed_priority_v105",
+        "feed_stability_v0333",
         "gc",
         "gmo_stale_book_v0332",
         "json",
+        "ma_clock_entry_v0790",
+        "news_runner_v0333",
         "os",
         "pathlib",
         "ssl_context_cache_v0333",
@@ -11643,7 +11720,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "baffb64b488b3ead4c66a7254e6cac9373f35ef1517ad81a9610285f7cf14c8c"
+      "sha256": "ebd2a3579aea36b49cfe8e7f962d8cc1ac840f1100b9e3225945e7d596cf60f9"
     },
     {
       "defined_classes": [
@@ -17451,13 +17528,229 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "1ff0ec9099fb98e62e8eb228cabaa3b88b9b1c9d703d15a18da33a016dbd5cbe"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_loop",
+        "connect",
+        "install",
+        "run_once",
+        "stats",
+        "widen_connect"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:feed_stability_v0333",
+      "imports": [
+        "gc",
+        "os",
+        "threading",
+        "time",
+        "websockets.sync.client"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "2e8679d7ae4177bd134dfbe2e1ac0bc9db66a8ab95ad6448969306ce329e4de5"
+    },
+    {
+      "defined_classes": [
+        "Directive",
+        "DirectiveLedger",
+        "LoadResult",
+        "Order"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_cx",
+        "_header_pairs",
+        "_int",
+        "_iso",
+        "_pct",
+        "accept",
+        "canonical_json",
+        "check",
+        "load_file",
+        "normalize_tier",
+        "parse_filename",
+        "parse_text",
+        "register",
+        "scan_folder",
+        "seen_ids",
+        "set_state",
+        "tag",
+        "tier_tag",
+        "to_dict",
+        "tradable",
+        "validate",
+        "validate_order"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_directive_loader",
+      "imports": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "json",
+        "pathlib",
+        "re",
+        "sqlite3",
+        "threading"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "99007fe6220be0a13250646854d87a16508f11a877ce70ae7c743c42f7a89d8f"
+    },
+    {
+      "defined_classes": [
+        "NewsBridge",
+        "PaperSender"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_build",
+        "_buy",
+        "_decide",
+        "_empty_tiers",
+        "_fee_sell",
+        "_held_pending",
+        "_iso",
+        "_parse",
+        "_plan",
+        "_queue_plan",
+        "_ro",
+        "_save_track",
+        "_sell",
+        "_set_queue",
+        "_time_stop_at",
+        "add_to_hub",
+        "check_time",
+        "close",
+        "db_path",
+        "enqueue",
+        "flush",
+        "in_session",
+        "ledger_record",
+        "on_tick",
+        "process_queue",
+        "restore",
+        "send",
+        "state_summary"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_execution_bridge",
+      "imports": [
+        "__future__",
+        "collections",
+        "datetime",
+        "json",
+        "news_directive_loader",
+        "news_risk_guard",
+        "pathlib",
+        "sqlite3",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "1fc16ea3fc97ad5a531ae1a7e83481296254ed21ac6fa05df9d9eee74ce0e9b2"
+    },
+    {
+      "defined_classes": [
+        "GuardResult"
+      ],
+      "defined_functions": [
+        "_num",
+        "committed_krw",
+        "estimated_loss_krw",
+        "evaluate",
+        "is_valid_tick",
+        "loss_cap_krw",
+        "max_qty_for_loss",
+        "round_down_to_tick",
+        "round_up_to_tick",
+        "slots_used",
+        "static_check",
+        "stop_price_of",
+        "text",
+        "tick_size",
+        "transient"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_risk_guard",
+      "imports": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "re"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "058fa8abb4d15f72cfb10c226b2bd8950807b8d386da2af3914c90120dd05813"
+    },
+    {
+      "defined_classes": [
+        "Feeder"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_abs_int",
+        "_call",
+        "_loop",
+        "_num",
+        "_start_market_workers",
+        "directive_dir",
+        "gate",
+        "in_quote_session",
+        "install",
+        "live_trade",
+        "needed_codes",
+        "parse_info",
+        "parse_status",
+        "post",
+        "run_once",
+        "scan_due",
+        "start",
+        "stats",
+        "step"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_runner_v0333",
+      "imports": [
+        "__future__",
+        "android_runtime_v078",
+        "d_live",
+        "datetime",
+        "kiwoom_rate_gate_v148",
+        "news_directive_loader",
+        "news_execution_bridge",
+        "os",
+        "pathlib",
+        "rest_book_confirm_v0580",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "9fd36ff80a8414cb92be3d32725ecd0dd628d3e156627d1f372cc87844f8f950"
     }
   ],
   "schema": "ARTITRADE_FULL_SOURCE_GRAPH_V007",
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 214,
-    "total_nodes": 353
+    "overlay_python_files": 219,
+    "total_nodes": 358
   }
 }
