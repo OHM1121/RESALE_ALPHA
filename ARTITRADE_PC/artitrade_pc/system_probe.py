@@ -79,6 +79,11 @@ def probe_message(which, one):
     if one.get("error_name"): msg += "\n오류코드: " + str(one["error_name"])
     return name + " API 인증 검사", msg
 
+def probe_line(which, one):
+    """One-line text for the settings card. probe_message() returns a (title, text) TUPLE for the dialog; joining those tuples raised TypeError in SystemCard.refresh (error history 2026-12-16)."""
+    title, msg = probe_message(which, one)
+    return title.split(" ")[0] + " · " + " · ".join(str(msg).splitlines())
+
 # ---- credential storage status (BrokerSecretStore.status) and the one-line broker status (brokerStatusText)
 def _masked(v): return "" if not v else ("****" if len(v) <= 4 else "••••" + v[-4:])
 def storage_status(secrets):

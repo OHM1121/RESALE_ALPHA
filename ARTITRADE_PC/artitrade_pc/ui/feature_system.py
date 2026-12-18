@@ -113,7 +113,9 @@ class SystemCard(QtWidgets.QFrame):
         try: self.bk_txt.setText("\n".join(self.backup.status_lines()))
         except Exception as e: self.bk_txt.setText(f"백업 상태 읽기 실패: {type(e).__name__}")
         stored = PR.stored_result()
-        if stored: self.probe_txt.setText(" · ".join(PR.probe_message(k, stored.get(k) or {}) for k in ("kiwoom", "upbit") if stored.get(k)))
+        try:
+            if stored: self.probe_txt.setText("  |  ".join(PR.probe_line(k, stored.get(k) or {}) for k in ("kiwoom", "upbit") if stored.get(k)))
+        except Exception as e: self.probe_txt.setText(f"인증 검사 결과 읽기 실패: {type(e).__name__}")
     def probe(self, which):
         if not self.win.secrets: return self.note("키 저장소를 쓸 수 없습니다.")
         self.note("연결 확인 중…"); run_bg(lambda: PR.run_probe(which, self.win.secrets), lambda r: (self.refresh(), self.note("확인 완료")))
