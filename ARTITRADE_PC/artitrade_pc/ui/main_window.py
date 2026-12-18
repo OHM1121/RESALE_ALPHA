@@ -64,6 +64,7 @@ class MainWindow(QtWidgets.QMainWindow):
         sb.clicked.connect(lambda _=False: self.go("settings")); bl.addWidget(sb); self.btns["settings"] = sb
         self.clock = label("", 9.5, muted=True); bl.addWidget(self.clock); right.addWidget(bar)
         self.banner = label("", 9.5, color=T.LOSS); self.banner.setWordWrap(True); self.banner.setStyleSheet("color:#ff9aa9;background:#2a1217;border-bottom:1px solid #5a1c28;padding:8px 16px;"); self.banner.hide(); right.addWidget(self.banner)
+        self.clock_banner = label("", 9.5, color=T.LOSS); self.clock_banner.setWordWrap(True); self.clock_banner.setStyleSheet("color:#ffd49a;background:#2a2012;border-bottom:1px solid #5a431c;padding:8px 16px;"); self.clock_banner.hide(); right.addWidget(self.clock_banner)
         right.addWidget(self.stack, 1)
         sp = self.pages["settings"]; sp.import_requested.connect(lambda: self._run_action("import")); sp.backup_requested.connect(lambda: self._run_action("backup")); sp.export_requested.connect(self._run_action); sp.change_root_requested.connect(lambda: self._run_action("change_root")); sp.open_folder_requested.connect(self.open_folder)
         self.pages["home"].open_strategy.connect(lambda m, s: self.go(f"{m}/{s}" if f"{m}/{s}" in self.pages else "home"))
@@ -240,6 +241,13 @@ class MainWindow(QtWidgets.QMainWindow):
     def save_operation(self, settings):
         if not self._need_bridge(): return
         dialogs.run_bg(lambda: self.bridge.apply_operation(settings), lambda r: (self.pages["operation"].show_result(r, settings), self.hub.refresh_now()))
+
+    def set_clock_warning(self, text):
+        """0.3.32: PC clock offset warning (own banner: the engine-start banner is cleared by 'ready')."""
+        try:
+            if text: self.clock_banner.setText(text); self.clock_banner.show()
+            else: self.clock_banner.hide()
+        except Exception: pass
 
     def on_boot(self, state, detail):
         """Start-up gate of the ledger guards (FreshEpochGate / anti-rollback). There is no way around a block: no engine, no orders."""

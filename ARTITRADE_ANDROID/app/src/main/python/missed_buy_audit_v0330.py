@@ -118,6 +118,11 @@ def make_verifier(close_runner, stock_runner, folder, confirm=None, now_fn=None)
         if snap is None:
             _STATE["stats"]["no_answer"] += 1
             info["outcome"] = "NOT_VERIFIED"
+            try:
+                import rest_book_confirm_v0580 as _rb
+                info["why"] = _rb.last_why(code) or "NO_INQUIRY_MADE_OR_CACHED_ANSWER"      # 0.3.32: the reason the inquiry gave no book
+            except Exception:
+                pass
             write(folder, "close_verify", info)
             return record
         try:

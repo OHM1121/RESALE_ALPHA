@@ -8265,7 +8265,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "bdc1139471eb5f197da447740fb13690ecf39ecac325703b737243ed6d113bb0"
+      "sha256": "6baa90251777600a2a4848c56aff5c443f69941d99e44cb69b0f74758408bcf9"
     },
     {
       "defined_classes": [
@@ -10390,7 +10390,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "11f33b487f312faf74d64475b68c129e713659b5899c3394e262ef2680811895"
+      "sha256": "502126d3b3b9718b69a957ccc5ae5b6aac99e16eb143b16119620ba74c966b3a"
     },
     {
       "defined_classes": [],
@@ -11468,11 +11468,14 @@
         "_preclose_candidates",
         "_print_just_arrived",
         "_start_market_workers",
+        "ask_qty_of",
         "close_pass",
         "confirm",
+        "diagnose",
         "ensure_ma_worker",
         "inject_book",
         "install",
+        "last_why",
         "ma_pass",
         "parse_book",
         "screening_codes",
@@ -11502,7 +11505,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/rest_book_confirm_v0580.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b23e0ccd97902a81a6b6b27f53eff9d82430f98eff544d4b41654fe2fd75c5a8"
+      "sha256": "ba22087f503b3c97ba97313378558272940a2702eb8360a1d8769cb86b77673a"
     },
     {
       "defined_classes": [],

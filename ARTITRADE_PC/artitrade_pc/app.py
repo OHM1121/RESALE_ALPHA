@@ -100,6 +100,24 @@ def main(argv=None):
         threading.Thread(target=boot, name="engine-start", daemon=True).start()
         from .actions import install_actions; install_actions(win, host, hub, actions, bridge, mirror=mirror, lock=lock)
     else: hub.start()
+    try:
+        from . import clock_check
+        class _ClockWatch(QtCore.QObject):
+            result = QtCore.Signal(str)
+        watch = _ClockWatch(); watch.result.connect(win.set_clock_warning)
+        def clock_loop():
+            time.sleep(clock_check.FIRST_CHECK_AFTER_SECONDS)
+            while True:
+                try:
+                    found = clock_check.measure()
+                    if found:
+                        clock_check.save(paths.state_dir() / "clock_offset.json", found)
+                        watch.result.emit(clock_check.warning_text(found["offset_s"]))
+                except Exception: pass
+                time.sleep(clock_check.CHECK_EVERY_SECONDS)
+        threading.Thread(target=clock_loop, name="clock-check", daemon=True).start()
+        app._clock_watch = watch
+    except Exception: pass
     win.go(a.page)
     splash = getattr(win, "preload_splash", None)
     if splash is not None and not a.shot:

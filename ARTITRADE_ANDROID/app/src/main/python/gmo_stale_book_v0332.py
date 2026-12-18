@@ -112,6 +112,11 @@ def rescue(service, tick, confirm=None, now_fn=None):
         if snap is None:
             _STATE["stats"]["no_answer"] += 1
             info["outcome"] = "NOT_VERIFIED"
+            try:
+                import rest_book_confirm_v0580 as _rb
+                info["why"] = _rb.last_why(code) or "NO_INQUIRY_MADE_OR_CACHED_ANSWER"
+            except Exception:
+                pass
             if folder_mod:
                 folder_mod.write(folder, "gmo_rescue", info)
             return tick

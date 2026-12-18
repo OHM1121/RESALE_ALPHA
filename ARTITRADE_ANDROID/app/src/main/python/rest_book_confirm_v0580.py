@@ -31,6 +31,7 @@ CLOSE_STOP_HHMM = "1521"
 CLOSE_PER_CODE_SECONDS = 15.0
 
 _STATE = {"installed": False, "lock": threading.Lock(), "last_call": 0.0, "cache": {}, "done": {}, "nofire": {}, "closes": {}, "threads": set(),
+          "why": {},
           "stats": {"inquiries": 0, "ok": 0, "invalid": 0, "price_outside_book": 0, "errors": 0, "throttled_cached": 0,
                     "ma_ticks": 0, "trend_renewed": 0, "close_renewed": 0}}
 
@@ -68,6 +69,47 @@ def parse_book(data, code, now):
     if bid <= 0 or ask < bid or ask_qty <= 0:
         return None
     return {"ask": int(ask), "bid": int(bid), "ask_qty": int(ask_qty), "bid_qty": int(bid_qty), "at": now, "base_time": base}
+
+
+def diagnose(data, code, now):
+    """0.3.32: why parse_book gave no book, as one short word (for the missed-buy history only; never used for a decision)."""
+    try:
+        if data is None:
+            return "NO_RESPONSE"
+        if not isinstance(data, dict):
+            return "NOT_A_DICT"
+        returned = str(data.get("stk_cd") or code).strip()
+        if returned.startswith("A") and len(returned) == 7:
+            returned = returned[1:]
+        if returned != code:
+            return "OTHER_CODE:" + returned[:8]
+        result = data.get("return_code")
+        if result is not None and str(result) not in ("0", "00"):
+            return "RETURN_CODE:%s:%s" % (result, str(data.get("return_msg") or "")[:60])
+        clock = "".join(c for c in str(data.get("bid_req_base_tm") or "") if c.isdigit())
+        if len(clock) != 6:
+            return "BASE_TIME_FORMAT:" + str(data.get("bid_req_base_tm"))[:12]
+        base = dt.datetime.combine(now.date(), dt.time(int(clock[:2]), int(clock[2:4]), int(clock[4:6])), tzinfo=KST)
+        if base > now + dt.timedelta(seconds=1):
+            return "BASE_TIME_FUTURE:%s>%s" % (clock, now.strftime("%H%M%S"))
+        if base.time() < dt.time(8, 0):
+            return "BASE_TIME_BEFORE_0800:" + clock
+        bid, ask = _num(data.get("buy_fpr_bid")), _num(data.get("sel_fpr_bid"))
+        if bid <= 0 or ask < bid or ask_qty_of(data) <= 0:
+            return "BOOK_INVALID:bid=%s ask=%s ask_qty=%s" % (bid, ask, ask_qty_of(data))
+        return "UNKNOWN"
+    except Exception as exc:
+        return "DIAG_ERROR:" + type(exc).__name__
+
+
+def ask_qty_of(data):
+    return _num(data.get("sel_fpr_req"))
+
+
+def last_why(code):
+    """Reason of the latest inquiry of `code` that gave no book ('' when the last one was fine or none was made)."""
+    item = _STATE["why"].get(code)
+    return item[1] if item and time.monotonic() - item[0] <= 30.0 else ""
 
 
 def _print_just_arrived(exchange_iso, received_iso, now, max_age=3.0):
@@ -113,20 +155,29 @@ def confirm(runner, code, last_price, token, now=None, sleep=time.sleep):
         import kiwoom_rate_gate_v148 as _gate
         _gate.wait()                                       # 1.4.8: one shared pace for all quote / chart inquiries (Kiwoom 2026-12-09: 3 per second)
         stats["inquiries"] += 1
+        why = ""
         try:
             api = getattr(runner, "api", None)
             data = api.post(REST_API, REST_PATH, {"stk_cd": code}) if api is not None else None
-            snap = parse_book(data, code, now if given else dt.datetime.now(KST))
-        except Exception:
+            stamp_now = now if given else dt.datetime.now(KST)
+            snap = parse_book(data, code, stamp_now)
+            if snap is None:
+                why = diagnose(data, code, stamp_now)
+        except Exception as exc:
             stats["errors"] += 1
             snap = None
+            why = "ERROR:%s:%s" % (type(exc).__name__, str(exc)[:80])
         if snap is None:
             stats["invalid"] += 1
+            _STATE["why"][code] = (time.monotonic(), why)
+            if len(_STATE["why"]) > 500:
+                _STATE["why"].clear()
         with _STATE["lock"]:
             _STATE["cache"][code] = (time.monotonic(), snap)
     result = snap
     if snap is not None and not (snap["bid"] <= float(last_price) <= snap["ask"]):
         stats["price_outside_book"] += 1
+        _STATE["why"][code] = (time.monotonic(), "PRICE_OUTSIDE_BOOK:bid=%s ask=%s price=%s" % (snap["bid"], snap["ask"], last_price))
         result = None
     elif snap is not None:
         stats["ok"] += 1
