@@ -13210,7 +13210,7 @@
       "test_v0330_repair_backup_no_leak.py",
       "test_v0840_coin_ledger_repair.py"
     ],
-    "notes": "SOURCE_FIXED only, no EXE built (owner rule R39). On this Windows PC test_v0850_ledger_guard / test_v0850_blind_stage_fix still show WinError 32 during temp-folder cleanup; the same tests fail more often with the original file, so this is pre-existing test hygiene, not caused by this change. The 19.6 GB already on disk is not deleted by the code; the owner removes the *.bak.part files by hand. Not verified on a device. No GitHub Issue number yet (issue=0).",
+    "notes": "SOURCE_FIXED only, no EXE built (owner rule R39). On this Windows PC test_v0850_ledger_guard / test_v0850_blind_stage_fix still show WinError 32 during temp-folder cleanup; the same tests fail more often with the original file, so this is pre-existing test hygiene, not caused by this change. The 19.6 GB already on disk is not deleted by the code; the owner removes the *.bak.part files by hand. Not verified on a device. No GitHub Issue number yet (issue=-1 is a placeholder; issue=0 is the repair backup entry).",
     "impact_reviewed": {
       "ACTIVITY_UI": "OK: only make_backup changes (connections closed before rename, own .part removed on failure, older .part of the same tag/db purged, refuses when free space < size + 2 GB). Callers coin_ledger_repair_v0840 and blind_stage_fix_v0850 already catch Exception and record last_error. backup_dir / guard_status / KEEP rotation for *.bak unchanged; post_exit_store_v092 and sqlite_header_guard_v095 use backup_dir only. No file is created or renamed in the guarded coin/stock tree, no ledger row is written, no strategy logic and no vendor core is touched.",
       "AI_RESEARCH": "OK: only make_backup changes (connections closed before rename, own .part removed on failure, older .part of the same tag/db purged, refuses when free space < size + 2 GB). Callers coin_ledger_repair_v0840 and blind_stage_fix_v0850 already catch Exception and record last_error. backup_dir / guard_status / KEEP rotation for *.bak unchanged; post_exit_store_v092 and sqlite_header_guard_v095 use backup_dir only. No file is created or renamed in the guarded coin/stock tree, no ledger row is written, no strategy logic and no vendor core is touched.",
@@ -13228,6 +13228,37 @@
       "POST_EXIT": "OK: only make_backup changes (connections closed before rename, own .part removed on failure, older .part of the same tag/db purged, refuses when free space < size + 2 GB). Callers coin_ledger_repair_v0840 and blind_stage_fix_v0850 already catch Exception and record last_error. backup_dir / guard_status / KEEP rotation for *.bak unchanged; post_exit_store_v092 and sqlite_header_guard_v095 use backup_dir only. No file is created or renamed in the guarded coin/stock tree, no ledger row is written, no strategy logic and no vendor core is touched.",
       "PYTHON_RUNTIME": "OK: only make_backup changes (connections closed before rename, own .part removed on failure, older .part of the same tag/db purged, refuses when free space < size + 2 GB). Callers coin_ledger_repair_v0840 and blind_stage_fix_v0850 already catch Exception and record last_error. backup_dir / guard_status / KEEP rotation for *.bak unchanged; post_exit_store_v092 and sqlite_header_guard_v095 use backup_dir only. No file is created or renamed in the guarded coin/stock tree, no ledger row is written, no strategy logic and no vendor core is touched.",
       "SQLITE_HEADER_GUARD_V095": "OK: only make_backup changes (connections closed before rename, own .part removed on failure, older .part of the same tag/db purged, refuses when free space < size + 2 GB). Callers coin_ledger_repair_v0840 and blind_stage_fix_v0850 already catch Exception and record last_error. backup_dir / guard_status / KEEP rotation for *.bak unchanged; post_exit_store_v092 and sqlite_header_guard_v095 use backup_dir only. No file is created or renamed in the guarded coin/stock tree, no ledger row is written, no strategy logic and no vendor core is touched."
+    }
+  },
+  {
+    "id": "COIN-MA-HEARTBEAT-0330-02",
+    "issue": -1,
+    "family": "FEED_OUTAGE",
+    "found": "owner 2026-12-18: coin MA has had no new buy for days; CC read-only analysis of G: error history and the PC ledger",
+    "category": "FEED_FRESHNESS_GATE",
+    "title": "PC EXE: coin MA clock scan skipped at every bar because fresh_rule alive('coin') was never set (the heartbeat patch exists only in the phone build)",
+    "evidence": "errors_live.jsonl: MA_CLOCK_SKIPPED_COIN_STREAM_NOT_ALIVE 91 rows 2026-12-16 23:00..2026-12-18 10:30; last coin MA entry 2026-12-16 15:59 (phone era), 0 candidates 12-17/12-18; PC bundled core has no fresh_rule_v0680 call; patch_v065_post_session_lookback.py inserts touch('coin') only at APK build; ui_tests test_v0680_one_freshness_rule 3 tests fail on the PC core",
+    "root": "CONFIRMED in source + data: nobody calls fresh_rule_v0680.touch('coin') in the PC run, alive('coin') is False, ma_clock_entry_v0790.clock_scan returns before any rule check. Whether the rule would have produced entries on 12-17/12-18 is UNVERIFIED (no replay done); a quiet market is not excluded.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.30",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0330_coin_stream_heartbeat.py"
+    ],
+    "data_touch": [],
+    "creates_files": false,
+    "nodes": [
+      "MA_CLOCK_ENTRY_V0790"
+    ],
+    "tests": [
+      "test_v0330_coin_stream_heartbeat.py",
+      "test_v0790_ma_clock_entry.py"
+    ],
+    "notes": "SOURCE_FIXED only, no EXE built (R39). Overlay forwards the runner's own _ws_connected/_ws_last_frame to fresh_rule touch('coin'); no threshold, order or ledger change; vendor core untouched. Stock side (MA_CLOCK_SKIPPED_STOCK_STREAM_NOT_ALIVE 53 rows) and the close-betting freshness gate have the same cause (unpatched PC core) and are NOT fixed here. Other patch_v*.py in ui_tests may also be missing from the PC core: UNVERIFIED. Not verified on a device. No GitHub Issue number yet (issue=-1 is a placeholder; issue=0 is the repair backup entry).",
+    "impact_reviewed": {
+      "COIN_UNIVERSE_V0800": "OK: only a new function bridge_stream_alive() called once per 0.5 s loop pass in ma_clock_entry_v0790._loop; it reads two attributes of the runner and calls fresh_rule_v0680.touch('coin') only when the socket is connected and a frame was received. No file, table, order or threshold is touched. COIN_UNIVERSE_V0800 (direct dependent) does not read the heartbeat."
     }
   }
   ],

@@ -8598,6 +8598,7 @@
         "_push",
         "aligned_markets",
         "book_from_rest",
+        "bridge_stream_alive",
         "clock_scan",
         "dec",
         "ensure_started",
@@ -8616,6 +8617,7 @@
         "__future__",
         "datetime",
         "decimal",
+        "fresh_rule_v0680",
         "ma_v061_coin_runtime",
         "ma_v067_coin_runtime",
         "strategy_pause_v0730",
@@ -8626,7 +8628,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "1740064a5749f564bc2679bbd1cb33d18216bd3462eb9e17dd89351e05432429"
+      "sha256": "4fdcead1435c0b4472715fc51311d257611b688fcd9b0cdebb59e6afde6fc8ba"
     },
     {
       "defined_classes": [],

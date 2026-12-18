@@ -225,11 +225,31 @@ def push_pending(runner, ledger, now_ts=None):
     return sent
 
 
+def bridge_stream_alive(runner, fresh=None):
+    """0.3.30 (PC EXE): tell `fresh_rule_v0680` that the coin stream is alive, from the runner's own last-frame time.
+
+    On the phone the build patches the vendor receiver to call `fresh_rule_v0680.touch('coin')`. The PC runs the unpatched bundled core, so nobody called it, `alive('coin')`
+    stayed False for ever and every clock scan was skipped with MA_CLOCK_SKIPPED_COIN_STREAM_NOT_ALIVE (91 rows 12-16 23:00 .. 12-18 10:30, no coin MA entry since 12-16 15:59).
+    The vendor already keeps `_ws_connected` and `_ws_last_frame` (monotonic time of the last frame) on the runner; this only forwards them. Nothing is invented: a closed or silent
+    socket sets no heartbeat. Returns True when a heartbeat was forwarded."""
+    try:
+        last = getattr(runner, "_ws_last_frame", 0.0)
+        if not getattr(runner, "_ws_connected", False) or not isinstance(last, (int, float)) or isinstance(last, bool) or last <= 0.0:
+            return False
+        if fresh is None:
+            import fresh_rule_v0680 as fresh
+        fresh.touch("coin", float(last))
+        return True
+    except Exception:
+        return False
+
+
 def _loop(runner):
     import ma_v067_coin_runtime as rt
     import strategy_pause_v0730 as pause
     while not runner.stop_event.is_set():
         try:
+            bridge_stream_alive(runner)
             ledger = getattr(runner, "ma_ledger", None)
             if ledger is not None:
                 now = dt.datetime.now(KST)
