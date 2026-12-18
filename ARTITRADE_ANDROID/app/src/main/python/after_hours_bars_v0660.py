@@ -15,6 +15,7 @@ import sqlite3
 from pathlib import Path
 
 import offhours_prework_v0530 as base
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 VERSION = "AFTER_HOURS_BARS_V0660"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -44,7 +45,7 @@ def copy_official(db, combined_path):
     if not Path(combined_path).exists() or not base._has_table(db, "bars"):
         return 0
     added = 0
-    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5) as comb:
+    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5, factory=_AutocloseConnection) as comb:
         rows = comb.execute("SELECT code,frame,ts,open,high,low,close,volume FROM bars_all WHERE frame IN ('5m','30m') AND ((substr(ts,9,4)>='0800' AND substr(ts,9,4)<'0830') OR (substr(ts,9,4)>='1600' AND substr(ts,9,4)<'2000'))").fetchall()
     markets = {}
     for code, frame, ts, o, h, l, c, v in rows:

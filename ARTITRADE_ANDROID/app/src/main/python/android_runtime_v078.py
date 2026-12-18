@@ -4,6 +4,7 @@ Does not alter strategy thresholds/state machines. It wires the latest extracted
 GMO service into the same Kiwoom 0B/0D stream before the live-order adapter
 patches the GMO paper-fill transition.
 """
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 from pathlib import Path
 import sqlite3
 import hashlib, hmac, json, uuid, time
@@ -36,6 +37,15 @@ try:
 except Exception as _fd_exc:
     try:
         _core.__dict__.setdefault('_v0331_feed_cpu_diet_error',repr(_fd_exc)[:200])
+    except Exception:
+        pass
+try:
+    # 0.3.34: connections opened for one `with` block are closed at its end (vendor stores + AI research capture)
+    import sqlite_autoclose_v0334 as _sqlite_autoclose_v0334
+    _sqlite_autoclose_v0334.install()
+except Exception as _sa_exc:
+    try:
+        _core.__dict__.setdefault('_v0334_sqlite_autoclose_error',repr(_sa_exc)[:200])
     except Exception:
         pass
 try:
@@ -1480,7 +1490,7 @@ def _research_source_audit(db,primary,evidence):
     if not db.is_file():
         return {'source_total':-1,'source_status':'DB_MISSING','evidence_counts':{}}
     try:
-        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4) as conn:
+        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4, factory=_AutocloseConnection) as conn:
             tables={r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             if primary not in tables:
@@ -1672,7 +1682,7 @@ def _gmo_original_record(root,ledger_only=False):
     state=json.loads(state_file.read_text(encoding='utf-8')) if state_present else {}
     candidates=[];candles=[];full_count=0
     if db_present and not ledger_only:     # 1.8.7: the engine-off restored view needs only the account JSON, not the 3000-row research join
-        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4) as conn:
+        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4, factory=_AutocloseConnection) as conn:
             conn.row_factory=sqlite3.Row
             tables={r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}

@@ -15,6 +15,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 SCOPES = (("stock","at"),("stock","ma"),("stock","close"),("stock","gmo"),
           ("coin","general"),("coin","ma"))
@@ -285,7 +286,8 @@ def db_path(root, market):
 def _connect(root,market):
     path=db_path(root,market)
     path.parent.mkdir(parents=True,exist_ok=True)
-    conn=sqlite3.connect(str(path),timeout=8)
+    from sqlite_autoclose_v0334 import AutocloseConnection      # 0.3.34: every caller is a `with` block - close at its end
+    conn=sqlite3.connect(str(path),timeout=8,factory=AutocloseConnection)
     conn.execute("PRAGMA busy_timeout=8000")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript("""
@@ -491,7 +493,7 @@ def stored(root,market,strategy):
     path=db_path(root,market)
     output={"features":[],"positions":[],"market_scores":[],"candles":[],"indicators":[]}
     if not path.is_file():return output
-    with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=5) as conn:
+    with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=5, factory=_AutocloseConnection) as conn:
         conn.row_factory=sqlite3.Row
         output["features"]=[dict(x) for x in conn.execute(
             "SELECT * FROM feature_snapshots WHERE strategy=? ORDER BY event_ts",

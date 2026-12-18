@@ -19,6 +19,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import threading
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KST=dt.timezone(dt.timedelta(hours=9))
 TAG="NL1118_LEGACY_PAPER_PURGE_V012"
@@ -374,7 +375,7 @@ def _delete_candidates(c,kind,removed,new):
                     (p["tf"],p["code"],p["code"],p["tf"]))
 
 def _apply_one(path,kind,root):
-    with sqlite3.connect(str(path),timeout=20) as c:
+    with sqlite3.connect(str(path),timeout=20, factory=_AutocloseConnection) as c:
         c.row_factory=sqlite3.Row
         c.execute("PRAGMA busy_timeout=20000")
         c.execute("PRAGMA secure_delete=ON")
@@ -535,7 +536,7 @@ def run_once(root):
                 backup=stage/item["name"]
                 if not backup.is_file() or _digest(backup)!=item["sha"]:
                     raise UnsafeLegacyPurge("PURGE_RECOVERY_BACKUP_INVALID")
-                with sqlite3.connect(str(backup)) as src,sqlite3.connect(str(target)) as dst:
+                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(target)) as dst:
                     src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root),require_existing=(root.parent/CHECKPOINT).exists())
@@ -550,7 +551,7 @@ def run_once(root):
             if source.is_symlink():raise UnsafeLegacyPurge("SOURCE_WALLET_SYMLINK")
             bname=("wal_"+str(idx)+".sqlite3")
             dest=stage/bname
-            with sqlite3.connect(str(source),timeout=15) as src,sqlite3.connect(str(dest)) as dst:
+            with sqlite3.connect(str(source),timeout=15, factory=_AutocloseConnection) as src,sqlite3.connect(str(dest)) as dst:
                 src.backup(dst)
                 if dst.execute("PRAGMA quick_check").fetchone()[0]!="ok":
                     raise UnsafeLegacyPurge("BEFORE_PURGE_BACKUP_CORRUPT")

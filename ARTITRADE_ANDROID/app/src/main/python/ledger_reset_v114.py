@@ -23,6 +23,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import legacy_purge_v012 as lp
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 TAG = "A_LEDGER_RESET_EXCEPT_GMO_V114"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -146,7 +147,7 @@ def _clear_links(c, kind, removed):
 
 def _apply_wallet(path, kind, root):
     """Reset one strategy wallet in ONE transaction (PAPER only, exact reversal)."""
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA busy_timeout=20000")
         c.execute("PRAGMA secure_delete=ON")
@@ -199,7 +200,7 @@ def _apply_wallet(path, kind, root):
 
 def _apply_close(path, root):
     """Close-betting wallet: strategy-keyed wallets with a seed column."""
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA busy_timeout=20000")
         c.execute("PRAGMA secure_delete=ON")
@@ -244,7 +245,7 @@ def _apply_close(path, root):
 
 def _apply_short(path, kind):
     """The virtual-short ledgers (1.1.3): wallets back to the seed, positions and fills removed - one transaction, no broker evidence exists here."""
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA busy_timeout=20000")
         _marker(c)
@@ -307,7 +308,7 @@ def run_once(root):
                 backup = stage / item["name"]
                 if not backup.is_file() or _digest(backup) != item["sha"]:
                     raise UnsafeLedgerReset("RESET_RECOVERY_BACKUP_INVALID")
-                with sqlite3.connect(str(backup)) as src, sqlite3.connect(str(root / item["rel"])) as dst:
+                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src, sqlite3.connect(str(root / item["rel"])) as dst:
                     src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root), require_existing=checkpoint.exists())

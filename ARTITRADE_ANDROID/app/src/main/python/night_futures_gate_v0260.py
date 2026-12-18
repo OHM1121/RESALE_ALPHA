@@ -38,6 +38,7 @@ import math
 import os
 import threading
 import time
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KST = dt.timezone(dt.timedelta(hours=9))
 SEVERE_PCT = -3.0
@@ -323,7 +324,7 @@ def _rows(db, sql):
     path = Path(db)
     if not path.is_file():
         return []
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3) as c:
+    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3, factory=_AutocloseConnection) as c:
         c.row_factory = sqlite3.Row
         return [dict(r) for r in c.execute(sql)]
 

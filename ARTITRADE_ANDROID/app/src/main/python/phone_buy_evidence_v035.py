@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import queue
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 _ALLOWED={"stock":{"at","ma","close","gmo"},
           "coin":{"base","ma"}}
@@ -183,7 +184,7 @@ def read_open_signal_evidence(path,market,strategy):
     if query is None:raise ValueError("Unknown strategy evidence source")
     db=Path(path)
     if not db.is_file():return []
-    with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True,timeout=4) as c:
+    with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True,timeout=4, factory=_AutocloseConnection) as c:
         c.row_factory=sqlite3.Row
         c.execute("PRAGMA query_only=ON")
         return [dict(r) for r in c.execute(query)]
@@ -197,7 +198,7 @@ def read_at_open_buy_fills(path):
     """
     db=Path(path)
     if not db.is_file():return []
-    with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True,timeout=4) as c:
+    with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True,timeout=4, factory=_AutocloseConnection) as c:
         c.row_factory=sqlite3.Row
         c.execute("PRAGMA query_only=ON")
         return [dict(row) for row in c.execute(
@@ -257,7 +258,7 @@ def store_buy_evidence(root,events):
     root=Path(root)
     root.mkdir(parents=True,exist_ok=True)
     db=root/"phone_buy_evidence_v035.sqlite3"
-    with sqlite3.connect(db,timeout=5) as c:
+    with sqlite3.connect(db,timeout=5, factory=_AutocloseConnection) as c:
         c.execute("PRAGMA journal_mode=WAL")
         c.execute("""CREATE TABLE IF NOT EXISTS buy_evidence(
             market TEXT NOT NULL,strategy TEXT NOT NULL,position_id TEXT NOT NULL,

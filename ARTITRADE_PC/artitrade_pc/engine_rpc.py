@@ -20,8 +20,25 @@ import traceback
 from .host import FreshStartRequired
 
 
+class _PreEncoded:
+    """0.3.34: a result already turned into JSON bytes once (the screen records, 561 KB, and the 2 s snapshot) -
+    the handler splices the bytes into the frame instead of encoding the same tree again for every request."""
+    __slots__ = ("raw",)
+
+    def __init__(self, raw: bytes):
+        self.raw = raw
+
+
+def _encode(obj) -> bytes:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def _send_frame(sock: socket.socket, obj: dict) -> None:
-    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    res = obj.get("result") if isinstance(obj, dict) else None
+    if isinstance(res, _PreEncoded):
+        raw = b'{"ok":true,"result":' + res.raw + b'}'
+    else:
+        raw = _encode(obj)
     sock.sendall(struct.pack(">I", len(raw)) + raw)
 
 
@@ -155,6 +172,7 @@ def run_worker(token: str, ppid: int = 0) -> int:
             if not isinstance(res, dict) or res.get("error"):
                 err_txt = f"{res.get('error', '')} {res.get('detail', '')}".strip() if isinstance(res, dict) else "INVALID_SNAPSHOT"
                 res = _fallback_live_snapshot(err_txt)
+            res = _PreEncoded(_encode(res))                 # 0.3.34: encoded once per 2 s, not once per screen request
             snap_cache["data"] = res
             snap_cache["at"] = time.monotonic()
             return res
@@ -188,13 +206,14 @@ def run_worker(token: str, ppid: int = 0) -> int:
             if force or rec_cache["data"] is None or (now - rec_cache["at"] >= 40.0):
                 gen_before = rec_gen[0]
                 data = bridge.hub_records_ui()
-                raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                raw = _encode(data)
                 rec_cache["etag"] = hashlib.sha256(raw).hexdigest()[:20]
                 rec_cache["data"] = data
+                rec_cache["raw"] = raw                      # 0.3.34: the same bytes go to the screen - no second encode of 561 KB
                 rec_cache["at"] = time.monotonic() if rec_gen[0] == gen_before else 0.0
             if client_etag and client_etag == rec_cache["etag"]:
                 return {"unchanged": True, "etag": rec_cache["etag"]}
-            return {"unchanged": False, "etag": rec_cache["etag"], "records": rec_cache["data"]}
+            return _PreEncoded(b'{"unchanged":false,"etag":' + _encode(rec_cache["etag"]) + b',"records":' + rec_cache["raw"] + b'}')
 
     def _dispatch(method: str, args: list):
         if method == "ping":
@@ -217,7 +236,8 @@ def run_worker(token: str, ppid: int = 0) -> int:
         if method == "snapshot":
             return _get_snapshot_cached()
         if method == "hub_records_ui":
-            return _get_records_cached("", force=True).get("records") or {}
+            _get_records_cached("", force=True)
+            return _PreEncoded(rec_cache.get("raw") or b"{}")
         if method == "hub_records_ui_if_changed":
             cetag = str(args[0] or "") if args else ""
             force = bool(args[1]) if len(args) > 1 else False

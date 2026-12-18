@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import ai_research_v040 as research
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KEEP_MS=90*60*1000
 MAX_AGE_MS=3000
@@ -64,7 +65,7 @@ def persist(root,market,records,now_ms=None):
     if not rows:return 0
     path=research.db_path(root,market)
     path.parent.mkdir(parents=True,exist_ok=True)
-    with sqlite3.connect(str(path),timeout=4) as conn:
+    with sqlite3.connect(str(path),timeout=4, factory=_AutocloseConnection) as conn:
         conn.execute('PRAGMA busy_timeout=4000')
         conn.execute('PRAGMA journal_mode=WAL')
         _ensure(conn)

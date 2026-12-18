@@ -214,6 +214,11 @@ def cpu_row(previous, current, seconds):
     except Exception:
         pass
     try:
+        import sqlite_autoclose_v0334 as _sac                    # 0.3.34: which stores close their connections now
+        row["sqlite_autoclose"] = _sac.stats()
+    except Exception:
+        pass
+    try:
         import feed_stability_v0333 as _fst                      # 0.3.33: garbage collection passes and Upbit pong deadline
         row["feed_stability"] = _fst.stats()
     except Exception:

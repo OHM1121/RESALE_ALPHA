@@ -1,2 +1,2 @@
 """ARTITRADE PC host: runs the unchanged Python engine (app/src/main/python + hash-locked vendor core) without Android."""
-PC_HOST_VERSION = "0.3.33"   # exe artefact version, separate from the phone APK version (plan section 6)
+PC_HOST_VERSION = "0.3.34"   # exe artefact version, separate from the phone APK version (plan section 6)

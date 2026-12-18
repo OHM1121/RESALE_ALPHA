@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import sqlite3
 import threading
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 NAME="execution_entry_plans_v107.sqlite3"
 SCHEMA="ARTITRADE_ENTRY_EVIDENCE_V107"
@@ -55,7 +56,7 @@ def record_plan(root,market,strategy,frame,symbol,reference,*,reason,
     now=dt.datetime.now(dt.timezone.utc).isoformat()
     payload=json.dumps(extra if isinstance(extra,dict) else {},
                        ensure_ascii=False,sort_keys=True,default=str)[:16000]
-    with sqlite3.connect(str(path),timeout=0.3) as c:
+    with sqlite3.connect(str(path),timeout=0.3, factory=_AutocloseConnection) as c:
         c.execute("PRAGMA busy_timeout=300")
         c.execute("PRAGMA journal_mode=WAL")
         c.execute("""CREATE TABLE IF NOT EXISTS entry_plans (

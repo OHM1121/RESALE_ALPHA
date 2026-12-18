@@ -26,6 +26,7 @@ import os
 import sqlite3
 import threading
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 TAG = "NL1120_CANDIDATE_RESET_V0150"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -85,7 +86,7 @@ def _plan(root, path):
 
 
 def _clear(path, names):
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.execute("PRAGMA busy_timeout=20000")
         existing = {str(r[0]) for r in c.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")}

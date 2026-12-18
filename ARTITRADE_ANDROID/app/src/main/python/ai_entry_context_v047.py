@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import ai_research_v040 as journal
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 SCHEMA="ARTITRADE_ENTRY_CANDLE_V047"
 PERIOD={"5m":300,"30m":1800,"60m":3600,"day":86400}
@@ -245,7 +246,7 @@ def capture_events(root,market,strategy,signals=(),positions=(),bars=(),
 def captured(root,market,entry_mode=None):
     path=journal.db_path(root,market)
     if not path.is_file():return []
-    with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True) as conn:
+    with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True, factory=_AutocloseConnection) as conn:
         conn.row_factory=sqlite3.Row
         if not _ensure_available(conn):return []
         where="WHERE entry_mode=?" if entry_mode else ""

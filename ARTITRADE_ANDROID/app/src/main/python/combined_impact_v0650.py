@@ -22,6 +22,7 @@ import threading
 from pathlib import Path
 
 import offhours_prework_v0530 as base
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 VERSION = "COMBINED_IMPACT_V0650"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -57,7 +58,7 @@ def _label(closes):
 def compare(regular_db, combined_path, frame, as_of_stamp):
     """Per-code comparison for one frame. `regular_db` is a sqlite connection with `bars`, `combined_path` the bars_all file."""
     out = {"codes": 0, "trend_same": 0, "trend_diff": 0, "trend_unverified": 0, "ma20_same": 0, "ma20_diff": 0, "ratios": [], "outside_regular": 0, "combined_candles": 0, "examples": []}
-    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5) as comb:
+    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5, factory=_AutocloseConnection) as comb:
         codes = [r[0] for r in comb.execute("SELECT DISTINCT code FROM bars_all WHERE frame=? AND ts<=?", (frame, as_of_stamp)).fetchall()]
         for code in codes:
             reg = _closes(reversed(regular_db.execute("SELECT close FROM bars WHERE code=? AND frame=? AND ts<=? AND source<>'' AND source NOT LIKE '%EXT_%' ORDER BY ts DESC LIMIT ?", (code, frame, as_of_stamp, CLOSES)).fetchall()))
@@ -91,7 +92,7 @@ def compare(regular_db, combined_path, frame, as_of_stamp):
 
 
 def readiness(combined_path, managed_codes, as_of_stamp):
-    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5) as comb:
+    with sqlite3.connect("file:%s?mode=ro" % Path(combined_path).as_posix(), uri=True, timeout=5, factory=_AutocloseConnection) as comb:
         rows = comb.execute("SELECT code,COUNT(DISTINCT substr(ts,1,8)) FROM bars_all WHERE frame='30m' AND ts<=? GROUP BY code", (as_of_stamp,)).fetchall()
     ready = {str(c) for c, n in rows if int(n) >= READY_DAYS}
     managed = set(managed_codes)

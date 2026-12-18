@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import sqlite3
 import threading
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KST=dt.timezone(dt.timedelta(hours=9))
 VERSION="MA_V067_SUSTAINED_BEAR_UP_FIRST"
@@ -99,7 +100,7 @@ def _previous_live_conflict(root,market,symbol):
         with sqlite3.connect(old.resolve().as_uri()+"?mode=ro",uri=True,timeout=2) as c:
             count=c.execute("SELECT COUNT(*) FROM positions WHERE status='OPEN' AND "+col+"=?",
                             (symbol,)).fetchone()[0]
-        with sqlite3.connect(journal.resolve().as_uri()+"?mode=ro",uri=True,timeout=2) as c:
+        with sqlite3.connect(journal.resolve().as_uri()+"?mode=ro",uri=True,timeout=2, factory=_AutocloseConnection) as c:
             rows=c.execute("""SELECT side,status,reason FROM live_orders
                 WHERE market=? AND symbol=? ORDER BY updated_at DESC LIMIT 200""",
                 (market,symbol)).fetchall()

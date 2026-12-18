@@ -321,6 +321,7 @@
         "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py",
         "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
         "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
+        "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
         "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py"
       ],
       "depends_on": [],
