@@ -286,7 +286,7 @@ class Monitor:
 # ------------------------------------------------------------------ settings, auto-start, sleep guard
 SETTINGS = "artitrade_pc_system_v1"
 def settings():
-    p = guard.Prefs(SETTINGS); return {"autostart": bool(p.get("autostart", False)), "prevent_sleep": bool(p.get("prevent_sleep", True)), "close_to_tray": bool(p.get("close_to_tray", True))}
+    p = guard.Prefs(SETTINGS); return {"autostart": bool(p.get("autostart", False)), "prevent_sleep": bool(p.get("prevent_sleep", True)), "close_to_tray": bool(p.get("close_to_tray", False))}
 def set_setting(key, value):
     if key in ("autostart", "prevent_sleep", "close_to_tray"): guard.Prefs(SETTINGS).put(**{key: bool(value)})
 

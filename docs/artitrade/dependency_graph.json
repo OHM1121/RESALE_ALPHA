@@ -314,7 +314,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/feed_priority_v105.py",
         "ARTITRADE_ANDROID/app/src/main/python/kiwoom_rate_gate_v148.py",
         "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
-        "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py"
+        "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py"
       ],
       "depends_on": [],
       "issues": [

@@ -43,7 +43,7 @@ HIGHER = ("d_realtime_readonly", "v071_ws_ordered_receiver", "at_close_stock_sha
 BELOW_NORMAL, ABOVE_NORMAL = -1, 1
 
 _STATE = {"installed": False, "calendar": False, "tap": False, "priority": False, "memo_hits": 0, "memo_misses": 0, "tap_in": 0, "tap_done": 0,
-          "tap_dropped": 0, "tap_errors": 0, "raised": 0, "lowered": 0, "prio_errors": 0}
+          "tap_dropped": 0, "tap_errors": 0, "raised": 0, "lowered": 0, "prio_errors": 0, "boost_done": 0, "boost_restored": 0}
 _CAL = {"root": None, "stat": None, "checked": 0.0, "version": 0, "in_session": {}, "index": {}}
 _CAL_LOCK = threading.Lock()
 
@@ -231,6 +231,62 @@ def sweep(done, threads=None, setter=None):
     return changed
 
 
+# 0.3.32: priority inheritance for the stock ledger gate. A background thread that holds the gate while the CPU is shared by dozens of busy threads is scheduled rarely, so the feed worker
+# waits for it (gate holders of 10-76 s on 2026-12-18, `artitrade-fix14-higher-frame-rest`, `ARTITRADE_D_DIAGNOSTICS_ONLY`). While a holder keeps the gate for BOOST_AFTER seconds its thread runs one level above
+# normal; when the gate changes hands or is free it goes back to the level its name asks for. Windows only; nothing is waited for or locked here.
+BOOST_AFTER = 0.8
+BOOST_POLL = 0.4
+_BOOST = {"ident": None, "marker": 0.0, "native": None}
+
+
+def boost_step(state, owner, held, marker, threads=None, setter=None, after=BOOST_AFTER):
+    """One poll. owner = ident of the gate holder or None. Returns 'boosted' | 'restored' | 'kept' | 'idle'."""
+    setter = setter or _set_native_priority
+    threads = list(threads if threads is not None else threading.enumerate())
+    by_ident = {t.ident: t for t in threads}
+    result = "idle"
+    prev = state.get("ident")
+    if prev is not None and (owner != prev or marker != state.get("marker")):
+        th = by_ident.get(prev)
+        native = state.get("native")
+        if native:
+            try:
+                setter(native, wanted_priority(th.name) if th is not None else 0)
+                _STATE["boost_restored"] += 1
+            except Exception:
+                _STATE["prio_errors"] += 1
+        state.update(ident=None, marker=0.0, native=None)
+        result = "restored"
+    if owner is None or held < after or state.get("ident") == owner:
+        return "kept" if state.get("ident") == owner and owner is not None else result
+    th = by_ident.get(owner)
+    nid = getattr(th, "native_id", None) if th is not None else None
+    if not nid or wanted_priority(th.name) >= ABOVE_NORMAL:
+        return result
+    try:
+        if setter(nid, ABOVE_NORMAL):
+            state.update(ident=owner, marker=marker, native=nid)
+            _STATE["boost_done"] += 1
+            return "boosted"
+        _STATE["prio_errors"] += 1
+    except Exception:
+        _STATE["prio_errors"] += 1
+    return result
+
+
+def _boost_loop():
+    while True:
+        try:
+            import runtime_diag_v104 as rd
+            runner = rd._runner()
+            if runner is not None:
+                owner, held, _name, marker = rd.gate_holder(runner.engine.store.lock)
+                boost_step(_BOOST, owner, held, marker)
+        except Exception:
+            _STATE["prio_errors"] += 1
+        time.sleep(BOOST_POLL)
+
+
 def _try_calendar():
     import d_gmo_runtime
     _STATE["calendar"] = patch_calendar(d_gmo_runtime) or _STATE["calendar"] or getattr(d_gmo_runtime._in_session, "_v0331", False)
@@ -276,4 +332,6 @@ def install():
             pass
     _STATE["priority"] = sys.platform == "win32"
     threading.Thread(target=_background, name="ARTITRADE_V0331_THREAD_PRIO", daemon=True).start()
+    if sys.platform == "win32":
+        threading.Thread(target=_boost_loop, name="ARTITRADE_V0332_GATE_BOOST", daemon=True).start()
     return True

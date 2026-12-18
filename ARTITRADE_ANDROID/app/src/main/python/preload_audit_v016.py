@@ -5,8 +5,11 @@ bars. Original preload_gate and trend prefetch workers continue to own all
 recovery. The unit counts and reasons are for the UI ONLY.
 """
 from __future__ import annotations
+import copy
 import datetime as dt
 import math
+import threading
+import time
 from collections import Counter
 
 SCHEMA="ARTITRADE_VERIFIED_PRELOAD_AUDIT_V016"
@@ -115,8 +118,25 @@ def _history(rt,now):
              else "OFFICIAL_HISTORY_REPAIRING")
     return r
 
+# 0.3.32: the startup audit is read on every screen poll and walked ~100 stocks / coins x frames each time (12 % of the engine's CPU on 2026-12-18).
+# It is a display / diagnostic proof (nothing decides an order from it), so the window verification of a live call is reused for CACHE_SECONDS; an injected `now` (tests, replays) is never cached.
+CACHE_SECONDS=8.0
+_CACHE={"rt":None,"at":0.0,"value":None}
+_CACHE_LOCK=threading.Lock()
+
+def _history_live(rt,now):
+    with _CACHE_LOCK:
+        if (_CACHE["rt"] is rt and _CACHE["value"] is not None
+                and 0<=time.monotonic()-_CACHE["at"]<=CACHE_SECONDS):
+            return copy.deepcopy(_CACHE["value"])
+    value=_history(rt,now)
+    with _CACHE_LOCK:
+        _CACHE.update(rt=rt,at=time.monotonic(),value=copy.deepcopy(value))
+    return value
+
 def audit(rt,baseline,now=None):
     """Attach actual evidence / missing counts, no synthetic completion."""
+    live=now is None
     now=now or dt.datetime.now(dt.timezone.utc)
     if now.tzinfo is None:raise ValueError("timezone required")
     stage=(baseline or {}).get("startup_preload_v081") or {}
@@ -125,7 +145,7 @@ def audit(rt,baseline,now=None):
     score=baseline.get("market_feed_health_v004") or {}
     sh=score.get("stock") or {}
     ch=score.get("coin") or {}
-    history=_history(rt,now)
+    history=_history_live(rt,now) if live else _history(rt,now)
     required=bool(stock.get("keys_present") and stock.get("session_required"))
     warm_stock=(stock.get("preload") or {}).get("ready") if required else True
     warm_coin=bool((coin.get("preload") or {}).get("ready"))

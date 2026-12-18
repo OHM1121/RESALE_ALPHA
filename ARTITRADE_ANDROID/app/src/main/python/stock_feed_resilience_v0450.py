@@ -54,12 +54,14 @@ FAST_ARM_SECONDS = 5.0
 LOG_FILE = "feed_health_v0450.jsonl"
 LOG_SECONDS = 60.0
 LOG_MAX_LINES = 4000
+DISCONNECT_FILE = "kiwoom_disconnect_v0332.jsonl"   # 0.3.32 (CC-1): one line per Kiwoom disconnect: cause, how long the connection lived, scheduling lag just before
+DISCONNECT_MAX_LINES = 3000
 KST = dt.timezone(dt.timedelta(hours=9))
 
 _LOCK = threading.Lock()
 _STATS = {"yield_calls": 0, "yield_waited_s": 0.0, "yield_by_label": {}, "fast_reconnects": 0, "reconnect_seen": 0}
 _FAST = {"armed_until": 0.0, "history": [], "ok_at": None}
-_STATE = {"installed": False, "thread": None, "lines": 0, "prev": {}}
+_STATE = {"installed": False, "thread": None, "lines": 0, "prev": {}, "disconnect_lines": 0}
 _AGE_EDGES = (1000.0, 3000.0, 6000.0, 12000.0)          # tick age at the consumer: <1 s, 1-3, 3-6, 6-12, >=12 s
 _AGE = {"ok": [0, 0, 0, 0, 0], "expired": [0, 0, 0, 0, 0]}
 
@@ -221,6 +223,51 @@ def _wrap_observation(native):
     return observe
 
 
+def disconnect_cause(details):
+    text = str(details)
+    if "1011" in text and "keepalive" in text:
+        return "KEEPALIVE_PING_TIMEOUT_1011"
+    if "no close frame" in text:
+        return "NO_CLOSE_FRAME"
+    if "1000" in text:
+        return "CLOSED_1000"
+    if "등록 거부" in text:
+        return "REGISTER_REJECTED"
+    if "gaierror" in text or "HTTPSConnectionPool" in text or "ConnectionError" in text.replace("ConnectionClosedError", ""):
+        return "DNS_OR_REST_ERROR"
+    if "TimeoutError" in text or "timed out" in text:
+        return "TIMEOUT"
+    return "OTHER"
+
+
+def record_disconnect(details, root=None, now=None):
+    """0.3.32 (CC-1): the moment a Kiwoom stream drops, write WHY and how the engine looked (never raises, never blocks the reconnect)."""
+    try:
+        with _LOCK:
+            if _STATE["disconnect_lines"] >= DISCONNECT_MAX_LINES:
+                return False
+            _STATE["disconnect_lines"] += 1
+            ok_at = _FAST.get("ok_at")
+        runner = _runner()
+        lag = [round(float(x), 1) for x in _lag_samples(10)]
+        row = {"at": (now or dt.datetime.now(KST)).isoformat(timespec="seconds"), "kind": "disconnect", "cause": disconnect_cause(details),
+               "lived_seconds": round(time.monotonic() - ok_at, 1) if ok_at else None, "details": str(details)[:300],
+               "lag_ms_last10": lag, "lag_ms_max10": max(lag) if lag else None, "threads": threading.active_count(),
+               "process_cpu_seconds": round(time.process_time(), 1), "feed": _counters(runner) if runner is not None else {}}
+        if root is None:
+            import android_live_bridge as bridge
+            root = getattr(getattr(bridge, "_RUNTIME", None), "root", None)
+        if root is None:
+            return False
+        folder = Path(root) / "stock"
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / DISCONNECT_FILE).open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        return True
+    except Exception:
+        return False
+
+
 def _wrap_health(native):
     def health(self, state, details=""):
         try:
@@ -230,6 +277,7 @@ def _wrap_health(native):
                     _FAST["ok_at"] = time.monotonic()
             elif text.startswith("연결 끊김"):
                 arm_fast_reconnect(details)
+                record_disconnect(details)
         except Exception:
             pass
         return native(self, state, details)

@@ -31,6 +31,8 @@ MAX_LINES = 3000
 GATE_THRESHOLDS = (2.0, 10.0, 30.0)
 CPU_EVERY = 60.0
 HEAP_AFTER = 600.0
+HEAP_EVERY = 1200.0
+HEAP_MAX_ROWS = 14
 STACK_FRAMES = 12
 
 _STATE = {"thread": None, "started": 0.0, "lines": 0, "heap_done": False, "last_cpu": None, "gate_logged": {}, "errors": 0}
@@ -147,6 +149,27 @@ def memory_split():
                         out[key] = int(line.split()[1])
     except (OSError, ValueError):
         pass
+    if not out and sys.platform == "win32":                    # 0.3.32: the PC engine measures its own memory too (working set / private bytes, kB)
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _Counters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD), ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t), ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+            counters = _Counters()
+            counters.cb = ctypes.sizeof(_Counters)
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GetCurrentProcess.restype = wintypes.HANDLE
+            query = kernel.K32GetProcessMemoryInfo
+            query.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Counters), wintypes.DWORD]
+            query.restype = wintypes.BOOL
+            if query(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+                out = {"WorkingSet": int(counters.WorkingSetSize // 1024), "PeakWorkingSet": int(counters.PeakWorkingSetSize // 1024),
+                       "Private": int(counters.PagefileUsage // 1024), "Threads": threading.active_count()}
+        except Exception:
+            pass
     return out
 
 
@@ -175,6 +198,11 @@ def cpu_row(previous, current, seconds):
         row["feed_cpu_diet"] = _fd.stats()
     except Exception:
         pass
+    try:
+        import gmo_stale_book_v0332 as _gs                      # 0.3.32: late prints checked against the book (late / rescued / refused)
+        row["gmo_stale_book"] = _gs.stats()
+    except Exception:
+        pass
     return row
 
 
@@ -200,6 +228,12 @@ def _loop(root):
                 previous, last_cpu_at = current, now
             if not _STATE["heap_done"] and now - _STATE["started"] >= HEAP_AFTER:
                 _STATE["heap_done"] = True
+                _STATE["heap_at"] = now
+                _STATE["heap_rows"] = 1
+                write(root, heap_row())
+            elif _STATE["heap_done"] and now - _STATE.get("heap_at", now) >= HEAP_EVERY and _STATE.get("heap_rows", 1) < HEAP_MAX_ROWS:
+                _STATE["heap_at"] = now                        # 0.3.32: repeated census, to see WHAT grows when the engine reaches 2 GB
+                _STATE["heap_rows"] = _STATE.get("heap_rows", 1) + 1
                 write(root, heap_row())
         except Exception:
             _STATE["errors"] += 1

@@ -38,6 +38,15 @@ except Exception as _fd_exc:
         _core.__dict__.setdefault('_v0331_feed_cpu_diet_error',repr(_fd_exc)[:200])
     except Exception:
         pass
+try:
+    # 0.3.32: a late 0B print of a stock waiting for its entry is checked with ONE order-book inquiry instead of being refused (수급매매; GEM #008 CC-2)
+    import gmo_stale_book_v0332 as _gmo_stale_book_v0332
+    _gmo_stale_book_v0332.install()
+except Exception as _gsb_exc:
+    try:
+        _core.__dict__.setdefault('_v0332_gmo_stale_book_error',repr(_gsb_exc)[:200])
+    except Exception:
+        pass
 from android_sqlite_reader import db_rows
 from android_live_position_guard_v049 import (
     refuse_paper_sell_if_live_open, verified_gmo_live_quantity, UnsafePaperExit)

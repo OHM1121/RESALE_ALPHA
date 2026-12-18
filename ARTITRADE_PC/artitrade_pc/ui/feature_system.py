@@ -89,7 +89,7 @@ class Tray(QtCore.QObject):
     def toast(self, title, text):
         if self.tray and self.tray.supportsMessages(): self.tray.showMessage(title, text, QtWidgets.QSystemTrayIcon.Information, 8000)
     def close_to_tray(self, event):
-        if SV.settings().get("close_to_tray", True) and self.tray and not self.quitting: event.ignore(); self.win.hide(); self.toast("ARTITRADE", "트레이에서 계속 실행 중입니다. 종료는 트레이 아이콘 우클릭 → 종료."); return True
+        if SV.settings().get("close_to_tray", False) and self.tray and not self.quitting: event.ignore(); self.win.hide(); self.toast("ARTITRADE", "트레이에서 계속 실행 중입니다. 종료는 트레이 아이콘 우클릭 → 종료."); return True
         return False
 
 class SystemCard(QtWidgets.QFrame):
@@ -102,7 +102,7 @@ class SystemCard(QtWidgets.QFrame):
         self.bk_txt = label("", 10, muted=True); self.bk_txt.setWordWrap(True); lay.addWidget(self.bk_txt); r2 = QtWidgets.QHBoxLayout()
         r2.addWidget(_btn("지금 주식 백업", lambda _=False: self.run_backup("stock"))); r2.addWidget(_btn("지금 코인 백업", lambda _=False: self.run_backup("coin"))); r2.addWidget(_btn("최근 백업 검증(격리 폴더)", self.verify_backup)); r2.addWidget(_btn("백업 폴더 열기", lambda _=False: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(BK.backup_root()))))); r2.addStretch(1); lay.addLayout(r2)
         self.chk_auto = QtWidgets.QCheckBox("Windows 로그인 때 자동 시작"); self.chk_sleep = QtWidgets.QCheckBox("실행 중 절전 방지"); self.chk_tray = QtWidgets.QCheckBox("창을 닫으면 트레이에서 계속 실행")
-        self.chk_auto.setChecked(autostart.is_enabled()); self.chk_auto.setEnabled(autostart.available); self.chk_sleep.setChecked(bool(SV.settings().get("sleep_guard", True))); self.chk_tray.setChecked(bool(SV.settings().get("close_to_tray", True)))
+        self.chk_auto.setChecked(autostart.is_enabled()); self.chk_auto.setEnabled(autostart.available); self.chk_sleep.setChecked(bool(SV.settings().get("sleep_guard", True))); self.chk_tray.setChecked(bool(SV.settings().get("close_to_tray", False)))
         self.chk_auto.toggled.connect(lambda on: self.note("자동 시작 " + ("켬" if autostart.set(on) else "끔"))); self.chk_sleep.toggled.connect(self.toggle_sleep); self.chk_tray.toggled.connect(lambda on: SV.set_setting("close_to_tray", bool(on)))
         for c in (self.chk_auto, self.chk_sleep, self.chk_tray): lay.addWidget(c)
         self.note_lbl = label("", 9.5, color=T.WAIT); lay.addWidget(self.note_lbl); self.refresh()

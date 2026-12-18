@@ -5154,6 +5154,31 @@
       "from": "overlay:web_transport_v0750",
       "kind": "import_or_dynamic_import",
       "to": "overlay:net_diag_v0720"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:gmo_stale_book_v0332"
+    },
+    {
+      "from": "overlay:gmo_stale_book_v0332",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_gmo_runtime"
+    },
+    {
+      "from": "overlay:gmo_stale_book_v0332",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:missed_buy_audit_v0330"
+    },
+    {
+      "from": "overlay:gmo_stale_book_v0332",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:rest_book_confirm_v0580"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:gmo_stale_book_v0332"
     }
   ],
   "explanation": "Static AST/text inventory; actual dynamically wired dependencies must be reviewed against docs/artitrade/dependency_graph.json.",
@@ -6175,6 +6200,7 @@
         "gmo_ledger_fix_v146",
         "gmo_partial_entry_v094",
         "gmo_resting_tp_v0560",
+        "gmo_stale_book_v0332",
         "hashlib",
         "hmac",
         "json",
@@ -6274,26 +6300,26 @@
       ],
       "monkeypatches": [
         {
-          "line": 307,
+          "line": 316,
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2806,
+          "line": 2815,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2807,
+          "line": 2816,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3078,
+          "line": 3087,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "269018a90ef8051830e121ad1e80c50f775c9923a0aeb727c34e2d98b3ccb253"
+      "sha256": "dc2e9399c39126ddca6162351a4bb772bb987f3371dbad91c5b1873d2aafff1f"
     },
     {
       "defined_classes": [],
@@ -7592,6 +7618,54 @@
     },
     {
       "defined_classes": [
+        "TapQueue"
+      ],
+      "defined_functions": [
+        "__init__",
+        "__len__",
+        "_background",
+        "_memo",
+        "_refresh",
+        "_set_native_priority",
+        "_stat_key",
+        "_try_calendar",
+        "_try_tap",
+        "drain",
+        "handler",
+        "in_session",
+        "index",
+        "install",
+        "patch_calendar",
+        "patch_spread_tap",
+        "put",
+        "run",
+        "stats",
+        "stock_message",
+        "sweep",
+        "wanted_priority"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:feed_cpu_diet_v0331",
+      "imports": [
+        "__future__",
+        "collections",
+        "ctypes",
+        "d_gmo_runtime",
+        "os",
+        "pathlib",
+        "spread_blackbox_v0104",
+        "sys",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "db5d8b4924d3745c51c66e88a73308e9942c5334a6a7c4504ec7e68aa3b2a508"
+    },
+    {
+      "defined_classes": [
         "PriorityFeedQueue"
       ],
       "defined_functions": [
@@ -8151,6 +8225,39 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "9cae705b55a3d9ce82d6293d98efe10004d45b744747ea4c0c709c4711694326"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_age_seconds",
+        "_background",
+        "_history",
+        "exchange_stamp_is_fresh",
+        "install",
+        "on_live_tick",
+        "patch_service",
+        "rescue",
+        "stats"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:gmo_stale_book_v0332",
+      "imports": [
+        "__future__",
+        "d_gmo_runtime",
+        "datetime",
+        "missed_buy_audit_v0330",
+        "os",
+        "pathlib",
+        "rest_book_confirm_v0580",
+        "threading",
+        "time",
+        "types"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "bdc1139471eb5f197da447740fb13690ecf39ecac325703b737243ed6d113bb0"
     },
     {
       "defined_classes": [
@@ -10011,42 +10118,42 @@
       ],
       "monkeypatches": [
         {
-          "line": 1733,
+          "line": 1742,
           "target": "d_upbit.CoinLedger._buy"
         },
         {
-          "line": 1757,
+          "line": 1766,
           "target": "stock_ma_engine.StockMAService.on_tick"
         },
         {
-          "line": 1827,
+          "line": 1836,
           "target": "d_live.LivePaperRunner._new_tick"
         },
         {
-          "line": 1858,
+          "line": 1867,
           "target": "core.Runtime.start"
         },
         {
-          "line": 1866,
+          "line": 1875,
           "target": "core.Runtime.stop"
         },
         {
-          "line": 1878,
+          "line": 1887,
           "target": "core.Runtime.snapshot"
         },
         {
-          "line": 1885,
+          "line": 1894,
           "target": "core.Runtime.hub_records"
         },
         {
-          "line": 1851,
+          "line": 1860,
           "target": "stock_ma_engine._connect"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_runtime_v043.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ab2f6d1dadad8d64f118f489310183fdb1b246786a9b1d15f2f434ec8b848fe2"
+      "sha256": "8a0fb43143061cc70f140a08d5e370386f73948862163684c456a502b3c9fb58"
     },
     {
       "defined_classes": [
@@ -10236,6 +10343,46 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "279e68097e3ceedbafec75bd1cbfb23df138495031495100e2bfdec33c412ae0"
+    },
+    {
+      "defined_classes": [
+        "JitLatest"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_age",
+        "_gmo_loop",
+        "_wrap_scan",
+        "_wrap_store",
+        "audit_dir",
+        "ensure_installed",
+        "get",
+        "gmo_rows",
+        "make_verifier",
+        "record_scan_skip",
+        "scan_once",
+        "start_gmo_tail",
+        "stats",
+        "verify",
+        "write"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:missed_buy_audit_v0330",
+      "imports": [
+        "__future__",
+        "datetime",
+        "json",
+        "pathlib",
+        "repair_backup_v0850",
+        "rest_book_confirm_v0580",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "11f33b487f312faf74d64475b68c129e713659b5899c3394e262ef2680811895"
     },
     {
       "defined_classes": [],
@@ -11094,6 +11241,7 @@
       "defined_classes": [],
       "defined_functions": [
         "_history",
+        "_history_live",
         "_snapshot_gate",
         "_stamp",
         "audit",
@@ -11105,15 +11253,18 @@
       "imports": [
         "__future__",
         "collections",
+        "copy",
         "datetime",
         "math",
-        "new_legacy_1118_policy"
+        "new_legacy_1118_policy",
+        "threading",
+        "time"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/preload_audit_v016.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "965b990bcfc75f92659b7e0ca7f174a9f80ace997b7436eced490ca86e45ff2b"
+      "sha256": "3306a9203ff6f3d705a09f21abfbcb3f238331e32ed063ad8f25f30cecef8adc"
     },
     {
       "defined_classes": [],
@@ -11346,46 +11497,6 @@
       "sha256": "b23e0ccd97902a81a6b6b27f53eff9d82430f98eff544d4b41654fe2fd75c5a8"
     },
     {
-      "defined_classes": [
-        "JitLatest"
-      ],
-      "defined_functions": [
-        "__init__",
-        "_age",
-        "_gmo_loop",
-        "_wrap_scan",
-        "_wrap_store",
-        "audit_dir",
-        "ensure_installed",
-        "get",
-        "gmo_rows",
-        "make_verifier",
-        "record_scan_skip",
-        "scan_once",
-        "start_gmo_tail",
-        "stats",
-        "verify",
-        "write"
-      ],
-      "dynamic_imports": [],
-      "id": "overlay:missed_buy_audit_v0330",
-      "imports": [
-        "__future__",
-        "datetime",
-        "json",
-        "pathlib",
-        "repair_backup_v0850",
-        "rest_book_confirm_v0580",
-        "threading",
-        "time"
-      ],
-      "monkeypatches": [],
-      "name": "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
-      "origin": "overlay",
-      "parse_status": "OK",
-      "sha256": "11f33b487f312faf74d64475b68c129e713659b5899c3394e262ef2680811895"
-    },
-    {
       "defined_classes": [],
       "defined_functions": [
         "_at_stock_impl",
@@ -11466,7 +11577,9 @@
       "sha256": "d3266c80b90ae93a93e55d117641c3d6dd01e8ee1c17ca82e8f1b9e3ba2d98aa"
     },
     {
-      "defined_classes": [],
+      "defined_classes": [
+        "_Counters"
+      ],
       "defined_functions": [
         "_loop",
         "_path",
@@ -11489,10 +11602,12 @@
         "__future__",
         "android_live_bridge",
         "collections",
+        "ctypes",
         "datetime",
         "feed_cpu_diet_v0331",
         "feed_priority_v105",
         "gc",
+        "gmo_stale_book_v0332",
         "json",
         "os",
         "pathlib",
@@ -11505,7 +11620,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "498864b5329df3f7167fc83ac0faccdeb0ee7bb61f964ff4b35f1b88a842a896"
+      "sha256": "81a09db1fb770a96c4503a7c49ef28cc46edd2bb885a9878d1d5284e01d354d9"
     },
     {
       "defined_classes": [
@@ -11913,7 +12028,8 @@
     },
     {
       "defined_classes": [
-        "_AsyncioProxy"
+        "_AsyncioProxy",
+        "_WebsocketsProxy"
       ],
       "defined_functions": [
         "__getattr__",
@@ -11927,7 +12043,9 @@
         "_wrap_observation",
         "_write_line",
         "arm_fast_reconnect",
+        "connect",
         "consume_fast_delay",
+        "disconnect_cause",
         "health",
         "in_hours",
         "in_hours_wide",
@@ -11935,6 +12053,7 @@
         "observe",
         "open_buys",
         "pressure",
+        "record_disconnect",
         "sample",
         "shed",
         "wait_calm",
@@ -11958,7 +12077,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/stock_feed_resilience_v0450.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "13f2f556b6a53bc81b6ec8b0bd64f412a35f9fd6ce83969525a129141cb2bd38"
+      "sha256": "6fee0d7229f4473871e4c4282c5c5556d843ec6b2db651d3b1987be669f9d40b"
     },
     {
       "defined_classes": [
@@ -16201,24 +16320,6 @@
       "sha256": "3bb1ba6d1b750323cf75fec2d95c1b4747a4b657b5e3bbda63d821e926cda712"
     },
     {
-      "id": "java:HoldSessions",
-      "imports": [
-        "java.time.DayOfWeek",
-        "java.time.Instant",
-        "java.time.LocalDate",
-        "java.time.ZoneId",
-        "java.time.format.DateTimeFormatter",
-        "java.util.Arrays",
-        "java.util.HashSet",
-        "java.util.Set"
-      ],
-      "name": "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
-      "origin": "java",
-      "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
-      "references": [],
-      "sha256": "509483aaccfe2c53e9eb22e53bfb5c746332c07d7b64b41ed32c56f032f980f5"
-    },
-    {
       "id": "java:HoldingsOverviewUi",
       "imports": [
         "android.animation.ValueAnimator",
@@ -16246,6 +16347,24 @@
         "PremiumUi"
       ],
       "sha256": "54dbd666d7e89bae4d884a2871b9f701b535c39e7e5fc3ead6333e0328850168"
+    },
+    {
+      "id": "java:HoldSessions",
+      "imports": [
+        "java.time.DayOfWeek",
+        "java.time.Instant",
+        "java.time.LocalDate",
+        "java.time.ZoneId",
+        "java.time.format.DateTimeFormatter",
+        "java.util.Arrays",
+        "java.util.HashSet",
+        "java.util.Set"
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/HoldSessions.java",
+      "origin": "java",
+      "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
+      "references": [],
+      "sha256": "509483aaccfe2c53e9eb22e53bfb5c746332c07d7b64b41ed32c56f032f980f5"
     },
     {
       "id": "java:HubServer",
@@ -16424,17 +16543,6 @@
       "sha256": "ef9f1effa8e8613f58dd6157b0fc574e199866e7cbd9c4801c4d6baf74bc331b"
     },
     {
-      "id": "java:MaWaitBridgeV0770",
-      "imports": [
-        "android.content.Context"
-      ],
-      "name": "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MaWaitBridgeV0770.java",
-      "origin": "java",
-      "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
-      "references": [],
-      "sha256": "f1c3a3c2ac7187ffcf821c2d854142377742104d1e978defc911d5715be41ddc"
-    },
-    {
       "id": "java:MainActivity",
       "imports": [
         "android.app.Activity",
@@ -16527,6 +16635,17 @@
         "SignedMarketScore"
       ],
       "sha256": "a11f81863517b3fb3e614426b385493b0a324127cf84f55b602794a39c47e8ef"
+    },
+    {
+      "id": "java:MaWaitBridgeV0770",
+      "imports": [
+        "android.content.Context"
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/java/com/artitrade/mobile/MaWaitBridgeV0770.java",
+      "origin": "java",
+      "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
+      "references": [],
+      "sha256": "f1c3a3c2ac7187ffcf821c2d854142377742104d1e978defc911d5715be41ddc"
     },
     {
       "id": "java:MigrationJournalIO",
@@ -17286,61 +17405,13 @@
       "reference_semantics": "TEXTUAL_REFERENCE_NOT_RUNTIME_PROOF",
       "references": [],
       "sha256": "7b76a1173de4487cc9ebd8f2a0647bc2a3990df631d98e9efe00e1ffd406d4b7"
-    },
-    {
-      "defined_classes": [
-        "TapQueue"
-      ],
-      "defined_functions": [
-        "__init__",
-        "__len__",
-        "_background",
-        "_memo",
-        "_refresh",
-        "_set_native_priority",
-        "_stat_key",
-        "_try_calendar",
-        "_try_tap",
-        "drain",
-        "handler",
-        "in_session",
-        "index",
-        "install",
-        "patch_calendar",
-        "patch_spread_tap",
-        "put",
-        "run",
-        "stats",
-        "stock_message",
-        "sweep",
-        "wanted_priority"
-      ],
-      "dynamic_imports": [],
-      "id": "overlay:feed_cpu_diet_v0331",
-      "imports": [
-        "__future__",
-        "collections",
-        "ctypes",
-        "d_gmo_runtime",
-        "os",
-        "pathlib",
-        "spread_blackbox_v0104",
-        "sys",
-        "threading",
-        "time"
-      ],
-      "monkeypatches": [],
-      "name": "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
-      "origin": "overlay",
-      "parse_status": "OK",
-      "sha256": "db5d8b4924d3745c51c66e88a73308e9942c5334a6a7c4504ec7e68aa3b2a508"
     }
   ],
   "schema": "ARTITRADE_FULL_SOURCE_GRAPH_V007",
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 212,
-    "total_nodes": 351
+    "overlay_python_files": 213,
+    "total_nodes": 352
   }
 }

@@ -158,6 +158,7 @@ class Coordinator:
         # One diagnostic per source/bar/window, not every 200ms precheck poll.
         self._v078_missing_trade_seen=set()
         self._last_closed={}
+        self._max_end_memo={}   # 0.3.32: key -> (the history list object it was measured on, newest bar end); a history is only ever replaced as a whole list
         self._prechecked={}
         self._v074_window_seen=set()
         self._ordered=set()
@@ -674,9 +675,9 @@ class Coordinator:
         """
         now=dt.datetime.now(mt.KST)
         with self.lock:
-            histories=[(key,list(rows)) for key,rows in self._history.items()
+            histories=[(key,list(rows),rows) for key,rows in self._history.items()
                        if key[0]==market]
-        for key,rows in histories:
+        for key,rows,source in histories:
             _,code,frame=key
             if len(rows)<21:continue
             # Both stock/coin strategy workers may register BUYs in
@@ -687,7 +688,15 @@ class Coordinator:
                 virtual_snapshot=tuple(self._virtual.items())
             # Candidate history can remain cached for minutes. Avoid 400
             # unnecessary file transactions per scheduling cycle.
-            if (self._last_closed.get(key)==max(x["end"] for x in rows)
+            # 0.3.32: the newest bar end of an unchanged history list is measured once (identical value, same
+            # freshness: a replaced history is a different list object and is measured again at once).
+            memo=self._max_end_memo.get(key)
+            if memo is not None and memo[0] is source:
+                newest=memo[1]
+            else:
+                newest=max(x["end"] for x in rows)
+                self._max_end_memo[key]=(source,newest)
+            if (self._last_closed.get(key)==newest
                 and not any(p.market==market and p.symbol==code and
                             p.frame==frame and (not p.__dict__.get("bar_finalized")
                                 or p.last_closed_bar!=rows[-1]["end"].isoformat())
