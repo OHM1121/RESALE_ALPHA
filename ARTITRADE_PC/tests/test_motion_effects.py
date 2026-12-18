@@ -33,7 +33,7 @@ class Motion(unittest.TestCase):
         from PySide6 import QtWidgets
         from artitrade_pc.ui import motion_effects as ME
         host = QtWidgets.QWidget(); lay = QtWidgets.QVBoxLayout(host); kids = [QtWidgets.QLabel(str(i)) for i in range(15)]; [lay.addWidget(k) for k in kids]; host.show(); self.assertEqual(ME.entrance(host), 12)
-        self.wait(30); started = [k for k in kids[:12] if isinstance(k.graphicsEffect(), ME.MotionEffect)]; self.assertGreaterEqual(len(started), 8); self.assertTrue(all(k.graphicsEffect() is None for k in kids[12:]))
+        started = [k for k in kids[:12] if isinstance(k.graphicsEffect(), ME.MotionEffect)]; self.assertGreaterEqual(len(started), 8); self.assertTrue(all(k.graphicsEffect() is None for k in kids[12:]))
         self.wait(26 * 12 + 220 + 150)
         for _ in range(200):   # 0.3.30: wall-clock animations finish late when the CI machine is loaded: poll instead of one fixed delay
             if all(k.graphicsEffect() is None for k in kids): break
