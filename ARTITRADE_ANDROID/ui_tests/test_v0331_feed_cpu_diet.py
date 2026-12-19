@@ -185,7 +185,20 @@ class SpreadTap(unittest.TestCase):
 
 
 class Priorities(unittest.TestCase):
+    def setUp(self):
+        self._lower = F.LOWER_ENABLED
+
+    def tearDown(self):
+        F.LOWER_ENABLED = self._lower
+
+    def test_research_threads_are_not_lowered_by_default_v0335(self):
+        F.LOWER_ENABLED = False
+        self.assertEqual(F.wanted_priority("ARTITRADE_V108_SHORT_SHADOW"), 0)
+        self.assertEqual(F.wanted_priority("spread-blackbox-quotes"), 0)
+        self.assertEqual(F.wanted_priority("ARTITRADE_V071_WS_ORDERED_RECEIVER"), 1, "feed threads keep their raise")
+
     def test_names_map_to_levels(self):
+        F.LOWER_ENABLED = True
         for name in ("ARTITRADE_V108_SHORT_SHADOW", "artitrade-v053-postsale-research", "artitrade-research-evidence-audit", "artitrade-ai-evidence-v040",
                      "ma-signal-audit", "ARTITRADE_V0890_MT_HISTORY_DERIVE", "ARTITRADE_D_DIAGNOSTICS_ONLY", "ARTITRADE_V0331_FEED_TAP"):
             self.assertEqual(F.wanted_priority(name), -1, name)
@@ -196,6 +209,7 @@ class Priorities(unittest.TestCase):
             self.assertEqual(F.wanted_priority(name), 0, name)
 
     def test_sweep_sets_each_thread_once_and_counts_failures(self):
+        F.LOWER_ENABLED = True
         for k in ("raised", "lowered", "prio_errors"):
             F._STATE[k] = 0
         set_calls = []

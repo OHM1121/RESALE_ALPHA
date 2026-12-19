@@ -555,6 +555,8 @@ class SwapFundingInOpenPnlAndDisplay(unittest.TestCase):
         import coin_book_gate_v0690 as CBG
 
         self.assertGreaterEqual(CBG.TTL_SECONDS, 5.0)
+        old_async, CBG.ASYNC_REFRESH = CBG.ASYNC_REFRESH, False   # 0.3.35: the refresh runs off the book thread; this checks the read itself
+        self.addCleanup(setattr, CBG, "ASYNC_REFRESH", old_async)
         now_t = [100.0]
         calls = [0]
 

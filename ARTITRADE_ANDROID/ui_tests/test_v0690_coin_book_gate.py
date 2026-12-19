@@ -36,7 +36,17 @@ class FakeLedger:
         return connection
 
 
-class Cache(unittest.TestCase):
+class _Direct(unittest.TestCase):
+    """The direct-read rules (what a refresh computes); 0.3.35 runs the refresh off the book thread, tested in AsyncRefresh."""
+    def setUp(self):
+        self._async = gate.ASYNC_REFRESH
+        gate.ASYNC_REFRESH = False
+
+    def tearDown(self):
+        gate.ASYNC_REFRESH = self._async
+
+
+class Cache(_Direct):
     def test_open_markets_only_and_cached_for_a_short_time(self):
         with tempfile.TemporaryDirectory() as root:
             ledger = FakeLedger(str(Path(root) / "a.db"), held=("KRW-BTC", "KRW-ETH"))
@@ -60,7 +70,7 @@ class Cache(unittest.TestCase):
         self.assertFalse(gate.nobody_holds(broken, "KRW-XRP"), "unknown: the full work is done as before")
 
 
-class Invalidation(unittest.TestCase):
+class Invalidation(_Direct):
     def test_a_book_that_filled_something_makes_the_next_book_read_the_list_again(self):
         with tempfile.TemporaryDirectory() as root:
             ledger = FakeLedger(str(Path(root) / "a.db"), held=())
@@ -77,6 +87,50 @@ class Invalidation(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "app/src/main/python"
         for name in ("ma_v067_coin_runtime.py", "reference_1118_runtime.py", "coin_partial_entry_v094.py"):
             self.assertIn("invalidate", (root / name).read_text("utf8"), name)
+
+
+class AsyncRefresh(unittest.TestCase):
+    """0.3.35 (GEM R-2): the book thread never reads the ledger; fail open after invalidate, aged lists while a refresh runs."""
+    def _wait(self, cond, secs=3.0):
+        import time as _t
+        end = _t.monotonic() + secs
+        while not cond() and _t.monotonic() < end:
+            _t.sleep(0.02)
+        return cond()
+
+    def test_first_book_does_the_full_work_and_the_refresh_runs_elsewhere(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
+            ledger = FakeLedger(str(Path(root) / "a.db"), held=("KRW-BTC",))
+            caller = threading.get_ident()
+            seen = []
+            orig = ledger.connect
+            def connect():
+                seen.append(threading.get_ident())
+                return orig()
+            ledger.connect = connect
+            self.assertFalse(gate.nobody_holds(ledger, "KRW-XRP"), "nothing known yet: the full work is done")
+            self.assertTrue(self._wait(lambda: getattr(ledger, "_v0690_state", None) is not None))
+            self.assertNotIn(caller, seen, "the ledger was read on the refresh thread, not on the book thread")
+            self.assertTrue(gate.nobody_holds(ledger, "KRW-XRP"))
+            self.assertFalse(gate.nobody_holds(ledger, "KRW-BTC"))
+            gate.invalidate(ledger)
+            self.assertFalse(gate.nobody_holds(ledger, "KRW-XRP"), "after a fill the book is processed until the list is read again")
+            self.assertTrue(self._wait(lambda: getattr(ledger, "_v0690_state", None) is not None))
+
+    def test_aged_lists_are_used_while_the_refresh_runs(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
+            ledger = FakeLedger(str(Path(root) / "a.db"), held=("KRW-BTC",))
+            gate._refresh_state(ledger, 0.0)
+            ledger._v0690_state = (0.0,) + ledger._v0690_state[1:]
+            ledger._v0690_open_symbols = (0.0, ledger._v0690_open_symbols[1])
+            caller, seen, orig = threading.get_ident(), [], ledger.connect
+            def connect():
+                seen.append(threading.get_ident())
+                return orig()
+            ledger.connect = connect
+            self.assertTrue(gate.nobody_holds(ledger, "KRW-XRP"), "the aged list answers at once")
+            self.assertTrue(self._wait(lambda: len(seen) > 0))
+            self.assertNotIn(caller, seen, "no read on the book thread")
 
 
 class Sites(unittest.TestCase):

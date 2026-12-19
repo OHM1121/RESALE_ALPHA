@@ -233,21 +233,52 @@ def _writer():
             _STATE["errors"] += 1
 
 
+class _QuoteRing:
+    """0.3.35 (GEM R-1): the Upbit book thread hands quotes over without taking a lock. queue.Queue.put_nowait takes the queue mutex; the
+    consumer below runs at low priority, so while it held that mutex the book thread waited (25 books: 1,463-2,974 ms, 2026-12-19). deque
+    append / popleft are atomic in CPython; the size limit and the dropped count stay as before (Full -> counted, never blocks)."""
+    def __init__(self, maxsize):
+        self._d = collections.deque()
+        self.maxsize = int(maxsize)
+
+    def put_nowait(self, item):
+        if len(self._d) >= self.maxsize:
+            raise queue.Full
+        self._d.append(item)
+
+    def get_nowait(self):
+        try:
+            return self._d.popleft()
+        except IndexError:
+            raise queue.Empty
+
+    def get(self, poll=0.05):
+        while True:
+            try:
+                return self._d.popleft()
+            except IndexError:
+                time.sleep(poll)
+
+    def qsize(self):
+        return len(self._d)
+
+
 def _quote_worker():
     qq = _STATE["quote_queue"]
     while True:
         item = qq.get()
-        try:
-            with _LOCK:
-                push_quote(*item)
-                for _ in range(63):
-                    try:
-                        nxt = qq.get_nowait()
-                    except queue.Empty:
-                        break
-                    push_quote(*nxt)
-        except Exception:
-            _STATE["errors"] += 1
+        batch = [item]
+        for _ in range(63):
+            try:
+                batch.append(qq.get_nowait())
+            except queue.Empty:
+                break
+        for one in batch:                        # 0.3.35: the lock is held per quote, not for 64 (on_trade on the feed thread waits for it)
+            try:
+                with _LOCK:
+                    push_quote(*one)
+            except Exception:
+                _STATE["errors"] += 1
 
 
 def start(root):
@@ -260,7 +291,7 @@ def start(root):
         return False
     _STATE["root"] = Path(root)
     _STATE["queue"] = queue.Queue(maxsize=QUEUE_MAX)
-    _STATE["quote_queue"] = queue.Queue(maxsize=4096)
+    _STATE["quote_queue"] = _QuoteRing(4096)
     t = threading.Thread(target=_writer, name="spread-blackbox-v0104", daemon=True)
     t.start()
     qt = threading.Thread(target=_quote_worker, name="spread-blackbox-quotes", daemon=True)

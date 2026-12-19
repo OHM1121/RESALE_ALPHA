@@ -8,6 +8,7 @@ Fix: those three layers first ask a tiny cache - the markets that have an OPEN p
 """
 from __future__ import annotations
 
+import collections
 import threading
 import time
 
@@ -63,12 +64,58 @@ def _refresh_state(ledger, stamp, clock=time.monotonic):
     return state
 
 
+# 0.3.35 (GEM R-2): the Upbit book thread no longer reads the ledger. On 2026-12-19 09:37 25 books took 2,874 ms inside this read.
+# A refresh is asked for and done by ARTITRADE_V0335_BOOK_GATE_REFRESH; meanwhile the book thread uses
+#   - the previous lists when they only aged past the TTL (every fill / candidate record invalidates, so the lists are still exact), or
+#   - None when they were invalidated (callers then do the full work - fail open, exactly the behaviour before 0.6.9: nothing is skipped).
+# Tests and replays that pass `now` keep the direct read.
+ASYNC_REFRESH = True
+_REQ = collections.deque()
+_PENDING = set()
+_WORKER = {"thread": None, "done": 0, "errors": 0}
+
+
+def _refresh_loop(poll=0.05):
+    while True:
+        try:
+            ledger = _REQ.popleft()
+        except IndexError:
+            time.sleep(poll)
+            continue
+        _PENDING.discard(id(ledger))
+        try:
+            _refresh_state(ledger, time.monotonic())
+            _WORKER["done"] += 1
+        except Exception:
+            _WORKER["errors"] += 1
+
+
+def _ask_refresh(ledger):
+    if id(ledger) in _PENDING:
+        return
+    _PENDING.add(id(ledger))
+    _REQ.append(ledger)
+    if _WORKER["thread"] is None:
+        with _LOCK:
+            if _WORKER["thread"] is None:
+                t = threading.Thread(target=_refresh_loop, name="ARTITRADE_V0335_BOOK_GATE_REFRESH", daemon=True)
+                _WORKER["thread"] = t
+                t.start()
+
+
+def stats():
+    return {"async": ASYNC_REFRESH, "refreshed": _WORKER["done"], "errors": _WORKER["errors"], "waiting": len(_REQ)}
+
+
 def _get_state(ledger, now=None):
     clock = time.monotonic if now is None else now
     stamp = clock()
     st = getattr(ledger, "_v0690_state", None)
     if st is not None and 0.0 <= stamp - st[0] < TTL_SECONDS:
         return st
+    if ASYNC_REFRESH and now is None:
+        _ask_refresh(ledger)
+        return st                                   # aged lists, or None after invalidate()
     return _refresh_state(ledger, stamp, clock=clock)
 
 
@@ -79,7 +126,7 @@ def open_symbols(ledger, now=None):
     cache = getattr(ledger, "_v0690_open_symbols", None)
     if cache is not None and 0.0 <= stamp - cache[0] < TTL_SECONDS:
         return cache[1]
-    st = _refresh_state(ledger, stamp, clock=clock)
+    st = _get_state(ledger, now)
     return None if st is None else st[1]
 
 

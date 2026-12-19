@@ -36,6 +36,8 @@ class BoostTest(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
 
     def test_low_priority_diagnostics_holder_is_boosted_and_restored_to_its_level(self):
+        old, fd.LOWER_ENABLED = fd.LOWER_ENABLED, True              # 0.3.35: lowering is off by default; the restore rule itself is unchanged
+        self.addCleanup(setattr, fd, "LOWER_ENABLED", old)
         self.assertEqual(self.step(12, 1.5, 5.0), "boosted")
         self.assertEqual(self.step(None, 0.0, 0.0), "restored")
         self.assertEqual(self.calls[-1], (102, fd.BELOW_NORMAL))               # back to the level its name asks for

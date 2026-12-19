@@ -128,8 +128,7 @@ class TapQueue:
             except IndexError:
                 pass
         items.append(item)
-        _STATE["tap_in"] += 1
-        self._event.set()
+        _STATE["tap_in"] += 1                     # 0.3.35: no Event.set() here - it takes the event's lock on the Kiwoom receiving thread
 
     def drain(self):
         """Handle everything waiting now (the worker loop and the tests call this)."""
@@ -146,11 +145,10 @@ class TapQueue:
                 _STATE["tap_errors"] += 1
             n += 1
 
-    def run(self):
+    def run(self, poll=0.05):
         while True:
-            self._event.wait()
-            self._event.clear()
-            self.drain()
+            if not self.drain():
+                time.sleep(poll)
 
     def __len__(self):
         return len(self._items)
@@ -181,9 +179,14 @@ def patch_spread_tap(module, start_worker=True):
 
 
 # ------------------------------------------------------------------ 3. thread priorities (Windows)
+# 0.3.35 (GEM R-3): research / record threads are no longer put below normal. They share locks with the feed threads (the blackbox quote
+# hand-over, the tap event); a low-priority holder that the busy CPU does not schedule made the feed thread wait behind it (priority inversion).
+LOWER_ENABLED = False
+
+
 def wanted_priority(name):
     low = str(name or "").lower()
-    if any(part in low for part in LOWER):
+    if LOWER_ENABLED and any(part in low for part in LOWER):
         return BELOW_NORMAL
     if any(part in low for part in HIGHER):
         return ABOVE_NORMAL
