@@ -118,3 +118,10 @@ Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
   (2026-06 -858,000, 2026-12 -103,000), no signal in 2026-02 and 2026-09, worst trade -40.5 %. +4 % version: +3,851,271 won, win 93 %, same months.
 * Current-like rule (multiple 2.5, both buyers, 20-day veto, limit at the close, +4 %, D+16): -677,316 won, 8 / 20 months >= 100,000, 8 negative.
 * Limits: daily candles; codes = today's flow table (delisted codes missing); 20 months; the monthly 100,000 won goal is not met in every month.
+
+## 13. November news orders with CC buy prices (GEM's own +3 % / +5 % uplift on the REAL KRX previous close, stop at GEM's distance, GEM's take_profit_pct) (`rev1219_news11_cc.py`)
+* Prices: 브리지텍 2,160 / stop 2,095, 금양그린파워 7,760 / 7,530, 넥사다이내믹스 4,855 / 4,710; the other three unchanged (GEM's close was right).
+* With the stop: 브리지텍 -1,866, 아이크래프트 -13,491 (+39,661 only in the re-rally case), 케이씨텍 +36,077, 금양 not filled (opened +17.0 %), 큐라티스 not filled
+  (never above its stop), 넥사 -12,370: total +8,350 won.
+* Same prices without a stop (target 50 % / trailing / next-day time stop only): +6,747, +37,402, +36,077, -16,033 (큐라티스 bought at the open 3,940), -29,553: total +34,640 won.
+* Only 2 of 6 orders reached GEM's target (아이크래프트 on 11-18, 케이씨텍 on 11-18); 4 of 5 stops were hit within the opening swing.
