@@ -213,6 +213,7 @@ def cpu_row(previous, current, seconds):
         row["news_runner"] = _nrn.stats()
     except Exception:
         pass
+    row["python"] = sys.version.split()[0]   # 0.3.35: which interpreter the running EXE uses (3.11 -> 3.14 switch)
     try:
         import sqlite_autoclose_v0334 as _sac                    # 0.3.34: which stores close their connections now
         row["sqlite_autoclose"] = _sac.stats()
