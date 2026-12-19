@@ -60,3 +60,23 @@ Live ledger: `ledger_summary.json` 2026-12-19 20:06 KST, EXE 0.3.37 (PAPER). Scr
 ## 8. GEM news directives 12-15 .. 12-18 (`rev1219_news_sim.py`, 5-minute KRX bars; 제너셈 from public minute closes)
 * As written all 5 TRADE directives are INVALID in the program (limit_price 0 -> 'orders[0].limit_price: below 1'): 0 trades.
 * With limit = previous close x 1.07 (the gap ceiling): 한화시스템 -8,781 won (stop), HD건설기계 +21,472 won (take profit + trailing), 제너셈 about -16,596 won (stop, 12-17 had already traded up to +22.8 % intraday), 삼성물산 -680 won (open, weekly hold to 12-25); 12-21 유진로봇 not yet traded. Sum -4,585 won on 4 directives (n tiny).
+
+## 9. Re-run with the CURRENT program rules, only the running frames, seed 2,000,000 won compounding, fees and slippage (owner 2026-12-19)
+Running scopes (strategy_pause_v0730.json): coin 스와핑, 마켓패닉, MA 30m + day; stock MA 30m, 수급매매, 종가베팅 (기준봉 retired, 마켓트렌드 left alone).
+* Price source fix: the program's daily candles (Kiwoom) and Naver's are the INTEGRATED price whose close is the NXT 20:00 last (HD건설기계 2026-12-07: 82,900 won), while the
+  rules use the KRX 15:30 close (82,000 won). The stock tests below use KRX-session daily prices (public Yahoo .KS/.KQ, close = KRX close) and the program's 5-minute bars.
+* Minute data: the program keeps broad 5-minute / 30-minute stock bars only from 2026-10 (1-minute bars are sparse); intraday-exact stock results cover 2026-10-01 .. 12-18.
+  Daily runs over 2025-2026 are shown with BOTH intrabar orders (low first / high first) because daily candles cannot order a target and a floor in the same day.
+* 수급매매 (`rev1219_gmo_sim.py`, selector + scoring imported unchanged, EWY condition, 60/25/15 ladder, resting first TP, staged exits, D+16, no stop; top 400 by KRX value):
+  5-minute 2026-10..12: 10 trades, 4 wins, -255,450 won (open +18,201); losses come from D+16 exits (-28.0 %, -24.6 %, -20.1 %, -13.8 %, -11.0 %).
+  Daily 2025-05..2026-12: -587,544 .. +492,824 won depending on the intrabar order (99-101 trades): undecidable with daily data, worst trade -28.7 %.
+* 종가베팅 (`rev1219_close_sim.py`, at_close_engine.evaluate CLOSE + POLICY; top 80 by value, market value >= 1조; book checks not replayable):
+  5-minute 2026-10..12: 68 trades, 43 % win, -308,033 won (33 stops); the live 12-16 KB금융 / 신한지주 trades are reproduced exactly (+0.97 % / +1.50 %).
+  Daily 2025-03..2026-12: -1,004,415 .. -1,568,770 won, 16-19 of 22 months negative. Gain capped at +0.97 % net, stops lose 2.2-5.5 % (gaps).
+* 코인 MA (`rev1219_coinma_sim.py`): 30m with the 1.5.8 BTC gate +242,708 won (457 trades, 59 % win, 3 of 10 active months negative; 2025 +33,043 / 2026 +209,665 won;
+  the gate thresholds were fitted on this same history on 2026-12-12, so this is in-sample); day frame -871,789 won (180 trades, 13 of 22 months negative, 41 x -15 % stops).
+* 주식 MA 30m (`rev1219_stockma_sim.py`, 2026-10..12): 327 trades, 62 % win, -43,941 won (open +22,629): about break-even.
+* 마켓패닉 (`rev1219_panic_sim.py`, market_panic_engine_v159.scan unchanged, 패닉 + REL): +840,298 won (open -44,443), 95 trades, 7 of 17 active months negative,
+  max fall 15.5 %; 패닉 77 trades +845,547 won, REL 18 trades -5,249 won. AG's -3 % / -5 % stop: +640,629 / +345,561 won (worse). REL off: +1,090,708 won but
+  2025 +608,049 / 2026 -357,639 won vs the base (not stable). FILL and the trend sleeve need 5-minute history: not replayed.
+* 스와핑 compounding (section 7): +25,528,059 won realised, open -3,769,937 won.
