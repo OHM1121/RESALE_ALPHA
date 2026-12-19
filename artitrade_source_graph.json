@@ -2023,6 +2023,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:gmo_held_quote_watch_v0338"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:gmo_immediate_buy_v145"
     },
     {
@@ -2733,6 +2738,11 @@
     {
       "from": "overlay:coin_partial_entry_v094",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_v067_coin_runtime"
+    },
+    {
+      "from": "overlay:coin_partial_entry_v094",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:ma_v067_policy"
     },
     {
@@ -3011,6 +3021,16 @@
       "to": "overlay:gmo_resting_tp_v0560"
     },
     {
+      "from": "overlay:gmo_held_quote_watch_v0338",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_gmo_runtime"
+    },
+    {
+      "from": "overlay:gmo_held_quote_watch_v0338",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_live"
+    },
+    {
       "from": "overlay:gmo_immediate_buy_v145",
       "kind": "import_or_dynamic_import",
       "to": "native:android_live_bridge"
@@ -3234,6 +3254,11 @@
       "from": "overlay:ma_bear_gate_v158",
       "kind": "import_or_dynamic_import",
       "to": "overlay:rr_size_v0340"
+    },
+    {
+      "from": "overlay:ma_clock_entry_v0790",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_upbit"
     },
     {
       "from": "overlay:ma_clock_entry_v0790",
@@ -4263,6 +4288,11 @@
     {
       "from": "overlay:news_runner_v0333",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:news_gdoc_reader_v0338"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:rest_book_confirm_v0580"
     },
     {
@@ -4759,6 +4789,11 @@
       "from": "overlay:runtime_diag_v104",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ma_clock_entry_v0790"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_v067_coin_runtime"
     },
     {
       "from": "overlay:runtime_diag_v104",
@@ -6282,6 +6317,7 @@
         "_closed_position_win_rate",
         "_coin_full",
         "_coin_research",
+        "_evidence_capture_gap_s",
         "_first_existing",
         "_frame_win_rate",
         "_gmo_fill_evidence",
@@ -6401,6 +6437,7 @@
         "gmo_entry_time_v036",
         "gmo_exec_link_v0410",
         "gmo_held_exit_v0550",
+        "gmo_held_quote_watch_v0338",
         "gmo_immediate_buy_v145",
         "gmo_ladder_repair_v105",
         "gmo_ledger_fix_v146",
@@ -6506,7 +6543,8 @@
         "urllib.parse",
         "uuid",
         "web_transport_v0750",
-        "ws_book_coalesce_v0230"
+        "ws_book_coalesce_v0230",
+        "zoneinfo"
       ],
       "monkeypatches": [
         {
@@ -6514,22 +6552,22 @@
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2849,
+          "line": 2871,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2850,
+          "line": 2872,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3121,
+          "line": 3143,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b476b7d5d9d20d7605093b0d9682dfb353e172c813bb09e41ddc2755c11e8e17"
+      "sha256": "16a2c69797f36a1e778ecbf4ec2d9a97439887136efa099a3fa1b2d8fb26deaa"
     },
     {
       "defined_classes": [],
@@ -7329,6 +7367,7 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_ma_entry_window_open",
         "book",
         "install",
         "rec_cand",
@@ -7348,6 +7387,7 @@
         "datetime",
         "decimal",
         "json",
+        "ma_v067_coin_runtime",
         "ma_v067_policy",
         "market_score_size_v0200",
         "math",
@@ -7358,14 +7398,14 @@
       ],
       "monkeypatches": [
         {
-          "line": 193,
+          "line": 208,
           "target": "cls.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/coin_partial_entry_v094.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9fb47b39aa36cedffd2700f3ba5b61d3cb104110b343db2f879141ac78b588ea"
+      "sha256": "89270645140bf0f7697eda4f813f69f871615143a2acd3c35bf93950ff52cf77"
     },
     {
       "defined_classes": [],
@@ -8345,6 +8385,52 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_day_reset",
+        "_loop",
+        "_new_stats",
+        "_new_tick",
+        "_now",
+        "_regular_session",
+        "_start_market_workers",
+        "annotate",
+        "check",
+        "classify",
+        "install",
+        "observe",
+        "reason_text",
+        "snapshot",
+        "write_state"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:gmo_held_quote_watch_v0338",
+      "imports": [
+        "__future__",
+        "d_gmo_runtime",
+        "d_live",
+        "datetime",
+        "json",
+        "pathlib",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [
+        {
+          "line": 185,
+          "target": "cls._new_tick"
+        },
+        {
+          "line": 205,
+          "target": "d_gmo_runtime.GMOService.snapshot"
+        }
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_held_quote_watch_v0338.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "c1418ac2872054a639a598e80d6956d8b5b83da80e5f9c6f382607b5d991d407"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_answer",
         "_planner",
         "fetch_book",
@@ -9008,16 +9094,22 @@
         "_loop",
         "_note_scan",
         "_push",
+        "_refresh_loop",
         "aligned_markets",
         "book_from_rest",
         "bridge_stream_alive",
         "clock_scan",
         "dec",
+        "ensure_refresh_started",
         "ensure_started",
+        "entry_universe",
         "last_trade_prices",
         "pending_markets",
         "push_pending",
+        "refresh_due",
+        "refresh_history",
         "scan_frames",
+        "stale_symbols",
         "stats",
         "with_tick"
       ],
@@ -9027,6 +9119,7 @@
       "id": "overlay:ma_clock_entry_v0790",
       "imports": [
         "__future__",
+        "d_upbit",
         "datetime",
         "decimal",
         "fresh_rule_v0680",
@@ -9040,7 +9133,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b24dd5914e2a14ff5017e78cf28692f5372a777fc7ab87e38edb161fc9f12465"
+      "sha256": "2e27227a1a79d37b38a7580d899b385227c24d3866f8d32f0cc22f4872410edd"
     },
     {
       "defined_classes": [],
@@ -9502,9 +9595,11 @@
         "book",
         "buy",
         "distinct_v067_stage",
+        "entry_window_open",
         "guarded",
         "init",
         "install",
+        "lane_stats",
         "scoped_sell",
         "verified_coin_tick",
         "verified_or_fail_closed_range"
@@ -9548,22 +9643,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1265,
+          "line": 1290,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1295,
+          "line": 1320,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1333,
+          "line": 1358,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "a3b9a06382da3f41601ef6952337c62b4b1bc20456dd6273e268c50f69966d42"
+      "sha256": "27647cb25c4013283eb6214de2c4bb277945620866dc8deb1283db86df3a419c"
     },
     {
       "defined_classes": [],
@@ -11004,6 +11099,61 @@
     },
     {
       "defined_classes": [
+        "H"
+      ],
+      "defined_functions": [
+        "_get",
+        "_post_form",
+        "_safe_name",
+        "_set",
+        "_token_path",
+        "access_token",
+        "do_GET",
+        "ensure_login_async",
+        "export_text",
+        "extract_json",
+        "list_directives",
+        "load_client",
+        "load_token",
+        "log_message",
+        "login",
+        "login_url",
+        "mirror_dir",
+        "pkce_pair",
+        "save_token",
+        "secrets_dir",
+        "status",
+        "sync",
+        "work"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_gdoc_reader_v0338",
+      "imports": [
+        "__future__",
+        "base64",
+        "datetime",
+        "hashlib",
+        "http.server",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "secrets",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request",
+        "webbrowser"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "bb6efbe50bd4194b96a949d06c7d58c50c6aa5fe62fbb3be35a819dd6d130b33"
+    },
+    {
+      "defined_classes": [
         "GuardResult"
       ],
       "defined_functions": [
@@ -11073,6 +11223,7 @@
         "kiwoom_rate_gate_v148",
         "news_directive_loader",
         "news_execution_bridge",
+        "news_gdoc_reader_v0338",
         "os",
         "pathlib",
         "rest_book_confirm_v0580",
@@ -11083,7 +11234,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9fd36ff80a8414cb92be3d32725ecd0dd628d3e156627d1f372cc87844f8f950"
+      "sha256": "dda91ca8930c541ab7873b102038d57db4874f4a288b83cfeef040b73ed9cc20"
     },
     {
       "defined_classes": [],
@@ -12076,6 +12227,7 @@
         "gmo_stale_book_v0332",
         "json",
         "ma_clock_entry_v0790",
+        "ma_v067_coin_runtime",
         "news_runner_v0333",
         "os",
         "pathlib",
@@ -12090,7 +12242,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "11271b205651feba899dee7768df94ba10d36bfbe0cad36644486932dd171bfd"
+      "sha256": "236b9e9c4f5d9720896bce0f7fe32d38b9bb06aecc6d6334e839ea58503d776e"
     },
     {
       "defined_classes": [
@@ -17940,7 +18092,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 220,
-    "total_nodes": 359
+    "overlay_python_files": 222,
+    "total_nodes": 361
   }
 }

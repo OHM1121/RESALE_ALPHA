@@ -3335,6 +3335,14 @@ except Exception as _held_exc:
         _core.__dict__.setdefault('_v0550_gmo_held_exit_error',repr(_held_exc)[:200])
     except Exception:
         pass
+try:
+    import gmo_held_quote_watch_v0338 as _gmo_held_quote_watch_v0338     # 0.3.38: a held position without usable quotes says so, with the reason
+    _gmo_held_quote_watch_v0338.install()
+except Exception as _quote_watch_exc:
+    try:
+        _core.__dict__.setdefault('_v0338_gmo_quote_watch_error',repr(_quote_watch_exc)[:200])
+    except Exception:
+        pass
 
 # 0.9.7 (#220): the ledger price of every OPEN coin position is refreshed from the live WebSocket / REST ticker price every few seconds (display valuation only).
 try:

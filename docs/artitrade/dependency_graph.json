@@ -532,7 +532,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/gmo_partial_entry_v094.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_ladder_repair_v105.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_immediate_buy_v145.py",
-        "ARTITRADE_ANDROID/app/src/main/python/gmo_ledger_fix_v146.py"
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_ledger_fix_v146.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_held_quote_watch_v0338.py"
       ],
       "depends_on": [
         "STOCK_FEED",

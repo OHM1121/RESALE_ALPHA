@@ -157,3 +157,12 @@ Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
 * Checks: exit neighbourhood (target 6-10, stop 0-20, hold 8-16, 2-3 slots) 160 / 160 positive, median +3,906,247; selection neighbourhood 179 / 192 positive, median +1,999,336;
   random stocks on the same dates median +537,626, max +5,413,825 (B beats all 200). Weak spot: the volume-ratio priority (multiple-priority +2,529,340, liquidity +4,036,572);
   3 slots +4,352,296. Honest expectation ~ the neighbourhood medians (+2.0 .. +3.9 million won over 20 months), not +7.07 million. 2 slots = half the equity per stock.
+
+## 17. RETRACTION of sections 12-16: the 수급 search used hindsight (2026-12-20; `rev1220_gmo_*.py`)
+* The program's `gmo_flow` table holds only codes that appeared in the rankings since collection began (2026-11-18, about 400 rows backfilled). Candidates AND the value rank
+  (<= 400) were computed inside those 853 codes, i.e. with knowledge of which stocks later became active.
+* Re-run on every listed common share (2,666; flows for 1,547 more codes from Naver; individual net equals Kiwoom, signal signs agree 97.9 %), rank over the whole market,
+  whole shares, open trades marked at the last close: 수급A +4,216,245 -> -1,103,840 won; 수급B +7,072,481 -> -305,017 won.
+* Walk-forward (13,680 configurations chosen on 2025 only): best 2025 config -> 2026 -1,542,269 won; top 100 median -260,271 won; all median -890,509 won; 7.7 % positive in both years.
+* Verdict: no 수급 rule is supported. Neither 수급A nor 수급B goes into the program. Still missing from the data: delisted stocks.
+* Future backtests of this strategy must use the point-in-time universe.
