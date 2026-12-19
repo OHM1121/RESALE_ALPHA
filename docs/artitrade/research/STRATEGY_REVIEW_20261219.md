@@ -90,3 +90,18 @@ Running scopes (strategy_pause_v0730.json): coin 스와핑, 마켓패닉, MA 30m
 * Account with simpler exits that daily candles can order (`rev1219_gmo_exit_variants.py`, same signals, ladder, 3 slots, compounding): hold to D+16 +493,874 won (60 trades, 45 % win);
   sell all at +4 % else D+16 +492,712 won (105 trades, 75 % win, 2025 +173,326 / 2026 +319,386, 2026-10..12 -201,875); +5 % +492,457 won; +7 % +268,626 won; worst trade -28.7 % (no stop).
   The current staged exit lies between -587,544 and +492,824 won on daily candles (section 9), so none of these is shown to be better; the loss in 2026-10..12 is in the signals, not the exit.
+
+## 11. GEM news directives of 2026-11 (v3 file, 21 sessions, 6 buy orders) on the program's news bridge rules (`rev1219_news11_sim.py`)
+Rules: buy 09:10 .. valid_until only when stop < price <= limit and price <= previous KRX close + 7 % (live quote's previous close); 50 % at entry x (1 + take_profit_pct)
+(target_price is NOT used by the program), 3 % trailing, stop_loss_price, time stop next calendar day 15:15. 5-minute bars exist only for 케이씨텍 / 금양그린파워; the others use
+KRX daily prices (Yahoo), intraday order shown both ways. Budget 400,000 won each, fee 0.015 %, tax 0.2 %.
+* 브리지텍 11-09: opened 2,075 (below the stop 2,130), bought 187 x 2,135 when it rose over the stop, closed 2,130 = stop: -1,851 won.
+* 아이크래프트 11-17: opened +19.9 % (6,510), fell to 5,500; bought 70 x 5,700 on the way down, low 5,500 under the stop 5,520: -13,491 won
+  (+39,661 won only if it re-rallied to +9.6 % between the buy and the low).
+* 케이씨텍 11-17 (5-minute): 5 x 73,300, 11-18 09:00 gap to 80,700: 50 % sale and trailing exit both at 80,700: +36,077 won.
+* 금양그린파워 11-23: GEM's previous close 9,260 won is wrong, the KRX close of 11-20 is 7,400 won; the stock opened +17.0 % and closed at the +30 % limit:
+  the +7 % chase ban blocks every buy (with GEM's wrong close it would have bought 9,430 and stopped out -5,940 won).
+* 큐라티스 11-23: opened 3,940, high 4,000, never above the stop 4,100: not bought.
+* 넥사다이내믹스 11-27: bought 82 x 4,850 at the open (+4.9 %), high 5,010, low 4,010: stop 4,795 = -5,415 won.
+* Total: +15,320 won on 4 buys (1 win), or +68,472 won in the 아이크래프트 re-rally case. GEM's previous close differs from KRX in 3 of 6 orders
+  (브리지텍 2,140 vs 2,105, 금양 9,260 vs 7,400, 넥사 4,710 vs 4,625); stops set 0.5-3 % under the limit sit inside the normal opening swing (4 of 5 buys hit the stop the same day).
