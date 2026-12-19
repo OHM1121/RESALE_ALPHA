@@ -14580,6 +14580,44 @@
       "ACTIVITY_UI": "hub_records still calls the capture (now a no-op inside the gap); screen data unchanged",
       "OTHER_GROUPS": "trading, feed, order and strategy groups do not read ANDROID_RESEARCH_OBSERVATIONS"
     }
+  },
+  {
+    "id": "NEWS-GDOC-READER-0338-01",
+    "issue": -19,
+    "family": "NEWS_TRADING_OVERLAY",
+    "found": "owner 2026-12-19: GEM can only save Google Docs; connect Google Drive read access so the engine reads the directives itself",
+    "category": "SILENT_SKIP",
+    "title": "뉴스매매 directives from Google Docs: Drive API (drive.readonly, OAuth desktop + PKCE) exports GEM's news directive documents into a local mirror scanned before the channel folder",
+    "evidence": "news_directive_loader returns UNREADABLE for every .gdoc (the body is not on the disk); CH_GEM_AG holds only .gdoc files from GEM; news_trading.sqlite3 tables all 0 rows; runtime_diag news_runner scans 0 (installed after Friday's window).",
+    "root": "The 0.3.33 overlay assumed GEM could write .json/.md into the channel; GEM's tool writes Google Docs only, so the engine had no readable input. R14: plan A Drive API read in the engine (no relay, no cost, one sign-in) vs plan B AG relay writing .json at 07:40 (AG out of usage until 12-22 23:00, depends on AG running) vs plan C Gemini API producing directives in the engine (key + cost, GEM workflow changes) - A chosen by the owner.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.38",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
+      "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0338_news_gdoc_reader.py"
+    ],
+    "data_touch": "New local files only: stock/news/gdoc_mirror/<directive name>.json|.md and _index.json (document id + modifiedTime). Secrets live outside the data root in %APPDATA%\\ARTITRADE\\secrets (client file from the owner, refresh token after sign-in). Nothing is written to Google Drive.",
+    "creates_files": true,
+    "nodes": [
+      "UI_RECORDS",
+      "STOCK_FEED"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0338_news_gdoc_reader.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0333_news_runner.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0333_news_directive_loader.py"
+    ],
+    "notes": "Needs the owner once: Google Cloud project, Drive API enabled, OAuth consent screen (publishing status In production so the refresh token does not expire after 7 days), Desktop OAuth client JSON saved as %APPDATA%\\ARTITRADE\\secrets\\google_oauth_client.json; the next engine start opens Google's sign-in page. UNVERIFIED until a real GEM document is read on the running EXE (runtime_diag news_runner.drive_status CONNECTED, mirror file, accepted > 0).",
+    "impact_reviewed": {
+      "STOCK_FEED": "news runner loop unchanged except the scan step; quotes, queue and exits untouched; the Drive call runs on the news thread every 10 min (07:50-15:20 weekdays), one list + exports of changed documents only",
+      "UI_RECORDS": "news rows come from the same bridge; runtime_diag news_runner gains drive_status",
+      "BACKUP": "folder walkers see the small mirror JSON files under stock/news; secrets are outside the data root and never exported",
+      "AI_RESEARCH": "does not read stock/news",
+      "OTHER_GROUPS": "no other strategy, ledger, vendor file or order path imports the new module"
+    }
   }
   ],
   "known_normal": [

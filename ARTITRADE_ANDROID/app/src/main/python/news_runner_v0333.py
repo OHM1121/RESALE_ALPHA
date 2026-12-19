@@ -39,7 +39,7 @@ STATUS_API, STATUS_PATH = "ka10100", "/api/dostk/stkinfo"
 BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
 
 _STATE = {"thread": None, "installed": False, "last_scan": 0.0, "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
-          "last_error": "", "folder_status": "", "codes": 0, "bridge_error": ""}
+          "last_error": "", "folder_status": "", "codes": 0, "bridge_error": "", "drive_status": ""}
 _LOCK = threading.Lock()
 
 
@@ -196,12 +196,27 @@ def run_once(bridge, runner, feeder, now, mono):
     if scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono):
         _STATE["last_scan"], _STATE["scan_day"] = mono, now.astimezone(KST).date().isoformat()
         folder = directive_dir()
+        today = now.astimezone(KST).date()
+        ledger = None
+        results = []
+        # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
+        try:
+            import news_gdoc_reader_v0338 as gdoc
+            mirror = gdoc.sync(Path(bridge.path).parent, now)
+            _STATE["drive_status"] = gdoc.status()["status"]
+        except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
+            mirror = None
+            _STATE["drive_status"] = "ERROR:" + type(exc).__name__
+        if mirror is not None and Path(mirror).is_dir():
+            ledger = loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
+            results += loader.scan_folder(mirror, ledger, today=today)
         if not folder.is_dir():
             _STATE["folder_status"] = "FOLDER_NOT_FOUND"
         else:
             _STATE["folder_status"] = "OK"
-            ledger = loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
-            results = loader.scan_folder(folder, ledger, today=now.astimezone(KST).date())
+            ledger = ledger or loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
+            results += loader.scan_folder(folder, ledger, today=today)
+        if ledger is not None:
             _STATE["scans"] += 1
             for res in results:
                 if getattr(res, "tradable", False) is True or (callable(getattr(res, "tradable", None)) and res.tradable()):
@@ -283,6 +298,11 @@ def install():
             root = getattr(rt, "root", None)
             if root is not None:
                 start(self, root)
+                try:                                              # 0.3.38: first start with a client file and no token opens Google's sign-in page once
+                    import news_gdoc_reader_v0338 as gdoc
+                    gdoc.ensure_login_async()
+                except Exception as exc:                          # noqa: BLE001
+                    _STATE["drive_status"] = "LOGIN_START:" + type(exc).__name__
         except Exception as exc:
             _STATE["last_error"] = "START:" + type(exc).__name__
 
@@ -291,4 +311,5 @@ def install():
 
 
 def stats():
-    return {k: _STATE[k] for k in ("scans", "accepted", "queued", "inquiries", "errors", "last_error", "folder_status", "codes", "bridge_error", "scan_day")}
+    return {k: _STATE[k] for k in ("scans", "accepted", "queued", "inquiries", "errors", "last_error", "folder_status", "codes", "bridge_error", "scan_day",
+                                   "drive_status")}

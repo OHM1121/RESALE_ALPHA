@@ -322,7 +322,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
         "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
         "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
-        "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py"
+        "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py"
       ],
       "depends_on": [],
       "issues": [
