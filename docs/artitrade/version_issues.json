@@ -14278,7 +14278,7 @@
     "tests": [
       "ARTITRADE_PC/tests/test_v0335_python314.py"
     ],
-    "notes": "UNVERIFIED until 0.3.35 runs: engine cores, context switches and Upbit reconnects vs 0.3.34 in the same time of day. Rollback: ARTITRADE_PC_0.3.34.exe stays on the Desktop (Python 3.11 build of commit 6c50904); the ledger is backed up before the switch. Code scan: no module removed in 3.12-3.14 is imported; no get_event_loop() without a loop.",
+    "notes": "2026-12-19 REVERTED to 3.11: CI runs 50421305890 / 50425357875 hung 25+ min in QApplication.setStyleSheet (test_motion_effects setUp) under 3.14.11 with engine threads alive; not shipped until explained. UNVERIFIED until 0.3.35 runs: engine cores, context switches and Upbit reconnects vs 0.3.34 in the same time of day. Rollback: ARTITRADE_PC_0.3.34.exe stays on the Desktop (Python 3.11 build of commit 6c50904); the ledger is backed up before the switch. Code scan: no module removed in 3.12-3.14 is imported; no get_event_loop() without a loop.",
     "impact_reviewed": {
       "ACTIVITY_UI": "OK: CI runs the full PC test suite and the frozen-exe self-test on Python 3.14 before packaging; runtime_diag only gains one field.",
       "AI_RESEARCH": "OK: CI runs the full PC test suite and the frozen-exe self-test on Python 3.14 before packaging; runtime_diag only gains one field.",
