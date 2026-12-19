@@ -14547,6 +14547,39 @@
       "MA_CLOCK_ENTRY_V0790": "independent clock path, untouched",
       "OTHER_GROUPS": "stock, GMO, AT, trend, research, backup and UI groups do not call MACoinLedger.process_book or the changed functions"
     }
+  },
+  {
+    "id": "EVIDENCE-CAPTURE-CPU-0338-01",
+    "issue": -18,
+    "family": "FEED_PIPELINE_SATURATION",
+    "found": "owner 2026-12-19: check CPU and quote delay after the 0.3.37 update",
+    "category": "CPU",
+    "title": "Research evidence capture re-read every changed ledger in full every 90 s and was the busiest engine thread; now every 30 min in stock hours (weekdays 08:00-20:00 KST), every 10 min otherwise",
+    "evidence": "0.3.37 running 12-19 19:14-19:19: engine 1.88 cores over 30 s; busiest thread 'artitrade-research-evidence-audit' 0.66 core (py-spy: android_research_audit.capture), alive in 11 of 14 samples 8 s apart, then 90 s pause; the coin ledger changes constantly so it is re-read every pass",
+    "root": "The 1.x phone-era audit (append-only history of row versions) was triggered from every screen hub_records call with a 90 s floor; on the PC the coin ledger is 1.6 GB and changes every few seconds, so a full scan + JSON + SHA-256 per row ran almost continuously on the Python lock the quote threads need. No rule reads the audit (history only, R16).",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.38",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0338_evidence_capture_gap.py"
+    ],
+    "data_touch": "No schema or ledger change. ANDROID_RESEARCH_OBSERVATIONS keeps appending; a row changed several times inside one gap is recorded in its latest version only (the ledgers themselves keep every fill).",
+    "creates_files": false,
+    "nodes": [
+      "AI_RESEARCH"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0338_evidence_capture_gap.py"
+    ],
+    "notes": "R14 plan A (time gap by market hours) vs plan B (incremental scan by rowid: misses UPDATEs, which the audit exists to keep) vs plan C (stop the audit: loses research history) - A chosen. Verify on the running EXE: thread alive share and engine cores in stock hours vs 0.3.37 1.88 cores.",
+    "impact_reviewed": {
+      "AI_RESEARCH": "same capture function and journal; only how often it starts changes",
+      "BACKUP": "research bundle / ledger backup read the journal file; unchanged format",
+      "ACTIVITY_UI": "hub_records still calls the capture (now a no-op inside the gap); screen data unchanged",
+      "OTHER_GROUPS": "trading, feed, order and strategy groups do not read ANDROID_RESEARCH_OBSERVATIONS"
+    }
   }
   ],
   "known_normal": [

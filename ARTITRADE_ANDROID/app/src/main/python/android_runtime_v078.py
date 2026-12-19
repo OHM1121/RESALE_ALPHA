@@ -1884,6 +1884,28 @@ def _gmo_original_record(root,ledger_only=False):
     return ledger,research
 
 
+def _evidence_capture_gap_s(now=None):
+    """0.3.38: minimum seconds between research evidence captures.
+
+    One capture re-reads every changed source ledger in full (the coin ledger
+    changes all the time, so it is re-read every time) and kept one CPU core
+    at about 0.66 for 5 minutes out of every 6.5 on 0.3.37 - the busiest
+    thread of the engine while the quote threads compete for the same Python
+    lock. The audit is history only (no entry/exit rule reads it), so it does
+    not need real time (rule R16): every 30 minutes while the stock market can
+    trade (weekdays 08:00-20:00 KST), every 10 minutes otherwise.
+    """
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        now=now or _dt.datetime.now(ZoneInfo('Asia/Seoul'))
+    except Exception:
+        return 600.0
+    if now.weekday()<5 and 8<=now.hour<20:
+        return 1800.0
+    return 600.0
+
+
 def _capture_pc_research_evidence_async(self):
     """Observe every source SQLite change off the UI/broker thread.
 
@@ -1893,7 +1915,7 @@ def _capture_pc_research_evidence_async(self):
     now=time.monotonic()
     if getattr(self,'_phone_evidence_capture_busy',False):
         return
-    if now-float(getattr(self,'_phone_evidence_last_started',0) or 0)<90.0:
+    if now-float(getattr(self,'_phone_evidence_last_started',0) or 0)<_evidence_capture_gap_s():
         return
     self._phone_evidence_capture_busy=True
     self._phone_evidence_last_started=now
