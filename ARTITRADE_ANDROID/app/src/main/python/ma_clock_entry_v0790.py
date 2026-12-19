@@ -159,6 +159,9 @@ def refresh_due(now, tf, bar_close, seconds):
     return REFRESH_FROM <= elapsed <= seconds - REFRESH_STOP_BEFORE
 
 
+_SHORT_SEEN = {}
+
+
 def refresh_history(tf, now, codes, client, legacy, d_upbit):
     """For every code whose stored history does not end at the newest close of `tf`: one candle request, store when newer. Returns the number stored."""
     sec = d_upbit.SECONDS[tf]
@@ -170,6 +173,8 @@ def refresh_history(tf, now, codes, client, legacy, d_upbit):
             row = legacy._HISTORY.get((tf, code))
         if row and row[0] >= boundary:
             continue
+        if _SHORT_SEEN.get((tf, code)) == boundary:
+            continue                        # 0.3.37: a coin with too few bars (recent listing) is asked once per close, not every 3 s
         try:
             data = client.candles(code, tf, 200)
             _REFRESH["fetched"] += 1
@@ -180,6 +185,9 @@ def refresh_history(tf, now, codes, client, legacy, d_upbit):
         bars = d_upbit.point_in_time_bars(data or [], tf, utc)
         if len(bars) < 122:
             _REFRESH["short"] += 1
+            _SHORT_SEEN[(tf, code)] = boundary
+            if len(_SHORT_SEEN) > 2000:
+                _SHORT_SEEN.clear()
             continue
         stamp = bars[-1]["start"] + dt.timedelta(seconds=sec)
         if stamp < boundary:

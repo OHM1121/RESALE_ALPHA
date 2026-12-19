@@ -14500,7 +14500,7 @@
       "ARTITRADE_ANDROID/ui_tests/test_v0337_ma_history_refresh.py",
       "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py"
     ],
-    "notes": "UNVERIFIED until it runs: ma_clock.recent outcomes (expect NO_SYMBOL_MEETS_RULE / REGISTERED with stale 0 at every 30m close), history_refresh.stored per close, MA_CLOCK_HISTORY_STALE rows, coin MA buy-waits.",
+    "notes": "0.3.37 running 12-19 15:30: ma_clock 30m NO_SYMBOL_MEETS_RULE symbols 49 stale 0; history_refresh 30m stored 48/50, day 43/50. Found there: a coin with fewer than 122 bars (recent listing) was re-requested every 3 s (short 2,112 in 28 min); source fix (next build): asked once per close (_SHORT_SEEN).",
     "impact_reviewed": {
       "COIN_UNIVERSE_V0800": "reads the vendor universe only; this change reads entry_markets / tracked / market_warnings under the runner lock and writes nothing there",
       "STOCK_FEED": "not touched: coin-only module, the stock clock pass (rest_book_confirm_v0580) has its own history"

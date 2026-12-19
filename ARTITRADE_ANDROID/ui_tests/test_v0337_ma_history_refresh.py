@@ -55,6 +55,19 @@ class Refresh(unittest.TestCase):
         self.assertEqual(ce.refresh_history("30m", now + dt.timedelta(seconds=3), ["KRW-EGLD", "KRW-BTC"], client, legacy, d_upbit), 0)
         self.assertEqual(len(client.calls), calls, "a code whose history already ends at the newest close is not asked again")
 
+    def test_a_coin_with_too_few_bars_is_asked_once_per_close(self):
+        close = dt.datetime(2026, 12, 19, 4, 0, tzinfo=UTC)
+        client = FakeClient(close)
+        short = lambda code, tf, count: client.calls.append((code, tf, count)) or client_candles(code, tf, count)[-60:]
+        client_candles = FakeClient(close).candles
+        client.candles = short
+        ce._SHORT_SEEN.clear()
+        for k in range(5):
+            ce.refresh_history("30m", close + dt.timedelta(seconds=3 + 3 * k), ["KRW-NEW"], client, legacy, d_upbit)
+        self.assertEqual(len(client.calls), 1, "a recent listing is not re-requested every pass of the same close")
+        ce.refresh_history("30m", close + dt.timedelta(minutes=30, seconds=3), ["KRW-NEW"], client, legacy, d_upbit)
+        self.assertEqual(len(client.calls), 2, "the next close asks again")
+
     def test_an_unpublished_bar_is_not_stored_and_is_asked_again(self):
         close = dt.datetime(2026, 12, 19, 4, 0, tzinfo=UTC)
         client = FakeClient(close - dt.timedelta(minutes=30))     # the exchange still ends one bar earlier
