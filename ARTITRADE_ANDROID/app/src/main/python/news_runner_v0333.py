@@ -1,8 +1,8 @@
-"""0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder read from 07:50, live Kiwoom quotes into the queue / exit bridge. PAPER only.
+"""0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder read 07:30-08:10 (0.3.38), live Kiwoom quotes into the queue / exit bridge. PAPER only.
 
 What it does (one daemon thread, started with the stock runner's market workers):
-* DIRECTIVES: on weekdays from 07:50 KST the GEM channel folder is scanned with `news_directive_loader.scan_folder` (the loader's own ledger makes every directive
-  count once), then every RESCAN_SECONDS until 15:20, so a directive that arrives late is still read. Accepted, tradable results go to `NewsBridge.enqueue`.
+* DIRECTIVES: on weekdays from 07:30 KST (0.3.38, owner: 07:30 .. 08:10 every 10 min) the GEM channel folder is scanned with `news_directive_loader.scan_folder` (the loader's own ledger makes every directive
+  count once), then every RESCAN_SECONDS until the 08:10 read ONLY while no valid directive for today has been read (0.3.38: one a day; a late one is still read). Accepted, tradable results go to `NewsBridge.enqueue`.
   Folder: environment ARTITRADE_NEWS_DIRECTIVE_DIR, else DEFAULT_DIR (CH_GEM_AG: the directives are named FROM-GEM_TO-AG). A missing folder is a status line, never an error.
 * QUOTES, 09:00 ~ 15:30 only, only for codes the bridge needs (waiting rows, open positions, their leader stocks):
   - a FRESH Kiwoom real-time trade (0B) already received for the code (`runner._v066_quote_by_venue`, <= LIVE_MAX_AGE seconds) is used first;
@@ -26,8 +26,8 @@ from pathlib import Path
 VERSION = "NEWS_RUNNER_V0333"
 KST = dt.timezone(dt.timedelta(hours=9))
 DEFAULT_DIR = r"G:\내 드라이브\ARTITRADE_LIVE\NEWS_TRADING_EXCHANGE\01_OPEN\CH_GEM_AG"
-SCAN_FROM = dt.time(7, 50)
-SCAN_UNTIL = dt.time(15, 20)
+SCAN_FROM = dt.time(7, 30)                   # 0.3.38 (owner): 07:30, 07:40, 07:50, 08:00, 08:10
+SCAN_UNTIL = dt.time(8, 11)                  # the 08:10 read is the last one of the day
 RESCAN_SECONDS = 600.0
 QUOTE_FROM = dt.time(9, 0)
 QUOTE_UNTIL = dt.time(15, 30)
@@ -39,7 +39,7 @@ STATUS_API, STATUS_PATH = "ka10100", "/api/dostk/stkinfo"
 BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
 
 _STATE = {"thread": None, "installed": False, "last_scan": 0.0, "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
-          "last_error": "", "folder_status": "", "codes": 0, "bridge_error": "", "drive_status": ""}
+          "last_error": "", "folder_status": "", "codes": 0, "bridge_error": "", "drive_status": "", "got_day": ""}
 _LOCK = threading.Lock()
 
 
@@ -59,7 +59,7 @@ def directive_dir():
 
 
 def scan_due(now, last_scan_mono, scan_day, mono):
-    """True when the folder should be read now: weekday, 07:50 .. 15:20, first time today or RESCAN_SECONDS after the last read."""
+    """True when the folder should be read now: weekday, 07:30 .. 08:10, first time today or RESCAN_SECONDS after the last read."""
     t = now.astimezone(KST)
     if t.weekday() >= 5 or not (SCAN_FROM <= t.time() < SCAN_UNTIL):
         return False
@@ -193,7 +193,8 @@ class Feeder:
 def run_once(bridge, runner, feeder, now, mono):
     """One loop pass (testable): directive scan when due, then quotes / queue / exits during the session."""
     import news_directive_loader as loader
-    if scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono):
+    # 0.3.38 (owner): one directive a day - once today's valid directive has been read, the folder / Drive is not asked again today.
+    if _STATE["got_day"] != now.astimezone(KST).date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono):
         _STATE["last_scan"], _STATE["scan_day"] = mono, now.astimezone(KST).date().isoformat()
         folder = directive_dir()
         today = now.astimezone(KST).date()
@@ -219,6 +220,9 @@ def run_once(bridge, runner, feeder, now, mono):
         if ledger is not None:
             _STATE["scans"] += 1
             for res in results:
+                d = getattr(res, "directive", None)
+                if d is not None and d.date == today.isoformat() and res.status in (loader.NEW, loader.NO_TRADE, loader.DUPLICATE, loader.CONFLICT):
+                    _STATE["got_day"] = today.isoformat()
                 if getattr(res, "tradable", False) is True or (callable(getattr(res, "tradable", None)) and res.tradable()):
                     _STATE["accepted"] += 1
                     try:
@@ -312,4 +316,4 @@ def install():
 
 def stats():
     return {k: _STATE[k] for k in ("scans", "accepted", "queued", "inquiries", "errors", "last_error", "folder_status", "codes", "bridge_error", "scan_day",
-                                   "drive_status")}
+                                   "drive_status", "got_day")}

@@ -14587,7 +14587,7 @@
     "family": "NEWS_TRADING_OVERLAY",
     "found": "owner 2026-12-19: GEM can only save Google Docs; connect Google Drive read access so the engine reads the directives itself",
     "category": "SILENT_SKIP",
-    "title": "뉴스매매 directives from Google Docs: Drive API (drive.readonly, OAuth desktop + PKCE) exports GEM's news directive documents into a local mirror scanned before the channel folder",
+    "title": "뉴스매매 directives from Google Docs: Drive API (drive.readonly, OAuth desktop + PKCE) exports GEM's news directive documents into a local mirror scanned before the channel folder; owner: read 07:30-08:10 every 10 min, stop once today's directive was read",
     "evidence": "news_directive_loader returns UNREADABLE for every .gdoc (the body is not on the disk); CH_GEM_AG holds only .gdoc files from GEM; news_trading.sqlite3 tables all 0 rows; runtime_diag news_runner scans 0 (installed after Friday's window).",
     "root": "The 0.3.33 overlay assumed GEM could write .json/.md into the channel; GEM's tool writes Google Docs only, so the engine had no readable input. R14: plan A Drive API read in the engine (no relay, no cost, one sign-in) vs plan B AG relay writing .json at 07:40 (AG out of usage until 12-22 23:00, depends on AG running) vs plan C Gemini API producing directives in the engine (key + cost, GEM workflow changes) - A chosen by the owner.",
     "status": "SOURCE_FIXED",

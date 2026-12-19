@@ -58,12 +58,15 @@ class NewsRunnerTest(unittest.TestCase):
         self.folder = Path(self.tmp.name) / "CH_GEM_AG"
         self.folder.mkdir(parents=True)
         os.environ["ARTITRADE_NEWS_DIRECTIVE_DIR"] = str(self.folder)
-        R._STATE.update(last_scan=0.0, scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="")
+        os.environ["ARTITRADE_SECRETS_DIR"] = str(Path(self.tmp.name) / "secrets")      # 0.3.38: no Drive login in tests
+        R._STATE.update(last_scan=0.0, scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="",
+                        drive_status="", got_day="")
         self.br = B.NewsBridge(self.root)
         self.kw = FakeKiwoom()
 
     def tearDown(self):
         os.environ.pop("ARTITRADE_NEWS_DIRECTIVE_DIR", None)
+        os.environ.pop("ARTITRADE_SECRETS_DIR", None)
         self.br.close()
         self.tmp.cleanup()
 
@@ -71,12 +74,25 @@ class NewsRunnerTest(unittest.TestCase):
         return R.Feeder(self.kw.post, None, clock=lambda: now)
 
     def test_scan_window_starts_0750_on_weekdays(self):
-        self.assertFalse(R.scan_due(at(7, 49, 59), 0.0, "", 100.0))
-        self.assertTrue(R.scan_due(at(7, 50), 0.0, "", 100.0))
-        self.assertFalse(R.scan_due(at(7, 55), 100.0, "2026-12-18", 200.0))          # read already today, not yet 10 minutes later
+        self.assertFalse(R.scan_due(at(7, 29, 59), 0.0, "", 100.0))                  # 0.3.38: window 07:30 .. 08:10
+        self.assertTrue(R.scan_due(at(7, 30), 0.0, "", 100.0))
+        self.assertFalse(R.scan_due(at(7, 35), 100.0, "2026-12-18", 200.0))          # read already today, not yet 10 minutes later
         self.assertTrue(R.scan_due(at(8, 1), 100.0, "2026-12-18", 100.0 + R.RESCAN_SECONDS))
+        self.assertTrue(R.scan_due(at(8, 10, 30), 100.0, "2026-12-18", 100.0 + R.RESCAN_SECONDS))
+        self.assertFalse(R.scan_due(at(8, 11), 0.0, "", 100.0))
         self.assertFalse(R.scan_due(at(15, 20), 0.0, "", 100.0))
         self.assertFalse(R.scan_due(dt.datetime(2026, 12, 19, 8, 0, tzinfo=KST), 0.0, "", 100.0))   # Saturday
+
+    def test_one_directive_a_day_stops_the_checks(self):
+        f = self.feeder(at(7, 50))
+        R.run_once(self.br, Runner(), f, at(7, 30), 1000.0)                           # nothing yet: keeps checking
+        self.assertEqual((R.stats()["scans"], R.stats()["got_day"]), (1, ""))
+        directive_file(self.folder)                                                   # GEM is late
+        R.run_once(self.br, Runner(), f, at(8, 0), 1000.0 + R.RESCAN_SECONDS)
+        self.assertEqual((R.stats()["scans"], R.stats()["queued"], R.stats()["got_day"]), (2, 1, "2026-12-18"))
+        R.run_once(self.br, Runner(), f, at(8, 10), 1000.0 + 2 * R.RESCAN_SECONDS)     # read today: no more checks today
+        R.run_once(self.br, Runner(), f, at(14, 0), 1000.0 + 40 * R.RESCAN_SECONDS)
+        self.assertEqual(R.stats()["scans"], 2)
 
     def test_directive_is_queued_once_and_no_quote_before_0900(self):
         directive_file(self.folder)
