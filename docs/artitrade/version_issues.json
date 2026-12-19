@@ -14473,6 +14473,38 @@
     ],
     "notes": "UNVERIFIED until it runs: engine cores, context switches/s, Upbit book backlog vs 0.3.35 on the running EXE.",
     "impact_reviewed": {}
+  },
+  {
+    "id": "COIN-MA-HISTORY-STALE-0337-01",
+    "issue": -16,
+    "family": "QUIET_SYMBOL_NOT_EVALUATED",
+    "found": "owner 2026-12-19: coin MA has no buy-wait and no buy - BTC gate or a candidate / buy code fault? compare with the 12-05..12-10 buys",
+    "category": "SILENT_SKIP",
+    "title": "Coin MA clock scan checked the rule at about one 30m close in three: the closed-bar history came only from the vendor candle scan, whose pass took 40..66 min on the PC; stale histories were skipped silently and logged as NO_SYMBOL_MEETS_RULE",
+    "evidence": "execution_decisions_v074: real coin MA rule rows (UP_* / MA_PREWATCH_*) 12-10..12-16 thousands per day, last one 12-17 15:59:56; 12-18/12-19 only watchdog placeholders. ma_clock diag 12-19: NO_SYMBOL_MEETS_RULE with 49..53 symbols at every 30m close, SKIP_REST_TICKER_EMPTY with 0 symbols for ~1 h after each start. scan_runs 30m 12-19: 01:03, 03:25, 05:02, 06:33, 07:50, 08:58, 11:29, 12:35, 13:14, 13:36, 13:55 (one row per full 4-frame pass). py-spy --idle 40 s: the candle-scan thread spent 578 of 786 samples in UpbitPublicClient._pace. Replay of the unchanged rule (ma_v067_policy.prewatch_upward_alignment, ma120_down False) on public 30m candles, 61 coins: 12-19 10 signals (4 also pass the BTC regime + 24 h conditions), e.g. EGLD bar end 04:00 / 06:30 and TRUST 12:00 - all at closes whose history was older than one frame. Buy basis unchanged since 12-05 (positions carry policy MA_V1118_REVERSAL_UP) except the 1.5.8 bear gate (12-12) for 30m/60m.",
+    "root": "ma_v067_coin_runtime._prior_verified_closes accepts a history only up to one frame old; the only writer of ma_v061_coin_runtime._HISTORY was the vendor _ma_scan_decision hook inside the slow, retired candle scan (4 pages per coin, 4 frames incl. the stopped 5m, IP-wide candle limiter shared with preload / trend / research). The clock scan's aligned_markets skipped a stale symbol with a plain continue.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.37",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0337_ma_history_refresh.py"
+    ],
+    "data_touch": "Memory only (_HISTORY). No ledger, order or fill change; one public candle request per coin per active-frame close.",
+    "creates_files": false,
+    "nodes": [
+      "MA_CLOCK_ENTRY_V0790"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0337_ma_history_refresh.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0790_ma_clock_entry.py"
+    ],
+    "notes": "UNVERIFIED until it runs: ma_clock.recent outcomes (expect NO_SYMBOL_MEETS_RULE / REGISTERED with stale 0 at every 30m close), history_refresh.stored per close, MA_CLOCK_HISTORY_STALE rows, coin MA buy-waits.",
+    "impact_reviewed": {
+      "COIN_UNIVERSE_V0800": "reads the vendor universe only; this change reads entry_markets / tracked / market_warnings under the runner lock and writes nothing there",
+      "STOCK_FEED": "not touched: coin-only module, the stock clock pass (rest_book_confirm_v0580) has its own history"
+    }
   }
   ],
   "known_normal": [
