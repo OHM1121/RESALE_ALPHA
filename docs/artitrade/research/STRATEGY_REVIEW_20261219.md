@@ -80,3 +80,13 @@ Running scopes (strategy_pause_v0730.json): coin 스와핑, 마켓패닉, MA 30m
   max fall 15.5 %; 패닉 77 trades +845,547 won, REL 18 trades -5,249 won. AG's -3 % / -5 % stop: +640,629 / +345,561 won (worse). REL off: +1,090,708 won but
   2025 +608,049 / 2026 -357,639 won vs the base (not stable). FILL and the trend sleeve need 5-minute history: not replayed.
 * 스와핑 compounding (section 7): +25,528,059 won realised, open -3,769,937 won.
+
+## 10. 수급매매 / 종가베팅 executed history and the "80 %" figure (owner correction 2026-12-19)
+* Executed history on this PC: the owner reset of 2026-12-04 23:14 (PAPER_LEDGER_RESET_V116 / A_LEDGER_RESET_EXCEPT_GMO_V114) removed 수급매매 3 positions
+  (LS네트웍스 000680 11-19, 하림지주 003380 11-23 with a +5 % partial sale 11-25, 피제이전자 006140 12-03; 15 buy fills, 7 orders) and 종가베팅 2 positions / 4 fills.
+  With 267270 (12-08) and the 2 closing bets of 12-16 that is 4 + 4 trades on the PC; earlier phone (APK) ledgers are not on this PC.
+* The signal itself (KRX prices, 2025-05 .. 2026-12, 352 signals): +5 % touched within 15 sessions of the D+1 open 80 % (+4 %: 84 %), D+16 open vs D+1 open mean +4.66 %,
+  24 % below -10 % at D+16. This is the target-touch rate (selector.historic_target_touched), not an account result.
+* Account with simpler exits that daily candles can order (`rev1219_gmo_exit_variants.py`, same signals, ladder, 3 slots, compounding): hold to D+16 +493,874 won (60 trades, 45 % win);
+  sell all at +4 % else D+16 +492,712 won (105 trades, 75 % win, 2025 +173,326 / 2026 +319,386, 2026-10..12 -201,875); +5 % +492,457 won; +7 % +268,626 won; worst trade -28.7 % (no stop).
+  The current staged exit lies between -587,544 and +492,824 won on daily candles (section 9), so none of these is shown to be better; the loss in 2026-10..12 is in the signals, not the exit.
