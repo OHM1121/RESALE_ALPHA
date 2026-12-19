@@ -25,8 +25,9 @@ class ClockCheckTest(unittest.TestCase):
         self.assertIsNone(cc.measure(servers=("a",), samples=2, query=lambda s: None))
 
     def test_warning_only_beyond_the_limit(self):
-        self.assertEqual(cc.warning_text(0.4), "")
-        self.assertEqual(cc.warning_text(-1.4), "")
+        self.assertEqual(cc.warning_text(0.3), "")
+        self.assertEqual(cc.warning_text(-0.3), "")
+        self.assertIn("느립니다", cc.warning_text(0.93), "0.3.35: 0.93 s slow already drops Upbit's freshest prints (vendor limit -0.5 s)")
         self.assertIn("느립니다", cc.warning_text(6.9))
         self.assertIn("빠릅니다", cc.warning_text(-3.0))
         self.assertIn("w32tm /resync /force", cc.warning_text(6.9))

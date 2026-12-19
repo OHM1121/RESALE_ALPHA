@@ -14420,6 +14420,32 @@
       "TREND_SHARED_OWNERSHIP": "OK: module ui_tests give the same 7 pre-existing temp-cleanup errors before and after; new async / priority tests pass; PC blackbox and gate tests pass (single-instance test fails only because the live app holds the lock).",
       "WS_BOOK_COALESCE_V0230": "OK: module ui_tests give the same 7 pre-existing temp-cleanup errors before and after; new async / priority tests pass; PC blackbox and gate tests pass (single-instance test fails only because the live app holds the lock)."
     }
+  },
+  {
+    "id": "PC-CLOCK-SLOW-DROPS-UPBIT-TICKS-0335-03",
+    "issue": -14,
+    "family": "ENGINE_CPU_STARVES_FEED",
+    "found": "owner 2026-12-19: find and fix why missing fresh ticks rose (coin MA bar-close watchdog 5-8 -> 13-15 coins per bar)",
+    "category": "FEED_STARVATION",
+    "title": "PC clock 0.93 s slow made Upbit's freshest trades look 'from the future' and the vendor socket refused them; the screen warned only beyond 1.5 s",
+    "evidence": "12:00 bar: engine last-quote ages 119-670 s for 13 coins while Upbit public trade records show trades 1-60 s before the close (KITE 11:59:34, ENA 11:59:31, DRV 11:59:15, BCH 11:58:24); 0.3.34 10:30 bar same (BCH age 913 s vs Upbit trade 10:29:48). Live Upbit trade socket: local minus trade time min -866 ms over 55 trades; NTP offset +0.927 s (PC slow). Windows Time service DEMAND_START, not running (0x80070426).",
+    "root": "vendor d_upbit refuses a ticker when trade_age < -0.5 s (exchange time ahead of this PC); with the PC 0.87-0.93 s slow, every print delivered within ~0.4 s was refused, so only late prints reached MA / trend. The OS clock drifts about 1 s a day because the Windows Time service is not running; the 0.3.32 warning used 1.5 s, above the 0.5 s limit.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.35",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_PC/artitrade_pc/clock_check.py",
+      "ARTITRADE_PC/tests/test_v0332_clock_check.py"
+    ],
+    "data_touch": "None (read-only NTP query; the clock is never set by the app).",
+    "creates_files": false,
+    "nodes": [],
+    "tests": [
+      "ARTITRADE_PC/tests/test_v0332_clock_check.py"
+    ],
+    "notes": "Not caused by R-1..R-3 (0.3.34 shows the same refusals; the count rose as the clock drifted past -0.5 s since the 12-18 manual sync). Owner action needed once (admin): run the time service automatically and sync hourly. UNVERIFIED until the clock is synced and the next bars are counted.",
+    "impact_reviewed": {}
   }
   ],
   "known_normal": [

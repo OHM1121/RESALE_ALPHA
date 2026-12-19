@@ -12,7 +12,10 @@ import struct
 import time
 
 NTP_SERVERS = ("time.windows.com", "pool.ntp.org", "time.google.com")
-WARN_SECONDS = 1.5
+# 0.3.35: was 1.5 s. The Upbit socket refuses a trade whose exchange time is more than 0.5 s AHEAD of this PC's clock (vendor d_upbit,
+# `trade_age < -0.5`), so a PC only 0.93 s slow (2026-12-19 12:17) silently dropped the freshest prints and the coin MA bar-close watchdog
+# reported 13-15 coins per bar without a fresh tick while Upbit had traded them seconds before. The warning must come before that limit.
+WARN_SECONDS = 0.4
 CHECK_EVERY_SECONDS = 600.0
 FIRST_CHECK_AFTER_SECONDS = 15.0
 _NTP_UNIX_DELTA = 2208988800
@@ -56,11 +59,12 @@ def measure(servers=NTP_SERVERS, samples=3, query=query_offset):
 
 def warning_text(offset_s):
     """Owner-facing text, or '' when the clock is good enough."""
-    if offset_s is None or abs(offset_s) <= WARN_SECONDS:
+    if offset_s is None or abs(offset_s) < WARN_SECONDS:
         return ""
     way = "느립니다" if offset_s > 0 else "빠릅니다"
     return ("PC 시계가 실제 시각보다 약 %.1f초 %s. 체결 시각이 어긋나 '최신 체결'이 거부될 수 있습니다. 관리자 PowerShell에서 "
-            "Set-Service w32time -StartupType Automatic; Start-Service w32time; w32tm /resync /force 를 실행해 시계를 맞춰 주세요.") % (abs(offset_s), way)
+            "Set-Service w32time -StartupType Automatic; Start-Service w32time; w32tm /resync /force 를 실행해 시계를 맞춰 주세요. "
+            "0.5초만 늦어도 업비트 최신 체결이 거부됩니다.") % (abs(offset_s), way)
 
 
 def save(path, result, now=time.time):
