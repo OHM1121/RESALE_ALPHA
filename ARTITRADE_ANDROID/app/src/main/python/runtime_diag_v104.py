@@ -209,6 +209,11 @@ def cpu_row(previous, current, seconds):
     except Exception:
         pass
     try:
+        import ma_v067_coin_runtime as _mlane                   # 0.3.37: coin MA live tick lane - queued / skipped / processed
+        row["ma_tick_lane"] = _mlane.lane_stats()
+    except Exception:
+        pass
+    try:
         import news_runner_v0333 as _nrn                         # 0.3.33: 뉴스매매 directive reads, inquiries, queue size
         row["news_runner"] = _nrn.stats()
     except Exception:

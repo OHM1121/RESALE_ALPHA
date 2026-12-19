@@ -14505,6 +14505,48 @@
       "COIN_UNIVERSE_V0800": "reads the vendor universe only; this change reads entry_markets / tracked / market_warnings under the runner lock and writes nothing there",
       "STOCK_FEED": "not touched: coin-only module, the stock clock pass (rest_book_confirm_v0580) has its own history"
     }
+  },
+  {
+    "id": "COIN-MA-BOOK-GATE-NEW-ENTRY-0337-02",
+    "issue": -17,
+    "family": "QUIET_SYMBOL_NOT_EVALUATED",
+    "found": "owner 2026-12-19: coin MA real-time (tick) path stopped - find why and fix",
+    "category": "SILENT_SKIP",
+    "title": "Coin MA live entry decision never ran since 0.3.29: the idle-market book gate in coin_partial_entry_v094 dropped every book of a market with no position and no pending order, i.e. every NEW MA entry",
+    "evidence": "execution_decisions_v074: last MA_PREWATCH_* / UP_* row 12-17 15:59:56 (0.3.27); 0.3.29 started 16:31, since then only watchdog rows (MA_10_TO_2_SECOND_DECISION_OUTCOME_NOT_RECORDED with fresh quote ages 1..60 s). py-spy --locals 0.3.36 pid 12160: the WS ticker reaches verified_coin_tick (KRW-BTC, KRW-O), the FIRST_FLIP worker exists and receives codes; coin_partial_entry_v094 (added in merge 9e71ee7, work order 20261217) wraps MACoinLedger.process_book outermost and returns [] when coin_book_gate_v0690.nobody_active, before the v067 book hook that calls _new_up_candidate.",
+    "root": "The 0.6.9 gate idea (skip the SQLite write for a market nobody holds) was applied in 0.3.29 to the whole MA book chain with nobody_active, which is True for every new-entry candidate by definition; the MA watch / entry decision sits inside that chain.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.37",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/coin_partial_entry_v094.py",
+      "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+      "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0337_ma_book_gate_window.py"
+    ],
+    "data_touch": "No schema or ledger change. During a MA watch (30..10 s) or entry (10..2 s) window of an active frame the MA ledger's book runs the original chain again (candidate / FOK as before 0.3.29); outside it the gate is unchanged. Diagnostics row gains ma_tick_lane counters (memory only).",
+    "creates_files": false,
+    "nodes": [
+      "COIN_MA",
+      "MA_TICK_QUEUE"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0337_ma_book_gate_window.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0690_coin_book_gate.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v094_coin_topup.py"
+    ],
+    "notes": "UNVERIFIED until it runs: MA_PREWATCH_* / UP_* rows at each 30m close, ma_tick_lane.processed > 0, coin MA buy-waits. test_v0690 4 errors are Windows temp-file locks, identical on the unchanged files.",
+    "impact_reviewed": {
+      "COIN_MA": "restores the pre-0.3.29 book chain for the MA ledger only inside the watch / entry windows; exits keep their own nobody_holds gate",
+      "MA_TICK_QUEUE": "worker unchanged except counters; its process_book call now reaches _new_up_candidate",
+      "COIN_GENERAL": "CoinLedger (reference) is not a MACoinLedger: gate unchanged",
+      "EXECUTION": "same native FOK / order owner, no new order path; PAPER only",
+      "STRATEGY_PAUSE_V0730": "read only (active_frames): a stopped frame opens no window",
+      "COIN_FEED": "no feed change; SQLite work only during ~28 s per 30 min per frame for markets the worker forwards (5 s / 0.25 s cooldown)",
+      "MA_CLOCK_ENTRY_V0790": "independent clock path, untouched",
+      "OTHER_GROUPS": "stock, GMO, AT, trend, research, backup and UI groups do not call MACoinLedger.process_book or the changed functions"
+    }
   }
   ],
   "known_normal": [

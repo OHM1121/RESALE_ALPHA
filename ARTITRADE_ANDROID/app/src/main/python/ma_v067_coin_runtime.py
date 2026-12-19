@@ -22,6 +22,12 @@ STALE_EXIT_ENABLED=True            # 1.5.3 owner decision 2026-12-11
 STALE_EXIT_MAX_AGE_SECONDS=300.0
 KST=dt.timezone(dt.timedelta(hours=9))
 _LOCK=threading.RLock()
+# 0.3.37: counters of the live (tick) entry lane, so a lane that receives nothing / skips everything is visible in the diagnostics row.
+_LANE={'queued':0,'gate_skipped':0,'queue_full':0,'received':0,'late':0,'no_due_frame':0,'book_missing':0,'book_stale':0,'processed':0,'errors':0,'last_error':''}
+
+
+def lane_stats():
+    return dict(_LANE)
 
 
 def _v014_exit_block(self, symbol, now, reason, details=None):
@@ -244,6 +250,17 @@ def _recent_trade(self,market,now):
     return policy.number(price)
 
 
+def entry_window_open(now=None):
+    """0.3.37: is a MA watch (30..10 s) or entry (10..2 s) window of an active coin MA frame open now?"""
+    now=now or dt.datetime.now(KST)
+    if now.tzinfo is None:return False
+    for tf in __import__('strategy_pause_v0730').active_frames('coin','ma',('5m','30m','60m','day')):
+        remain=_bar_close(now,tf)[0]
+        if policy.in_ma_prewatch_window(remain) or policy.in_up_entry_window(remain):
+            return True
+    return False
+
+
 def _bar_close(now,frame):
     if frame=='day':
         # Upbit daily candles close at 00:00 UTC = 09:00 KST.
@@ -303,8 +320,10 @@ def _v074_coin_tick_worker(runner):
     while not (stop is not None and stop.is_set()):
         try:code,queued_at=tasks.get(timeout=.2)
         except queue.Empty:continue
+        _LANE['received']+=1
         try:
             if time.monotonic()-queued_at>1.5:
+                _LANE['late']+=1
                 _record_v074_ma_observation(code,'all','LIVE',
                                             'OPERATIONAL_MA_TICK_WORKER_LATE')
                 continue
@@ -314,7 +333,9 @@ def _v074_coin_tick_worker(runner):
             ledger=getattr(runner,'ma_ledger',None)
             hold=ledger is not None and code in getattr(
                 ledger,'_ma_v067_up_hold_symbols',set())
-            if not due and not hold:continue
+            if not due and not hold:
+                _LANE['no_due_frame']+=1
+                continue
             if hold:
                 trade=_recent_trade(ledger,code,now)
                 if trade is not None:
@@ -329,6 +350,7 @@ def _v074_coin_tick_worker(runner):
                 if isinstance(rest_b, dict):
                     book = rest_b
                 else:
+                    _LANE['book_missing']+=1
                     if hold:
                         _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
                     for tf,end in due:
@@ -343,6 +365,7 @@ def _v074_coin_tick_worker(runner):
                     book = rest_b
                     stamp = book.get('timestamp')
                 else:
+                    _LANE['book_stale']+=1
                     if hold:
                         _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
                                          {'timestamp_ms':str(stamp)[:40]})
@@ -354,7 +377,9 @@ def _v074_coin_tick_worker(runner):
             if ledger is not None:
                 # Same native book and original FOK; never assume a fill.
                 ledger.process_book(dict(book),now)
+                _LANE['processed']+=1
         except (KeyError,ValueError,TypeError,AttributeError,OverflowError) as exc:
+            _LANE['errors']+=1;_LANE['last_error']=type(exc).__name__+':'+str(exc)[:80]
             _record_v074_ma_observation(code,'all','LIVE',
                                         'OPERATIONAL_MA_TICK_LANE_'+type(exc).__name__)
         finally:
@@ -1379,9 +1404,12 @@ def install():
                         permitted=stamped-gate.get(str(code),0)>cooldown
                         if permitted:gate[str(code)]=stamped
                         if len(gate)>200:gate.clear()
+                    if not permitted:_LANE['gate_skipped']+=1
                     if permitted:
-                        try:pending.put_nowait((str(code),time.monotonic()))
+                        try:
+                            pending.put_nowait((str(code),time.monotonic()));_LANE['queued']+=1
                         except queue.Full:
+                            _LANE['queue_full']+=1
                             _record_v074_ma_observation(str(code),'all',now.isoformat(),
                                 'OPERATIONAL_MA_TICK_QUEUE_FULL')
             except (ValueError,TypeError,AttributeError,OverflowError) as exc:
