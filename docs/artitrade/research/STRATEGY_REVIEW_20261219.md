@@ -105,3 +105,16 @@ KRX daily prices (Yahoo), intraday order shown both ways. Budget 400,000 won eac
 * 넥사다이내믹스 11-27: bought 82 x 4,850 at the open (+4.9 %), high 5,010, low 4,010: stop 4,795 = -5,415 won.
 * Total: +15,320 won on 4 buys (1 win), or +68,472 won in the 아이크래프트 re-rally case. GEM's previous close differs from KRX in 3 of 6 orders
   (브리지텍 2,140 vs 2,105, 금양 9,260 vs 7,400, 넥사 4,710 vs 4,625); stops set 0.5-3 % under the limit sit inside the normal opening swing (4 of 5 buys hit the stop the same day).
+
+## 12. 수급매매 condition search, seed 3,000,000 won compounding, goal 100,000 won every month from 2025-05 (owner 2026-12-19; `rev1219_gmo_search*.py`)
+Pool 55,707 (code, D) with individual net selling, a down close and >= 5 earlier sell days; 3,240 selections x 120 exits x 3 / 5 slots. Exits that daily KRX candles CAN
+order: buy D+1 open (or a limit at the D close), sell everything at +T % (resting), else the D+N open; a stop, when used, is checked before the target (cautious).
+Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
+* Train winners overfit: the train #1 (8 / 8 months >= 100,000 won, +2,784,577 won) lost -1,375,572 won in 2026. Stops made 2026 worse in every family.
+* The family that held: individual sell multiple >= 3.0, foreign + institution together net buying (not both), D-day drop >= 1-2 %, KRX value rank <= 400,
+  >= 3 such signals on the same D (market-wide selling absorbed), 3 slots, buy D+1 open, sell all at +4-5 %, else D+10 / D+16 open, no stop:
+  2026 (unseen) +604,095 .. +1,279,696 won in all 6 variants; current-rule-like selection on the same exits: 2026 -575,193 .. -991,853 won.
+* Best (drop >= 2 %, +5 %, 16 sessions): 2025-05..2026-12 +4,216,245 won (95 trades, signal win 90 %), months >= 100,000 won 16 / 20, negative 2
+  (2026-06 -858,000, 2026-12 -103,000), no signal in 2026-02 and 2026-09, worst trade -40.5 %. +4 % version: +3,851,271 won, win 93 %, same months.
+* Current-like rule (multiple 2.5, both buyers, 20-day veto, limit at the close, +4 %, D+16): -677,316 won, 8 / 20 months >= 100,000, 8 negative.
+* Limits: daily candles; codes = today's flow table (delisted codes missing); 20 months; the monthly 100,000 won goal is not met in every month.
