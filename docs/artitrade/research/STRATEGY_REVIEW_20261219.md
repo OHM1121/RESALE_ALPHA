@@ -137,3 +137,11 @@ Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
 * Quarters: +685,282 / +795,692 / +748,245 / +597,779 / -435,609 (2026 Q2) / +891,959 / +932,897 won.
 * Verdict: not a pure fit - the effect (individuals dumping >= 3x on a market-wide selling day, foreign + institution taking it, quick +4-5 % exit) survives random-stock
   nulls, ablation, the neighbourhood and every quarter but one; the size is uncertain (expect about the neighbourhood median, not the pick).
+
+## 15. GEM November directives v4 (corrected closes) and the owner's break-even rule (`rev1219_news11_v4*.py`)
+* v4 closes still differ from the KRX 15:30 close in 5 of 6 (GEM says it used the 15:20 price, before the closing auction): 브리지텍 2,120 vs 2,105, 아이크래프트 5,470 vs 5,430,
+  케이씨텍 71,600 vs 71,200, 금양 7,460 vs 7,400, 큐라티스 3,995 vs 4,030; 넥사 4,625 right. Entry-day prices before the buy are no longer used (fix of section 11's high-first case).
+* v4 as written: 브리지텍 -1,862, 아이크래프트 -13,304, 케이씨텍 +36,077 (5 x 73,300, 11-18 gap to 80,700), 금양 not filled (opened +17.0 %), 큐라티스 not filled, 넥사 -12,779: +8,132 won.
+* Break-even rule (after being above the buy price, a fall back to it sells all): armed at any rise: -27,846 .. -15,981 won; armed at +0.5 / +1 %: same; +2 %: -28,789 .. -15,981;
+  +3 %: -29,787 .. -16,979; +5 %: +8,132 (never triggers). It sells 케이씨텍 at 73,300 at 09:25 of the buy day (profit given up 36,920 won) and saves at most 11,864 won on 넥사:
+  net down by 24,000-36,000 won -> not applied (R26).
