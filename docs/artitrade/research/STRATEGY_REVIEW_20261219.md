@@ -145,3 +145,15 @@ Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
 * Break-even rule (after being above the buy price, a fall back to it sells all): armed at any rise: -27,846 .. -15,981 won; armed at +0.5 / +1 %: same; +2 %: -28,789 .. -15,981;
   +3 %: -29,787 .. -16,979; +5 %: +8,132 (never triggers). It sells 케이씨텍 at 73,300 at 09:25 of the buy day (profit given up 36,920 won) and saves at most 11,864 won on 넥사:
   net down by 24,000-36,000 won -> not applied (R26).
+
+## 16. 수급A slots and 수급B (owner 2026-12-19; `rev1219_gmo_b*.py`, `rev1219_gmo_monthly.py`)
+* 수급A = section 12 pick. Slots: 2 +2,449,837 / 3 +4,216,245 / 4 +3,504,784 / 5 +3,090,902 won -> 3 stays. Monthly: 95 trades, 92 % win, mean +2.86 %, 16 / 20 months >= 100,000 won,
+  2026-06 -858,168 and 2026-12 -103,489 won, worst trade -40.5 %.
+* 수급B search: 25,200 selections (multiple, D-drop band, same-day count, rank, volume ratio, 20-day change) and then entry (open / opening limit +0 / +2 %), target 3-8 %,
+  stop 0 / 10 / 15 %, hold 5-20, slots 2-5, same-day priority (multiple / drop / volume ratio / liquidity); ranked by the WEAKER of 2025 and 2026.
+* 수급B = 수급A selection, opening-auction market buy, all at +8 % (resting), stop -15 % (checked first), else D+10 open, 2 slots, same-day priority = highest D volume / 20-day mean:
+  +7,072,481 won (2025 +3,320,038 / 2026 +3,752,443), 68 trades, 82 % win, mean +3.82 %, 13 / 20 months >= 100,000 won, 2 negative (2026-05 -608,456, 2026-10 -431,572),
+  worst trade -17.9 %.
+* Checks: exit neighbourhood (target 6-10, stop 0-20, hold 8-16, 2-3 slots) 160 / 160 positive, median +3,906,247; selection neighbourhood 179 / 192 positive, median +1,999,336;
+  random stocks on the same dates median +537,626, max +5,413,825 (B beats all 200). Weak spot: the volume-ratio priority (multiple-priority +2,529,340, liquidity +4,036,572);
+  3 slots +4,352,296. Honest expectation ~ the neighbourhood medians (+2.0 .. +3.9 million won over 20 months), not +7.07 million. 2 slots = half the equity per stock.
