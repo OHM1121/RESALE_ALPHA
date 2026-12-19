@@ -45,3 +45,18 @@ Live ledger: `ledger_summary.json` 2026-12-19 20:06 KST, EXE 0.3.37 (PAPER). Scr
 
 ## 6. 주식 MA 5m (`rev1219_stockma_bt.py`)
 * Core rule (coin MA entry, first +2 %, staged exit, next-session close) on all_venue_bars 5m (726 codes, 2026-05-28 .. 2026-12-18): 18,870 trades, mean -0.567 % (median +0.799 %), halves negative; first +3 %: -0.605 %. 개선 사항 없음 (the live rule has more filters than the core).
+
+## 7. Why the GEM / AG swapping study (2026-12-17, 1h) differs from ours, and a point-in-time re-run (`rev1219_swap_pit.py`)
+* Re-run: the program engine with a POINT-IN-TIME universe (each day the top 60 Upbit KRW coins by the previous day's trade value, as swap_v133.gather does live; 307 current markets), Bybit daily perpetual bars, REAL Bybit funding history (243 symbols), 2025-01-01 .. 2026-12-18.
+  * Fixed 400,000 won per trade: +6,177,639 won, 449 trades (short 269 / win 72 % / +4,483,102 won, long 73 / +413,241 won, 후보6 107 / +1,281,296 won), 4 of 24 months negative (2025-09, 2026-03 -657,876, 2026-04, 2026-08), halves +3,058,749 / +3,118,890 won, best two months 23.1 % of the total, max fall 16.4 % on a 2,000,000 won base; 2025 +2,361,726 / 2026 +3,815,913 won.
+  * Compounding account (engine sizing, seed 2,000,000 won): realised +25,528,059 won, open at the end -3,769,937 won (BIRB / CFX / EGLD / MMT shorts - the same coins the live account held).
+  * Real funding vs funding 0: -1,477,226 won on the fixed basis (shorts on overheated coins pay funding).
+  * The SAME engine on AG's 10 coins (BTC ETH SOL XRP ADA DOGE NEAR ONDO ALGO): 45 trades, compounding +2,036,532 won vs AG's +2,175,725 won: the universe explains the gap (AG's 14 shorts in 24.5 months vs 269 here).
+  * Trade-by-trade check against the live December ledger: FF, ZETA, PIEVERSE, TRUST, IOTX, MON, DATA, KITE, KAIA have the same result; the gaps are the start date (live from 12-07), slots / expired limits (PONS +27.5 %, CKB +25.1 %, O +14.0 % not taken live) and three manual sales (CAP, BIRB, CFX).
+* GEM / AG limits: 10 large coins (the signals live in small overheated coins), funding 0 outside the last ~90-100 days, OKX as the Bybit proxy, 마켓패닉 verdict (-3 % stop) drawn from 8 panic + 4 REL trades.
+* Our earlier limits: fixed research coin list / today's top 60 (look-ahead in the coin choice), Binance or zero funding, compounding headline numbers.
+* Limits that remain: coins delisted before today are missing (Upbit / Bybit list only current markets), daily candles, fills judged by the 0.4 % trade-through rule.
+
+## 8. GEM news directives 12-15 .. 12-18 (`rev1219_news_sim.py`, 5-minute KRX bars; 제너셈 from public minute closes)
+* As written all 5 TRADE directives are INVALID in the program (limit_price 0 -> 'orders[0].limit_price: below 1'): 0 trades.
+* With limit = previous close x 1.07 (the gap ceiling): 한화시스템 -8,781 won (stop), HD건설기계 +21,472 won (take profit + trailing), 제너셈 about -16,596 won (stop, 12-17 had already traded up to +22.8 % intraday), 삼성물산 -680 won (open, weekly hold to 12-25); 12-21 유진로봇 not yet traded. Sum -4,585 won on 4 directives (n tiny).
