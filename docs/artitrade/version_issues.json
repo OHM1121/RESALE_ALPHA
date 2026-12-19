@@ -14446,6 +14446,33 @@
     ],
     "notes": "Not caused by R-1..R-3 (0.3.34 shows the same refusals; the count rose as the clock drifted past -0.5 s since the 12-18 manual sync). Owner action needed once (admin): run the time service automatically and sync hourly. UNVERIFIED until the clock is synced and the next bars are counted.",
     "impact_reviewed": {}
+  },
+  {
+    "id": "PY313-NATIVE-WIN-CV-0336-01",
+    "issue": -15,
+    "family": "ENGINE_CPU_STARVES_FEED",
+    "found": "owner 2026-12-19: use 3.13 and give the exe (after 3.14 hung in CI)",
+    "category": "FEED_STARVATION",
+    "title": "EXE built with Python 3.13: native Windows condition variables for the GIL (3.11 emulated them; about 65% of running engine samples spun in RtlEnterCriticalSection retaking the GIL)",
+    "evidence": "CPython sources: 3.12 Include/internal/pycore_condvar.h `_PY_EMULATED_WIN_CV 1`, 3.13 `_PY_EMULATED_WIN_CV 0`. 3.14 hung twice in CI (QApplication.setStyleSheet); the full PC suite on local 3.13.15 is the gate.",
+    "root": "CPython up to 3.12 on Windows waits for the GIL with an emulated condition variable (critical section + semaphore); with 100+ engine threads the waiters spin, burning cores while only about 1 core of real Python work runs.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.36",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      ".github/workflows/artitrade-pc-exe.yml",
+      "ARTITRADE_PC/artitrade_pc/__init__.py",
+      "ARTITRADE_PC/tests/test_v0335_python314.py"
+    ],
+    "data_touch": "None. SQLite / JSON formats do not depend on the interpreter; rollback = run ARTITRADE_PC_0.3.35.exe (3.11).",
+    "creates_files": false,
+    "nodes": [],
+    "tests": [
+      "ARTITRADE_PC/tests/test_v0335_python314.py"
+    ],
+    "notes": "UNVERIFIED until it runs: engine cores, context switches/s, Upbit book backlog vs 0.3.35 on the running EXE.",
+    "impact_reviewed": {}
   }
   ],
   "known_normal": [
