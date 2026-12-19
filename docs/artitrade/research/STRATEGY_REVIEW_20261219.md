@@ -125,3 +125,15 @@ Chosen on 2025-05..2025-12, checked on 2026-01..2026-12-18.
   (never above its stop), 넥사 -12,370: total +8,350 won.
 * Same prices without a stop (target 50 % / trailing / next-day time stop only): +6,747, +37,402, +36,077, -16,033 (큐라티스 bought at the open 3,940), -29,553: total +34,640 won.
 * Only 2 of 6 orders reached GEM's target (아이크래프트 on 11-18, 케이씨텍 on 11-18); 4 of 5 stops were hit within the opening swing.
+
+## 14. Overfitting check of the section 12 pick (`rev1219_gmo_overfit.py`)
+* Null models (200 draws each): same signal dates with random stocks of the pool (rank <= 400, down day, individual selling) median +483,400 won (90th pct +1,879,310,
+  max +3,542,065); same months, random dates median +247,454; the pick (+4,216,245) beats all 400 draws. The whole pool without flow filters: -162,443 won.
+* Ablation (full / 2026): without multiple >= 3: -388,701 / -897,430; without >= 3 same-day signals: +532,202 / -110,842; without the D drop >= 2 %: +683,685 / +366,467;
+  without rank <= 400: +1,399,133 / +415,467; without the absorption term: unchanged (not needed).
+* Neighbourhood (multiple 2.5-4, drop 1-3 %, same-day 2-5, rank 300-600; 192 cells): 178 positive, median +1,200,341, 10th pct +214,082, min -1,002,698.
+  The pick sits at the top: part of +4.2M is selection luck; the median +1.2M (20 months) is the honest expectation.
+* Exits +3..+7 % x D+5..D+20: all 20 positive (+796,036 .. +4,216,245); +3..+6 % with 10-20 sessions are flat (+2.4M .. +4.2M).
+* Quarters: +685,282 / +795,692 / +748,245 / +597,779 / -435,609 (2026 Q2) / +891,959 / +932,897 won.
+* Verdict: not a pure fit - the effect (individuals dumping >= 3x on a market-wide selling day, foreign + institution taking it, quick +4-5 % exit) survives random-stock
+  nulls, ablation, the neighbourhood and every quarter but one; the size is uncertain (expect about the neighbourhood median, not the pick).
