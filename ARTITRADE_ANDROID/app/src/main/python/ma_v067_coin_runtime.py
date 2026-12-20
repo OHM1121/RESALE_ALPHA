@@ -8,9 +8,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import os
 import queue
 import threading
 import time
+from contextlib import contextmanager
 from decimal import Decimal,ROUND_DOWN
 import sqlite3
 import ma_v067_policy as policy
@@ -915,6 +917,47 @@ def _fetch_upbit_rest_book(symbol, now):
     return res
 
 
+# 0.3.39: measurement only. The held-exit pass is skipped (NATIVE_BOOK_PROCESSING_TIMEOUT) when the coin wallet lock takes
+# more than 2.5 s, and nothing recorded WHO held it. A wait longer than that now writes every thread's stack while the
+# holder still holds the lock. Lock order, exit rules and fills are unchanged.
+EXIT_LOCK_NOTE_SECONDS = 2.5
+EXIT_LOCK_NOTE_EVERY = 60.0
+EXIT_LOCK_NOTE_MAX = 100
+_EXIT_LOCK_NOTE = {'last': -1e9, 'count': 0}
+
+
+def _note_exit_lock_wait(self,symbol):
+    try:
+        mono=time.monotonic()
+        if _EXIT_LOCK_NOTE['count']>=EXIT_LOCK_NOTE_MAX or mono-_EXIT_LOCK_NOTE['last']<EXIT_LOCK_NOTE_EVERY:
+            return
+        _EXIT_LOCK_NOTE['last']=mono
+        _EXIT_LOCK_NOTE['count']+=1
+        from engine_stall_dump_v0310 import dump_threads
+        path=os.path.join(os.path.dirname(str(self.path)),'coin_exit_lock_wait_v0339.jsonl')
+        with open(path,'a',encoding='utf-8') as out:
+            out.write(json.dumps({'at':dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(),
+                                  'market':str(symbol),'threads':dump_threads(6000)},ensure_ascii=False)+'\n')
+    except Exception:
+        pass                              # a diagnostic must never delay or stop an exit
+
+
+@contextmanager
+def _exit_wallet_lock(self,symbol):
+    lock=self.lock
+    if not isinstance(lock,type(threading.RLock())):
+        with lock:
+            yield
+        return
+    if not lock.acquire(timeout=EXIT_LOCK_NOTE_SECONDS):
+        _note_exit_lock_wait(self,symbol)
+        lock.acquire()
+    try:
+        yield
+    finally:
+        lock.release()
+
+
 def _process_v067_exits(self,book,now):
     from d_upbit import dec,qty_floor,MIN_VIRTUAL_ORDER_KRW
     if not isinstance(book,dict):return
@@ -950,7 +993,7 @@ def _process_v067_exits(self,book,now):
     failed=[]
     from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction for a market nobody holds
     if nobody_holds(self,symbol):return
-    with self.lock,self.connect() as c:
+    with _exit_wallet_lock(self,symbol),self.connect() as c:
         _table(c)
         rows=c.execute("""SELECT p.*,s.kind,s.state_json FROM positions p
             JOIN ma_v067_positions s ON s.position_id=p.id

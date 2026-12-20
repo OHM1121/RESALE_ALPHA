@@ -1085,6 +1085,27 @@
     "news_risk_guard": "0.3.33",
     "news_execution_bridge": "0.3.33"
    }
+  },
+  {
+   "id": "COIN_HELD_EXIT_LOCK_WAIT",
+   "title": "A held coin MA position's exit check is skipped (NATIVE_BOOK_PROCESSING_TIMEOUT) because the pass waits for the coin wallet lock",
+   "keywords": [
+    "NATIVE_BOOK_PROCESSING_TIMEOUT",
+    "HELD_EXIT",
+    "wallet lock",
+    "청산 지연",
+    "처리 시간 초과",
+    "book backlog"
+   ],
+   "history": [
+    "0.6.9: held-exit pass > 2.5 s attributed to slow SQLite; nobody_holds skips write transactions for unheld markets.",
+    "1.5.3: BOOK_STALE part fixed (stale-book exit). The TIMEOUT part was not addressed.",
+    "0.3.38 PC (12-20): 17 blocks on KRW-HUNT / KRW-CAP, recorded 2-15 s after the book time; 15 of 21 block times had an UPBIT_WS_BOOK_BACKLOG nearby. Who holds the lock: UNKNOWN. Added measurement only (coin_exit_lock_wait_v0339.jsonl: thread stacks when the wait passes 2.5 s). NOT FIXED."
+   ],
+   "why_recurred": "",
+   "root_fix": "",
+   "coverage": [],
+   "check_first": ""
   }
  ]
 }
