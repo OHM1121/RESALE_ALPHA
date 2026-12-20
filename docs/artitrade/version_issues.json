@@ -14726,6 +14726,82 @@
       "UI_DASHBOARD_CARDS_V0240": "OK: read-only observation of the feed and positions plus a diagnostic file, one issue code and a display suffix; no order, wallet, price or freshness-rule change.",
       "UI_RECORDS": "OK: read-only observation of the feed and positions plus a diagnostic file, one issue code and a display suffix; no order, wallet, price or freshness-rule change."
     }
+  },
+  {
+    "id": "COIN-EXIT-LOCK-WAIT-0339-01",
+    "issue": -21,
+    "family": "COIN_HELD_EXIT_LOCK_WAIT",
+    "found": "0.3.38 error history 2026-12-20: held-exit NATIVE_BOOK_PROCESSING_TIMEOUT on KRW-HUNT / KRW-CAP",
+    "category": "HELD_EXIT_DELAY",
+    "title": "A coin held-exit pass that waits over 2.5 s for the wallet lock records every thread stack",
+    "evidence": "17 blocks on 12-20, recorded 2-15 s after the book time; 15 of 21 block times had UPBIT_WS_BOOK_BACKLOG nearby.",
+    "root": "UNKNOWN: which thread holds the coin wallet lock. Measurement only, NOT FIXED.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.39",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
+      "ARTITRADE_ANDROID/ui_tests/test_v0339_coin_exit_lock_wait.py",
+      "ARTITRADE_PC/artitrade_pc/__init__.py"
+    ],
+    "data_touch": [
+      "writes coin/base/coin_exit_lock_wait_v0339.jsonl (diagnostic, max 100 lines); no order, fill, price or rule change"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "COIN_MA"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0339_coin_exit_lock_wait.py"
+    ],
+    "notes": "Read the jsonl on the running EXE, then fix the named holder.",
+    "impact_reviewed": {
+      "AI_RESEARCH": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "AT_HISTORY_RECOVERY": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "AT_SURGE_FILTER_V0290": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "BLIND_STAGE_FIX_V0850": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "CFG_SINGLE_PAPER_CLEANUP_V015": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_FEED": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_GENERAL": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_LEDGER_REPAIR_V0840": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_MA": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_MARK_REFRESH_V097": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_TARGET_RECOVERY_V0830": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_TREND": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "COIN_UNIVERSE_V0800": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "ENTRY_CONTEXT_V0370": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "EXECUTION": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "HUB_DECORATORS": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "LEDGER_RESET_V0130": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "LEDGER_RESET_V114": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "MARKET_REGIME_V0290": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "MARKET_SCORE": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "MARKET_SCORE_SIZE_V0200": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "MA_CLOCK_ENTRY_V0790": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "MA_COIN_HELD_EXIT_PRIORITY_V018": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NIGHT_FUTURES_GATE_V0260": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NL1118_OLD_POLICY_RETIRE_V011": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NL1118_PAPER_LEGACY_PURGE_V012": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NL1118_PAPER_RESTING_V011": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "NL1120_LOOKBACK_STOP_V0120": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "POSITION_VIEW_V0200": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "POST_EXIT": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "PRELOAD_VERIFIED_V016": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "PYTHON_RUNTIME": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "RR_SIZE_AND_GEN_RTE_V0340": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "SERVICE": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "SHORT_HUB_V115": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "SHORT_LEDGER_V120": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "STOCK_AT": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "STOCK_CLOSE": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "STOCK_FEED": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "STRATEGY_PAUSE_V0730": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "TREND_SHARED_OWNERSHIP": "OK: measurement only; lock order, exit rules, fills and tables unchanged.",
+      "WS_BOOK_COALESCE_V0230": "OK: measurement only; lock order, exit rules, fills and tables unchanged."
+    }
   }
   ],
   "known_normal": [

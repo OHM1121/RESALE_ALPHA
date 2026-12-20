@@ -3523,6 +3523,11 @@
     {
       "from": "overlay:ma_v067_coin_runtime",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:engine_stall_dump_v0310"
+    },
+    {
+      "from": "overlay:ma_v067_coin_runtime",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:fill_depth_v130"
     },
     {
@@ -8426,7 +8431,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_held_quote_watch_v0338.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "c1418ac2872054a639a598e80d6956d8b5b83da80e5f9c6f382607b5d991d407"
+      "sha256": "39955168d169e103d402d8aad80cc381071cf010b841e923b8a8450d03aa4a30"
     },
     {
       "defined_classes": [],
@@ -9564,6 +9569,7 @@
         "_buy_size_evidence",
         "_dec_or_none",
         "_exit_bid_levels",
+        "_exit_wallet_lock",
         "_expire_or_rebound",
         "_fetch_upbit_rest_book",
         "_historical_bear",
@@ -9573,6 +9579,7 @@
         "_new_up_candidate",
         "_nl1120_coin_stop_state",
         "_note_block",
+        "_note_exit_lock_wait",
         "_on_real_buy",
         "_persist_verified_up_ascent",
         "_prior_verified_closes",
@@ -9617,9 +9624,11 @@
         "coin_book_gate_v0690",
         "coin_held_depth_v014",
         "coin_ma_engine",
+        "contextlib",
         "d_upbit",
         "datetime",
         "decimal",
+        "engine_stall_dump_v0310",
         "fill_depth_v130",
         "fill_quote_v092",
         "json",
@@ -9632,6 +9641,7 @@
         "new_legacy_1118_resting",
         "new_legacy_1120_policy",
         "new_legacy_rev1_low_close",
+        "os",
         "pathlib",
         "queue",
         "rr_size_v0340",
@@ -9643,22 +9653,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1290,
+          "line": 1333,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1320,
+          "line": 1363,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1358,
+          "line": 1401,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "27647cb25c4013283eb6214de2c4bb277945620866dc8deb1283db86df3a419c"
+      "sha256": "610d81597f5d6c7e0f8cef7c03890b9745cc723454b99c264635c5eeb84c30d4"
     },
     {
       "defined_classes": [],
@@ -11150,7 +11160,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "bb6efbe50bd4194b96a949d06c7d58c50c6aa5fe62fbb3be35a819dd6d130b33"
+      "sha256": "7a480fa8b046fea7a61e73912a58842e72ecaf649119fb4bf6aa9d18679a1094"
     },
     {
       "defined_classes": [
@@ -11234,7 +11244,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "dda91ca8930c541ab7873b102038d57db4874f4a288b83cfeef040b73ed9cc20"
+      "sha256": "ca03b7b98b6f871eb136fc2c9100f8a9c5b7bf746eee7f2b763d60f14a2b78ae"
     },
     {
       "defined_classes": [],
@@ -12509,7 +12519,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ffbbae07afd0c62732f150fa2fcb588150e9d240dda4a3c22f1f4e4b4387fa74"
+      "sha256": "9194b76f40a42c21e2ca7429df5cce1cd7571e4bb57004f281e862a5ba3677cd"
     },
     {
       "defined_classes": [],
@@ -12567,7 +12577,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "1ff0ec9099fb98e62e8eb228cabaa3b88b9b1c9d703d15a18da33a016dbd5cbe"
+      "sha256": "c47202460000d41eb36c849ea5b4fa01a1ed6b88b31b11da221b4a952bfa9c99"
     },
     {
       "defined_classes": [],
