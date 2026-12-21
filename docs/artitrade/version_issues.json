@@ -15182,6 +15182,59 @@
       "STOCK_TREND_AT_UNIVERSE_V0200": "OK: news_* modules and tables are used only by the news overlay (imported by android_runtime_v078 / runtime_diag_v104, whose calls install/stats/add_to_hub keep their signatures); live_mirror only reads records and adds one summary block; the other strategies' ledgers, wallets, feed and order paths are unchanged.",
       "TREND_COST_PROVENANCE_V016": "OK: news_* modules and tables are used only by the news overlay (imported by android_runtime_v078 / runtime_diag_v104, whose calls install/stats/add_to_hub keep their signatures); live_mirror only reads records and adds one summary block; the other strategies' ledgers, wallets, feed and order paths are unchanged."
     }
+  },
+  {
+    "id": "PC-SCREEN-SPEED-0343-02",
+    "issue": -27,
+    "family": "PC_SCREEN_FRAME_COST",
+    "found": "2026-12-21 owner: the whole program answers much more slowly since the 0.3.42 animations",
+    "category": "DEFECT_PC_SCREEN_PERFORMANCE",
+    "title": "Screens slow after the 0.3.42 motions: one frame clock, price ticks update the cards in place, price-only board rebuilds and the error scan spaced out, shorter motions",
+    "evidence": "Offscreen timing with a local copy of the running program's screen data (13 holdings) and prices moving on every 1.5 s tick: holdings page frozen 149 ms and 391 ms CPU per tick (0.3.41: 110 / 148), home 54 / 396 (62 / 195), supply-demand board 49 / 172.",
+    "root": "Every label became a rolling label with its own 16 ms precise timer, and the holding / wallet cards and boards were rebuilt whole on every price tick, so each tick started dozens of separately repainting animations on freshly built widgets.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.43",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_PC/artitrade_pc/ui/motion.py",
+      "ARTITRADE_PC/artitrade_pc/ui/rolling.py",
+      "ARTITRADE_PC/artitrade_pc/ui/pages.py",
+      "ARTITRADE_PC/artitrade_pc/ui/strategy_board_pages.py",
+      "ARTITRADE_PC/artitrade_pc/ui/slide_drawer.py",
+      "ARTITRADE_PC/artitrade_pc/ui/widgets.py",
+      "ARTITRADE_PC/artitrade_pc/ui/strategy_board_widgets.py",
+      "ARTITRADE_PC/artitrade_pc/ui/feature_shorts.py",
+      "ARTITRADE_PC/artitrade_pc/ui/main_window.py",
+      "ARTITRADE_PC/artitrade_pc/live_mirror.py"
+    ],
+    "data_touch": [
+      "none: display code and the spacing of the error-mirror scan (10 s for unchanged input)"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "ACTIVITY_UI"
+    ],
+    "tests": [
+      "test_v0343_ui_speed.py",
+      "test_v0342_ui_costs.py",
+      "test_m3_screens.py",
+      "test_motion_effects.py",
+      "test_f_shorts.py",
+      "test_live_mirror.py"
+    ],
+    "notes": "R14 plan: keep every motion, make it cheap (shared clock, measured digit positions, cards updated in place). Downside: a strategy board shows a price-only change up to 5 s later, and a new error row reaches the mirror folder up to 10 s later. Alternative (drop the animations) not chosen: the owner wants them kept. After the change: holdings 31 ms / 135 ms, home 18 / 182, supply-demand board 12 / 34.",
+    "impact_reviewed": {
+      "ACTIVITY_UI": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "BROKER_SELL_READONLY_V008": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "HOLDING_FRAME_BADGE_V012": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "POSITION_UID_V015": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "PRELOAD_STOCK_SYMBOLS_V017": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "PRELOAD_VERIFIED_V016": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "SERVICE": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "STOCK_GMO": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
+      "TREND_COST_PROVENANCE_V016": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched."
+    }
   }
   ],
   "known_normal": [

@@ -16,15 +16,15 @@ class SlideDrawer(QtWidgets.QWidget):
         """Show `widget`; while open, the height follows the new content without a new slide."""
         if self.content is not None: self.content.hide(); self.content.setParent(None); self.content.deleteLater()
         self.content = widget; widget.setParent(self); widget.show()
-        if self.opened and not self._tw._timer.isActive(): self._apply(self.full_height())
+        if self.opened and not self._tw.active(): self._apply(self.full_height())
         else: self._place()
     def open(self):
         self.opened = True; self.show(); start = self.h
         def step(p): self._apply(int(round(start + (self.full_height() - start) * p)))
-        self._tw.start(420, decelerate(1.8), step)
+        self._tw.start(280, decelerate(1.8), step)
     def close_drawer(self):
         self.opened = False; start = self.h
-        self._tw.start(280, decelerate(1.5), lambda p: self._apply(int(round(start * (1 - p)))), self.hide)
+        self._tw.start(200, decelerate(1.5), lambda p: self._apply(int(round(start * (1 - p)))), self.hide)
     def _apply(self, h):
         self.h = h; self.setFixedHeight(h); self._place()
     def _place(self):
@@ -32,5 +32,5 @@ class SlideDrawer(QtWidgets.QWidget):
         full = self.full_height(); self.content.setGeometry(0, self.h - full, self.width(), full)
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if self.opened and not self._tw._timer.isActive() and self.full_height() != self.h: self._apply(self.full_height())
+        if self.opened and not self._tw.active() and self.full_height() != self.h: self._apply(self.full_height())
         else: self._place()

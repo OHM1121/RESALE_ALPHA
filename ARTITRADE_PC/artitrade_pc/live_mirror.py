@@ -235,6 +235,12 @@ class LiveMirror:
         cfg = self.get_config()
         if not cfg["enabled"]:
             return
+        # 0.3.43: the scan below walks the whole record tree (3.7 MB) and holds the interpreter while the screen wants to paint; the same input is scanned once per 10 s
+        seen = (id(records), str((snapshot or {}).get("errors")), str(cfg["folder"]))
+        now_m = time.monotonic()
+        if seen == getattr(self, "_scan_seen", None) and now_m - getattr(self, "_scan_at", 0.0) < 10.0:
+            return
+        self._scan_seen, self._scan_at = seen, now_m
         try:
             rows_all = system_errors.market_errors(records or {}, snapshot or {}, "all", system_faults.faults().read())
             rows_coin = system_errors.market_errors(records or {}, snapshot or {}, "coin", system_faults.faults().read())

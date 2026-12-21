@@ -128,7 +128,7 @@ class Donut(QtWidgets.QWidget):
         new_slices = [(n, c, k) for n, c, k in slices]
         if new_slices == self._sig: return
         self._sig = new_slices; self.slices = new_slices; self.progress = 0.0 if animate else 1.0; self.update()
-        if animate: self._tw.start(880, decelerate(1.5), lambda p: (setattr(self, "progress", p), self.update()))
+        if animate: self._tw.start(500, decelerate(1.5), lambda p: (setattr(self, "progress", p), self.update()))
     def paintEvent(self, e):
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h = self.width(), self.height(); sw = 10; s = sw / 2 + 1
         r = QtCore.QRectF(s, s, w - 2 * s, h - 2 * s); pen = QtGui.QPen(T.qc((24, 30, 40)), sw); pen.setCapStyle(QtCore.Qt.FlatCap); p.setPen(pen); p.drawEllipse(r)
@@ -161,10 +161,10 @@ class Spark(QtWidgets.QWidget):
         self.values = vals; self.timestamps = tss if len(tss) == len(vals) else []
         if animate and len(vals) >= 2:
             self.progress = 0.0; self.update()
-            self._tw.start(1000, SOFT, lambda p: (setattr(self, "progress", p), self.update()), delay_ms=self.DRAW_DELAY_MS)
+            self._tw.start(550, SOFT, lambda p: (setattr(self, "progress", p), self.update()), delay_ms=self.DRAW_DELAY_MS)
         else:
             self._tw.stop(); self.progress = 1.0; self.update()
-    DRAW_DELAY_MS = 320       # the card around the chart fades in first: drawing during that fade stuttered
+    DRAW_DELAY_MS = 180       # the card around the chart fades in first: drawing during that fade stuttered
     @staticmethod
     def tip_at(xs, ys, x):
         """Point of the polyline at horizontal position x."""
@@ -296,9 +296,9 @@ class PriceLadder(QtWidgets.QWidget):
             p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc(T.TEXT, 55)); p.drawEllipse(QtCore.QPointF(cx, y), 8.0, 8.0)
             p.setBrush(QtGui.QColor(T.TEXT)); p.drawEllipse(QtCore.QPointF(cx, y), 4.6, 4.6)
 
-def fade_in(widget, index=0, ms=280):
+def fade_in(widget, index=0, ms=180):
     """Entrance: lightweight fade on the soft curve, cleans up graphicsEffect on finish."""
     eff = QtWidgets.QGraphicsOpacityEffect(widget); eff.setOpacity(0.0); widget.setGraphicsEffect(eff); tw = Tween(widget)
     def step(p): eff.setOpacity(p)
     def done(): widget.setGraphicsEffect(None)
-    tw.start(ms, SOFT, step, done, delay_ms=min(index, 12) * 35); widget._tw_fade = tw
+    tw.start(ms, SOFT, step, done, delay_ms=min(index, 6) * 20); widget._tw_fade = tw

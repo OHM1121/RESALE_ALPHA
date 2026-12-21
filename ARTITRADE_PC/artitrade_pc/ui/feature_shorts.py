@@ -32,7 +32,7 @@ class RuleBar(QtWidgets.QWidget):
     def set(self, frm, to, animate):
         self.shown = frm if animate else to; self.update()
         if not animate or abs(frm - to) < 0.002: self.shown = to; return
-        self._tw.start(720, decelerate(1.7), lambda p: (setattr(self, "shown", frm + (to - frm) * p), self.update()))
+        self._tw.start(450, decelerate(1.7), lambda p: (setattr(self, "shown", frm + (to - frm) * p), self.update()))
     def paintEvent(self, e):
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h = self.width(), self.height(); rad = h / 2; p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc((22, 28, 38))); p.drawRoundedRect(QtCore.QRectF(0, 0, w, h), rad, rad)
         cx = w / 2; ln = abs(self.shown) * (w / 2)

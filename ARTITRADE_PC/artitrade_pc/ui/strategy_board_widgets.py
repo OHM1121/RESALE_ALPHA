@@ -64,7 +64,7 @@ class DivBar(QtWidgets.QWidget):
         self.shown = frm if animate else to; self.update()
         if not animate or abs(frm - to) < 0.002: self.shown = to; self.update(); return
         def step(p): self.shown = frm + (to - frm) * p; self.update()
-        self._tw.start(720, decelerate(1.7), step)
+        self._tw.start(450, decelerate(1.7), step)
     def paintEvent(self, e):
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w, h = self.width(), self.height(); rad = h / 2.0
         p.setPen(QtCore.Qt.NoPen); p.setBrush(QtGui.QColor(22, 28, 38)); p.drawRoundedRect(QtCore.QRectF(0, 0, w, h), rad, rad); cx = w / 2.0; ln = abs(self.shown) * w / 2.0

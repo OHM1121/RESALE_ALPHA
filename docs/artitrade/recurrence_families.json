@@ -1111,6 +1111,35 @@
    "root_fix": "",
    "coverage": [],
    "check_first": ""
+  },
+  {
+   "id": "PC_SCREEN_FRAME_COST",
+   "title": "A screen change makes the PC program slow: work is repeated for every price tick or every animation frame",
+   "keywords": [
+    "slow",
+    "느림",
+    "반응속도",
+    "freeze",
+    "animation",
+    "애니메이션",
+    "rebuild",
+    "repaint",
+    "UI"
+   ],
+   "history": [
+    "0.3.43 (12-21, owner: much slower since the 0.3.42 animations): a rolling label with its own 16 ms timer for every number plus whole card / board rebuilds on every 1.5 s price tick. Fix: one frame clock, in-place card updates, spaced board rebuilds and error scan."
+   ],
+   "why_recurred": "First recorded occurrence. 0.3.42 was checked with tests and screenshots, never with a timing of a price tick on real-sized data.",
+   "root_fix": "Any screen or motion change is timed with moving prices on real-sized data before delivery (frozen ms and CPU per tick against the previous build); cards are updated, not rebuilt, when only figures change; all animations share motion.frame_clock().",
+   "coverage": [
+    "holdings and home cards: in place",
+    "strategy boards: price-only rebuild at most every 5 s",
+    "history lists: not re-timed for the first opening (about 0.45 s, same as 0.3.41)"
+   ],
+   "check_first": [
+    "test_v0343_ui_speed.py",
+    "time a price tick on holdings and home before and after"
+   ]
   }
  ]
 }

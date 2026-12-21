@@ -149,11 +149,13 @@ class _NullStore:
     def drop(self, *_): pass
 
 # ------------------------------------------------------------------ strategy board page
+PRICE_REBUILD_S = 5.0      # 0.3.43: a board is rebuilt as a whole; price-only changes wait this long
+
 class StrategyBoardPage(Page):
     sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str); policy_requested = QtCore.Signal(object, str, str); navigate = QtCore.Signal(str)
     def __init__(self, market, strategy, title):
         super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self.subtab = "dashboard"; self.exec_offset = 0
-        self._sig = None; self._fast_key = None; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
+        self._sig = None; self._fast_key = None; self._shape = None; self._built_at = 0.0; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
         self.pending_renderer = None; self.executions_renderer = None; self.sections = {}; self._pending_scroll = None; self.store = _NullStore()
     def set_store(self, store):
         if store is not None:
@@ -217,6 +219,10 @@ class StrategyBoardPage(Page):
                tuple(sorted(self.expanded_evidence)) if self.subtab == "executions" else (),
                B.cw_error_note(rec, self.m, self.s), B.gmo_status(rec, st, self.m, self.s))
         if sig == self._sig: return
+        shape = (sig[0], sig[1], sig[2], sig[3], tuple((s[0], s[4], s[5], s[6], s[7]) for s in sig[4]), sig[5], sig[7], sig[8], sig[9], sig[10], sig[12], sig[13], sig[14], sig[15], sig[16])
+        if self._sig is not None and shape == self._shape and time.monotonic() - self._built_at < PRICE_REBUILD_S:   # _sig None = forced redraw
+            self._fast_key = None; return          # only prices moved: show them on a later tick instead of rebuilding the whole board every 1.5 s
+        self._shape, self._built_at = shape, time.monotonic()
         self._sig = sig; animate = not self.entered; self.entered = True; self.setUpdatesEnabled(False)
         try:
             clear_layout(self.col); self.live_prices = []; self.sections = {}

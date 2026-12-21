@@ -4,7 +4,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 from .motion import Tween, decelerate
 
-ROLL_MS = 700
+ROLL_MS = 450        # 0.3.43: was 700; the new figure is readable sooner
 
 def digit_path(a, b, rising):
     """Digits one column shows from a to b (both ends included), upwards when the number grows."""
@@ -29,7 +29,7 @@ def zeros(text):
 
 class RollLabel(QtWidgets.QLabel):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs); self._cells = None; self._progress = 1.0; self._rising = True; self._roll_tw = None
+        super().__init__(*args, **kwargs); self._cells = None; self._progress = 1.0; self._rising = True; self._roll_tw = None; self._geom = None
     def setText(self, text):
         if self._cells is not None:
             self._cells = None; self._roll_tw.stop()
@@ -42,26 +42,42 @@ class RollLabel(QtWidgets.QLabel):
         old = self.shown_text() if from_text is None else from_text
         self.setText(text)
         if old == text or not any(c.isdigit() for c in text) or self.wordWrap(): return
-        self._cells = plan_roll(old, text, rising); self._rising = rising; self._progress = 0.0
+        self._cells = plan_roll(old, text, rising); self._geom = None; self._rising = rising; self._progress = 0.0
         if self._roll_tw is None: self._roll_tw = Tween(self)
         self._roll_tw.start(ms, decelerate(1.5), self._roll_step, self._roll_done)
     def rolling(self): return self._cells is not None
     def _roll_step(self, p): self._progress = p; self.update()
     def _roll_done(self): self._cells = None; self.update()
+    def _layout(self):
+        """Positions for this roll, measured once: (still text runs, rolling columns, clip top, line height, baseline)."""
+        key = (self.width(), self.height())
+        if self._geom is not None and self._geom[0] == key: return self._geom[1]
+        fm = QtGui.QFontMetricsF(self.font()); text = self.text(); r = QtCore.QRectF(self.contentsRect()); total = fm.horizontalAdvance(text); al = self.alignment()
+        x = r.left() + (r.width() - total if al & QtCore.Qt.AlignRight else (r.width() - total) / 2 if al & QtCore.Qt.AlignHCenter else 0.0)
+        line = fm.height(); top = r.top() + (r.height() - line) / 2; base = top + fm.ascent()
+        edges = [x + fm.horizontalAdvance(text[:i]) for i in range(len(text) + 1)]
+        still, moving, run = [], [], None
+        for i, seq in enumerate(self._cells):
+            if len(seq) == 1:
+                if run is None: run = i
+                continue
+            if run is not None: still.append((edges[run], text[run:i])); run = None
+            w = edges[i + 1] - edges[i]
+            moving.append((QtCore.QRectF(edges[i] - 1, top, w + 2, line), seq, [edges[i] + (w - fm.horizontalAdvance(g)) / 2 for g in seq]))
+        if run is not None: still.append((edges[run], text[run:]))
+        out = (still, moving, line, base); self._geom = (key, out); return out
     def paintEvent(self, e):
         if self._cells is None: return super().paintEvent(e)
         p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.TextAntialiasing)
         opt = QtWidgets.QStyleOption(); opt.initFrom(self); self.style().drawPrimitive(QtWidgets.QStyle.PE_Widget, opt, p, self)   # stylesheet background / border
         p.setFont(self.font()); p.setPen(self.palette().color(self.foregroundRole()))
-        fm = QtGui.QFontMetricsF(self.font()); text = self.text(); r = QtCore.QRectF(self.contentsRect()); total = fm.horizontalAdvance(text); al = self.alignment()
-        x = r.left() + (r.width() - total if al & QtCore.Qt.AlignRight else (r.width() - total) / 2 if al & QtCore.Qt.AlignHCenter else 0.0)
-        line = fm.height(); top = r.top() + (r.height() - line) / 2; base = top + fm.ascent(); way = 1 if self._rising else -1
-        for i, seq in enumerate(self._cells):
-            left = x + fm.horizontalAdvance(text[:i]); w = x + fm.horizontalAdvance(text[:i + 1]) - left
+        still, moving, line, base = self._layout(); way = 1 if self._rising else -1
+        for x, chars in still: p.drawText(QtCore.QPointF(x, base), chars)
+        for clip, seq, lefts in moving:
             pos = self._progress * (len(seq) - 1); k = min(int(pos), len(seq) - 1); frac = pos - k
-            p.save(); p.setClipRect(QtCore.QRectF(left - 1, top, w + 2, line))
+            p.save(); p.setClipRect(clip)
             for n, off in ((k, -frac), (k + 1, 1.0 - frac)):
-                if n < len(seq) and seq[n]: p.drawText(QtCore.QPointF(left + (w - fm.horizontalAdvance(seq[n])) / 2, base + way * off * line), seq[n])
+                if n < len(seq) and seq[n]: p.drawText(QtCore.QPointF(lefts[n], base + way * off * line), seq[n])
             p.restore()
 
 _MEMORY = {}

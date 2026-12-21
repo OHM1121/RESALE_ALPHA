@@ -80,7 +80,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def toggle_sidebar(self):
         self._nav_open = not self._nav_open
         anim = QtCore.QPropertyAnimation(self._nav_frame, b"maximumWidth", self)
-        anim.setDuration(220); anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
+        anim.setDuration(160); anim.setEasingCurve(QtCore.QEasingCurve.OutCubic)
         anim.setStartValue(self._nav_frame.width()); anim.setEndValue(216 if self._nav_open else 0)
         self._nav_anim = anim; anim.start()
     def _create_nav_section(self, nl, title, collapsible=False, collapsed=False):
@@ -141,7 +141,7 @@ class MainWindow(QtWidgets.QMainWindow):
             page.update_data(d)
             if key == "settings": self._update_settings_info(d)
         if prev != key:
-            fade_in(page, index=0, ms=160)
+            fade_in(page, index=0, ms=100)
     def _tick(self): self.clock.setText(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() + 9 * 3600)) + " KST")
     def _update_settings_info(self, d):
         snap = d.get("snapshot") or {}; started = bool(snap.get("started") or snap.get("engine_initialized"))
