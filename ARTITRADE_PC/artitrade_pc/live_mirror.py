@@ -95,6 +95,7 @@ def _news_summary(records):
         "executions": [{"at": e.get("filled_at"), "side": e.get("side"), "code": e.get("code"), "name": e.get("name"), "qty": e.get("qty"), "price": e.get("price"),
                         "reason": e.get("reason"), "net_profit": e.get("net_profit"), "position_id": e.get("position_id"), "basis": e.get("basis")} for e in rows[-200:]],
         "position_updates": led.get("position_updates") or [],
+        "alerts": led.get("alerts") or [],
         "diagnostic": led.get("load_diagnostic"),
     }
 

@@ -254,19 +254,26 @@ class Exits(Base):
         self.assertEqual(self.br.check_time(at(15, 40)), [])
         self.assertEqual(self.br.on_tick("005930", 60000, at(8, 55)), [])
 
-    def test_leader_break_exits_the_follower(self):
+    def test_leader_break_alerts_and_sells_nothing(self):
         self.open_position(leader_code="000660", name="x")
         self.assertEqual(self.br.on_tick("000660", 200000, at(10, 1)), [])
         self.assertEqual(self.br.on_tick("000660", 197000, at(10, 2)), [])               # -1.5 %
-        a = self.br.on_tick("000660", 193500, at(10, 3))                                 # -3.25 % from the high
-        self.assertEqual([(x["reason"], x["code"], x["qty"]) for x in a], [(B.EXIT_LEADER, "005930", 10)])
+        self.assertEqual(self.br.on_tick("000660", 193500, at(10, 3)), [])               # -3.25 % from the high
+        self.br.on_tick("000660", 180000, at(10, 4))                                     # deeper, same day
+        self.assertEqual(len(self.br.positions), 1)
+        alerts = B.ledger_record(self.root)["alerts"]
+        self.assertEqual([(x["kind"], x["code"]) for x in alerts], [("LEADER_BREAK_ALERT", "005930")])
+        self.assertIn("자동 매도 안 함", alerts[0]["detail"])
+        self.assertEqual([e["side"] for e in B.ledger_record(self.root)["executions"]], ["BUY"])
 
     def test_leader_high_is_followed_up(self):
         self.open_position(leader_code="000660", name="x")
         self.br.on_tick("000660", 200000, at(10, 1))
         self.br.on_tick("000660", 210000, at(10, 3))
         self.assertEqual(self.br.on_tick("000660", 204000, at(10, 4)), [])               # -2.86 % from 210,000
-        self.assertEqual(self.br.on_tick("000660", 203500, at(10, 5))[0]["reason"], B.EXIT_LEADER)
+        self.assertEqual(B.ledger_record(self.root)["alerts"], [])
+        self.assertEqual(self.br.on_tick("000660", 203500, at(10, 5)), [])               # -3.1 % from 210,000
+        self.assertIn("고점 210,000원", B.ledger_record(self.root)["alerts"][0]["detail"])
 
     def test_priority_flash_before_stop(self):
         self.open_position()

@@ -5,7 +5,8 @@ Flow: an accepted directive (news_directive_loader) -> `NewsBridge.enqueue` (sta
 directive's limit, tick-valid) -> position with its exit plan -> `on_tick` / `check_time` (exits, in this priority order):
   1. flash_drop        price falls `flash_drop_pct` (default 3 %) from the highest price of the last `flash_window_sec` (default 60 s)  -> sell ALL now
   2. stop loss         price <= the hard stop                                                                                           -> sell ALL now
-  3. leader break      the leader stock (대장주) falls `leader_exit_pct` (default 3 %) from its high since the entry                  -> sell ALL now
+  3. leader break      ALERT ONLY since 12-22 (GEM #001): the leader stock (대장주) falls `leader_exit_pct` from its high since the entry
+                       -> one LEADER_BREAK_ALERT row per position and day (news_alerts), NO sale (LEADER_AUTO_SELL = False)
   4. take profit       price >= entry + `take_profit_pct` (default 5 %), once                                                         -> sell 50 % (a 1-share position only arms the trailing stop)
   5. trailing stop     after the 50 % sale: price <= highest price since entry x (1 - `trailing_pct`, default 3 %)                      -> sell the rest
   6. time stop         DAILY 15:15 of the entry day, WEEKLY +7 days, MONTHLY +30 days (calendar days, 15:15), or the directive's own          -> sell ALL
@@ -30,6 +31,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 import sqlite3
 import threading
 import time
@@ -42,6 +44,7 @@ from news_directive_loader import TIER_LABEL, tier_tag
 
 VERSION = "NEWS_EXECUTION_BRIDGE_V0343"
 KST = dt.timezone(dt.timedelta(hours=9))
+log = logging.getLogger("artitrade.news")
 LIVE_ENABLED = False
 DB_NAME = "news_trading.sqlite3"
 STRATEGY_KEY = "news"
@@ -51,6 +54,8 @@ DEFAULT_TRAIL_PCT = 3.0
 DEFAULT_FLASH_PCT = 3.0
 DEFAULT_FLASH_WINDOW = 60
 DEFAULT_LEADER_PCT = 3.0
+LEADER_AUTO_SELL = False      # GEM #001 (owner 12-22): a fixed leader-drop percentage has no back-test behind it; the fields are still parsed and stored
+ALERT_LEADER = "LEADER_BREAK_ALERT"
 TIME_STOP_CLOCK = dt.time(15, 15, 0)
 TIME_STOP_DAYS = {"DAILY": 0, "WEEKLY": 7, "MONTHLY": 30}
 SESSION_START = dt.time(9, 0, 0)
@@ -98,6 +103,9 @@ CREATE TABLE IF NOT EXISTS news_state(key TEXT PRIMARY KEY, value TEXT NOT NULL)
 CREATE TABLE IF NOT EXISTS news_position_updates(
   id INTEGER PRIMARY KEY, directive_id TEXT NOT NULL, code TEXT NOT NULL, action TEXT NOT NULL, position_id INTEGER NOT NULL DEFAULT 0,
   result TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, UNIQUE(directive_id, code, action));
+CREATE TABLE IF NOT EXISTS news_alerts(
+  id INTEGER PRIMARY KEY, position_id INTEGER NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', at TEXT NOT NULL,
+  UNIQUE(position_id, kind, day));
 CREATE INDEX IF NOT EXISTS idx_news_pos_status ON news_positions(status);
 CREATE INDEX IF NOT EXISTS idx_news_q_status ON news_queue(status);
 """
@@ -170,6 +178,7 @@ class NewsBridge:
         self.index_day = ""
         self._hist = {}              # code -> deque[(epoch, price)]
         self._dirty = {}             # position id -> monotonic time of the last persisted peak
+        self._alerted = set()        # (position id, kind, day) already written to news_alerts
         self.restored = self.restore()
 
     # ------------------------------------------------------------ persistence
@@ -542,6 +551,17 @@ class NewsBridge:
                     acts.append(a)
         return acts
 
+    def _alert(self, p, kind, detail, now):
+        """A warning that sells nothing: stored once per position, kind and day."""
+        day = now.strftime("%Y%m%d")
+        if (p["id"], kind, day) in self._alerted:
+            return
+        self._alerted.add((p["id"], kind, day))
+        cur = self._cx.execute("INSERT OR IGNORE INTO news_alerts(position_id,code,kind,day,detail,at) VALUES(?,?,?,?,?,?)", (p["id"], p["code"], kind, day, detail, _iso(now)))
+        self._cx.commit()
+        if cur.rowcount:
+            log.warning("%s %s position %s: %s", kind, p["code"], p["id"], detail)
+
     def _decide(self, p, now, bid1):
         code, px = p["code"], int(self.last.get(p["code"], 0))
         if px <= 0 or not in_session(now):
@@ -577,7 +597,10 @@ class NewsBridge:
         if p["leader_code"] and p["leader_peak"] > 0:
             lp = int(self.last.get(p["leader_code"], 0))
             if lp > 0 and (p["leader_peak"] - lp) * 10000 >= int(round(p["leader_pct"] * 100)) * p["leader_peak"]:
-                return self._sell(p, p["qty_open"], sell_px, EXIT_LEADER, now)
+                if LEADER_AUTO_SELL:
+                    return self._sell(p, p["qty_open"], sell_px, EXIT_LEADER, now)
+                self._alert(p, ALERT_LEADER, f"대장주 {p['leader_code']} {lp:,}원, 고점 {p['leader_peak']:,}원 대비 -{(p['leader_peak'] - lp) * 100 / p['leader_peak']:.2f}% "
+                                             f"(기준 {p['leader_pct']:g}%) · 보유가 {px:,}원 · 자동 매도 안 함", now)
         info = self._info_today(code, now)
         entry_day = _parse(p["opened_at"]).strftime("%Y%m%d")
         day_high = p["day_high"] if p["day_high_date"] == today else 0
@@ -874,12 +897,17 @@ def _build(cx):
         updates = [dict(r) for r in cx.execute("SELECT directive_id,code,action,result,detail,reason,at FROM news_position_updates ORDER BY id DESC LIMIT 50")]
     except sqlite3.Error:                                       # a file written before schema 2
         pass
+    alerts = []
+    try:
+        alerts = [dict(r) for r in cx.execute("SELECT position_id,code,kind,detail,at FROM news_alerts ORDER BY id DESC LIMIT 50")]
+    except sqlite3.Error:                                       # a file written before the alert table
+        pass
     unreal_total = sum(p["unrealized_pnl"] for p in positions)
     invested = sum(p["buy_amount"] for p in positions)
     reserved = sum(p["reserved"] for p in pending)
     slots = {p["code"] for p in positions} | {p["code"] for p in pending}
     return {"positions": positions, "pending": pending, "executions": execs, "realized_pnl": realized_total, "unrealized_pnl": unreal_total, "total_pnl": realized_total + unreal_total,
-            "position_updates": updates, "accounts": [{"tf": "news", "seed": G.SEED_KRW, "cash": G.SEED_KRW + realized_total - invested, "reserved": reserved}],
+            "position_updates": updates, "alerts": alerts, "accounts": [{"tf": "news", "seed": G.SEED_KRW, "cash": G.SEED_KRW + realized_total - invested, "reserved": reserved}],
             "news": {"tiers": tiers, "slots_used": len(slots), "slots_max": G.MAX_SLOTS, "seed_krw": G.SEED_KRW, "paper_only": True, "last_read": _last_read(cx)},
             "load_diagnostic": {"stage": "OK", "source": VERSION}}
 
