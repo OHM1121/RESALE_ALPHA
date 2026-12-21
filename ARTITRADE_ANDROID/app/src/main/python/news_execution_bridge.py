@@ -178,7 +178,14 @@ class NewsBridge:
         out = []
         if d is None or not result.tradable:
             return out
+        day = d.directive_id[:9]
+        stale_daily = d.tier == "DAILY" and d.date != now.date().isoformat()      # GEM #004 accepted: a daily directive of another day is never queued
         with self._lock:
+            newer = self._cx.execute("SELECT 1 FROM news_queue WHERE tier=? AND substr(directive_id,1,9)=? AND directive_id>?", (d.tier, day, d.directive_id)).fetchone()
+            if not newer and not stale_daily:          # a re-issue of the same day and tier replaces the older waiting rows (positions are never touched)
+                for q in list(self.queue.values()):
+                    if q["tier"] == d.tier and q["directive_id"][:9] == day and q["directive_id"] < d.directive_id:
+                        self._set_queue(q, "CANCELED", "SUPERSEDED_BY_NEWER_DIRECTIVE", now)
             for o in d.orders:
                 od = o.to_dict()
                 od["tier"] = d.tier
@@ -190,6 +197,9 @@ class NewsBridge:
                 g = G.static_check(od, held, pend, self.loss_pct)
                 valid = o.valid_until or _iso(dt.datetime.combine(dt.date.fromisoformat(d.date), G.ENTRY_CLOSE, tzinfo=KST))
                 reserved = g.amount if g.amount else 0
+                blocked = "DAILY_DIRECTIVE_NOT_TODAY" if stale_daily else "SUPERSEDED_BY_NEWER_DIRECTIVE" if newer else ""
+                if blocked:
+                    g.allowed, g.reasons, reserved = False, [blocked], 0
                 status = "WAITING" if g.allowed else "REJECTED"
                 cur = self._cx.execute("INSERT INTO news_queue(client_id,directive_id,tier,code,name,qty,budget_krw,limit_price,prev_close,plan_json,status,wait_reason,reserved,created_at,expires_at,updated_at) "
                                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",

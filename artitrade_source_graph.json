@@ -11049,7 +11049,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "dc3b656fa6b209f1eef488d56d54a606de09e3d6fe8333e2e5f40cd66c0a7c9f"
+      "sha256": "722f36f411d80415f22d3d77f7686bd8b03cade81a08a63323d2eedce12d4af3"
     },
     {
       "defined_classes": [
@@ -11105,7 +11105,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "200c6884c63e397bffe759f0668ae36329125c988656d4cb2777730af915b3c8"
+      "sha256": "6df02b7340e67b608f61841e25e6d5b8c777a423098c26e7110bf896bfbb7cc9"
     },
     {
       "defined_classes": [
@@ -11196,7 +11196,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "7e3d4fbe13be6bc592ed8a999bdddfeb714c6c5d5ed9ea41ad07d1d35f88f5da"
+      "sha256": "d52ec8c65b7a086df14ad79f0f2576f1d4965e9da3388614f611d58705780bb7"
     },
     {
       "defined_classes": [
@@ -11218,6 +11218,7 @@
         "parse_info",
         "parse_status",
         "post",
+        "roll",
         "run_once",
         "scan_due",
         "start",
@@ -11245,7 +11246,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ca03b7b98b6f871eb136fc2c9100f8a9c5b7bf746eee7f2b763d60f14a2b78ae"
+      "sha256": "154f1410e75f377aa7e9b6b511ae20165b2ef00ec1a6977638dcd12c61629f7f"
     },
     {
       "defined_classes": [],

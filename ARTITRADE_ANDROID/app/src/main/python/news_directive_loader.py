@@ -37,7 +37,7 @@ SCHEMA_DOC = {
     "directive": ["date (YYYY-MM-DD)", "tier (DAILY|WEEKLY|MONTHLY or 데일리|주간|월간)", "decision (TRADE|NO_TRADE)", "no_trade_reason", "directive_id (optional)", "orders[]", "schema_version (optional)"],
     "order": ["code (6 chars)", "name", "side (BUY)", "limit_price (won, > 0)", "qty or budget_krw", "stop_loss_price or stop_loss_pct", "prev_close", "take_profit_pct",
               "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at (ISO) or time_stop_days", "leader_code", "leader_exit_pct", "valid_until (ISO)", "reason",
-              "min_trading_value_krw (won traded today, entry waits below it)", "max_entry_gap_pct (can only tighten the hard 7 %)"],
+              "min_trading_value_krw (won traded today, entry waits below it)", "max_entry_gap_pct (default DAILY 12 / WEEKLY 15, hard cap 20)"],
 }
 FILE_RE = re.compile(r"^(?P<date>\d{8})_(?P<seq>\d{3,4})_FROM-(?P<src>[A-Z]+)_TO-(?P<dst>[A-Z]+)(?:_(?P<status>PENDING|URGENT))?_(?P<topic>.+)\.(?P<ext>json|md|txt|gdoc)$", re.I)
 CODE_RE = re.compile(r"^[0-9]{4}[0-9A-Z]{2}$")
@@ -444,7 +444,7 @@ def scan_folder(folder, ledger: DirectiveLedger, today=None):
     root = Path(folder)
     if not root.is_dir():
         return out
-    for p in sorted(root.iterdir(), key=lambda x: x.name):
+    for p in sorted(root.iterdir(), key=lambda x: x.name, reverse=True):     # newest number first: a re-issue with the same orders is the one that counts (GEM #004)
         meta = parse_filename(p.name)
         if not meta or not meta["is_news_directive"]:
             continue
@@ -452,4 +452,4 @@ def scan_folder(folder, ledger: DirectiveLedger, today=None):
         if today and res.directive and res.directive.date != today.isoformat():
             res.warnings.append(f"directive date {res.directive.date} is not today ({today.isoformat()})")
         out.append(accept(res, ledger))
-    return out
+    return out[::-1]

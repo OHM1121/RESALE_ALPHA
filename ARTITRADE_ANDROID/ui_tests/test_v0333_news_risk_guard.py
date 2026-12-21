@@ -21,7 +21,7 @@ CLEAN = {"halted": False, "administrative": False, "warning": "", "etf": False}
 
 def ctx(now=None, ask1=70000, prev=69000, held=(), pending=(), status=CLEAN, ask_qty=None, price=None, stamp=None, loss_pct=2.0):
     now = now or at(10, 0)
-    q = {"ask1": ask1, "bid1": ask1 - 100, "prev_close": prev, "ask1_qty": ask_qty, "stamp": stamp or now}
+    q = {"ask1": ask1, "bid1": ask1 - 100, "prev_close": prev, "ask1_qty": ask_qty, "stamp": stamp or now, "trading_value": 10**12}
     if price is not None:
         q["price"] = price
     return {"now": now, "held": list(held), "pending": list(pending), "status": {"005930": status}, "quote": q, "loss_pct": loss_pct}
@@ -208,35 +208,40 @@ class Opening(unittest.TestCase):
 
 
 class Gap(unittest.TestCase):
-    def test_exactly_plus_7_percent_is_allowed(self):
-        r = G.evaluate(order(limit_price=10_700, qty=10), ctx(ask1=10_700, prev=10_000))
-        self.assertNotIn(G.R_GAP, r.reasons)
-        self.assertAlmostEqual(r.gap_pct, 7.0)
+    def _r(self, price, prev=10_000, tier="DAILY", **kw):
+        return G.evaluate(order(limit_price=price, qty=10, tier=tier, **kw), ctx(ask1=price, prev=prev))
 
-    def test_over_7_percent_is_blocked(self):
-        r = G.evaluate(order(limit_price=10_710, qty=10), ctx(ask1=10_710, prev=10_000))
+    def test_daily_default_12_percent(self):
+        self.assertNotIn(G.R_GAP, self._r(11_200).reasons)
+        r = self._r(11_210)
         self.assertIn(G.R_GAP, r.reasons)
         self.assertTrue(r.transient)                      # a pullback order waits until the price is under the line
 
-    def test_directive_gap_limit_cannot_loosen_but_can_tighten(self):
-        r = G.evaluate(order(limit_price=10_800, qty=10, max_entry_gap_pct=15.0), ctx(ask1=10_800, prev=10_000))
-        self.assertIn(G.R_GAP, r.reasons)
-        r = G.evaluate(order(limit_price=10_400, qty=10, max_entry_gap_pct=3.0), ctx(ask1=10_400, prev=10_000))
-        self.assertIn(G.R_GAP, r.reasons)
+    def test_weekly_default_15_and_monthly_12(self):
+        self.assertNotIn(G.R_GAP, self._r(11_500, tier="WEEKLY").reasons)
+        self.assertIn(G.R_GAP, self._r(11_510, tier="WEEKLY").reasons)
+        self.assertIn(G.R_GAP, self._r(11_210, tier="MONTHLY").reasons)
 
-    def test_trading_value_condition(self):
-        o = order(qty=10, min_trading_value_krw=30_000_000_000)
-        c = ctx()
-        self.assertIn(G.R_VALUE_UNKNOWN, G.evaluate(o, c).reasons)          # unknown = wait
-        c["quote"]["trading_value"] = 29_999_999_999
-        r = G.evaluate(o, c)
-        self.assertEqual(r.reasons, [G.R_VALUE_LOW])
-        self.assertTrue(r.transient)
-        c["quote"]["trading_value"] = 30_000_000_000
-        self.assertTrue(G.evaluate(o, c).allowed)
+    def test_order_value_first_but_never_above_20(self):
+        self.assertNotIn(G.R_GAP, self._r(11_800, max_entry_gap_pct=18.0).reasons)
+        self.assertIn(G.R_GAP, self._r(10_400, max_entry_gap_pct=3.0).reasons)
+        self.assertNotIn(G.R_GAP, self._r(12_000, max_entry_gap_pct=30.0).reasons)
+        self.assertIn(G.R_GAP, self._r(12_010, max_entry_gap_pct=30.0).reasons)
 
-    def test_cheap_limit_does_not_hide_a_market_already_over_7(self):
-        r = G.evaluate(order(limit_price=10_500, qty=10), ctx(ask1=10_500, prev=10_000, price=10_800))
+    def test_trading_value_default_and_order_line(self):
+        for o, need in ((order(qty=10), 30_000_000_000), (order(qty=10, min_trading_value_krw=50_000_000_000), 50_000_000_000)):
+            c = ctx()
+            del c["quote"]["trading_value"]
+            self.assertIn(G.R_VALUE_UNKNOWN, G.evaluate(o, c).reasons)          # unknown = wait
+            c["quote"]["trading_value"] = need - 1
+            r = G.evaluate(o, c)
+            self.assertEqual(r.reasons, [G.R_VALUE_LOW])
+            self.assertTrue(r.transient)
+            c["quote"]["trading_value"] = need
+            self.assertTrue(G.evaluate(o, c).allowed)
+
+    def test_cheap_limit_does_not_hide_a_market_already_over_the_line(self):
+        r = G.evaluate(order(limit_price=10_500, qty=10), ctx(ask1=10_500, prev=10_000, price=11_300))
         self.assertIn(G.R_GAP, r.reasons)
 
     def test_unknown_previous_close_waits(self):

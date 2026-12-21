@@ -36,7 +36,7 @@ def build_news_root(root):
         return {"code": code, "name": name, "limit_price": lp, "qty": qty, "stop_loss_pct": 2.0, "prev_close": lp - 1000}
     br.enqueue(d("DAILY", 1, [o("005930", "삼성전자", 70000)]), at(8, 30))
     br.enqueue(d("WEEKLY", 2, [o("000660", "SK하이닉스", 200000, 3)]), at(8, 30))
-    quotes = {"005930": {"ask1": 70000, "ask1_qty": 999, "prev_close": 69000, "stamp": at(10, 0)}, "000660": {"ask1": 200000, "ask1_qty": 999, "prev_close": 199000, "stamp": at(10, 0)}}
+    quotes = {"005930": {"ask1": 70000, "ask1_qty": 999, "prev_close": 69000, "stamp": at(10, 0), "trading_value": 10**12}, "000660": {"ask1": 200000, "ask1_qty": 999, "prev_close": 199000, "stamp": at(10, 0), "trading_value": 10**12}}
     br.process_queue(at(10, 0), quotes, {"005930": CLEAN, "000660": CLEAN})
     br.on_tick("005930", 68500, at(10, 30), bid1=68500)                      # stop loss: DAILY closed
     br.on_tick("000660", 203000, at(10, 31))                                  # WEEKLY marked up
@@ -108,7 +108,7 @@ class Pure(unittest.TestCase):
     def test_texts_are_korean(self):
         self.assertIn("09:10", NV.explain_reason("BEFORE_0910_OPENING_NOISE"))
         self.assertEqual(NV.explain_reason("STOP_LOSS"), "손절")
-        self.assertIn("갭상승", NV.explain_reason("GAP_UP_OVER_7PCT"))
+        self.assertIn("갭상승", NV.explain_reason("GAP_UP_OVER_LIMIT"))
         self.assertEqual(NV.explain_reason("SOMETHING_NEW"), "SOMETHING_NEW")
         row = M.calc_stats(self.rec, "stock", "news").pending[0]
         self.assertNotIn("NO_QUOTE", M.wait_reason(row))

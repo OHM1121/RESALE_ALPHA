@@ -272,7 +272,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/android_sqlite_reader.py",
         "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
         "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
-        "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py"
+        "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
+        "ARTITRADE_PC/artitrade_pc/news_view.py"
       ],
       "depends_on": [
         "HUB_DECORATORS",

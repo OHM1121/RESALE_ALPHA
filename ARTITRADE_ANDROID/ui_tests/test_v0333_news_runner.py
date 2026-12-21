@@ -34,7 +34,7 @@ class FakeKiwoom:
             return dict(self.status, code=code)
         if api == "ka10004":
             return {"stk_cd": code, "return_code": 0, "bid_req_base_tm": self.clock, "sel_fpr_bid": str(self.ask), "buy_fpr_bid": str(self.ask - 100), "sel_fpr_req": "500", "buy_fpr_req": "500"}
-        return {"stk_cd": code, "cur_prc": "+%d" % self.price, "open_pric": "+%d" % self.open, "base_pric": str(self.base)}
+        return {"stk_cd": code, "cur_prc": "+%d" % self.price, "open_pric": "+%d" % self.open, "pred_close_pric": str(self.base), "trde_prica": "123456"}
 
 
 class Runner:
@@ -119,7 +119,7 @@ class NewsRunnerTest(unittest.TestCase):
         f = self.feeder(now)
         for i in range(4):                                                            # status, book, info, book
             R.run_once(self.br, Runner(), f, now, 2.0 + i)
-        self.assertEqual(self.kw.calls[:3], ["ka10100", "ka10004", "ka10001"])
+        self.assertEqual(self.kw.calls[:3], ["ka10100", "ka10004", "ka10007"])
         self.assertEqual(len(self.br.positions), 1, self.br.queue)
         pos = next(iter(self.br.positions.values()))
         self.assertEqual(pos["entry_price"], 70000)
@@ -141,9 +141,32 @@ class NewsRunnerTest(unittest.TestCase):
         self.assertIsNone(R.parse_status({"code": "000660", "state": "x"}, "005930"))
 
     def test_parse_info_uses_absolute_prices(self):
-        self.assertEqual(R.parse_info({"stk_cd": "005930", "cur_prc": "-69500", "open_pric": "+70000", "base_pric": "70100"}, "005930"),
-                         {"price": 69500, "open": 70000, "prev_close": 70100})
+        self.assertEqual(R.parse_info({"stk_cd": "005930", "cur_prc": "-69500", "open_pric": "+70000", "pred_close_pric": "70100", "trde_prica": "50,000"}, "005930"),
+                         {"price": 69500, "open": 70000, "prev_close": 70100, "trading_value": 50_000_000_000})       # trde_prica is in 백만원
+        self.assertIsNone(R.parse_info({"stk_cd": "005930", "cur_prc": "69500"}, "005930")["trading_value"])                # missing = unknown, never 0
         self.assertIsNone(R.parse_info({"stk_cd": "005930", "cur_prc": "0"}, "005930"))
+
+    def test_rescan_request_reads_once_outside_the_window(self):
+        directive_file(self.folder)
+        flag = Path(self.br.path).parent / R.RESCAN_REQUEST
+        flag.parent.mkdir(parents=True, exist_ok=True)
+        R.run_once(self.br, Runner(), self.feeder(at(8, 30)), at(8, 30), 1.0)
+        self.assertEqual(R.stats()["queued"], 0)
+        flag.write_text("", encoding="utf-8")
+        R.run_once(self.br, Runner(), self.feeder(at(8, 30)), at(8, 30), 2.0)
+        self.assertEqual(R.stats()["queued"], 1)
+        self.assertFalse(flag.exists())
+        R.run_once(self.br, Runner(), self.feeder(at(8, 31)), at(8, 31), 3.0)
+        self.assertEqual(R.stats()["scans"], 1)
+
+    def test_a_new_day_drops_yesterdays_traded_value(self):
+        f = self.feeder(at(10, 0))
+        f.roll(at(10, 0))
+        f.quotes["005930"] = {"trading_value": 10**12}
+        f.roll(at(15, 0))
+        self.assertIn("005930", f.quotes)
+        f.roll(at(9, 0, day=21))
+        self.assertEqual(f.quotes, {})
 
     def test_fresh_live_trade_is_used_without_an_inquiry(self):
         import time

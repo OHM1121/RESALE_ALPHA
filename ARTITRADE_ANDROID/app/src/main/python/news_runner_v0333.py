@@ -34,7 +34,8 @@ QUOTE_UNTIL = dt.time(15, 30)
 LIVE_MAX_AGE = 5.0
 LOOP_SECONDS = 1.0
 BOOK_API, BOOK_PATH = "ka10004", "/api/dostk/mrkcond"
-INFO_API, INFO_PATH = "ka10001", "/api/dostk/stkinfo"
+INFO_API, INFO_PATH = "ka10007", "/api/dostk/mrkcond"      # 시세표성정보: price, open, previous close AND today's traded value
+RESCAN_REQUEST = "rescan.request"          # an empty file of this name in stock/news asks for ONE read now (an urgent directive after 08:10)
 STATUS_API, STATUS_PATH = "ka10100", "/api/dostk/stkinfo"
 BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
 
@@ -74,16 +75,17 @@ def in_quote_session(now):
 
 
 def parse_info(data, code):
-    """ka10001 -> {price, open, prev_close} (prices are signed strings in the reply; the sign is the direction, not the value)."""
+    """ka10007 -> {price, open, prev_close, trading_value} (prices are signed strings: the sign is the direction; trde_prica is in 백만원 per the official spec)."""
     if not isinstance(data, dict):
         return None
     returned = str(data.get("stk_cd") or code).strip().lstrip("A")
     if returned and returned != code:
         return None
-    price, open_, base = _abs_int(data.get("cur_prc")), _abs_int(data.get("open_pric")), _abs_int(data.get("base_pric"))
+    price, open_, base = _abs_int(data.get("cur_prc")), _abs_int(data.get("open_pric")), _abs_int(data.get("pred_close_pric"))
     if price <= 0:
         return None
-    return {"price": price, "open": open_ or None, "prev_close": base or None}
+    raw = str(data.get("trde_prica") or "").replace(",", "").replace("+", "").strip()
+    return {"price": price, "open": open_ or None, "prev_close": base or None, "trading_value": int(raw) * 1_000_000 if raw.isdigit() else None}
 
 
 def parse_status(data, code):
@@ -144,6 +146,15 @@ class Feeder:
         self.post, self.gate = post, gate
         self.clock = clock or (lambda: dt.datetime.now(KST))
         self.quotes, self.status, self.status_day, self._turn, self._next = {}, {}, {}, {}, 0
+        self.day = ""
+
+    def roll(self, now):
+        """A new day drops every quote: yesterday's traded value must never satisfy today's line."""
+        day = now.astimezone(KST).date().isoformat()
+        if day != self.day:
+            self.day = day
+            self.quotes.clear()
+            self._turn.clear()
 
     def _call(self, api, path, code):
         if self.gate is not None:
@@ -184,6 +195,8 @@ class Feeder:
                         q["open"] = info["open"]
                     if info["prev_close"]:
                         q["prev_close"] = info["prev_close"]
+                    if info["trading_value"] is not None:
+                        q["trading_value"] = info["trading_value"]
         except Exception as exc:
             _STATE["errors"] += 1
             _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
@@ -194,7 +207,13 @@ def run_once(bridge, runner, feeder, now, mono):
     """One loop pass (testable): directive scan when due, then quotes / queue / exits during the session."""
     import news_directive_loader as loader
     # 0.3.38 (owner): one directive a day - once today's valid directive has been read, the folder / Drive is not asked again today.
-    if _STATE["got_day"] != now.astimezone(KST).date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono):
+    manual = False
+    try:
+        (Path(bridge.path).parent / RESCAN_REQUEST).unlink()      # consumed first: one request = one read
+        manual = True
+    except OSError:
+        pass
+    if manual or (_STATE["got_day"] != now.astimezone(KST).date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono)):
         _STATE["last_scan"], _STATE["scan_day"] = mono, now.astimezone(KST).date().isoformat()
         folder = directive_dir()
         today = now.astimezone(KST).date()
@@ -232,6 +251,7 @@ def run_once(bridge, runner, feeder, now, mono):
                         _STATE["bridge_error"] = "ENQUEUE:" + type(exc).__name__ + ":" + str(exc)[:60]
     if not in_quote_session(now):
         return
+    feeder.roll(now)
     codes = needed_codes(bridge)
     _STATE["codes"] = len(codes)
     if not codes:

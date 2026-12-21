@@ -27,7 +27,9 @@ SEED_KRW = 2_000_000
 MAX_SLOTS = 5
 LOSS_PCT_MIN = 1.5
 LOSS_PCT_MAX = 2.0
-GAP_UP_LIMIT_PCT = 7.0
+GAP_UP_HARD_PCT = 20.0          # GEM #004 (12-21): never above +20 % over the previous close, whatever a directive says
+GAP_UP_TIER_PCT = {"DAILY": 12.0, "WEEKLY": 15.0, "MONTHLY": 12.0}      # default when the order names none (MONTHLY not given: the stricter value)
+MIN_TRADING_VALUE_DEFAULT = 30_000_000_000      # GEM #004: today's traded value (won) below this = wait, when the order names none
 ENTRY_OPEN = dt.time(9, 10, 0)
 ENTRY_CLOSE = dt.time(15, 20, 0)
 FEE_RATE = 0.00015                  # same value as market_trend_wallet_v043.STOCK_FEE
@@ -53,7 +55,7 @@ R_QUOTE_EARLY = "QUOTE_STAMPED_BEFORE_0910"
 R_LATE = "AFTER_1520_CLOSING_AUCTION"
 R_NO_QUOTE = "NO_QUOTE"
 R_NO_PREV = "NO_PREVIOUS_CLOSE"
-R_GAP = "GAP_UP_OVER_7PCT"
+R_GAP = "GAP_UP_OVER_LIMIT"
 R_VALUE_UNKNOWN = "TRADING_VALUE_UNKNOWN"
 R_VALUE_LOW = "TRADING_VALUE_TOO_LOW"
 R_NO_STOP = "NO_STOP_LOSS"
@@ -256,10 +258,10 @@ def evaluate(order, ctx):
     prev = int(_num(quote.get("prev_close", order.get("prev_close"))))
     gap_pct = float("nan")
     asked = _num(_field(order, "max_entry_gap_pct"))
-    gap_limit = min(GAP_UP_LIMIT_PCT, asked) if asked > 0 else GAP_UP_LIMIT_PCT      # a directive may tighten the line, never loosen it
+    gap_limit = min(GAP_UP_HARD_PCT, asked if asked > 0 else GAP_UP_TIER_PCT.get(tier, min(GAP_UP_TIER_PCT.values())))      # the order's own value first, capped at +20 %
     gap_bp = int(round(gap_limit * 100))
-    if asked > GAP_UP_LIMIT_PCT:
-        notes.append(f"directive gap limit {asked:g}% is held at the hard {GAP_UP_LIMIT_PCT:g}%")
+    if asked > GAP_UP_HARD_PCT:
+        notes.append(f"directive gap limit {asked:g}% is held at the hard {GAP_UP_HARD_PCT:g}%")
     if prev <= 0:
         why.append(R_NO_PREV)
     elif price > 0:
@@ -270,14 +272,13 @@ def evaluate(order, ctx):
     if prev > 0 and ref_for_gap > 0 and (ref_for_gap - prev) * 10000 > gap_bp * prev and R_GAP not in why:
         why.append(R_GAP)                       # the market itself already trades above the line: no chase even when the limit is low
 
-    # --- traded value of the day (only when the directive asks for it; unknown = wait)
-    need = int(_num(_field(order, "min_trading_value_krw")))
-    if need > 0:
-        traded = _num(quote.get("trading_value"), -1)
-        if traded < 0:
-            why.append(R_VALUE_UNKNOWN)
-        elif traded < need:
-            why.append(R_VALUE_LOW)
+    # --- traded value of the day (the order's line, else 300억; unknown = wait)
+    need = int(_num(_field(order, "min_trading_value_krw"))) or MIN_TRADING_VALUE_DEFAULT
+    traded = _num(quote.get("trading_value"), -1)
+    if traded < 0:
+        why.append(R_VALUE_UNKNOWN)
+    elif traded < need:
+        why.append(R_VALUE_LOW)
 
     # --- quantity
     qty = int(_num(order.get("qty")))

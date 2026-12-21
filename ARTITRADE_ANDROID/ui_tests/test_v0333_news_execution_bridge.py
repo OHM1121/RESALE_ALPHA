@@ -35,7 +35,7 @@ def result(orders, tier="DAILY", seq=21, date="2026-12-18"):
 
 
 def quote(ask1=70000, prev=69000, ask_qty=1000, bid1=None, t=None):
-    return {"ask1": ask1, "ask1_qty": ask_qty, "bid1": bid1 or ask1 - 100, "prev_close": prev, "stamp": t or at(10, 0)}
+    return {"ask1": ask1, "ask1_qty": ask_qty, "bid1": bid1 or ask1 - 100, "prev_close": prev, "stamp": t or at(10, 0), "trading_value": 10**12}
 
 
 class Base(unittest.TestCase):
@@ -128,13 +128,13 @@ class Entry(Base):
         p = next(iter(self.br.positions.values()))
         self.assertEqual((p["entry_price"], p["qty_open"], p["cost"], p["stop_price"]), (69900, 10, 699000, 68600))
 
-    def test_gap_over_7_percent_waits_and_fills_after_pullback(self):
-        self.br.enqueue(result([order(limit_price=74000)]), at(9, 30))
-        acts = self.br.process_queue(at(9, 30), {"005930": quote(ask1=74000, prev=69000, t=at(9, 30))}, {"005930": CLEAN})
+    def test_gap_over_the_line_waits_and_fills_after_pullback(self):
+        self.br.enqueue(result([order(limit_price=78000)]), at(9, 30))
+        acts = self.br.process_queue(at(9, 30), {"005930": quote(ask1=78000, prev=69000, t=at(9, 30))}, {"005930": CLEAN})
         self.assertEqual(acts[0][1], "WAIT")
         self.assertIn(G.R_GAP, acts[0][2])
         self.assertEqual(len(self.br.queue), 1)
-        acts = self.br.process_queue(at(9, 40), {"005930": quote(ask1=73800, prev=69000, t=at(9, 40))}, {"005930": CLEAN})
+        acts = self.br.process_queue(at(9, 40), {"005930": quote(ask1=77200, prev=69000, t=at(9, 40))}, {"005930": CLEAN})
         self.assertEqual(acts[0][1], "FILLED")
 
     def test_halted_cancels(self):
@@ -400,6 +400,24 @@ class HubRecord(Base):
         rec = B.ledger_record(self.root)
         self.assertEqual(rec["load_diagnostic"]["stage"], "NEWS_LEDGER_ERROR")
         self.br = None
+
+
+class Reissue(Base):
+    def test_newer_directive_of_the_day_replaces_older_waiting_rows(self):
+        self.br.enqueue(result([order(), order(code="000660")], tier="WEEKLY", seq=2), at(9, 30))
+        out = self.br.enqueue(result([order(limit_price=69000)], tier="WEEKLY", seq=4), at(11, 0))
+        self.assertEqual([x["status"] for x in out], ["QUEUED"])
+        self.assertEqual([(q["code"], q["limit_price"]) for q in self.br.queue.values()], [("005930", 69000)])
+        out = self.br.enqueue(result([order(code="035420")], tier="WEEKLY", seq=3), at(11, 5))           # an older one arriving late
+        self.assertEqual(out[0]["reasons"], ["SUPERSEDED_BY_NEWER_DIRECTIVE"])
+        self.assertEqual(len(self.br.queue), 1)
+
+    def test_daily_directive_of_another_day_is_never_queued(self):
+        out = self.br.enqueue(result([order()], tier="DAILY"), at(9, 30, day=21))
+        self.assertEqual(out[0]["reasons"], ["DAILY_DIRECTIVE_NOT_TODAY"])
+        self.assertEqual(len(self.br.queue), 0)
+        out = self.br.enqueue(result([order()], tier="WEEKLY", seq=22), at(9, 30, day=21))
+        self.assertEqual(out[0]["status"], "QUEUED")
 
 
 if __name__ == "__main__":

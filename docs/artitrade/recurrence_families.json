@@ -1076,7 +1076,8 @@
     "news"
    ],
    "history": [
-    "0.3.33 (12-18, GEM directive #007): first implementation; no earlier news code existed in the repository (recurrence_check 'news' found only an unrelated 0.3.32 stale-book family)."
+    "0.3.33 (12-18, GEM directive #007): first implementation; no earlier news code existed in the repository (recurrence_check 'news' found only an unrelated 0.3.32 stale-book family).",
+    "0.3.40 (12-21, GEM #004): the guard judged inputs the feed never supplied (traded value), and a fixed +7 % line cancelled the leading-theme pullbacks; a re-issued directive after 08:11 was never read. Rule changed, feed switched to ka10007, newest directive of a day / tier owns the waiting rows, one-shot rescan request added."
    ],
    "why_it_came_back": "New feature: nothing came back. Latent risks recorded for the next versions: the directive file format is unverified, the engine does not yet scan the directive folder or feed ticks to the bridge, and a real order sender does not exist.",
    "root_fix": "Limits are constants in news_risk_guard (seed 2,000,000원, 5 slots across the 3 tiers, +7 % gap, 09:10, 1.5~2.0 % loss per stock); state lives in stock/news/news_trading.sqlite3 and is restored on start; screens read only the hub record.",
