@@ -15235,6 +15235,40 @@
       "STOCK_GMO": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched.",
       "TREND_COST_PROVENANCE_V016": "OK: UI modules are read by the PC screens only; position_card keeps its signature (history screen uses it); live_mirror writes the same files, only scans an unchanged input less often; no ledger, order, feed or strategy path is touched."
     }
+  },
+  {
+    "id": "NEWS-LEADER-ALERT-0344-01",
+    "issue": -28,
+    "family": "NEWS_TRADING_OVERLAY",
+    "found": "2026-12-22 owner-forwarded GEM instructions #001 (rule change, five-axis pricer)",
+    "category": "OWNER_REQUEST_RULE_CHANGE_PAPER",
+    "title": "News: the leader-stock drop only warns (no sale); fill-gap warning; five-axis price calculator (not wired into orders) with its back-test",
+    "evidence": "A fixed leader-drop percentage with no back-test behind it sold a position whose stop was not reached; the five-axis back-test of daily data did not pass its own criterion.",
+    "root": "Rule change from the owner side; the fixed percentage came from the directive (default 3 % when absent). Not a defect of the delivery.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.44",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
+      "ARTITRADE_ANDROID/app/src/main/python/news_five_axis_pricer.py",
+      "ARTITRADE_PC/artitrade_pc/live_mirror.py"
+    ],
+    "data_touch": [
+      "stock/news/news_trading.sqlite3: new table news_alerts (additive)"
+    ],
+    "creates_files": true,
+    "nodes": [
+      "UI_RECORDS",
+      "STOCK_FEED"
+    ],
+    "tests": [
+      "test_v0344_news_five_axis.py",
+      "test_v0333_news_execution_bridge.py",
+      "test_v0343_news_v2.py"
+    ],
+    "notes": "PAPER and stock only. Plan: alert instead of sale, fields still parsed. Downside: a follower is no longer sold when its leader breaks; its own stop is the protection. Alternative (ATR-based leader exit) waits for evidence. The pricer is not used by order entry because the back-test failed. No EXE built (R39).",
+    "impact_reviewed": {}
   }
   ],
   "known_normal": [

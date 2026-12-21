@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 290 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 291 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -423,7 +423,7 @@ flowchart LR
 | TREND_SHARED_OWNERSHIP | 8 | COIN_TREND, SERVICE, STOCK_TREND | PRELOAD_VERIFIED_V016 | #70, #72, #75 |
 | UI_DASHBOARD_CARDS_V0240 | 4 | POSITION_VIEW_V0200 | - | #138, #139 |
 | UI_EXEC_WINDOW_V0210 | 3 | - | - | #134, #135 |
-| UI_RECORDS | 11 | AI_RESEARCH, EXECUTION, HUB_DECORATORS | ACTIVITY_UI, HOLDING_FRAME_BADGE_V012, POSITION_UID_V015, PRELOAD_VERIFIED_V016, SERVICE, STOCK_GMO, TREND_COST_PROVENANCE_V016 | #65, #96, #174, #175 |
+| UI_RECORDS | 12 | AI_RESEARCH, EXECUTION, HUB_DECORATORS | ACTIVITY_UI, HOLDING_FRAME_BADGE_V012, POSITION_UID_V015, PRELOAD_VERIFIED_V016, SERVICE, STOCK_GMO, TREND_COST_PROVENANCE_V016 | #65, #96, #174, #175 |
 | UI_REDESIGN_V0160 | 4 | - | - | #125, #126 |
 | WS_BOOK_COALESCE_V0230 | 2 | COIN_FEED | - | #137 |
 

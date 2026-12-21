@@ -278,7 +278,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
         "ARTITRADE_PC/artitrade_pc/news_view.py",
         "ARTITRADE_ANDROID/app/src/main/python/news_scenarios_v2.py",
-        "ARTITRADE_PC/artitrade_pc/live_mirror.py"
+        "ARTITRADE_PC/artitrade_pc/live_mirror.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_five_axis_pricer.py"
       ],
       "depends_on": [
         "HUB_DECORATORS",

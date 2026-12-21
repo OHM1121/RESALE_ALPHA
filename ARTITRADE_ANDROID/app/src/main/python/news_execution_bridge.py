@@ -38,6 +38,7 @@ import time
 from collections import deque
 from pathlib import Path
 
+import news_five_axis_pricer as P
 import news_risk_guard as G
 import news_scenarios_v2 as S
 from news_directive_loader import TIER_LABEL, tier_tag
@@ -56,6 +57,7 @@ DEFAULT_FLASH_WINDOW = 60
 DEFAULT_LEADER_PCT = 3.0
 LEADER_AUTO_SELL = False      # GEM #001 (owner 12-22): a fixed leader-drop percentage has no back-test behind it; the fields are still parsed and stored
 ALERT_LEADER = "LEADER_BREAK_ALERT"
+ALERT_STOP_GAP = "STOP_GAP_ALERT"   # filled well under the limit: the stop is now close - review with position_updates
 TIME_STOP_CLOCK = dt.time(15, 15, 0)
 TIME_STOP_DAYS = {"DAILY": 0, "WEEKLY": 7, "MONTHLY": 30}
 SESSION_START = dt.time(9, 0, 0)
@@ -493,6 +495,9 @@ class NewsBridge:
         self.queue.pop(q["id"], None)
         self.positions[pid] = dict(self._cx.execute("SELECT * FROM news_positions WHERE id=?", (pid,)).fetchone())
         self.last[q["code"]] = price
+        warn = P.stop_gap_warning(q["limit_price"], g.stop_price, price, S.atr14(self.info.get(q["code"])))
+        if warn:
+            self._alert(self.positions[pid], ALERT_STOP_GAP, warn + " · 다음 지시서 position_updates 재산정 대상", now)
         self._price_day[q["code"]] = now.strftime("%Y%m%d")
         self._dirty[pid] = time.monotonic()
 

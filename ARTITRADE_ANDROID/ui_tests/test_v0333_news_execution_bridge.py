@@ -275,6 +275,13 @@ class Exits(Base):
         self.assertEqual(self.br.on_tick("000660", 203500, at(10, 5)), [])               # -3.1 % from 210,000
         self.assertIn("고점 210,000원", B.ledger_record(self.root)["alerts"][0]["detail"])
 
+    def test_fill_far_under_the_limit_is_marked_for_review(self):
+        self.br.enqueue(result([order()], "DAILY", 21), at(10, 0))
+        self.br.process_queue(at(10, 0), {"005930": quote(ask1=69000)}, {"005930": CLEAN})   # limit 70,000, stop 68,600: 400 of 1,400 won left
+        alerts = B.ledger_record(self.root)["alerts"]
+        self.assertEqual([x["kind"] for x in alerts], ["STOP_GAP_ALERT"])
+        self.assertIn("position_updates", alerts[0]["detail"])
+
     def test_priority_flash_before_stop(self):
         self.open_position()
         self.br.on_tick("005930", 70500, at(10, 1, 0))
