@@ -150,3 +150,4 @@ Source: all-ledger export 2026-11-30 13:18 (coin 213 closed positions 11-10..11-
 | C104 | 2026-12-20 | RETRACTS C101-C103 (and the 수급 80 % touch-rate figures from the same flow table): the universe was built with hindsight. On all 2,666 listed shares 수급A -1,103,840 won, 수급B -305,017 won; walk-forward 2025->2026: top-100 median -260,271 won | CONTRADICTS C101-C103; no 수급 rule supported | STRATEGY_REVIEW_20261219.md s17 |
 
 - **뉴스매매 5대 축 가격 산출 (2026-12-22, GEM #001): 불합격.** 최근 1년 계좌 수익률 구형 -61.9% / 5대 축 -36.2% / 5대 축+종가청산 -25.8%. 거래대금 급증 양봉 신호 자체가 7일 평균 -2.5%. `NEWS_FIVE_AXIS_20261222.md`
+- **GEM #006 공급계약 27건 (2026-12-22): 우위 확인 안 됨.** 5대 축 +154,742원(11건, 손익비 조건 빼면 -105,041원) / 다음날 시가 7일 +30,974원 / -5% 손절 기존식 -204,819원. `NEWS_GEM006_20261222.md`
