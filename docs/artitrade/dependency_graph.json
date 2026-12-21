@@ -318,7 +318,12 @@
         "ARTITRADE_ANDROID/app/src/main/python/kiwoom_rate_gate_v148.py",
         "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
         "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
-        "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py"
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py",
+        "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
+        "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
+        "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+        "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py"
       ],
       "depends_on": [],
       "issues": [
@@ -527,7 +532,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/gmo_partial_entry_v094.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_ladder_repair_v105.py",
         "ARTITRADE_ANDROID/app/src/main/python/gmo_immediate_buy_v145.py",
-        "ARTITRADE_ANDROID/app/src/main/python/gmo_ledger_fix_v146.py"
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_ledger_fix_v146.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_held_quote_watch_v0338.py"
       ],
       "depends_on": [
         "STOCK_FEED",

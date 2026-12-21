@@ -6,6 +6,7 @@ historical executable bid was unavailable. This exception is NOT general.
 Only before any trading engine starts, under the independent epoch witness.
 """
 from __future__ import annotations
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 from decimal import Decimal
 import datetime as dt
 import hashlib
@@ -93,7 +94,7 @@ def _candidates(c):
 
 def _apply_one(path,root):
     """Atomic money/row edit; callable only under crash-safe witness staging."""
-    with sqlite3.connect(str(path),timeout=15) as c:
+    with sqlite3.connect(str(path),timeout=15, factory=_AutocloseConnection) as c:
         c.row_factory=sqlite3.Row
         c.execute("PRAGMA busy_timeout=15000")
         matches,reason=_candidates(c)
@@ -183,14 +184,14 @@ def run_once(root):
             backup=stage/"original.sqlite3"
             if not backup.is_file() or _digest(backup)!=old.get("backup_sha"):
                 raise UnsafeCFGCleanup("CFG_PRIVATE_BACKUP_INTEGRITY_FAILED")
-            with sqlite3.connect(str(backup)) as src,sqlite3.connect(str(db)) as dst:
+            with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(db)) as dst:
                 src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root),require_existing=True)
         if not db.is_file():
             return {"status":"SKIPPED","reason":"COIN_MA_NATIVE_DB_NOT_FOUND"}
         # Read-only qualification BEFORE any backup or SQL mutation.
-        with sqlite3.connect("file:"+str(db.resolve())+"?mode=ro",uri=True) as ro:
+        with sqlite3.connect("file:"+str(db.resolve())+"?mode=ro",uri=True, factory=_AutocloseConnection) as ro:
             ro.row_factory=sqlite3.Row
             matches,reason=_candidates(ro)
         if len(matches)!=1:

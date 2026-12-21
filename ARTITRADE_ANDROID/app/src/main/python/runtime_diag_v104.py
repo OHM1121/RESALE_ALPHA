@@ -203,6 +203,37 @@ def cpu_row(previous, current, seconds):
         row["gmo_stale_book"] = _gs.stats()
     except Exception:
         pass
+    try:
+        import ma_clock_entry_v0790 as _mce                      # 0.3.33: coin MA clock scans - why a bar registered nothing
+        row["ma_clock"] = _mce.stats()
+    except Exception:
+        pass
+    try:
+        import ma_v067_coin_runtime as _mlane                   # 0.3.37: coin MA live tick lane - queued / skipped / processed
+        row["ma_tick_lane"] = _mlane.lane_stats()
+    except Exception:
+        pass
+    try:
+        import news_runner_v0333 as _nrn                         # 0.3.33: 뉴스매매 directive reads, inquiries, queue size
+        row["news_runner"] = _nrn.stats()
+    except Exception:
+        pass
+    row["python"] = sys.version.split()[0]   # 0.3.35: which interpreter the running EXE uses (3.11 -> 3.14 switch)
+    try:
+        import sqlite_autoclose_v0334 as _sac                    # 0.3.34: which stores close their connections now
+        row["sqlite_autoclose"] = _sac.stats()
+    except Exception:
+        pass
+    try:
+        import feed_stability_v0333 as _fst                      # 0.3.33: garbage collection passes and Upbit pong deadline
+        row["feed_stability"] = _fst.stats()
+    except Exception:
+        pass
+    try:
+        import ssl_context_cache_v0333 as _sc                    # 0.3.33: one shared HTTPS certificate setup (hits = builds avoided)
+        row["ssl_context_cache"] = _sc.stats()
+    except Exception:
+        pass
     return row
 
 

@@ -29,6 +29,7 @@ import os
 import sqlite3
 import threading
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 TAG = "NL1120_HISTORY_RESET_V0140"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -63,7 +64,7 @@ def _tables(c):
 
 def _clear_tables(path, names):
     """Delete every row of ``names`` that exist; one transaction per database."""
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.execute("PRAGMA busy_timeout=20000")
         existing = _tables(c)
         targets = [t for t in names if t in existing]
@@ -79,7 +80,7 @@ def _clear_tables(path, names):
 
 def _clear_post_exit(path):
     """Non-GMO tracking only; GMO research on its own sells stays."""
-    with sqlite3.connect(str(path), timeout=20) as c:
+    with sqlite3.connect(str(path), timeout=20, factory=_AutocloseConnection) as c:
         c.execute("PRAGMA busy_timeout=20000")
         existing = _tables(c)
         if "cases" not in existing:
@@ -123,7 +124,7 @@ def run_once(root):
                 if f.suffix.lower() not in (".sqlite3", ".sqlite", ".db"):
                     continue
                 if name in FULL_CLEAR_FILES:
-                    with sqlite3.connect(str(f), timeout=20) as c:
+                    with sqlite3.connect(str(f), timeout=20, factory=_AutocloseConnection) as c:
                         names = sorted(t for t in _tables(c) if not t.startswith("sqlite_"))
                     got = _clear_tables(f, names)
                 elif name == POST_EXIT_FILE:

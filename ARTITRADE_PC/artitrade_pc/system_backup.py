@@ -70,8 +70,10 @@ def commit_local(market, date, epoch, zip_path, plan_sha, plan_bytes):
 class _Engine:
     """The phone's Python modules, looked up lazily (injectable for tests)."""
     def __getattr__(self, name):
-        import importlib
-        mod = {"due_json": "android_daily_paper_backup_v003", "prepare": "android_daily_paper_backup_v003", "validate_backup_json": "android_ledger_backup"}[name]
+        import importlib, sys
+        ep = str(paths.engine_python_dir())                                   # 0.3.33: the UI process never had the engine folder on its path -> ModuleNotFoundError every day (GEM #015 1순위)
+        if ep not in sys.path: sys.path.insert(0, ep)
+        mod ={"due_json": "android_daily_paper_backup_v003", "prepare": "android_daily_paper_backup_v003", "validate_backup_json": "android_ledger_backup"}[name]
         return getattr(importlib.import_module(mod), name)
 
 class DailyBackup:

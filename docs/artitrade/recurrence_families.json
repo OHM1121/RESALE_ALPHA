@@ -226,14 +226,16 @@
     "0.8.4 #203 → #205 (2026-11-29 23:26): repair backup pre_v0840_repair_*.sqlite3 written INSIDE guarded coin tree; phone showed 원장 무결성 오류 · 매매 중단 (trigger inferred, not proven).",
     "Earlier ledger changes (0.1.2 / 0.1.3 / 0.1.5) used the guard protocol (witness before, checkpoint REBASED after) and never blocked.",
     "1.1.4 #238 (owner 12-04): a one-time reset of every trading ledger ran offline before the engines with the witness rebased only for the touched ledgers; real-data trial: guard OK after, second run ALREADY_RESET. No block expected; device not verified.",
-    "0.3.32 PC-RPC-REFUSED-0332-02 (owner 12-18 17:55 screenshot, 0.3.31): the banner 'engine start blocked - ledger guard refused: ConnectionRefusedError 10061' was NOT a guard decision - the screen->engine RPC listen backlog (5) overflowed while the engine ran at 100 % CPU, and the boot path labelled every exception as a guard block and never retried. Fix: backlog 128, refused / reset calls retried, boot retried 6 times, accept thread raised in priority; guard messages stay only for real guard answers."
+    "0.3.32 PC-RPC-REFUSED-0332-02 (owner 12-18 17:55 screenshot, 0.3.31): the banner 'engine start blocked - ledger guard refused: ConnectionRefusedError 10061' was NOT a guard decision - the screen->engine RPC listen backlog (5) overflowed while the engine ran at 100 % CPU, and the boot path labelled every exception as a guard block and never retried. Fix: backlog 128, refused / reset calls retried, boot retried 6 times, accept thread raised in priority; guard messages stay only for real guard answers.",
+    "0.3.34 ENGINE-ANSWER-BACKUP-WALLET-0334-01 (owner 12-18 23:20, 0.3.32 screenshot 22:01): the same false banner came back as 'TimeoutError: timed out' from the 600 s periodic recheck (hub._guard_loop), a path the 0.3.32 fix did not cover; the loop also stopped rechecking for good. Fix: boot_verdict.kind() is the ONE decision for every caller - any OSError (no answer, refused, reset) is never a block, only an engine answer is; recheck keeps running, single-flight on the engine side, timing written to pc_state/engine_answer_v0334.json."
    ],
-   "why_recurred": "New repair code was written without reading ledger_rollback_guard_v002 (R19/R17 not applied to the guard). The guard tracks EVERY *.sqlite3 under the tree, turns any read error into a PERMANENT SharedPreferences block, and refuses before any migration can run.",
+   "why_recurred": "New repair code was written without reading ledger_rollback_guard_v002 (R19/R17 not applied to the guard). The guard tracks EVERY *.sqlite3 under the tree, turns any read error into a PERMANENT SharedPreferences block, and refuses before any migration can run. 0.3.32 -> 0.3.34: the transport-vs-guard decision was fixed in one caller (start) while two other callers (periodic recheck, fresh start) kept 'any exception = blocked'.",
    "root_fix": "Never create/rename/delete *.sqlite3 inside ARTITRADE_PHONE_MAIN_V070/coin|stock; backups go to files/ARTITRADE_REPAIR_BACKUPS; run guard.verify_and_checkpoint after every ledger change; 0.8.5 ledger_unblock_v0850 releases a stored block only after the unchanged guard re-proves the ledgers; transient unreadable errors retried.",
    "coverage": [
     "0.9.5: a busy database is retried 4 times, a TLS-record-damaged header is repaired once before measuring; any other read error stays fail-closed",
     "0.8.5: unblock of 0.8.4 in-tree backups; real rollback / replaced first fill / missing checkpoint stay blocked",
-    "1.1.4: reset module backs up outside the guarded tree, rebases the witness, restores on failure; Java catch keeps trading running"
+    "1.1.4: reset module backs up outside the guarded tree, rebases the witness, restores on failure; Java catch keeps trading running",
+    "0.3.34: boot, periodic recheck and fresh start all classify through boot_verdict; the banner itself re-labels a transport text as 'engine slow, not a guard refusal'"
    ],
    "check_first": "Before touching any ledger file: read ledger_rollback_guard_v002.py + LedgerAntiRollbackV002.java; run guard on a copy of the export."
   },
@@ -1032,58 +1034,78 @@
     "stock": "not affected (other broker)"
    }
   },
- {
-  "id": "REPAIR_BACKUP_LEAK",
-  "title": "A safety backup that fails on Windows leaves a full-size partial copy behind and the retry loop fills the disk",
-  "keywords": [
-   "bak.part",
-   "WinError 32",
-   "repair_backup",
-   "ARTITRADE_REPAIR_BACKUPS",
-   "pre_v0840_repair",
-   "디스크",
-   "백업",
-   "누수",
-   "PermissionError"
-  ],
-  "history": [
-   "0.8.4/0.8.5 #205 (phone, 11-29): the repair backup inside the guarded tree blocked all strategies; fixed by moving it to ARTITRADE_REPAIR_BACKUPS and a .part-then-rename write.",
-   "0.3.30 (PC EXE, 12-18): the same .part-then-rename write failed on Windows because the sqlite connections were not closed; 40 partial copies, 19.6 GB, in 8 hours."
-  ],
-  "why_it_came_back": "The 0.8.5 fix handled only WHERE the backup lives and the rename-when-complete order; nobody covered the failure path (rename fails) or Windows file locking, because the code was written and tested for Android where an open file can be renamed.",
-  "root_fix": "repair_backup_v0850.make_backup: close both connections, remove own .part on any failure, purge older .part of the same tag/db first, refuse up front when free space is below size + 2 GB.",
-  "coverage": {
-   "coin_ledger_repair_v0840": "0.3.30",
-   "blind_stage_fix_v0850": "0.3.30"
+  {
+   "id": "REPAIR_BACKUP_LEAK",
+   "title": "A safety backup that fails on Windows leaves a full-size partial copy behind and the retry loop fills the disk",
+   "keywords": [
+    "bak.part",
+    "WinError 32",
+    "repair_backup",
+    "ARTITRADE_REPAIR_BACKUPS",
+    "pre_v0840_repair",
+    "디스크",
+    "백업",
+    "누수",
+    "PermissionError"
+   ],
+   "history": [
+    "0.8.4/0.8.5 #205 (phone, 11-29): the repair backup inside the guarded tree blocked all strategies; fixed by moving it to ARTITRADE_REPAIR_BACKUPS and a .part-then-rename write.",
+    "0.3.30 (PC EXE, 12-18): the same .part-then-rename write failed on Windows because the sqlite connections were not closed; 40 partial copies, 19.6 GB, in 8 hours."
+   ],
+   "why_it_came_back": "The 0.8.5 fix handled only WHERE the backup lives and the rename-when-complete order; nobody covered the failure path (rename fails) or Windows file locking, because the code was written and tested for Android where an open file can be renamed.",
+   "root_fix": "repair_backup_v0850.make_backup: close both connections, remove own .part on any failure, purge older .part of the same tag/db first, refuse up front when free space is below size + 2 GB.",
+   "coverage": {
+    "coin_ledger_repair_v0840": "0.3.30",
+    "blind_stage_fix_v0850": "0.3.30"
+   }
+  },
+  {
+   "id": "NEWS_TRADING_OVERLAY",
+   "title": "News trading (뉴스매매 데일리 / 주간 / 월간) applied as a PAPER overlay with hard-coded limits",
+   "keywords": [
+    "뉴스매매",
+    "news_trading",
+    "news_directive",
+    "news_risk_guard",
+    "news_execution_bridge",
+    "지시서",
+    "데일리",
+    "주간",
+    "월간",
+    "LIMIT_ASK1",
+    "news"
+   ],
+   "history": [
+    "0.3.33 (12-18, GEM directive #007): first implementation; no earlier news code existed in the repository (recurrence_check 'news' found only an unrelated 0.3.32 stale-book family)."
+   ],
+   "why_it_came_back": "New feature: nothing came back. Latent risks recorded for the next versions: the directive file format is unverified, the engine does not yet scan the directive folder or feed ticks to the bridge, and a real order sender does not exist.",
+   "root_fix": "Limits are constants in news_risk_guard (seed 2,000,000원, 5 slots across the 3 tiers, +7 % gap, 09:10, 1.5~2.0 % loss per stock); state lives in stock/news/news_trading.sqlite3 and is restored on start; screens read only the hub record.",
+   "coverage": {
+    "news_directive_loader": "0.3.33",
+    "news_risk_guard": "0.3.33",
+    "news_execution_bridge": "0.3.33"
+   }
+  },
+  {
+   "id": "COIN_HELD_EXIT_LOCK_WAIT",
+   "title": "A held coin MA position's exit check is skipped (NATIVE_BOOK_PROCESSING_TIMEOUT) because the pass waits for the coin wallet lock",
+   "keywords": [
+    "NATIVE_BOOK_PROCESSING_TIMEOUT",
+    "HELD_EXIT",
+    "wallet lock",
+    "청산 지연",
+    "처리 시간 초과",
+    "book backlog"
+   ],
+   "history": [
+    "0.6.9: held-exit pass > 2.5 s attributed to slow SQLite; nobody_holds skips write transactions for unheld markets.",
+    "1.5.3: BOOK_STALE part fixed (stale-book exit). The TIMEOUT part was not addressed.",
+    "0.3.38 PC (12-20): 17 blocks on KRW-HUNT / KRW-CAP, recorded 2-15 s after the book time; 15 of 21 block times had an UPBIT_WS_BOOK_BACKLOG nearby. Who holds the lock: UNKNOWN. Added measurement only (coin_exit_lock_wait_v0339.jsonl: thread stacks when the wait passes 2.5 s). NOT FIXED."
+   ],
+   "why_recurred": "",
+   "root_fix": "",
+   "coverage": [],
+   "check_first": ""
   }
- },
-    {
-      "id": "NEWS_TRADING_OVERLAY",
-      "title": "News trading (뉴스매매 데일리 / 주간 / 월간) applied as a PAPER overlay with hard-coded limits",
-      "keywords": [
-        "뉴스매매",
-        "news_trading",
-        "news_directive",
-        "news_risk_guard",
-        "news_execution_bridge",
-        "지시서",
-        "데일리",
-        "주간",
-        "월간",
-        "LIMIT_ASK1",
-        "news"
-      ],
-      "history": [
-        "0.3.33 (12-18, GEM directive #007): first implementation; no earlier news code existed in the repository (recurrence_check 'news' found only an unrelated 0.3.32 stale-book family).",
-        "0.3.33 (12-21, first real GEM directive): guessed rules met real data - a pullback limit above +7 % was canceled instead of waiting, and the directive's trading value condition was silently ignored. Both fixed with tests before any engine wiring."
-      ],
-      "why_it_came_back": "New feature: nothing came back. Latent risks recorded for the next versions: the directive file format is unverified, the engine does not yet scan the directive folder or feed ticks to the bridge, and a real order sender does not exist.",
-      "root_fix": "Limits are constants in news_risk_guard (seed 2,000,000원, 5 slots across the 3 tiers, +7 % gap, 09:10, 1.5~2.0 % loss per stock); state lives in stock/news/news_trading.sqlite3 and is restored on start; screens read only the hub record.",
-      "coverage": {
-        "news_directive_loader": "0.3.33",
-        "news_risk_guard": "0.3.33",
-        "news_execution_bridge": "0.3.33"
-      }
-    }
  ]
 }

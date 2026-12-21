@@ -12,6 +12,7 @@ import random
 import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 FRAMES = ("5m", "30m", "60m", "day")
 LABELS = {"5m": "5분봉", "30m": "30분봉", "60m": "1시간봉", "day": "일봉"}
@@ -104,7 +105,7 @@ def _read_source(root, market, strategy):
             "executions": [], "total": 0, "truncated": False, "errors": []}
     if not full.is_file(): return data
     try:
-        with sqlite3.connect(full.resolve().as_uri() + "?mode=ro", uri=True, timeout=4) as conn:
+        with sqlite3.connect(full.resolve().as_uri() + "?mode=ro", uri=True, timeout=4, factory=_AutocloseConnection) as conn:
             conn.row_factory = sqlite3.Row
             data["candidates"], count = _read_table(conn, table, ROWS_LIMIT)
             data["positions"], _ = _read_table(conn, "positions", ROWS_LIMIT)
@@ -157,7 +158,7 @@ def _market_events(root, market):
     db = Path(root) / "market_research_v033.sqlite3"
     if not db.is_file(): return [], []
     try:
-        with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=3) as conn:
+        with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=3, factory=_AutocloseConnection) as conn:
             pairs = sorted((int(row[0]), float(row[1])) for row in conn.execute(
                 "SELECT ts,score FROM score_events WHERE market=? ORDER BY ts", (market,)))
         return [x[0] for x in pairs], [x[1] for x in pairs]

@@ -1,0 +1,319 @@
+"""0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder read 07:30-08:10 (0.3.38), live Kiwoom quotes into the queue / exit bridge. PAPER only.
+
+What it does (one daemon thread, started with the stock runner's market workers):
+* DIRECTIVES: on weekdays from 07:30 KST (0.3.38, owner: 07:30 .. 08:10 every 10 min) the GEM channel folder is scanned with `news_directive_loader.scan_folder` (the loader's own ledger makes every directive
+  count once), then every RESCAN_SECONDS until the 08:10 read ONLY while no valid directive for today has been read (0.3.38: one a day; a late one is still read). Accepted, tradable results go to `NewsBridge.enqueue`.
+  Folder: environment ARTITRADE_NEWS_DIRECTIVE_DIR, else DEFAULT_DIR (CH_GEM_AG: the directives are named FROM-GEM_TO-AG). A missing folder is a status line, never an error.
+* QUOTES, 09:00 ~ 15:30 only, only for codes the bridge needs (waiting rows, open positions, their leader stocks):
+  - a FRESH Kiwoom real-time trade (0B) already received for the code (`runner._v066_quote_by_venue`, <= LIVE_MAX_AGE seconds) is used first;
+  - otherwise ONE official inquiry per second, round robin, through the shared Kiwoom pace (`kiwoom_rate_gate_v148`): the order book (ka10004, first ask / bid and
+    the ask quantity) and the stock information (ka10001, current price, open, base price = previous close) alternate per code;
+  - stock status (ka10100: trading state, audit / warning) once per code per day. A field that cannot be read leaves the status UNKNOWN, and the guard then
+    refuses the entry (fail closed) and writes why - nothing is guessed.
+  Then `process_queue(now, quotes, status)`, `on_tick(code, price, now, bid1)` for every open position and `check_time(now)`.
+* No order is real: the bridge's PaperSender only. No other strategy's ledger, wallet or vendor file is touched.
+Known limit: without a WebSocket slot, a code gets a new price every 2 x (number of codes) seconds (5 codes -> about 10 s), so the 60-second flash-drop exit reacts
+later than on a streamed code. Kill switch: ARTITRADE_DISABLE_NEWS_RUNNER=1.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import os
+import threading
+import time
+from pathlib import Path
+
+VERSION = "NEWS_RUNNER_V0333"
+KST = dt.timezone(dt.timedelta(hours=9))
+DEFAULT_DIR = r"G:\내 드라이브\ARTITRADE_LIVE\NEWS_TRADING_EXCHANGE\01_OPEN\CH_GEM_AG"
+SCAN_FROM = dt.time(7, 30)                   # 0.3.38 (owner): 07:30, 07:40, 07:50, 08:00, 08:10
+SCAN_UNTIL = dt.time(8, 11)                  # the 08:10 read is the last one of the day
+RESCAN_SECONDS = 600.0
+QUOTE_FROM = dt.time(9, 0)
+QUOTE_UNTIL = dt.time(15, 30)
+LIVE_MAX_AGE = 5.0
+LOOP_SECONDS = 1.0
+BOOK_API, BOOK_PATH = "ka10004", "/api/dostk/mrkcond"
+INFO_API, INFO_PATH = "ka10001", "/api/dostk/stkinfo"
+STATUS_API, STATUS_PATH = "ka10100", "/api/dostk/stkinfo"
+BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
+
+_STATE = {"thread": None, "installed": False, "last_scan": 0.0, "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
+          "last_error": "", "folder_status": "", "codes": 0, "bridge_error": "", "drive_status": "", "got_day": ""}
+_LOCK = threading.Lock()
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", "").replace("+", "").strip() or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _abs_int(v):
+    return int(abs(_num(v)))
+
+
+def directive_dir():
+    return Path(os.environ.get("ARTITRADE_NEWS_DIRECTIVE_DIR") or DEFAULT_DIR)
+
+
+def scan_due(now, last_scan_mono, scan_day, mono):
+    """True when the folder should be read now: weekday, 07:30 .. 08:10, first time today or RESCAN_SECONDS after the last read."""
+    t = now.astimezone(KST)
+    if t.weekday() >= 5 or not (SCAN_FROM <= t.time() < SCAN_UNTIL):
+        return False
+    if scan_day != t.date().isoformat():
+        return True
+    return mono - last_scan_mono >= RESCAN_SECONDS
+
+
+def in_quote_session(now):
+    t = now.astimezone(KST)
+    return t.weekday() < 5 and QUOTE_FROM <= t.time() < QUOTE_UNTIL
+
+
+def parse_info(data, code):
+    """ka10001 -> {price, open, prev_close} (prices are signed strings in the reply; the sign is the direction, not the value)."""
+    if not isinstance(data, dict):
+        return None
+    returned = str(data.get("stk_cd") or code).strip().lstrip("A")
+    if returned and returned != code:
+        return None
+    price, open_, base = _abs_int(data.get("cur_prc")), _abs_int(data.get("open_pric")), _abs_int(data.get("base_pric"))
+    if price <= 0:
+        return None
+    return {"price": price, "open": open_ or None, "prev_close": base or None}
+
+
+def parse_status(data, code):
+    """ka10100 -> {halted, administrative, warning, etf} or None when the fields are not there (the guard then blocks: status unknown)."""
+    if not isinstance(data, dict):
+        return None
+    returned = str(data.get("code") or data.get("stk_cd") or code).strip().lstrip("A")
+    if returned and returned != code:
+        return None
+    if "state" not in data and "auditInfo" not in data and "orderWarning" not in data:
+        return None
+    state = str(data.get("state") or "") + "|" + str(data.get("auditInfo") or "")
+    warning = BAD_WARNING.get(str(data.get("orderWarning") or "").strip(), "")
+    return {"halted": "거래정지" in state, "administrative": "관리종목" in state, "warning": warning,
+            "etf": "ETF" in str(data.get("marketName") or "").upper() or "ETN" in str(data.get("marketName") or "").upper()}
+
+
+def needed_codes(bridge):
+    """Waiting rows, open positions and their leader stocks of the bridge (its in-memory copy of its own SQLite rows)."""
+    codes = []
+    try:
+        with bridge._lock:
+            for q in list(bridge.queue.values()):
+                codes.append(str(q.get("code") or ""))
+            for p in list(bridge.positions.values()):
+                codes.append(str(p.get("code") or ""))
+                codes.append(str(p.get("leader_code") or ""))
+    except Exception as exc:
+        _STATE["bridge_error"] = "CODES:" + type(exc).__name__
+    out = []
+    for c in codes:
+        c = c.strip().lstrip("A")
+        if len(c) == 6 and c not in out:
+            out.append(c)
+    return out
+
+
+def live_trade(runner, code, mono_now=None):
+    """A fresh real-time 0B trade already received for the code, or None."""
+    lock = getattr(runner, "_v066_quote_lock", None)
+    if lock is None:
+        return None
+    with lock:
+        events = [v for (c, _venue), v in (getattr(runner, "_v066_quote_by_venue", {}) or {}).items() if c == code]
+    if not events:
+        return None
+    best = max(events, key=lambda e: e.get("exchange_ms", 0))
+    now_ms = time.time() * 1000.0
+    if now_ms - float(best.get("received_ms") or 0) > LIVE_MAX_AGE * 1000.0:
+        return None
+    return {"price": int(best["price"]), "stamp": dt.datetime.fromtimestamp(float(best["exchange_ms"]) / 1000.0, KST)}
+
+
+class Feeder:
+    """Round-robin inquiries: each code alternates book / info; status once a day per code."""
+
+    def __init__(self, post, gate=None, clock=None):
+        self.post, self.gate = post, gate
+        self.clock = clock or (lambda: dt.datetime.now(KST))
+        self.quotes, self.status, self.status_day, self._turn, self._next = {}, {}, {}, {}, 0
+
+    def _call(self, api, path, code):
+        if self.gate is not None:
+            self.gate()
+        _STATE["inquiries"] += 1
+        return self.post(api, path, {"stk_cd": code})
+
+    def step(self, codes):
+        """One inquiry for the next code. Returns the code that was refreshed or None."""
+        if not codes:
+            return None
+        code = codes[self._next % len(codes)]
+        self._next += 1
+        now = self.clock()
+        day = now.date().isoformat()
+        q = self.quotes.setdefault(code, {})
+        try:
+            if self.status_day.get(code) != day:
+                self.status_day[code] = day
+                st = parse_status(self._call(STATUS_API, STATUS_PATH, code), code)
+                if st is not None:
+                    self.status[code] = st
+                else:
+                    self.status.pop(code, None)
+                return code
+            kind = self._turn.get(code, 0)
+            self._turn[code] = kind + 1
+            if kind % 2 == 0:
+                import rest_book_confirm_v0580 as book
+                snap = book.parse_book(self._call(BOOK_API, BOOK_PATH, code), code, now)
+                if snap is not None:
+                    q.update(ask1=snap["ask"], ask1_qty=snap["ask_qty"], bid1=snap["bid"], stamp=now)
+            else:
+                info = parse_info(self._call(INFO_API, INFO_PATH, code), code)
+                if info is not None:
+                    q.update(price=info["price"], stamp=now)
+                    if info["open"]:
+                        q["open"] = info["open"]
+                    if info["prev_close"]:
+                        q["prev_close"] = info["prev_close"]
+        except Exception as exc:
+            _STATE["errors"] += 1
+            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+        return code
+
+
+def run_once(bridge, runner, feeder, now, mono):
+    """One loop pass (testable): directive scan when due, then quotes / queue / exits during the session."""
+    import news_directive_loader as loader
+    # 0.3.38 (owner): one directive a day - once today's valid directive has been read, the folder / Drive is not asked again today.
+    if _STATE["got_day"] != now.astimezone(KST).date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono):
+        _STATE["last_scan"], _STATE["scan_day"] = mono, now.astimezone(KST).date().isoformat()
+        folder = directive_dir()
+        today = now.astimezone(KST).date()
+        ledger = None
+        results = []
+        # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
+        try:
+            import news_gdoc_reader_v0338 as gdoc
+            mirror = gdoc.sync(Path(bridge.path).parent, now)
+            _STATE["drive_status"] = gdoc.status()["status"]
+        except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
+            mirror = None
+            _STATE["drive_status"] = "ERROR:" + type(exc).__name__
+        if mirror is not None and Path(mirror).is_dir():
+            ledger = loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
+            results += loader.scan_folder(mirror, ledger, today=today)
+        if not folder.is_dir():
+            _STATE["folder_status"] = "FOLDER_NOT_FOUND"
+        else:
+            _STATE["folder_status"] = "OK"
+            ledger = ledger or loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
+            results += loader.scan_folder(folder, ledger, today=today)
+        if ledger is not None:
+            _STATE["scans"] += 1
+            for res in results:
+                d = getattr(res, "directive", None)
+                if d is not None and d.date == today.isoformat() and res.status in (loader.NEW, loader.NO_TRADE, loader.DUPLICATE, loader.CONFLICT):
+                    _STATE["got_day"] = today.isoformat()
+                if getattr(res, "tradable", False) is True or (callable(getattr(res, "tradable", None)) and res.tradable()):
+                    _STATE["accepted"] += 1
+                    try:
+                        bridge.enqueue(res, now)
+                        _STATE["queued"] += 1
+                    except Exception as exc:
+                        _STATE["bridge_error"] = "ENQUEUE:" + type(exc).__name__ + ":" + str(exc)[:60]
+    if not in_quote_session(now):
+        return
+    codes = needed_codes(bridge)
+    _STATE["codes"] = len(codes)
+    if not codes:
+        return
+    for code in codes:
+        live = live_trade(runner, code) if runner is not None else None
+        if live is not None:
+            feeder.quotes.setdefault(code, {}).update(price=live["price"], stamp=live["stamp"])
+    feeder.step(codes)
+    quotes = {c: dict(v) for c, v in feeder.quotes.items() if c in codes}
+    bridge.process_queue(now, quotes, dict(feeder.status))
+    for code, q in quotes.items():
+        if q.get("price"):
+            bridge.on_tick(code, q["price"], now, q.get("bid1"))
+    bridge.check_time(now)
+
+
+def _loop(runner, root):
+    import news_execution_bridge as nb
+    bridge = nb.NewsBridge(nb.db_path(root))
+
+    def post(api_id, path, body):
+        current = getattr(runner, "api", None)
+        if current is None:
+            raise RuntimeError("KIWOOM_API_NOT_READY")
+        return current.post(api_id, path, body)
+
+    def gate():
+        import kiwoom_rate_gate_v148 as g
+        g.wait()
+
+    feeder = Feeder(post, gate)
+    while not runner.stop_event.is_set():
+        try:
+            run_once(bridge, runner, feeder, dt.datetime.now(KST), time.monotonic())
+        except Exception as exc:
+            _STATE["errors"] += 1
+            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+        runner.stop_event.wait(LOOP_SECONDS)
+
+
+def start(runner, root):
+    if str(os.environ.get("ARTITRADE_DISABLE_NEWS_RUNNER", "")).strip() == "1":
+        _STATE["folder_status"] = "KILL_SWITCH"
+        return False
+    with _LOCK:
+        thread = _STATE.get("thread")
+        if thread is not None and thread.is_alive():
+            return False
+        thread = threading.Thread(target=_loop, args=(runner, root), name="ARTITRADE_V0333_NEWS_RUNNER", daemon=True)
+        _STATE["thread"] = thread
+        thread.start()
+    return True
+
+
+def install():
+    """Start with the stock runner's market workers (the same hook rest_book_confirm uses)."""
+    if _STATE["installed"]:
+        return
+    import d_live
+    native = d_live.LivePaperRunner._start_market_workers
+
+    def _start_market_workers(self):
+        native(self)
+        try:
+            import android_runtime_v078 as bridge
+            rt = getattr(getattr(bridge, "_core", None), "_RUNTIME", None)
+            root = getattr(rt, "root", None)
+            if root is not None:
+                start(self, root)
+                try:                                              # 0.3.38: first start with a client file and no token opens Google's sign-in page once
+                    import news_gdoc_reader_v0338 as gdoc
+                    gdoc.ensure_login_async()
+                except Exception as exc:                          # noqa: BLE001
+                    _STATE["drive_status"] = "LOGIN_START:" + type(exc).__name__
+        except Exception as exc:
+            _STATE["last_error"] = "START:" + type(exc).__name__
+
+    d_live.LivePaperRunner._start_market_workers = _start_market_workers
+    _STATE["installed"] = True
+
+
+def stats():
+    return {k: _STATE[k] for k in ("scans", "accepted", "queued", "inquiries", "errors", "last_error", "folder_status", "codes", "bridge_error", "scan_day",
+                                   "drive_status", "got_day")}

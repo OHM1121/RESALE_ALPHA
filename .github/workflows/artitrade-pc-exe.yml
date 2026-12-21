@@ -12,12 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.11'}
+        with: {python-version: '3.13'}
       - run: pip install requests==2.32.5 websockets==15.0.1 holidays certifi PySide6-Essentials pyinstaller
-      - name: Tests (engine host, model, screens, motion)
+      - name: Tests (engine host, model, screens, motion) - one process per test file
         working-directory: ARTITRADE_PC
         env: {ARTITRADE_DISABLE_BREADCRUMB: '1', PYTHONDONTWRITEBYTECODE: '1'}
-        run: python -m unittest discover -s tests -v
+        timeout-minutes: 45
+        shell: pwsh
+        # 0.3.36: each test file runs in its own process. Under 3.13 / 3.14 QApplication.setStyleSheet hung when engine threads started by
+        # EARLIER test files were still alive in the same process - a state the real EXE never has (screen and engine are separate processes).
+        # A file that hangs prints every thread's stack after 10 min and fails the step.
+        run: |
+          $failed = @()
+          foreach ($f in Get-ChildItem tests -Filter 'test_*.py' | Sort-Object Name) {
+            $m = 'tests.' + $f.BaseName
+            python -X faulthandler -c "import faulthandler, unittest; faulthandler.dump_traceback_later(600, exit=True); unittest.main(module=None, argv=['unittest', '-v', '$m'])"
+            if ($LASTEXITCODE -ne 0) { $failed += $m }
+          }
+          if ($failed.Count -gt 0) { Write-Output ("FAILED test files: " + ($failed -join ', ')); exit 1 }
       - name: Stage engine and vendor core (unchanged files)
         working-directory: ARTITRADE_PC
         run: python pcbuild/prepare.py

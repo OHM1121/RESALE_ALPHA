@@ -8,9 +8,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import os
 import queue
 import threading
 import time
+from contextlib import contextmanager
 from decimal import Decimal,ROUND_DOWN
 import sqlite3
 import ma_v067_policy as policy
@@ -22,6 +24,12 @@ STALE_EXIT_ENABLED=True            # 1.5.3 owner decision 2026-12-11
 STALE_EXIT_MAX_AGE_SECONDS=300.0
 KST=dt.timezone(dt.timedelta(hours=9))
 _LOCK=threading.RLock()
+# 0.3.37: counters of the live (tick) entry lane, so a lane that receives nothing / skips everything is visible in the diagnostics row.
+_LANE={'queued':0,'gate_skipped':0,'queue_full':0,'received':0,'late':0,'no_due_frame':0,'book_missing':0,'book_stale':0,'processed':0,'errors':0,'last_error':''}
+
+
+def lane_stats():
+    return dict(_LANE)
 
 
 def _v014_exit_block(self, symbol, now, reason, details=None):
@@ -244,6 +252,17 @@ def _recent_trade(self,market,now):
     return policy.number(price)
 
 
+def entry_window_open(now=None):
+    """0.3.37: is a MA watch (30..10 s) or entry (10..2 s) window of an active coin MA frame open now?"""
+    now=now or dt.datetime.now(KST)
+    if now.tzinfo is None:return False
+    for tf in __import__('strategy_pause_v0730').active_frames('coin','ma',('5m','30m','60m','day')):
+        remain=_bar_close(now,tf)[0]
+        if policy.in_ma_prewatch_window(remain) or policy.in_up_entry_window(remain):
+            return True
+    return False
+
+
 def _bar_close(now,frame):
     if frame=='day':
         # Upbit daily candles close at 00:00 UTC = 09:00 KST.
@@ -303,8 +322,10 @@ def _v074_coin_tick_worker(runner):
     while not (stop is not None and stop.is_set()):
         try:code,queued_at=tasks.get(timeout=.2)
         except queue.Empty:continue
+        _LANE['received']+=1
         try:
             if time.monotonic()-queued_at>1.5:
+                _LANE['late']+=1
                 _record_v074_ma_observation(code,'all','LIVE',
                                             'OPERATIONAL_MA_TICK_WORKER_LATE')
                 continue
@@ -314,7 +335,9 @@ def _v074_coin_tick_worker(runner):
             ledger=getattr(runner,'ma_ledger',None)
             hold=ledger is not None and code in getattr(
                 ledger,'_ma_v067_up_hold_symbols',set())
-            if not due and not hold:continue
+            if not due and not hold:
+                _LANE['no_due_frame']+=1
+                continue
             if hold:
                 trade=_recent_trade(ledger,code,now)
                 if trade is not None:
@@ -329,6 +352,7 @@ def _v074_coin_tick_worker(runner):
                 if isinstance(rest_b, dict):
                     book = rest_b
                 else:
+                    _LANE['book_missing']+=1
                     if hold:
                         _v014_exit_block(ledger,code,now,'BOOK_MISSING_AFTER_TICKER')
                     for tf,end in due:
@@ -343,6 +367,7 @@ def _v074_coin_tick_worker(runner):
                     book = rest_b
                     stamp = book.get('timestamp')
                 else:
+                    _LANE['book_stale']+=1
                     if hold:
                         _v014_exit_block(ledger,code,now,'BOOK_STALE_AFTER_TICKER',
                                          {'timestamp_ms':str(stamp)[:40]})
@@ -354,7 +379,9 @@ def _v074_coin_tick_worker(runner):
             if ledger is not None:
                 # Same native book and original FOK; never assume a fill.
                 ledger.process_book(dict(book),now)
+                _LANE['processed']+=1
         except (KeyError,ValueError,TypeError,AttributeError,OverflowError) as exc:
+            _LANE['errors']+=1;_LANE['last_error']=type(exc).__name__+':'+str(exc)[:80]
             _record_v074_ma_observation(code,'all','LIVE',
                                         'OPERATIONAL_MA_TICK_LANE_'+type(exc).__name__)
         finally:
@@ -890,6 +917,47 @@ def _fetch_upbit_rest_book(symbol, now):
     return res
 
 
+# 0.3.39: measurement only. The held-exit pass is skipped (NATIVE_BOOK_PROCESSING_TIMEOUT) when the coin wallet lock takes
+# more than 2.5 s, and nothing recorded WHO held it. A wait longer than that now writes every thread's stack while the
+# holder still holds the lock. Lock order, exit rules and fills are unchanged.
+EXIT_LOCK_NOTE_SECONDS = 2.5
+EXIT_LOCK_NOTE_EVERY = 60.0
+EXIT_LOCK_NOTE_MAX = 100
+_EXIT_LOCK_NOTE = {'last': -1e9, 'count': 0}
+
+
+def _note_exit_lock_wait(self,symbol):
+    try:
+        mono=time.monotonic()
+        if _EXIT_LOCK_NOTE['count']>=EXIT_LOCK_NOTE_MAX or mono-_EXIT_LOCK_NOTE['last']<EXIT_LOCK_NOTE_EVERY:
+            return
+        _EXIT_LOCK_NOTE['last']=mono
+        _EXIT_LOCK_NOTE['count']+=1
+        from engine_stall_dump_v0310 import dump_threads
+        path=os.path.join(os.path.dirname(str(self.path)),'coin_exit_lock_wait_v0339.jsonl')
+        with open(path,'a',encoding='utf-8') as out:
+            out.write(json.dumps({'at':dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(),
+                                  'market':str(symbol),'threads':dump_threads(6000)},ensure_ascii=False)+'\n')
+    except Exception:
+        pass                              # a diagnostic must never delay or stop an exit
+
+
+@contextmanager
+def _exit_wallet_lock(self,symbol):
+    lock=self.lock
+    if not isinstance(lock,type(threading.RLock())):
+        with lock:
+            yield
+        return
+    if not lock.acquire(timeout=EXIT_LOCK_NOTE_SECONDS):
+        _note_exit_lock_wait(self,symbol)
+        lock.acquire()
+    try:
+        yield
+    finally:
+        lock.release()
+
+
 def _process_v067_exits(self,book,now):
     from d_upbit import dec,qty_floor,MIN_VIRTUAL_ORDER_KRW
     if not isinstance(book,dict):return
@@ -925,7 +993,7 @@ def _process_v067_exits(self,book,now):
     failed=[]
     from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction for a market nobody holds
     if nobody_holds(self,symbol):return
-    with self.lock,self.connect() as c:
+    with _exit_wallet_lock(self,symbol),self.connect() as c:
         _table(c)
         rows=c.execute("""SELECT p.*,s.kind,s.state_json FROM positions p
             JOIN ma_v067_positions s ON s.position_id=p.id
@@ -1379,9 +1447,12 @@ def install():
                         permitted=stamped-gate.get(str(code),0)>cooldown
                         if permitted:gate[str(code)]=stamped
                         if len(gate)>200:gate.clear()
+                    if not permitted:_LANE['gate_skipped']+=1
                     if permitted:
-                        try:pending.put_nowait((str(code),time.monotonic()))
+                        try:
+                            pending.put_nowait((str(code),time.monotonic()));_LANE['queued']+=1
                         except queue.Full:
+                            _LANE['queue_full']+=1
                             _record_v074_ma_observation(str(code),'all',now.isoformat(),
                                 'OPERATIONAL_MA_TICK_QUEUE_FULL')
             except (ValueError,TypeError,AttributeError,OverflowError) as exc:

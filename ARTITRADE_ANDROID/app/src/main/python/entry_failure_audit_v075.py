@@ -11,6 +11,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KST=dt.timezone(dt.timedelta(hours=9))
 _REFRESH_SECONDS=15.0
@@ -22,7 +23,7 @@ _MAX_ITEMS=1600
 def _read_rows(db,sql,args=()):
     if not db.is_file():return []
     try:
-        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=.7) as c:
+        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=.7, factory=_AutocloseConnection) as c:
             c.row_factory=sqlite3.Row
             return [dict(row) for row in c.execute(sql,args)]
     except (sqlite3.Error,OSError,ValueError):

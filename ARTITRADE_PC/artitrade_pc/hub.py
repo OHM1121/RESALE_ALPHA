@@ -56,11 +56,22 @@ class Hub(QtCore.QObject):
         if ev is not None: ev.set()
     def _guard_loop(self):
         """Periodic anti-rollback recheck on its own thread (every 600s) so 3.9GB SQLite scans on cloud drives (G:) do not stall live WS heartbeats."""
+        from . import boot_verdict as BV
+        misses = 0
         while not self._stop.wait(600.0):
             if self.bridge is not None and self.bridge.sell_outstanding > 0: continue
+            t0 = time.monotonic()
             try: self.host.recheck()
             except Exception as e:
-                self.boot.emit("blocked", f"{type(e).__name__}: {e}"); return
+                ms = int((time.monotonic() - t0) * 1000)
+                if BV.kind(e) == BV.TRANSPORT:        # 0.3.34: no answer in time is not a guard refusal; the engine enforces its own guard
+                    misses += 1; BV.note("recheck_no_answer", {"ms": ms, "misses": misses, "error": BV.detail(e)})
+                    if misses >= 2: self.boot.emit("stalled", BV.detail(e))
+                    continue
+                BV.note("recheck_blocked", {"ms": ms, "error": BV.detail(e)})
+                self.boot.emit("blocked", BV.detail(e)); return   # the engine answered with a refusal and stopped itself
+            ms = int((time.monotonic() - t0) * 1000); BV.note("recheck_ok", {"ms": ms})
+            if misses: misses = 0; self.boot.emit("ready", "")
     def _rec_loop(self):
         """Dedicated background thread for heavy hub_records_ui reads so live snapshot & quotes never block."""
         self._rec_wake = threading.Event()

@@ -160,6 +160,18 @@ def topup_verified_coin_book(self,book,now):
 
 
 
+def _ma_entry_window_open(ledger,at=None):
+    """0.3.37: True for the coin MA ledger while a watch (30..10 s) or entry (10..2 s) window of an active MA frame is open."""
+    try:
+        import coin_ma_engine
+        if not isinstance(ledger,coin_ma_engine.MACoinLedger):
+            return False
+        import ma_v067_coin_runtime as mrt
+        return mrt.entry_window_open(at if isinstance(at,dt.datetime) else None)
+    except Exception:
+        return True                          # cannot tell: do the full work rather than drop a decision
+
+
 def install():
     global _INSTALLED
     if _INSTALLED:return
@@ -175,7 +187,10 @@ def install():
         def book(self,raw,at=None,_native=original):
             from coin_book_gate_v0690 import nobody_active, invalidate
             sym=str(raw.get('market') or '') if isinstance(raw,dict) else ''
-            if sym and nobody_active(self,sym):
+            # 0.3.37: a NEW coin MA entry is by definition a market with no position and no pending order, so the 0.3.29 gate dropped every
+            # book the MA watch/entry decision needs (no MA_PREWATCH / UP_ decision since 12-17 16:00). While a MA watch or entry window of an
+            # active frame is open the MA ledger's book goes through; outside it the gate keeps skipping idle markets as before.
+            if sym and nobody_active(self,sym) and not _ma_entry_window_open(self,at):
                 return []
             completed=_native(self,raw,at)
             if completed:

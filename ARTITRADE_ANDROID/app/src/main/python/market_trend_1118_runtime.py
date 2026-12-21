@@ -10,6 +10,7 @@ NOT the native exchange quote validation, TrendWallet ledger, 0B/0D, FOK,
 position CASH, order lock, dedupe or SELL fill-verification engine.
 """
 from __future__ import annotations
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 import datetime as dt
 import json
 import math
@@ -33,7 +34,7 @@ class RsiWatch:
         self.path=Path(root)/"market_trend_rsi_watch_v1118.sqlite3"
         self.lock=threading.RLock()
         self.path.parent.mkdir(parents=True,exist_ok=True)
-        with sqlite3.connect(self.path) as c:
+        with sqlite3.connect(self.path, factory=_AutocloseConnection) as c:
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("""CREATE TABLE IF NOT EXISTS rsi_watch(
                 market TEXT NOT NULL,symbol TEXT NOT NULL,frame TEXT NOT NULL,

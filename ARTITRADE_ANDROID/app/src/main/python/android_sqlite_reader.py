@@ -5,6 +5,7 @@ This module deliberately never creates, migrates, or modifies an account DB.
 """
 from pathlib import Path
 import sqlite3
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 
 def db_rows(db, query, parameters=()):
@@ -18,7 +19,7 @@ def db_rows(db, query, parameters=()):
     source = Path(db)
     if not source.is_file():
         return []
-    with sqlite3.connect(source.resolve().as_uri() + '?mode=ro', uri=True, timeout=4) as conn:
+    with sqlite3.connect(source.resolve().as_uri() + '?mode=ro', uri=True, timeout=4, factory=_AutocloseConnection) as conn:
         conn.row_factory = sqlite3.Row
         conn.execute('PRAGMA query_only=ON')
         try:

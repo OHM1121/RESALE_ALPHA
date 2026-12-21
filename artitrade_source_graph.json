@@ -1491,6 +1491,11 @@
       "to": "overlay:offhours_prework_v0530"
     },
     {
+      "from": "overlay:after_hours_bars_v0660",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:ai_approved_collect_v048",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ai_approved_metrics_v048"
@@ -1566,9 +1571,19 @@
       "to": "overlay:ai_research_v040"
     },
     {
+      "from": "overlay:ai_entry_context_v047",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:ai_live_book_v058",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ai_research_v040"
+    },
+    {
+      "from": "overlay:ai_live_book_v058",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:ai_market_data_v040",
@@ -1619,6 +1634,16 @@
       "from": "overlay:ai_research_v040",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ai_trade_lifecycle_v042"
+    },
+    {
+      "from": "overlay:ai_research_v040",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
+      "from": "overlay:ai_strategy_analysis_v037",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:ai_strategy_analysis_v040",
@@ -1963,6 +1988,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_stability_v0333"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:fresh_rule_v0680"
     },
     {
@@ -1989,6 +2019,11 @@
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
       "to": "overlay:gmo_held_exit_v0550"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:gmo_held_quote_watch_v0338"
     },
     {
       "from": "overlay:android_runtime_v078",
@@ -2188,6 +2223,11 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:news_runner_v0333"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:night_futures_gate_v0260"
     },
     {
@@ -2288,7 +2328,17 @@
     {
       "from": "overlay:android_runtime_v078",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:sqlite_header_guard_v095"
+    },
+    {
+      "from": "overlay:android_runtime_v078",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ssl_context_cache_v0333"
     },
     {
       "from": "overlay:android_runtime_v078",
@@ -2436,6 +2486,11 @@
       "to": "overlay:ws_book_coalesce_v0230"
     },
     {
+      "from": "overlay:android_sqlite_reader",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:at_hold_diagnostic_v035",
       "kind": "import_or_dynamic_import",
       "to": "native:d_calendar"
@@ -2566,6 +2621,11 @@
       "to": "overlay:market_research_v033"
     },
     {
+      "from": "overlay:candidate_reset_v0150",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:cfg_single_paper_cleanup_v015",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ledger_rollback_guard_v002"
@@ -2574,6 +2634,11 @@
       "from": "overlay:cfg_single_paper_cleanup_v015",
       "kind": "import_or_dynamic_import",
       "to": "overlay:legacy_purge_v012"
+    },
+    {
+      "from": "overlay:cfg_single_paper_cleanup_v015",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:close_feed_coalesce_v0270",
@@ -2673,6 +2738,11 @@
     {
       "from": "overlay:coin_partial_entry_v094",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_v067_coin_runtime"
+    },
+    {
+      "from": "overlay:coin_partial_entry_v094",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:ma_v067_policy"
     },
     {
@@ -2731,6 +2801,11 @@
       "to": "overlay:offhours_prework_v0530"
     },
     {
+      "from": "overlay:combined_impact_v0650",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:entry_context_v0370",
       "kind": "import_or_dynamic_import",
       "to": "overlay:buy_record_v0430"
@@ -2756,6 +2831,11 @@
       "to": "overlay:rr_size_v0340"
     },
     {
+      "from": "overlay:entry_ctx_backfill_v0600",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:entry_ctx_backfill_v0620",
       "kind": "import_or_dynamic_import",
       "to": "native:d_upbit"
@@ -2764,6 +2844,11 @@
       "from": "overlay:entry_ctx_backfill_v0620",
       "kind": "import_or_dynamic_import",
       "to": "overlay:entry_ctx_backfill_v0600"
+    },
+    {
+      "from": "overlay:entry_failure_audit_v075",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:entry_plan_hooks_v107",
@@ -2799,6 +2884,11 @@
       "from": "overlay:entry_rr_v0540",
       "kind": "import_or_dynamic_import",
       "to": "overlay:position_uid_v015"
+    },
+    {
+      "from": "overlay:execution_entry_plans_v107",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:feed_cpu_diet_v0331",
@@ -2931,6 +3021,16 @@
       "to": "overlay:gmo_resting_tp_v0560"
     },
     {
+      "from": "overlay:gmo_held_quote_watch_v0338",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_gmo_runtime"
+    },
+    {
+      "from": "overlay:gmo_held_quote_watch_v0338",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_live"
+    },
+    {
       "from": "overlay:gmo_immediate_buy_v145",
       "kind": "import_or_dynamic_import",
       "to": "native:android_live_bridge"
@@ -2989,6 +3089,11 @@
       "from": "overlay:gmo_stale_book_v0332",
       "kind": "import_or_dynamic_import",
       "to": "overlay:rest_book_confirm_v0580"
+    },
+    {
+      "from": "overlay:history_reset_v0140",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:hub_manual_sell_v179",
@@ -3076,6 +3181,11 @@
       "to": "overlay:legacy_purge_v012"
     },
     {
+      "from": "overlay:ledger_reset_v0130",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
       "from": "overlay:ledger_reset_v114",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ledger_rollback_guard_v002"
@@ -3084,6 +3194,11 @@
       "from": "overlay:ledger_reset_v114",
       "kind": "import_or_dynamic_import",
       "to": "overlay:legacy_purge_v012"
+    },
+    {
+      "from": "overlay:ledger_reset_v114",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:ledger_rollback_guard_v002",
@@ -3104,6 +3219,11 @@
       "from": "overlay:legacy_purge_v012",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ledger_rollback_guard_v002"
+    },
+    {
+      "from": "overlay:legacy_purge_v012",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:link_status_v0760",
@@ -3134,6 +3254,11 @@
       "from": "overlay:ma_bear_gate_v158",
       "kind": "import_or_dynamic_import",
       "to": "overlay:rr_size_v0340"
+    },
+    {
+      "from": "overlay:ma_clock_entry_v0790",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_upbit"
     },
     {
       "from": "overlay:ma_clock_entry_v0790",
@@ -3199,6 +3324,11 @@
       "from": "overlay:ma_epoch_v067",
       "kind": "import_or_dynamic_import",
       "to": "overlay:ma_v062_ai_scope"
+    },
+    {
+      "from": "overlay:ma_epoch_v067",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:ma_fast_held_exit_v018",
@@ -3389,6 +3519,11 @@
       "from": "overlay:ma_v067_coin_runtime",
       "kind": "import_or_dynamic_import",
       "to": "overlay:coin_target_recovery_v0830"
+    },
+    {
+      "from": "overlay:ma_v067_coin_runtime",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:engine_stall_dump_v0310"
     },
     {
       "from": "overlay:ma_v067_coin_runtime",
@@ -3768,6 +3903,11 @@
     {
       "from": "overlay:market_trend_1118_runtime",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
+      "from": "overlay:market_trend_1118_runtime",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:strategy_pause_v0730"
     },
     {
@@ -3988,6 +4128,11 @@
     {
       "from": "overlay:market_trend_v043",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
+      "from": "overlay:market_trend_v043",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:sqlite_header_guard_v095"
     },
     {
@@ -4121,6 +4266,41 @@
       "to": "overlay:news_risk_guard"
     },
     {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "native:d_live"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:android_runtime_v078"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:kiwoom_rate_gate_v148"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_directive_loader"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_execution_bridge"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_gdoc_reader_v0338"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:rest_book_confirm_v0580"
+    },
+    {
       "from": "overlay:night_futures_gate_v0260",
       "kind": "import_or_dynamic_import",
       "to": "native:android_live_bridge"
@@ -4174,6 +4354,11 @@
       "from": "overlay:night_futures_gate_v0260",
       "kind": "import_or_dynamic_import",
       "to": "overlay:position_view_v0200"
+    },
+    {
+      "from": "overlay:night_futures_gate_v0260",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:nl1118_strict_entry_v012",
@@ -4294,6 +4479,11 @@
       "from": "overlay:phone_buy_evidence_v035",
       "kind": "import_or_dynamic_import",
       "to": "overlay:position_view_v0200"
+    },
+    {
+      "from": "overlay:phone_buy_evidence_v035",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
     },
     {
       "from": "overlay:phone_policy_reference_v059",
@@ -4593,7 +4783,37 @@
     {
       "from": "overlay:runtime_diag_v104",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:feed_stability_v0333"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:gmo_stale_book_v0332"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_clock_entry_v0790"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ma_v067_coin_runtime"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_runner_v0333"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:sqlite_autoclose_v0334"
+    },
+    {
+      "from": "overlay:runtime_diag_v104",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:ssl_context_cache_v0333"
     },
     {
       "from": "overlay:short_full_mirror_v111",
@@ -5220,13 +5440,14 @@
         "offhours_prework_v0530",
         "os",
         "pathlib",
-        "sqlite3"
+        "sqlite3",
+        "sqlite_autoclose_v0334"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/after_hours_bars_v0660.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "49d110e69c8543c3c6b9b08bde6aecfd667f0e3b0b999ee2592ab9283b6f51db"
+      "sha256": "56fcaadbac25b251f340ee30087aa41cf0fd87f68fc74ae026479d35e3342bb9"
     },
     {
       "defined_classes": [],
@@ -5428,13 +5649,14 @@
         "math",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "time"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ai_entry_context_v047.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "2abfb4c2546d9251d205811bc6e43c1195e7ee8f53b549ef251b2cfcaaef98db"
+      "sha256": "8b1744e25cc62cb7c0babb7d323c15032d197bb6ec7d5937715c1e78b0942eac"
     },
     {
       "defined_classes": [],
@@ -5455,13 +5677,14 @@
         "math",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "time"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ai_live_book_v058.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ae94fbcc622d35b11c80fc6ab3f7b11796bde92f591902babc16104477965ed9"
+      "sha256": "8ea19bc91d2ac25ff78446719a18b6de9d2ee7e35508bb25926dbbf83f612c93"
     },
     {
       "defined_classes": [],
@@ -5567,6 +5790,7 @@
         "math",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading",
         "time"
       ],
@@ -5574,7 +5798,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ai_research_v040.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "d8defd0a0693c26a000215e70ef0ae5d18bb52329cf65030bfecabe626c509f0"
+      "sha256": "c95043ec362a8a5027091ec81d1f4fab3e75f18cc861af6da8e5055da1a0104d"
     },
     {
       "defined_classes": [],
@@ -5610,13 +5834,14 @@
         "math",
         "pathlib",
         "random",
-        "sqlite3"
+        "sqlite3",
+        "sqlite_autoclose_v0334"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ai_strategy_analysis_v037.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "4193f76a4dbd0c316ec5c5feb25d64a754e07093291b058ea27d947ccaa779b9"
+      "sha256": "d21ae4d424d7115287e9d631ddecb6bd9243bc2e4ec1de45f11d9425342d9ec4"
     },
     {
       "defined_classes": [],
@@ -5893,7 +6118,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_ledger_backup.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "399d20c0181216f9bc74dd07cdf89276e2435a535f10701be745c97ef33b5378"
+      "sha256": "790282e04436cd31730bab772adeede231811a193a7876c17cb46f9a85be079c"
     },
     {
       "defined_classes": [
@@ -6097,6 +6322,7 @@
         "_closed_position_win_rate",
         "_coin_full",
         "_coin_research",
+        "_evidence_capture_gap_s",
         "_first_existing",
         "_frame_win_rate",
         "_gmo_fill_evidence",
@@ -6210,11 +6436,13 @@
         "feed_cpu_diet_v0331",
         "feed_priority_v105",
         "feed_retry_v0710",
+        "feed_stability_v0333",
         "gmo_d1_preplan_v097",
         "gmo_d_universe_v0320",
         "gmo_entry_time_v036",
         "gmo_exec_link_v0410",
         "gmo_held_exit_v0550",
+        "gmo_held_quote_watch_v0338",
         "gmo_immediate_buy_v145",
         "gmo_ladder_repair_v105",
         "gmo_ledger_fix_v146",
@@ -6258,6 +6486,7 @@
         "mt_armed_audit_v097",
         "net_diag_v0720",
         "news_execution_bridge",
+        "news_runner_v0333",
         "night_futures_gate_v0260",
         "nl1118_strict_entry_v012",
         "offhours_prework_v0530",
@@ -6282,7 +6511,9 @@
         "short_shadow_v108",
         "spread_blackbox_v0104",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "sqlite_header_guard_v095",
+        "ssl_context_cache_v0333",
         "stock_all_venue_bars_v0440",
         "stock_at_catchup_v086",
         "stock_at_policy_reconcile_v091",
@@ -6317,30 +6548,31 @@
         "urllib.parse",
         "uuid",
         "web_transport_v0750",
-        "ws_book_coalesce_v0230"
+        "ws_book_coalesce_v0230",
+        "zoneinfo"
       ],
       "monkeypatches": [
         {
-          "line": 316,
+          "line": 344,
           "target": "_core.Runtime.snapshot"
         },
         {
-          "line": 2821,
+          "line": 2871,
           "target": "_core.Runtime.hub_records"
         },
         {
-          "line": 2822,
+          "line": 2872,
           "target": "_core.Runtime.stop"
         },
         {
-          "line": 3093,
+          "line": 3143,
           "target": "_core.Runtime.start"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_runtime_v078.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "d9cec1f983625d6ec27a964b539abb1c04fb7b6a183b76cefd6ecfdb2b0c80a3"
+      "sha256": "16a2c69797f36a1e778ecbf4ec2d9a97439887136efa099a3fa1b2d8fb26deaa"
     },
     {
       "defined_classes": [],
@@ -6351,13 +6583,14 @@
       "id": "overlay:android_sqlite_reader",
       "imports": [
         "pathlib",
-        "sqlite3"
+        "sqlite3",
+        "sqlite_autoclose_v0334"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/android_sqlite_reader.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "204a1239581d54557305a3f11a48ae69cd938818af95e1555047f321326a22ee"
+      "sha256": "edb29084033fd0785e0f4cf1d48c11c0c29adf388d2a63d430f1030d4492cbd0"
     },
     {
       "defined_classes": [
@@ -6854,13 +7087,14 @@
         "os",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/candidate_reset_v0150.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "dde64cf8744fa54951e1cf83b5c924fe442864cd3df00eaccae18e83807aab33"
+      "sha256": "be26328ab177af74a11be91d93eba665c6dc8d62fe51a719d5f157cc4ea7a038"
     },
     {
       "defined_classes": [
@@ -6888,13 +7122,14 @@
         "pathlib",
         "shutil",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/cfg_single_paper_cleanup_v015.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "0971b0b97544bc414b8cba7a68c7fd9a023ecb0d88f6003be93b5fca0c74717d"
+      "sha256": "7ddba15e206615c861a105f1ea562d82603570c26e3d4e578dcd512e56a80743"
     },
     {
       "defined_classes": [],
@@ -6965,20 +7200,24 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_ask_refresh",
         "_get_state",
         "_parse_entry_ts",
+        "_refresh_loop",
         "_refresh_state",
         "active_symbols",
         "has_recent_open",
         "invalidate",
         "nobody_active",
         "nobody_holds",
-        "open_symbols"
+        "open_symbols",
+        "stats"
       ],
       "dynamic_imports": [],
       "id": "overlay:coin_book_gate_v0690",
       "imports": [
         "__future__",
+        "collections",
         "datetime",
         "threading",
         "time"
@@ -6987,7 +7226,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/coin_book_gate_v0690.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "0b5686f4db045f8d327fe55027655969bb2f1ddc561d77d2bc2ec0424992887a"
+      "sha256": "d1bb8b021badcfe325d535a789097266230306b57fdd36d3fcbe0cec17e83d7c"
     },
     {
       "defined_classes": [],
@@ -7133,6 +7372,7 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_ma_entry_window_open",
         "book",
         "install",
         "rec_cand",
@@ -7152,6 +7392,7 @@
         "datetime",
         "decimal",
         "json",
+        "ma_v067_coin_runtime",
         "ma_v067_policy",
         "market_score_size_v0200",
         "math",
@@ -7162,14 +7403,14 @@
       ],
       "monkeypatches": [
         {
-          "line": 193,
+          "line": 208,
           "target": "cls.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/coin_partial_entry_v094.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9fb47b39aa36cedffd2700f3ba5b61d3cb104110b343db2f879141ac78b588ea"
+      "sha256": "89270645140bf0f7697eda4f813f69f871615143a2acd3c35bf93950ff52cf77"
     },
     {
       "defined_classes": [],
@@ -7273,6 +7514,7 @@
         "os",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "statistics",
         "threading"
       ],
@@ -7280,7 +7522,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/combined_impact_v0650.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b67c1d016cc05d9e730f12b013cdfc03dbe9e5787d165a24e35433cdd7599ad2"
+      "sha256": "39ff00c7521f492b64977b637b05a4d7257280a32ec5c8569ec4dce760a14210"
     },
     {
       "defined_classes": [],
@@ -7446,13 +7688,14 @@
         "pathlib",
         "rr_size_v0340",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/entry_ctx_backfill_v0600.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "f2f3d823997f21fe2557998281c1bb4f1ad935182ae38e3ae1b13b2a49c48877"
+      "sha256": "18f1634a24d7d14b6b2f5e8fcf0e72e57ff0dfbb596bbd6aa9d80a46661412a3"
     },
     {
       "defined_classes": [],
@@ -7509,6 +7752,7 @@
         "json",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading",
         "time"
       ],
@@ -7516,7 +7760,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/entry_failure_audit_v075.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "e6b964565997e772fce624c46ef045f3b79015d868a20a3d0f25c26205eaec75"
+      "sha256": "940bd9cc8b23120f82bb1c4b10af93beba1d205e41abd3067603c01188bd4d37"
     },
     {
       "defined_classes": [],
@@ -7593,13 +7837,14 @@
         "json",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/execution_entry_plans_v107.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "8678202ed7ea8a1e7c4f49008e331a2e71c8e8cd591eb786ef62f03eabc302cd"
+      "sha256": "3b8aa7164a7017af6fae30bcc57d6dcf7648e65ab18bb58f07eae1d69f42c63f"
     },
     {
       "defined_classes": [
@@ -7694,7 +7939,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/feed_cpu_diet_v0331.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "bb3fb456b034ae907889c049626143c525a0c0406daf58a15a64c5f5f11b0988"
+      "sha256": "b7a551224f42fa1dbdeeca7a79530aa2ef28f0753837fe9c8ddaebe23e3079ab"
     },
     {
       "defined_classes": [
@@ -7764,6 +8009,31 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "43395309e0412b925b8b209ca7671d612e67544dadfd866c6509f0f368b1dce5"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_loop",
+        "connect",
+        "install",
+        "run_once",
+        "stats",
+        "widen_connect"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:feed_stability_v0333",
+      "imports": [
+        "gc",
+        "os",
+        "threading",
+        "time",
+        "websockets.sync.client"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "a6dd5a89e445b71cd4ef8ff8d2e57b9ed784736e1b9c62cddb1813d3365c0fe6"
     },
     {
       "defined_classes": [],
@@ -8120,6 +8390,52 @@
     {
       "defined_classes": [],
       "defined_functions": [
+        "_day_reset",
+        "_loop",
+        "_new_stats",
+        "_new_tick",
+        "_now",
+        "_regular_session",
+        "_start_market_workers",
+        "annotate",
+        "check",
+        "classify",
+        "install",
+        "observe",
+        "reason_text",
+        "snapshot",
+        "write_state"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:gmo_held_quote_watch_v0338",
+      "imports": [
+        "__future__",
+        "d_gmo_runtime",
+        "d_live",
+        "datetime",
+        "json",
+        "pathlib",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [
+        {
+          "line": 185,
+          "target": "cls._new_tick"
+        },
+        {
+          "line": 205,
+          "target": "d_gmo_runtime.GMOService.snapshot"
+        }
+      ],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_held_quote_watch_v0338.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "39955168d169e103d402d8aad80cc381071cf010b841e923b8a8450d03aa4a30"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
         "_answer",
         "_planner",
         "fetch_book",
@@ -8314,13 +8630,14 @@
         "os",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/history_reset_v0140.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "f1fbd11fb616bffcabf5b86c6aca28549fe9a5b4196cc02495ca907d86a5c95a"
+      "sha256": "4186af3650fbd18a507a49a07417e1ad9590c7e2384e4fd1e03355bee35d512b"
     },
     {
       "defined_classes": [],
@@ -8533,13 +8850,14 @@
         "pathlib",
         "shutil",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v0130.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "1e14dd2d1cae3978f3eb755f4913c0f9b732994f62cd74d000a570fd9c5e6466"
+      "sha256": "a3e8f55a87f2e5d0c94ac85064f0afa312b98581e025c52fb8eacb31e22e0d0e"
     },
     {
       "defined_classes": [
@@ -8575,13 +8893,14 @@
         "pathlib",
         "shutil",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ledger_reset_v114.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6b6bb13a7a35e13825c2cfd63f10ee1a6e3624692817d694c841756057453a0c"
+      "sha256": "4fd186eb76fd322ddcf5abc4abd4ff1a8b445e43e748f091c07541cbb3acf51f"
     },
     {
       "defined_classes": [
@@ -8685,13 +9004,14 @@
         "pathlib",
         "shutil",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/legacy_purge_v012.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "938e740cbaea5769a8c9a0484a4dfeac889ba47e4ab07158541c2cff28d49378"
+      "sha256": "f8d7aa67f6991ac77cf4d6007ad194e58379f18173bd527c5eaa983f51bb1caf"
     },
     {
       "defined_classes": [],
@@ -8777,17 +9097,24 @@
       "defined_classes": [],
       "defined_functions": [
         "_loop",
+        "_note_scan",
         "_push",
+        "_refresh_loop",
         "aligned_markets",
         "book_from_rest",
         "bridge_stream_alive",
         "clock_scan",
         "dec",
+        "ensure_refresh_started",
         "ensure_started",
+        "entry_universe",
         "last_trade_prices",
         "pending_markets",
         "push_pending",
+        "refresh_due",
+        "refresh_history",
         "scan_frames",
+        "stale_symbols",
         "stats",
         "with_tick"
       ],
@@ -8797,6 +9124,7 @@
       "id": "overlay:ma_clock_entry_v0790",
       "imports": [
         "__future__",
+        "d_upbit",
         "datetime",
         "decimal",
         "fresh_rule_v0680",
@@ -8810,7 +9138,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_clock_entry_v0790.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b8a400cbff5871d54a79225dd07d5651d8291cd56e9e4af1a43dde8f466dda5e"
+      "sha256": "2e27227a1a79d37b38a7580d899b385227c24d3866f8d32f0cc22f4872410edd"
     },
     {
       "defined_classes": [],
@@ -8885,6 +9213,7 @@
         "pathlib",
         "re",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "stock_ma_engine",
         "threading"
       ],
@@ -8892,7 +9221,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_epoch_v067.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "bbeddb92a990ca84e1fd607c1025a624dc1cc95d06eb42a1c1888e096438fc7b"
+      "sha256": "15e6a85d567cbeef592cc6bac3a13701a7f6414d9e55b743248552fc15e9943c"
     },
     {
       "defined_classes": [],
@@ -9240,6 +9569,7 @@
         "_buy_size_evidence",
         "_dec_or_none",
         "_exit_bid_levels",
+        "_exit_wallet_lock",
         "_expire_or_rebound",
         "_fetch_upbit_rest_book",
         "_historical_bear",
@@ -9249,6 +9579,7 @@
         "_new_up_candidate",
         "_nl1120_coin_stop_state",
         "_note_block",
+        "_note_exit_lock_wait",
         "_on_real_buy",
         "_persist_verified_up_ascent",
         "_prior_verified_closes",
@@ -9271,9 +9602,11 @@
         "book",
         "buy",
         "distinct_v067_stage",
+        "entry_window_open",
         "guarded",
         "init",
         "install",
+        "lane_stats",
         "scoped_sell",
         "verified_coin_tick",
         "verified_or_fail_closed_range"
@@ -9291,9 +9624,11 @@
         "coin_book_gate_v0690",
         "coin_held_depth_v014",
         "coin_ma_engine",
+        "contextlib",
         "d_upbit",
         "datetime",
         "decimal",
+        "engine_stall_dump_v0310",
         "fill_depth_v130",
         "fill_quote_v092",
         "json",
@@ -9306,6 +9641,7 @@
         "new_legacy_1118_resting",
         "new_legacy_1120_policy",
         "new_legacy_rev1_low_close",
+        "os",
         "pathlib",
         "queue",
         "rr_size_v0340",
@@ -9317,22 +9653,22 @@
       ],
       "monkeypatches": [
         {
-          "line": 1265,
+          "line": 1333,
           "target": "ma.MACoinLedger._buy"
         },
         {
-          "line": 1295,
+          "line": 1363,
           "target": "ma.MACoinLedger._sell"
         },
         {
-          "line": 1333,
+          "line": 1401,
           "target": "ma.MACoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/ma_v067_coin_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "a3b9a06382da3f41601ef6952337c62b4b1bc20456dd6273e268c50f69966d42"
+      "sha256": "610d81597f5d6c7e0f8cef7c03890b9745cc723454b99c264635c5eeb84c30d4"
     },
     {
       "defined_classes": [],
@@ -9899,6 +10235,7 @@
         "panic_account_v164",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading",
         "time"
       ],
@@ -9906,7 +10243,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_1118_runtime.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "e4b9187c2006bf8b18720f642da02eba5d2d5434b69f228f632341b149106eab"
+      "sha256": "62ae38b52030326d5e7d80cf392c43e01268caa86f708e1d3b966f1e075bbb6f"
     },
     {
       "defined_classes": [],
@@ -10250,6 +10587,7 @@
         "math",
         "pathlib",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "sqlite_header_guard_v095",
         "threading",
         "time"
@@ -10258,7 +10596,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_trend_v043.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "e7b70733f8f4f5f35ab915175fc4897e2ee9420c29f773545974623eb67a69bb"
+      "sha256": "e4a72c54cac727cb578b2ab5281db56bba6bcec2ccc8764e77a26e357c9dfaed"
     },
     {
       "defined_classes": [
@@ -10557,7 +10895,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/net_diag_v0720.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b1e0250ead93dd51187b66f5a02871dfd4972fb4079df04841ef1e1d3bb00a7f"
+      "sha256": "d35072f2c904905ef8f0a3b7108cc795edd0f52f486602a0c78f2c888359f2f6"
     },
     {
       "defined_classes": [],
@@ -10771,6 +11109,61 @@
     },
     {
       "defined_classes": [
+        "H"
+      ],
+      "defined_functions": [
+        "_get",
+        "_post_form",
+        "_safe_name",
+        "_set",
+        "_token_path",
+        "access_token",
+        "do_GET",
+        "ensure_login_async",
+        "export_text",
+        "extract_json",
+        "list_directives",
+        "load_client",
+        "load_token",
+        "log_message",
+        "login",
+        "login_url",
+        "mirror_dir",
+        "pkce_pair",
+        "save_token",
+        "secrets_dir",
+        "status",
+        "sync",
+        "work"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_gdoc_reader_v0338",
+      "imports": [
+        "__future__",
+        "base64",
+        "datetime",
+        "hashlib",
+        "http.server",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "secrets",
+        "threading",
+        "time",
+        "urllib.error",
+        "urllib.parse",
+        "urllib.request",
+        "webbrowser"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "7a480fa8b046fea7a61e73912a58842e72ecaf649119fb4bf6aa9d18679a1094"
+    },
+    {
+      "defined_classes": [
         "GuardResult"
       ],
       "defined_functions": [
@@ -10804,6 +11197,55 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "7e3d4fbe13be6bc592ed8a999bdddfeb714c6c5d5ed9ea41ad07d1d35f88f5da"
+    },
+    {
+      "defined_classes": [
+        "Feeder"
+      ],
+      "defined_functions": [
+        "__init__",
+        "_abs_int",
+        "_call",
+        "_loop",
+        "_num",
+        "_start_market_workers",
+        "directive_dir",
+        "gate",
+        "in_quote_session",
+        "install",
+        "live_trade",
+        "needed_codes",
+        "parse_info",
+        "parse_status",
+        "post",
+        "run_once",
+        "scan_due",
+        "start",
+        "stats",
+        "step"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_runner_v0333",
+      "imports": [
+        "__future__",
+        "android_runtime_v078",
+        "d_live",
+        "datetime",
+        "kiwoom_rate_gate_v148",
+        "news_directive_loader",
+        "news_execution_bridge",
+        "news_gdoc_reader_v0338",
+        "os",
+        "pathlib",
+        "rest_book_confirm_v0580",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "ca03b7b98b6f871eb136fc2c9100f8a9c5b7bf746eee7f2b763d60f14a2b78ae"
     },
     {
       "defined_classes": [],
@@ -10867,6 +11309,7 @@
         "position_view_v0200",
         "projectgmo.prices",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading",
         "time",
         "uuid"
@@ -10875,7 +11318,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/night_futures_gate_v0260.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b839484effd1fdf3d0d6a570ea83ba801685bb2437f284125528ef334f2878bb"
+      "sha256": "8369cbcd30462d54a2b50d18274b9c674c5250e70fdab27b44c3d7964d1b9197"
     },
     {
       "defined_classes": [],
@@ -11098,13 +11541,14 @@
         "position_view_v0200",
         "queue",
         "sqlite3",
+        "sqlite_autoclose_v0334",
         "threading"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/phone_buy_evidence_v035.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "73ed72faf5880d8be4e9e94f1279ab1732a9f9a3c163a8bf47d71c33d8ec86cb"
+      "sha256": "91ef241e996a6f9ffc407265b8525a759de6e97d65445409e826e6b4058db4e8"
     },
     {
       "defined_classes": [],
@@ -11789,11 +12233,17 @@
         "datetime",
         "feed_cpu_diet_v0331",
         "feed_priority_v105",
+        "feed_stability_v0333",
         "gc",
         "gmo_stale_book_v0332",
         "json",
+        "ma_clock_entry_v0790",
+        "ma_v067_coin_runtime",
+        "news_runner_v0333",
         "os",
         "pathlib",
+        "sqlite_autoclose_v0334",
+        "ssl_context_cache_v0333",
         "sys",
         "threading",
         "time",
@@ -11803,7 +12253,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/runtime_diag_v104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "3ae33ed89dbe8b018bc5be8de307ed216c972e34d06650c08907dd95efda85b1"
+      "sha256": "236b9e9c4f5d9720896bce0f7fe32d38b9bb06aecc6d6334e839ea58503d776e"
     },
     {
       "defined_classes": [
@@ -11988,8 +12438,11 @@
       "sha256": "f594bc83350e568503d0b6dfced011f755a642b92ae1a0842ac58f0a9c8d1028"
     },
     {
-      "defined_classes": [],
+      "defined_classes": [
+        "_QuoteRing"
+      ],
       "defined_functions": [
+        "__init__",
         "_db",
         "_queue_control",
         "_queue_event",
@@ -11998,12 +12451,16 @@
         "_writer",
         "bucket",
         "dispatch_public_mark",
+        "get",
+        "get_nowait",
         "install",
         "on_quote",
         "on_trade",
         "process_book",
         "publish",
         "push_quote",
+        "put_nowait",
+        "qsize",
         "range_pct",
         "start",
         "status",
@@ -12030,14 +12487,40 @@
       ],
       "monkeypatches": [
         {
-          "line": 350,
+          "line": 381,
           "target": "d_upbit.CoinLedger.process_book"
         }
       ],
       "name": "ARTITRADE_ANDROID/app/src/main/python/spread_blackbox_v0104.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "671ee805fdad33f5d58599db665db669268fef6b2f609cc8accff358b46d7f11"
+      "sha256": "3b7fdaced05c9655d7d913cb92d2f6470c09d9ed852b41b135864bf136773873"
+    },
+    {
+      "defined_classes": [
+        "AutocloseConnection"
+      ],
+      "defined_functions": [
+        "__exit__",
+        "_at_close_connect",
+        "_history_connect",
+        "_journal_db",
+        "install",
+        "stats"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:sqlite_autoclose_v0334",
+      "imports": [
+        "__future__",
+        "importlib",
+        "os",
+        "sqlite3"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "9194b76f40a42c21e2ca7429df5cce1cd7571e4bb57004f281e862a5ba3677cd"
     },
     {
       "defined_classes": [],
@@ -12074,6 +12557,28 @@
       "origin": "overlay",
       "parse_status": "OK",
       "sha256": "33f6114faa7e2ab1156be1ceda8975d29c8b3415498aebae6d8f05a35441e0e1"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_cached_https_context",
+        "install",
+        "stats",
+        "uninstall"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:ssl_context_cache_v0333",
+      "imports": [
+        "os",
+        "ssl",
+        "threading",
+        "time"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/ssl_context_cache_v0333.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "c47202460000d41eb36c849ea5b4fa01a1ed6b88b31b11da221b4a952bfa9c99"
     },
     {
       "defined_classes": [],
@@ -12239,6 +12744,7 @@
         "pressure",
         "record_disconnect",
         "sample",
+        "session_label",
         "shed",
         "wait_calm",
         "wrapper"
@@ -12261,7 +12767,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/stock_feed_resilience_v0450.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9a3508c7f55ba451cc957fad12df89ea5ad838369835c8ed62326329f7c5ff6a"
+      "sha256": "21a4a74d8d9422afff70bb42fe44bac3a6cde72058f19ca7ad60b9ec58108985"
     },
     {
       "defined_classes": [
@@ -17597,7 +18103,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 216,
-    "total_nodes": 355
+    "overlay_python_files": 222,
+    "total_nodes": 361
   }
 }

@@ -13,6 +13,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 KST=dt.timezone(dt.timedelta(hours=9))
 FRAMES=("5m","30m","60m","day")
@@ -525,7 +526,7 @@ def rsi_research_summary(root,market,strategy):
            "watched":0,"entry_rsi_mean":None,"frames":{}}
     if not path.is_file():return empty
     try:
-        with sqlite3.connect(str(path),timeout=3) as c:
+        with sqlite3.connect(str(path),timeout=3, factory=_AutocloseConnection) as c:
             signals=c.execute("""SELECT frame,reason,rsi20_live,mode
                 FROM events WHERE market=? AND strategy=?
                   AND event_key LIKE 'MT43:SIG:%'""",(market,strategy)).fetchall()

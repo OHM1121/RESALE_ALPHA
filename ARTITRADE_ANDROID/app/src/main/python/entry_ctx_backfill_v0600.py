@@ -28,6 +28,7 @@ import os
 import sqlite3
 import threading
 from pathlib import Path
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 
 VERSION = "ENTRY_CTX_BACKFILL_V0600"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -102,7 +103,7 @@ class ScoreBook:
         self.points, self.max_age = [], int(max_age)
         try:
             if Path(path).exists():
-                with sqlite3.connect("file:%s?mode=ro" % Path(path).as_posix(), uri=True, timeout=5) as db:
+                with sqlite3.connect("file:%s?mode=ro" % Path(path).as_posix(), uri=True, timeout=5, factory=_AutocloseConnection) as db:
                     self.points = sorted((int(float(t)), float(v)) for t, v in db.execute(sql).fetchall())
         except Exception:
             self.points = []

@@ -4,6 +4,7 @@ Does not alter strategy thresholds/state machines. It wires the latest extracted
 GMO service into the same Kiwoom 0B/0D stream before the live-order adapter
 patches the GMO paper-fill transition.
 """
+from sqlite_autoclose_v0334 import AutocloseConnection as _AutocloseConnection  # 0.3.34: close at the end of each `with` block
 from pathlib import Path
 import sqlite3
 import hashlib, hmac, json, uuid, time
@@ -36,6 +37,33 @@ try:
 except Exception as _fd_exc:
     try:
         _core.__dict__.setdefault('_v0331_feed_cpu_diet_error',repr(_fd_exc)[:200])
+    except Exception:
+        pass
+try:
+    # 0.3.34: connections opened for one `with` block are closed at its end (vendor stores + AI research capture)
+    import sqlite_autoclose_v0334 as _sqlite_autoclose_v0334
+    _sqlite_autoclose_v0334.install()
+except Exception as _sa_exc:
+    try:
+        _core.__dict__.setdefault('_v0334_sqlite_autoclose_error',repr(_sa_exc)[:200])
+    except Exception:
+        pass
+try:
+    # 0.3.33: periodic full garbage collection (unclosed SQLite connections are reference cycles: 15,000 alive, 2.5 GB) and a longer pong deadline for Upbit sessions
+    import feed_stability_v0333 as _feed_stability_v0333
+    _feed_stability_v0333.install()
+except Exception as _fs_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_feed_stability_error',repr(_fs_exc)[:200])
+    except Exception:
+        pass
+try:
+    # 0.3.33: urllib/http.client HTTPS calls reuse one SSL context (each build read the Windows certificate store: 20 % of GIL time on 2026-12-18)
+    import ssl_context_cache_v0333 as _ssl_context_cache_v0333
+    _ssl_context_cache_v0333.install()
+except Exception as _scc_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_ssl_context_cache_error',repr(_scc_exc)[:200])
     except Exception:
         pass
 try:
@@ -1462,7 +1490,7 @@ def _research_source_audit(db,primary,evidence):
     if not db.is_file():
         return {'source_total':-1,'source_status':'DB_MISSING','evidence_counts':{}}
     try:
-        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4) as conn:
+        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4, factory=_AutocloseConnection) as conn:
             tables={r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             if primary not in tables:
@@ -1654,7 +1682,7 @@ def _gmo_original_record(root,ledger_only=False):
     state=json.loads(state_file.read_text(encoding='utf-8')) if state_present else {}
     candidates=[];candles=[];full_count=0
     if db_present and not ledger_only:     # 1.8.7: the engine-off restored view needs only the account JSON, not the 3000-row research join
-        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4) as conn:
+        with sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True,timeout=4, factory=_AutocloseConnection) as conn:
             conn.row_factory=sqlite3.Row
             tables={r[0] for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
@@ -1856,6 +1884,28 @@ def _gmo_original_record(root,ledger_only=False):
     return ledger,research
 
 
+def _evidence_capture_gap_s(now=None):
+    """0.3.38: minimum seconds between research evidence captures.
+
+    One capture re-reads every changed source ledger in full (the coin ledger
+    changes all the time, so it is re-read every time) and kept one CPU core
+    at about 0.66 for 5 minutes out of every 6.5 on 0.3.37 - the busiest
+    thread of the engine while the quote threads compete for the same Python
+    lock. The audit is history only (no entry/exit rule reads it), so it does
+    not need real time (rule R16): every 30 minutes while the stock market can
+    trade (weekdays 08:00-20:00 KST), every 10 minutes otherwise.
+    """
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        now=now or _dt.datetime.now(ZoneInfo('Asia/Seoul'))
+    except Exception:
+        return 600.0
+    if now.weekday()<5 and 8<=now.hour<20:
+        return 1800.0
+    return 600.0
+
+
 def _capture_pc_research_evidence_async(self):
     """Observe every source SQLite change off the UI/broker thread.
 
@@ -1865,7 +1915,7 @@ def _capture_pc_research_evidence_async(self):
     now=time.monotonic()
     if getattr(self,'_phone_evidence_capture_busy',False):
         return
-    if now-float(getattr(self,'_phone_evidence_last_started',0) or 0)<90.0:
+    if now-float(getattr(self,'_phone_evidence_last_started',0) or 0)<_evidence_capture_gap_s():
         return
     self._phone_evidence_capture_busy=True
     self._phone_evidence_last_started=now
@@ -3285,6 +3335,14 @@ except Exception as _held_exc:
         _core.__dict__.setdefault('_v0550_gmo_held_exit_error',repr(_held_exc)[:200])
     except Exception:
         pass
+try:
+    import gmo_held_quote_watch_v0338 as _gmo_held_quote_watch_v0338     # 0.3.38: a held position without usable quotes says so, with the reason
+    _gmo_held_quote_watch_v0338.install()
+except Exception as _quote_watch_exc:
+    try:
+        _core.__dict__.setdefault('_v0338_gmo_quote_watch_error',repr(_quote_watch_exc)[:200])
+    except Exception:
+        pass
 
 # 0.9.7 (#220): the ledger price of every OPEN coin position is refreshed from the live WebSocket / REST ticker price every few seconds (display valuation only).
 try:
@@ -3348,6 +3406,16 @@ try:
 except Exception as _rbc_exc:
     try:
         _core.__dict__.setdefault('_v0580_rest_book_confirm_error',repr(_rbc_exc)[:200])
+    except Exception:
+        pass
+
+# 0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder from 07:50, live Kiwoom quotes for its waiting / held codes. PAPER only. Failure-tolerant.
+try:
+    import news_runner_v0333 as _news_runner_v0333
+    _news_runner_v0333.install()
+except Exception as _nr_exc:
+    try:
+        _core.__dict__.setdefault('_v0333_news_runner_error',repr(_nr_exc)[:200])
     except Exception:
         pass
 
