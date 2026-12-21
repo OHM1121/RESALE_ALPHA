@@ -14975,6 +14975,77 @@
       "STOCK_TREND_AT_UNIVERSE_V0200": "OK: news strategy only (own SQLite file and wallet); quote inquiries through the shared Kiwoom pace (tracked sold stocks only every 5th pass); post_exit_high_v053.deadline is imported for the date rule only, its tracker and store are not touched.",
       "TREND_COST_PROVENANCE_V016": "OK: news strategy only (own SQLite file and wallet); quote inquiries through the shared Kiwoom pace (tracked sold stocks only every 5th pass); post_exit_high_v053.deadline is imported for the date rule only, its tracker and store are not touched."
     }
+  },
+  {
+    "id": "NEWS-QUOTE-0341-03",
+    "issue": -24,
+    "family": "NEWS_TRADING_OVERLAY",
+    "found": "0.3.40 running on the owner's PC (12-21 12:02): 104 of 104 news quote inquiries refused by the vendor core ('real order and account API permanently blocked'), so both waiting orders stayed STATUS_UNKNOWN / NO_QUOTE",
+    "category": "DEFECT_FIX_PAPER",
+    "title": "News trading quotes use only inquiries on the core's allow list: daily chart ka10081 (price, open, traded value, previous close) and market lists ka10099 (status); the last trade stands for the first ask",
+    "evidence": "diag news_runner inquiries 104 / errors 104 on 0.3.40; core d_live.post allow list has 8 APIs, none of ka10004 / ka10007 / ka10100. New runner tests refuse exactly what the core refuses (the list is read from the hash-locked core). Engine tests 151 pass.",
+    "root": "The runner was written against the official API catalogue and tested with a fake that accepted any API, so the core's allow list was never in the test. The guard itself is unchanged.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.41",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
+      "ARTITRADE_PC/artitrade_pc/__init__.py"
+    ],
+    "data_touch": [],
+    "creates_files": false,
+    "nodes": [
+      "STOCK_FEED"
+    ],
+    "tests": [
+      "test_v0333_news_runner.py",
+      "test_v0333_news_execution_bridge.py",
+      "test_v0333_news_risk_guard.py"
+    ],
+    "notes": "PAPER only. No order book on the allow list: fill price = the last trade when it is at or below the limit, ask size unknown. Same list means ka10004 readers elsewhere in the PC build (rest_book_confirm_v0580, GMO immediate buy) are refused too: not changed here, reported as a follow-up.",
+    "impact_reviewed": {
+      "ACTIVITY_UI": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "AI_RESEARCH": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "ANTI_ROLLBACK": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "AT_HISTORY_RECOVERY": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "BACKUP": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "BROKER_SELL_READONLY_V008": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "CANDIDATE_RESET_V0150": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "FRESH_EPOCH": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "GMO_0D_RESTART_V009": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "GMO_AND_AT_NATIVE_CLOSECLOCK_V010": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "GMO_D1_PRICE_OR_PAPER_PROOF_V010": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "GMO_D1_RECOVERY_V008": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "HISTORY_RESET_V0140": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "KRX_PARENT_COVERAGE_V009": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "LEDGER_BACKUP_SPLIT_V0110": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "LEDGER_UNBLOCK_V0850": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "MARKET_SCORE": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "MA_TICK_QUEUE": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "NL1118_PAPER_RESTING_V011": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "NL1118_REV1_VERIFIED_LOW_STOP_V018": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "POST_EXIT": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "PRELOAD_STOCK_SYMBOLS_V017": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "PRELOAD_VERIFIED_V016": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "PYTHON_RUNTIME": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "SERVICE": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "SQLITE_HEADER_GUARD_V095": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_AT": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_AT_SIGNED_SCORE_ROOT_V013": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_CLOSE": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_FEED": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_GMO": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_HISTORY_REST_CIRCUIT_V009": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_MA": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_NEAR_SIGNAL_COVERAGE_V0260": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_PENDING_NATIVE_RETRY_V017": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_SHARED_WS_OWNER": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_SUBSCRIPTION_PLANNER_V0200": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_TREND": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
+      "STOCK_TREND_AT_UNIVERSE_V0200": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client."
+    }
   }
   ],
   "known_normal": [

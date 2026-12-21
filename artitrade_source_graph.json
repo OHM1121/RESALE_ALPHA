@@ -4301,11 +4301,6 @@
       "to": "overlay:news_gdoc_reader_v0338"
     },
     {
-      "from": "overlay:news_runner_v0333",
-      "kind": "import_or_dynamic_import",
-      "to": "overlay:rest_book_confirm_v0580"
-    },
-    {
       "from": "overlay:night_futures_gate_v0260",
       "kind": "import_or_dynamic_import",
       "to": "native:android_live_bridge"
@@ -11221,7 +11216,10 @@
         "__init__",
         "_abs_int",
         "_call",
+        "_failed",
+        "_info",
         "_loop",
+        "_market",
         "_num",
         "_start_market_workers",
         "directive_dir",
@@ -11234,6 +11232,7 @@
         "parse_status",
         "post",
         "price_only",
+        "read_status",
         "roll",
         "run_once",
         "scan_due",
@@ -11254,7 +11253,6 @@
         "news_gdoc_reader_v0338",
         "os",
         "pathlib",
-        "rest_book_confirm_v0580",
         "threading",
         "time"
       ],
@@ -11262,7 +11260,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "a71d19a06dbf1db5ce28890ea9499792fbf0599e81fbb69f56c50d8a67154f62"
+      "sha256": "c1c186d5b46fe0866eeb79734e05e63c9d043d7d09e9f841ed1d88cc2500551b"
     },
     {
       "defined_classes": [],

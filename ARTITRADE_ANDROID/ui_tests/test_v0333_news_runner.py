@@ -1,11 +1,15 @@
 """0.3.33 news_runner_v0333: directive folder from 07:50, quotes only in session, fail-closed status, round-robin inquiries, queue -> fill -> exit through the bridge."""
+import base64
 import datetime as dt
+import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -20,21 +24,37 @@ def at(h, m, s=0, day=18):
     return dt.datetime(2026, 12, day, h, m, s, tzinfo=KST)
 
 
+def core_allow_list():
+    """(api, path) pairs the vendor core lets through, read from the hash-locked core itself."""
+    parts = sorted((HERE.parent / "app" / "src" / "main" / "assets" / "strategy_v070").glob("part_*.txt"))
+    z = zipfile.ZipFile(io.BytesIO(base64.b64decode("".join(p.read_text("ascii").strip() for p in parts))))
+    src = z.read("d_live.py").decode("utf-8")
+    body = src[src.index("allowed = {"):]
+    return set(re.findall(r"\('(ka\d+)','(/api/[a-z/]+)'\)", body[:body.index("}")]))
+
+
+ALLOWED = core_allow_list()
+
+
 class FakeKiwoom:
-    def __init__(self, ask=70000, price=70000, open_=69500, base=69000, status=None):
-        self.ask, self.price, self.open, self.base = ask, price, open_, base
+    """Refuses what the real core refuses; answers with the fields of the daily chart / market list."""
+
+    def __init__(self, price=70000, open_=69500, base=69000, status=None):
+        self.price, self.open, self.base = price, open_, base
         self.status = status if status is not None else {"code": "005930", "state": "증거금20%", "auditInfo": "정상", "orderWarning": "0", "marketName": "거래소"}
         self.calls = []
-        self.clock = "100000"
+        self.day = "20261218"
 
-    def post(self, api, path, body):
+    def post(self, api, path, body, cont_yn="N", next_key=""):
+        if (api, path) not in ALLOWED:
+            raise RuntimeError("실주문 및 계좌 접근 API는 D버전에서 영구 차단")
         self.calls.append(api)
-        code = body["stk_cd"]
-        if api == "ka10100":
-            return dict(self.status, code=code)
-        if api == "ka10004":
-            return {"stk_cd": code, "return_code": 0, "bid_req_base_tm": self.clock, "sel_fpr_bid": str(self.ask), "buy_fpr_bid": str(self.ask - 100), "sel_fpr_req": "500", "buy_fpr_req": "500"}
-        return {"stk_cd": code, "cur_prc": "+%d" % self.price, "open_pric": "+%d" % self.open, "pred_close_pric": str(self.base), "trde_prica": "123456"}
+        if api == "ka10099":
+            return {"list": [dict(self.status)] if body["mrkt_tp"] == "0" else [], "_page_cont_yn": "N"}
+        value = 123456                                                    # 백만원
+        return {"stk_cd": body["stk_cd"], "stk_dt_pole_chart_qry": [
+            {"dt": self.day, "cur_prc": str(self.price), "open_pric": str(self.open), "trde_qty": str(value * 1_000_000 // self.price), "trde_prica": str(value)},
+            {"dt": "20261217", "cur_prc": str(self.base), "open_pric": str(self.base), "trde_qty": "1000", "trde_prica": "69"}]}
 
 
 class Runner:
@@ -112,17 +132,33 @@ class NewsRunnerTest(unittest.TestCase):
         self.assertEqual(R.stats()["folder_status"], "FOLDER_NOT_FOUND")
         self.assertEqual(R.stats()["errors"], 0)
 
-    def test_session_fills_at_ask_after_status_book_and_info(self):
+    def test_session_fills_with_inquiries_the_core_allows(self):
         directive_file(self.folder)
         R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
         now = at(10, 0)
         f = self.feeder(now)
-        for i in range(4):                                                            # status, book, info, book
+        for i in range(3):
             R.run_once(self.br, Runner(), f, now, 2.0 + i)
-        self.assertEqual(self.kw.calls[:3], ["ka10100", "ka10004", "ka10007"])
+        self.assertEqual((R.stats()["errors"], self.kw.calls[:2]), (0, ["ka10099", "ka10081"]), R.stats()["last_error"])
+        self.assertEqual(self.kw.calls.count("ka10099"), 1)                            # the market list once a day
         self.assertEqual(len(self.br.positions), 1, self.br.queue)
         pos = next(iter(self.br.positions.values()))
         self.assertEqual(pos["entry_price"], 70000)
+
+    def test_waits_above_the_limit_and_fills_when_a_trade_reaches_it(self):
+        self.kw.price = 70500
+        directive_file(self.folder)
+        R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
+        f = self.feeder(at(10, 0))
+        R.run_once(self.br, Runner(), f, at(10, 0), 2.0)
+        self.assertEqual((len(self.br.positions), len(self.br.queue)), (0, 1))
+        self.kw.price = 69900
+        R.run_once(self.br, Runner(), f, at(10, 0), 3.0)
+        self.assertEqual(next(iter(self.br.positions.values()))["entry_price"], 69900)
+
+    def test_the_core_allow_list_is_what_the_runner_needs(self):
+        self.assertTrue({(R.INFO_API, R.INFO_PATH), (R.STATUS_API, R.STATUS_PATH)} <= ALLOWED, ALLOWED)
+        self.assertNotIn(("ka10004", "/api/dostk/mrkcond"), ALLOWED)                   # 0.3.40 asked for it and got nothing
 
     def test_unknown_status_blocks_the_entry(self):
         self.kw.status = {"code": "005930"}                                           # no state / audit / warning fields
@@ -140,11 +176,17 @@ class NewsRunnerTest(unittest.TestCase):
         self.assertTrue(st["halted"]); self.assertTrue(st["administrative"]); self.assertEqual(st["warning"], "투자경고")
         self.assertIsNone(R.parse_status({"code": "000660", "state": "x"}, "005930"))
 
-    def test_parse_info_uses_absolute_prices(self):
-        self.assertEqual(R.parse_info({"stk_cd": "005930", "cur_prc": "-69500", "open_pric": "+70000", "pred_close_pric": "70100", "trde_prica": "50,000"}, "005930"),
+    def test_parse_info_reads_today_and_the_previous_close(self):
+        rows = [{"dt": "20261217", "cur_prc": "70100"}, {"dt": "20261218", "cur_prc": "-69500", "open_pric": "+70000", "trde_qty": "720,000", "trde_prica": "50,000"}]
+        data = {"stk_cd": "005930", "stk_dt_pole_chart_qry": rows}
+        self.assertEqual(R.parse_info(data, "005930", "20261218"),
                          {"price": 69500, "open": 70000, "prev_close": 70100, "trading_value": 50_000_000_000})       # trde_prica is in 백만원
-        self.assertIsNone(R.parse_info({"stk_cd": "005930", "cur_prc": "69500"}, "005930")["trading_value"])                # missing = unknown, never 0
-        self.assertIsNone(R.parse_info({"stk_cd": "005930", "cur_prc": "0"}, "005930"))
+        self.assertIsNone(R.parse_info(data, "005930", "20261221"))                                                  # no bar of that day yet
+        rows[1]["trde_prica"] = "50"                                                                                 # not the expected unit
+        self.assertIsNone(R.parse_info(data, "005930", "20261218")["trading_value"])
+        del rows[1]["trde_prica"]
+        self.assertIsNone(R.parse_info(data, "005930", "20261218")["trading_value"])                                 # missing = unknown, never 0
+        self.assertIsNone(R.parse_info({"stk_cd": "000660", "stk_dt_pole_chart_qry": rows}, "005930", "20261218"))
 
     def test_rescan_request_reads_once_outside_the_window(self):
         directive_file(self.folder)

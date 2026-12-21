@@ -6,14 +6,15 @@ What it does (one daemon thread, started with the stock runner's market workers)
   Folder: environment ARTITRADE_NEWS_DIRECTIVE_DIR, else DEFAULT_DIR (CH_GEM_AG: the directives are named FROM-GEM_TO-AG). A missing folder is a status line, never an error.
 * QUOTES, 09:00 ~ 15:30 only, only for codes the bridge needs (waiting rows, open positions, their leader stocks):
   - a FRESH Kiwoom real-time trade (0B) already received for the code (`runner._v066_quote_by_venue`, <= LIVE_MAX_AGE seconds) is used first;
-  - otherwise ONE official inquiry per second, round robin, through the shared Kiwoom pace (`kiwoom_rate_gate_v148`): the order book (ka10004, first ask / bid and
-    the ask quantity) and the stock information (ka10001, current price, open, base price = previous close) alternate per code;
-  - stock status (ka10100: trading state, audit / warning) once per code per day. A field that cannot be read leaves the status UNKNOWN, and the guard then
-    refuses the entry (fail closed) and writes why - nothing is guessed.
+  - otherwise ONE official inquiry per 2 seconds, round robin, through the shared Kiwoom pace (`kiwoom_rate_gate_v148`): the daily chart (ka10081: today's price,
+    open, traded value and the previous day's close);
+  - stock status (trading state, audit / warning) from the market lists (ka10099), once a day. A field that cannot be read leaves the status UNKNOWN, and the
+    guard then refuses the entry (fail closed) and writes why - nothing is guessed.
+  0.3.41: ONLY inquiries of the vendor core's allow list are used (ka10004 / ka10007 / ka10100 are refused by the core: 0.3.40 read no quote at all). There is
+  no order book on that list, so the last trade price stands for the first ask: a waiting buy fills when a trade is at or below its limit.
   Then `process_queue(now, quotes, status)`, `on_tick(code, price, now, bid1)` for every open position and `check_time(now)`.
 * No order is real: the bridge's PaperSender only. No other strategy's ledger, wallet or vendor file is touched.
-Known limit: without a WebSocket slot, a code gets a new price every 2 x (number of codes) seconds (5 codes -> about 10 s), so the 60-second flash-drop exit reacts
-later than on a streamed code. Kill switch: ARTITRADE_DISABLE_NEWS_RUNNER=1.
+Known limit: without a WebSocket slot, a code gets a new price every 2 x (number of codes) seconds, so the 60-second flash-drop exit reacts later than on a streamed code. Kill switch: ARTITRADE_DISABLE_NEWS_RUNNER=1.
 """
 from __future__ import annotations
 
@@ -34,11 +35,12 @@ TRACK_EVERY = 5                              # every 5th pass asks the price of 
 QUOTE_FROM = dt.time(9, 0)
 QUOTE_UNTIL = dt.time(15, 30)
 LIVE_MAX_AGE = 5.0
-LOOP_SECONDS = 1.0
-BOOK_API, BOOK_PATH = "ka10004", "/api/dostk/mrkcond"
-INFO_API, INFO_PATH = "ka10007", "/api/dostk/mrkcond"      # 시세표성정보: price, open, previous close AND today's traded value
+LOOP_SECONDS = 2.0                          # one daily-chart read every 2 s: it goes through the same Kiwoom client the strategies use
+INFO_API, INFO_PATH = "ka10081", "/api/dostk/chart"      # 일봉: today's price, open, traded value and the previous close
 RESCAN_REQUEST = "rescan.request"          # an empty file of this name in stock/news asks for ONE read now (an urgent directive after 08:10)
-STATUS_API, STATUS_PATH = "ka10100", "/api/dostk/stkinfo"
+STATUS_API, STATUS_PATH = "ka10099", "/api/dostk/stkinfo"   # 종목목록: state / audit / warning of every listed stock
+STATUS_MARKETS = ("0", "10", "8")            # KOSPI, KOSDAQ, ETF
+STATUS_RETRY_SECONDS = 60.0
 BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
 
 _STATE = {"thread": None, "installed": False, "last_scan": 0.0, "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
@@ -76,22 +78,32 @@ def in_quote_session(now):
     return t.weekday() < 5 and QUOTE_FROM <= t.time() < QUOTE_UNTIL
 
 
-def parse_info(data, code):
-    """ka10007 -> {price, open, prev_close, trading_value} (prices are signed strings: the sign is the direction; trde_prica is in 백만원 per the official spec)."""
-    if not isinstance(data, dict):
+def parse_info(data, code, day):
+    """ka10081 daily chart -> {price, open, prev_close, trading_value} of `day` (yyyymmdd); None without a bar of that day (trde_prica is in 백만원)."""
+    rows = data.get("stk_dt_pole_chart_qry") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
         return None
-    returned = str(data.get("stk_cd") or code).strip().lstrip("A")
+    returned = str(data.get("stk_cd") or code).strip().lstrip("A").split("_")[0]
     if returned and returned != code:
         return None
-    price, open_, base = _abs_int(data.get("cur_prc")), _abs_int(data.get("open_pric")), _abs_int(data.get("pred_close_pric"))
+    bars = sorted((r for r in rows if isinstance(r, dict) and len(str(r.get("dt") or "")) == 8), key=lambda r: str(r["dt"]), reverse=True)
+    if not bars or str(bars[0]["dt"]) != day:
+        return None
+    today = bars[0]
+    price, open_ = _abs_int(today.get("cur_prc")), _abs_int(today.get("open_pric"))
     if price <= 0:
         return None
-    raw = str(data.get("trde_prica") or "").replace(",", "").replace("+", "").strip()
-    return {"price": price, "open": open_ or None, "prev_close": base or None, "trading_value": int(raw) * 1_000_000 if raw.isdigit() else None}
+    base = _abs_int(bars[1].get("cur_prc")) if len(bars) > 1 else 0
+    raw = str(today.get("trde_prica") or "").replace(",", "").replace("+", "").strip()
+    value = int(raw) * 1_000_000 if raw.isdigit() else None
+    volume = _abs_int(today.get("trde_qty"))
+    if value is not None and volume and not 0.5 <= value / (volume * price) <= 2.0:
+        value = None                                        # the unit is not what it should be: unknown, never a guess
+    return {"price": price, "open": open_ or None, "prev_close": base or None, "trading_value": value}
 
 
 def parse_status(data, code):
-    """ka10100 -> {halted, administrative, warning, etf} or None when the fields are not there (the guard then blocks: status unknown)."""
+    """One ka10099 list row -> {halted, administrative, warning, etf} or None when the fields are not there (the guard then blocks: status unknown)."""
     if not isinstance(data, dict):
         return None
     returned = str(data.get("code") or data.get("stk_cd") or code).strip().lstrip("A")
@@ -100,7 +112,7 @@ def parse_status(data, code):
     if "state" not in data and "auditInfo" not in data and "orderWarning" not in data:
         return None
     state = str(data.get("state") or "") + "|" + str(data.get("auditInfo") or "")
-    warning = BAD_WARNING.get(str(data.get("orderWarning") or "").strip(), "")
+    warning = BAD_WARNING.get(str(data.get("orderWarning") or "").strip(), "") or next((w for w in ("투자위험", "투자경고") if w in state), "")
     return {"halted": "거래정지" in state, "administrative": "관리종목" in state, "warning": warning,
             "etf": "ETF" in str(data.get("marketName") or "").upper() or "ETN" in str(data.get("marketName") or "").upper()}
 
@@ -142,78 +154,107 @@ def live_trade(runner, code, mono_now=None):
 
 
 class Feeder:
-    """Round-robin inquiries: each code alternates book / info; status once a day per code."""
+    """Round-robin inquiries: one daily-chart read per pass; the market lists (status) once a day."""
 
     def __init__(self, post, gate=None, clock=None):
         self.post, self.gate = post, gate
         self.clock = clock or (lambda: dt.datetime.now(KST))
-        self.quotes, self.status, self.status_day, self._turn, self._next = {}, {}, {}, {}, 0
+        self.quotes, self.status, self._next = {}, {}, 0
+        self.listing, self.listed, self.retry_at = {}, set(), 0.0
         self.day = ""
         self.passes = 0
 
     def roll(self, now):
-        """A new day drops every quote: yesterday's traded value must never satisfy today's line."""
+        """A new day drops every quote and status: yesterday's traded value must never satisfy today's line."""
         day = now.astimezone(KST).date().isoformat()
         if day != self.day:
             self.day = day
             self.quotes.clear()
-            self._turn.clear()
+            self.status.clear()
+            self.listing.clear()
+            self.listed.clear()
 
-    def _call(self, api, path, code):
+    def _call(self, api, path, body, *page):
         if self.gate is not None:
             self.gate()
         _STATE["inquiries"] += 1
-        return self.post(api, path, {"stk_cd": code})
+        return self.post(api, path, body, *page)
+
+    def _failed(self, exc):
+        _STATE["errors"] += 1
+        _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+
+    def _market(self, market):
+        rows, cont, key = [], "N", ""
+        for _page in range(50):
+            data = self._call(STATUS_API, STATUS_PATH, {"mrkt_tp": market}, cont, key)
+            part = data.get("list") if isinstance(data, dict) else None
+            if not isinstance(part, list):
+                raise RuntimeError("ka10099 list field missing")
+            rows.extend(r for r in part if isinstance(r, dict))
+            cont, key = str(data.get("_page_cont_yn", "N")).upper(), str(data.get("_page_next_key") or "")
+            if cont != "Y" or not key:
+                return rows
+        raise RuntimeError("ka10099 pagination exceeded limit")
+
+    def read_status(self, code):
+        if code in self.status:
+            return
+        for market in STATUS_MARKETS:
+            if code in self.listing:
+                break
+            if market in self.listed:
+                continue
+            if time.monotonic() < self.retry_at:
+                return
+            try:
+                rows = self._market(market)
+            except Exception as exc:
+                self.retry_at = time.monotonic() + STATUS_RETRY_SECONDS
+                self._failed(exc)
+                return
+            self.listed.add(market)
+            self.listing.update({str(r.get("code") or "").strip().lstrip("A"): r for r in rows})
+        row = self.listing.get(code)
+        st = parse_status(row, code) if row is not None else None
+        if st is not None:
+            self.status[code] = st
+
+    def _info(self, code, now):
+        day = now.astimezone(KST).strftime("%Y%m%d")
+        return parse_info(self._call(INFO_API, INFO_PATH, {"stk_cd": code, "base_dt": day, "upd_stkpc_tp": "1"}), code, day)
 
     def price_only(self, code):
         """One current-price inquiry (a fully sold stock: only its high is wanted)."""
         now = self.clock()
         try:
-            info = parse_info(self._call(INFO_API, INFO_PATH, code), code)
+            info = self._info(code, now)
             if info is not None:
                 self.quotes.setdefault(code, {}).update(price=info["price"], stamp=now, price_at=now)
         except Exception as exc:
-            _STATE["errors"] += 1
-            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+            self._failed(exc)
 
     def step(self, codes):
-        """One inquiry for the next code. Returns the code that was refreshed or None."""
+        """One inquiry for the next code. Returns that code or None."""
         if not codes:
             return None
         code = codes[self._next % len(codes)]
         self._next += 1
         now = self.clock()
-        day = now.date().isoformat()
         q = self.quotes.setdefault(code, {})
+        self.read_status(code)
         try:
-            if self.status_day.get(code) != day:
-                self.status_day[code] = day
-                st = parse_status(self._call(STATUS_API, STATUS_PATH, code), code)
-                if st is not None:
-                    self.status[code] = st
-                else:
-                    self.status.pop(code, None)
-                return code
-            kind = self._turn.get(code, 0)
-            self._turn[code] = kind + 1
-            if kind % 2 == 0:
-                import rest_book_confirm_v0580 as book
-                snap = book.parse_book(self._call(BOOK_API, BOOK_PATH, code), code, now)
-                if snap is not None:
-                    q.update(ask1=snap["ask"], ask1_qty=snap["ask_qty"], bid1=snap["bid"], stamp=now)
-            else:
-                info = parse_info(self._call(INFO_API, INFO_PATH, code), code)
-                if info is not None:
-                    q.update(price=info["price"], stamp=now, price_at=now)
-                    if info["open"]:
-                        q["open"] = info["open"]
-                    if info["prev_close"]:
-                        q["prev_close"] = info["prev_close"]
-                    if info["trading_value"] is not None:
-                        q["trading_value"] = info["trading_value"]
+            info = self._info(code, now)
+            if info is not None:
+                # no order book on the core's allow list: the last trade stands for the first ask, its size unknown
+                q.update(price=info["price"], ask1=info["price"], stamp=now, price_at=now)
+                for k in ("open", "prev_close"):
+                    if info[k]:
+                        q[k] = info[k]
+                if info["trading_value"] is not None:
+                    q["trading_value"] = info["trading_value"]
         except Exception as exc:
-            _STATE["errors"] += 1
-            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
+            self._failed(exc)
         return code
 
 
@@ -291,7 +332,7 @@ def run_once(bridge, runner, feeder, now, mono):
     for code in set(codes) | set(tracked):
         live = live_trade(runner, code) if runner is not None else None
         if live is not None:
-            feeder.quotes.setdefault(code, {}).update(price=live["price"], stamp=live["stamp"], price_at=live["stamp"])
+            feeder.quotes.setdefault(code, {}).update(price=live["price"], ask1=live["price"], stamp=live["stamp"], price_at=live["stamp"])
     feeder.passes += 1
     if tracked and (not codes or feeder.passes % TRACK_EVERY == 0):
         feeder.price_only(tracked[(feeder.passes // TRACK_EVERY) % len(tracked)])
@@ -312,11 +353,11 @@ def _loop(runner, root):
     import news_execution_bridge as nb
     bridge = nb.NewsBridge(nb.db_path(root))
 
-    def post(api_id, path, body):
+    def post(api_id, path, body, cont_yn="N", next_key=""):
         current = getattr(runner, "api", None)
         if current is None:
             raise RuntimeError("KIWOOM_API_NOT_READY")
-        return current.post(api_id, path, body)
+        return current.post(api_id, path, body, cont_yn, next_key)
 
     def gate():
         import kiwoom_rate_gate_v148 as g
