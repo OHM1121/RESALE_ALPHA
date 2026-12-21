@@ -53,7 +53,7 @@ class Happy(unittest.TestCase):
 
 class Seed(unittest.TestCase):
     def test_exactly_2_000_000_is_allowed_one_won_more_is_not(self):
-        # 20,000원 x 100주 = 2,000,000원 (stop 2 % keeps the loss in the cap: 100 x 400 = 40,000 + costs -> use a tight stop)
+        # 20,000원 x 100주 = 2,000,000원 
         o = order(limit_price=20000, qty=100, stop_loss_price=19800)
         r = G.evaluate(o, ctx(ask1=20000, prev=19900))
         self.assertEqual(r.amount, 2_000_000)
@@ -253,46 +253,46 @@ class Gap(unittest.TestCase):
 
 
 class Loss(unittest.TestCase):
-    def test_cap_values(self):
-        self.assertEqual(G.loss_cap_krw(2.0), 40_000)
-        self.assertEqual(G.loss_cap_krw(1.5), 30_000)
-        self.assertEqual(G.loss_cap_krw(5.0), 40_000)     # cannot be raised
-        self.assertEqual(G.loss_cap_krw(0.1), 30_000)     # clamped into the band
-        self.assertEqual(G.loss_cap_krw("x"), 40_000)
+    """0.3.43 (owner 12-21, GEM news v2): the fixed 2 % per-stock loss cap is gone. The stop must exist and lie below the entry; the estimate is only reported."""
 
-    def test_boundary_quantity(self):
-        n = G.max_qty_for_loss(70_000, 68_600, 2.0)
-        self.assertGreater(n, 0)
-        ok = G.evaluate(order(qty=n, stop_loss_price=68_600, stop_loss_pct=0), ctx())
-        self.assertNotIn(G.R_LOSS, ok.reasons)
-        self.assertLessEqual(ok.est_max_loss, 40_000)
-        over = G.evaluate(order(qty=n + 1, stop_loss_price=68_600, stop_loss_pct=0), ctx())
-        self.assertIn(G.R_LOSS, over.reasons)
-        self.assertGreater(over.est_max_loss, 40_000)
-        self.assertFalse(over.allowed)
+    def test_a_loss_far_over_the_old_cap_is_allowed_and_reported(self):
+        r = G.evaluate(order(qty=10, stop_loss_pct=10.0), ctx())          # 10 x 7,000 = 70,000원, over the removed 40,000원
+        self.assertTrue(r.allowed, r.reasons)
+        self.assertGreater(r.est_max_loss, 40_000)
 
-    def test_1_5_percent_band_is_tighter(self):
-        n20 = G.max_qty_for_loss(70_000, 68_600, 2.0)
-        n15 = G.max_qty_for_loss(70_000, 68_600, 1.5)
-        self.assertLess(n15, n20)
-        r = G.evaluate(order(qty=n20, stop_loss_price=68_600, stop_loss_pct=0), ctx(loss_pct=1.5))
-        self.assertIn(G.R_LOSS, r.reasons)
-
-    def test_a_huge_loss_percent_in_the_context_cannot_open_the_cap(self):
-        n = G.max_qty_for_loss(70_000, 68_600, 2.0)
-        r = G.evaluate(order(qty=n + 5, stop_loss_price=68_600, stop_loss_pct=0), ctx(loss_pct=50))
-        self.assertIn(G.R_LOSS, r.reasons)
-
-    def test_no_stop_is_blocked(self):
+    def test_a_stop_is_still_required(self):
         r = G.evaluate(order(stop_loss_pct=0, stop_loss_price=0), ctx())
         self.assertIn(G.R_NO_STOP, r.reasons)
 
-    def test_wide_stop_blocks_even_a_small_order(self):
-        r = G.evaluate(order(qty=10, stop_loss_pct=10.0), ctx())          # 10 x 7,000 = 70,000원 > 40,000원
-        self.assertIn(G.R_LOSS, r.reasons)
+    def test_a_stop_at_or_above_the_price_is_a_logic_error(self):
+        for stop in (70_000, 71_000):
+            r = G.evaluate(order(stop_loss_price=stop, stop_loss_pct=0), ctx())
+            self.assertIn(G.R_NO_STOP, r.reasons, stop)
 
-    def test_costs_are_part_of_the_loss(self):
-        self.assertGreater(G.estimated_loss_krw(70_000, 68_600, 10), 14_000)
+
+class IndexGuard(unittest.TestCase):
+    def check(self, index, required=True, **kw):
+        return G.evaluate(order(**kw), {**ctx(), "index_pct": index, "index_required": required})
+
+    def test_a_calm_index_allows(self):
+        self.assertTrue(self.check({"069500": -1.99, "229200": 0.4}).allowed)
+
+    def test_minus_2_percent_on_either_proxy_holds_new_buys(self):
+        r = self.check({"069500": -2.0, "229200": 0.4})
+        self.assertIn(G.R_INDEX, r.reasons)
+        self.assertTrue(r.transient)                                   # buys again when the index recovers
+
+    def test_the_directive_can_set_its_own_line(self):
+        self.assertIn(G.R_INDEX, self.check({"069500": -1.6, "229200": 0.0}, index_block_pct=-1.5).reasons)
+
+    def test_an_unread_index_waits_instead_of_guessing(self):
+        for index in (None, {}, {"069500": 0.1}):
+            r = self.check(index)
+            self.assertIn(G.R_INDEX_UNKNOWN, r.reasons, index)
+            self.assertTrue(r.transient)
+
+    def test_static_check_does_not_need_the_index(self):
+        self.assertTrue(G.static_check(order(), [], []).allowed)
 
 
 class Static(unittest.TestCase):
@@ -303,9 +303,6 @@ class Static(unittest.TestCase):
     def test_static_check_blocks_the_sixth_stock(self):
         held = [{"code": f"00010{i}", "cost": 100_000} for i in range(5)]
         self.assertIn(G.R_SLOTS, G.static_check(order(), held, []).reasons)
-
-    def test_static_check_blocks_a_loss_over_the_cap(self):
-        self.assertIn(G.R_LOSS, G.static_check(order(qty=200), [], []).reasons)
 
     def test_every_reason_is_reported_not_only_the_first(self):
         r = G.evaluate(order(code="BAD", qty=0), ctx(now=at(9, 1), prev=0))

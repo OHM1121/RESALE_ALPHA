@@ -1,4 +1,4 @@
-"""0.3.33 news_runner_v0333: directive folder from 07:50, quotes only in session, fail-closed status, round-robin inquiries, queue -> fill -> exit through the bridge."""
+"""0.3.33 news_runner_v0333: directive folder in the read windows, quotes only in session, fail-closed status, round-robin inquiries, queue -> fill -> exit through the bridge."""
 import base64
 import datetime as dt
 import io
@@ -79,7 +79,7 @@ class NewsRunnerTest(unittest.TestCase):
         self.folder.mkdir(parents=True)
         os.environ["ARTITRADE_NEWS_DIRECTIVE_DIR"] = str(self.folder)
         os.environ["ARTITRADE_SECRETS_DIR"] = str(Path(self.tmp.name) / "secrets")      # 0.3.38: no Drive login in tests
-        R._STATE.update(last_folder=-1e9, last_scan=0.0, scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="",
+        R._STATE.update(last_slot="", scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="",
                         drive_status="", got_day="")
         self.br = B.NewsBridge(self.root)
         self.kw = FakeKiwoom()
@@ -93,53 +93,65 @@ class NewsRunnerTest(unittest.TestCase):
     def feeder(self, now):
         return R.Feeder(self.kw.post, None, clock=lambda: now)
 
-    def test_scan_window_starts_0750_on_weekdays(self):
-        self.assertFalse(R.scan_due(at(7, 29, 59), 0.0, "", 100.0))                  # 0.3.38: window 07:30 .. 08:10
-        self.assertTrue(R.scan_due(at(7, 30), 0.0, "", 100.0))
-        self.assertFalse(R.scan_due(at(7, 35), 100.0, "2026-12-18", 200.0))          # read already today, not yet 10 minutes later
-        self.assertTrue(R.scan_due(at(8, 1), 100.0, "2026-12-18", 100.0 + R.RESCAN_SECONDS))
-        self.assertTrue(R.scan_due(at(8, 10, 30), 100.0, "2026-12-18", 100.0 + R.RESCAN_SECONDS))
-        self.assertFalse(R.scan_due(at(8, 11), 0.0, "", 100.0))
-        self.assertFalse(R.scan_due(at(15, 20), 0.0, "", 100.0))
-        self.assertFalse(R.scan_due(dt.datetime(2026, 12, 19, 8, 0, tzinfo=KST), 0.0, "", 100.0))   # Saturday
+    def test_nine_windows_every_ten_minutes(self):
+        # 0.3.43 (GEM news v2)
+        read = []
+        last = ""
+        for minute in range(24 * 60):
+            now = at(0, 0) + dt.timedelta(minutes=minute)
+            slot = R.scan_due(now, last)
+            if slot:
+                read.append(slot[-5:])
+                last = slot
+        self.assertEqual(len(read), 36, read)
+        self.assertEqual(read[:8], ["07:00", "07:10", "07:20", "07:30", "09:00", "09:10", "09:20", "09:30"])
+        self.assertEqual(read[-4:], ["19:30", "19:40", "19:50", "20:00"])
+        for quiet in (at(6, 59), at(7, 31), at(8, 0), at(13, 0), at(16, 0), at(20, 1), at(23, 0), at(0, 30)):
+            self.assertEqual(R.slot_of(quiet), "", quiet)
+        self.assertEqual(R.slot_of(at(15, 30, 59)), "2026-12-18 15:30")
 
-    def test_one_directive_a_day_stops_the_checks(self):
-        f = self.feeder(at(7, 50))
-        R.run_once(self.br, Runner(), f, at(7, 30), 1000.0)                           # nothing yet: keeps checking
-        self.assertEqual((R.stats()["scans"], R.stats()["got_day"]), (1, ""))
-        directive_file(self.folder)                                                   # GEM is late
-        R.run_once(self.br, Runner(), f, at(8, 0), 1000.0 + R.RESCAN_SECONDS)
+    def test_no_automatic_read_on_closed_days(self):
+        self.assertEqual(R.slot_of(at(9, 0, day=19)), "")                              # Saturday
+        self.assertEqual(R.slot_of(at(9, 0, day=25)), "")                              # holiday of the KRX table
+        self.assertEqual(R.slot_of(at(9, 0, day=31)), "")                              # year-end closing day
+        self.assertNotEqual(R.slot_of(at(9, 0, day=21)), "")
+
+    def test_one_read_per_slot_and_no_stop_after_todays_directive(self):
+        f = self.feeder(at(7, 0))
+        R.run_once(self.br, Runner(), f, at(7, 0), 1.0)
+        R.run_once(self.br, Runner(), f, at(7, 5), 2.0)                               # same slot
+        self.assertEqual(R.stats()["scans"], 1)
+        directive_file(self.folder)
+        R.run_once(self.br, Runner(), f, at(7, 10), 3.0)
         self.assertEqual((R.stats()["scans"], R.stats()["queued"], R.stats()["got_day"]), (2, 1, "2026-12-18"))
-        R.run_once(self.br, Runner(), f, at(8, 10), 1000.0 + 2 * R.RESCAN_SECONDS)     # read today: no more checks today
-        R.run_once(self.br, Runner(), f, at(14, 0), 1000.0 + 40 * R.RESCAN_SECONDS)
-        self.assertEqual(R.stats()["scans"], 2)
+        R.run_once(self.br, Runner(), f, at(12, 0), 4.0)                              # today's directive is read, later slots still look for updates
+        self.assertEqual((R.stats()["scans"], R.stats()["queued"]), (3, 1))
 
     def test_directive_is_queued_once_and_no_quote_before_0900(self):
         directive_file(self.folder)
-        f = self.feeder(at(7, 50))
-        R.run_once(self.br, Runner(), f, at(7, 50), 1000.0)
+        f = self.feeder(at(7, 0))
+        R.run_once(self.br, Runner(), f, at(7, 0), 1000.0)
         self.assertEqual(R.stats()["queued"], 1)
         self.assertEqual(len(self.br.queue), 1)
-        self.assertEqual(self.kw.calls, [])                                           # 07:50 is outside the quote session
-        R._STATE["last_scan"] = 0.0
-        R.run_once(self.br, Runner(), f, at(8, 30), 1000.0 + R.RESCAN_SECONDS)       # read again: the ledger makes it a duplicate
+        self.assertEqual(self.kw.calls, [])                                           # 07:00 is outside the quote session
+        R.run_once(self.br, Runner(), f, at(7, 10), 1600.0)                           # read again: the ledger makes it a duplicate
         self.assertEqual(len(self.br.queue), 1)
         self.assertEqual(R.stats()["queued"], 1)
 
     def test_missing_folder_is_a_status_not_an_error(self):
         os.environ["ARTITRADE_NEWS_DIRECTIVE_DIR"] = str(self.folder / "nope")
-        R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(7, 0)), at(7, 0), 1.0)
         self.assertEqual(R.stats()["folder_status"], "FOLDER_NOT_FOUND")
         self.assertEqual(R.stats()["errors"], 0)
 
     def test_session_fills_with_inquiries_the_core_allows(self):
         directive_file(self.folder)
-        R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(7, 0)), at(7, 0), 1.0)
         now = at(10, 0)
         f = self.feeder(now)
         for i in range(3):
             R.run_once(self.br, Runner(), f, now, 2.0 + i)
-        self.assertEqual((R.stats()["errors"], self.kw.calls[:2]), (0, ["ka10099", "ka10081"]), R.stats()["last_error"])
+        self.assertEqual((R.stats()["errors"], self.kw.calls[:4]), (0, ["ka10081", "ka10081", "ka10099", "ka10081"]), R.stats()["last_error"])   # two index proxies first
         self.assertEqual(self.kw.calls.count("ka10099"), 1)                            # the market list once a day
         self.assertEqual(len(self.br.positions), 1, self.br.queue)
         pos = next(iter(self.br.positions.values()))
@@ -148,12 +160,13 @@ class NewsRunnerTest(unittest.TestCase):
     def test_waits_above_the_limit_and_fills_when_a_trade_reaches_it(self):
         self.kw.price = 70500
         directive_file(self.folder)
-        R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(7, 0)), at(7, 0), 1.0)
         f = self.feeder(at(10, 0))
-        R.run_once(self.br, Runner(), f, at(10, 0), 2.0)
+        for i in range(3):                                                            # two index proxies, then the stock
+            R.run_once(self.br, Runner(), f, at(10, 0), 2.0 + i)
         self.assertEqual((len(self.br.positions), len(self.br.queue)), (0, 1))
         self.kw.price = 69900
-        R.run_once(self.br, Runner(), f, at(10, 0), 3.0)
+        R.run_once(self.br, Runner(), f, at(10, 0), 9.0)
         self.assertEqual(next(iter(self.br.positions.values()))["entry_price"], 69900)
 
     def test_the_core_allow_list_is_what_the_runner_needs(self):
@@ -163,7 +176,7 @@ class NewsRunnerTest(unittest.TestCase):
     def test_unknown_status_blocks_the_entry(self):
         self.kw.status = {"code": "005930"}                                           # no state / audit / warning fields
         directive_file(self.folder)
-        R.run_once(self.br, Runner(), self.feeder(at(7, 50)), at(7, 50), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(7, 0)), at(7, 0), 1.0)
         now = at(10, 0)
         f = self.feeder(now)
         for i in range(4):
@@ -188,27 +201,19 @@ class NewsRunnerTest(unittest.TestCase):
         self.assertIsNone(R.parse_info(data, "005930", "20261218")["trading_value"])                                 # missing = unknown, never 0
         self.assertIsNone(R.parse_info({"stk_cd": "000660", "stk_dt_pole_chart_qry": rows}, "005930", "20261218"))
 
-    def test_rescan_request_reads_once_outside_the_window(self):
+    def test_the_button_reads_at_once_at_any_hour(self):
         directive_file(self.folder)
         flag = Path(self.br.path).parent / R.RESCAN_REQUEST
         flag.parent.mkdir(parents=True, exist_ok=True)
-        R.run_once(self.br, Runner(), self.feeder(at(16, 0)), at(16, 0), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(23, 0)), at(23, 0), 1.0)
         self.assertEqual(R.stats()["queued"], 0)
         flag.write_text("", encoding="utf-8")
-        R.run_once(self.br, Runner(), self.feeder(at(16, 0)), at(16, 0), 2.0)
+        R.run_once(self.br, Runner(), self.feeder(at(23, 0)), at(23, 0), 2.0)
         self.assertEqual(R.stats()["queued"], 1)
         self.assertFalse(flag.exists())
-        R.run_once(self.br, Runner(), self.feeder(at(16, 1)), at(16, 1), 4000.0)
+        R.run_once(self.br, Runner(), self.feeder(at(23, 1)), at(23, 1), 4000.0)
         self.assertEqual(R.stats()["scans"], 1)
-
-    def test_a_directive_uploaded_during_the_day_is_read_on_the_next_hour(self):
-        R.run_once(self.br, Runner(), self.feeder(at(13, 0)), at(13, 0), 100.0)
-        directive_file(self.folder)
-        R.run_once(self.br, Runner(), self.feeder(at(13, 59)), at(13, 59), 3600.0)
-        self.assertEqual(R.stats()["queued"], 0)
-        R.run_once(self.br, Runner(), self.feeder(at(14, 0)), at(14, 0), 3701.0)
-        self.assertEqual(R.stats()["queued"], 1)
-        self.assertEqual(B.ledger_record(self.root)["news"]["last_read"]["new"], 1)
+        self.assertEqual(B.ledger_record(self.root)["news"]["last_read"]["manual"], True)
 
     def test_a_new_day_drops_yesterdays_traded_value(self):
         f = self.feeder(at(10, 0))

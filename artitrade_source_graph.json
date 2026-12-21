@@ -4268,6 +4268,11 @@
     {
       "from": "overlay:news_execution_bridge",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:news_scenarios_v2"
+    },
+    {
+      "from": "overlay:news_execution_bridge",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:post_exit_high_v053"
     },
     {
@@ -4284,6 +4289,11 @@
       "from": "overlay:news_runner_v0333",
       "kind": "import_or_dynamic_import",
       "to": "overlay:kiwoom_rate_gate_v148"
+    },
+    {
+      "from": "overlay:news_runner_v0333",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:krx_session_v041"
     },
     {
       "from": "overlay:news_runner_v0333",
@@ -11017,12 +11027,15 @@
         "accept",
         "canonical_json",
         "check",
+        "hash_dict",
+        "levels_of",
         "load_file",
         "normalize_tier",
         "parse_filename",
         "parse_text",
         "register",
         "scan_folder",
+        "scenarios_of",
         "seen_ids",
         "set_state",
         "tag",
@@ -11030,7 +11043,8 @@
         "to_dict",
         "tradable",
         "validate",
-        "validate_order"
+        "validate_order",
+        "validate_update"
       ],
       "dynamic_imports": [],
       "id": "overlay:news_directive_loader",
@@ -11050,7 +11064,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "ee9cda6de94b57b073249794d131422e2a3514ce47feef3d0e8b0cf26ab064e2"
+      "sha256": "78d135776b5d1f619b41a22c379ef7835fa69c38a41f5ab7cb9629e44afd8d20"
     },
     {
       "defined_classes": [
@@ -11059,27 +11073,35 @@
       ],
       "defined_functions": [
         "__init__",
+        "_already_filled",
+        "_apply_one",
         "_build",
         "_buy",
         "_decide",
         "_empty_tiers",
         "_fee_sell",
         "_held_pending",
+        "_info_today",
         "_iso",
         "_last_read",
         "_parse",
+        "_pending",
         "_plan",
         "_post_sale",
         "_post_until",
         "_queue_plan",
         "_ro",
         "_save_track",
+        "_scen",
         "_sell",
         "_sell_basis",
         "_set_queue",
+        "_target",
         "_time_stop_at",
+        "_v2_cells",
         "_wait_basis",
         "add_to_hub",
+        "apply_updates",
         "check_time",
         "close",
         "db_path",
@@ -11091,7 +11113,10 @@
         "process_queue",
         "restore",
         "send",
+        "set_index",
+        "set_market",
         "set_state",
+        "stale_of",
         "state_summary",
         "track_after_exit",
         "tracking_codes"
@@ -11105,6 +11130,7 @@
         "json",
         "news_directive_loader",
         "news_risk_guard",
+        "news_scenarios_v2",
         "pathlib",
         "post_exit_high_v053",
         "sqlite3",
@@ -11115,7 +11141,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "034c5e4d5e14ec806621cf2a98980952e46b6e153660650c5d7cf34ffe31979e"
+      "sha256": "9d4654fb04bd19ee71e4954dc20033dc233974eb1fab5a75888d3df95f43a315"
     },
     {
       "defined_classes": [
@@ -11170,7 +11196,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "7a480fa8b046fea7a61e73912a58842e72ecaf649119fb4bf6aa9d18679a1094"
+      "sha256": "743100926c9d7bbcb1511c8862bee6f8afe7f76b97d1d4e72f2608e0949d392e"
     },
     {
       "defined_classes": [
@@ -11206,7 +11232,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "109bd4d0b3d2a405e5d8f30140633f8f6334a39429fe5de363cd850c16963a43"
+      "sha256": "9d98e410f76a975ac39102c2f597a0465061356dfe99cb2b43890154b332f155"
     },
     {
       "defined_classes": [
@@ -11222,20 +11248,28 @@
         "_market",
         "_num",
         "_start_market_workers",
+        "bar",
         "directive_dir",
         "gate",
         "in_quote_session",
+        "index_due",
+        "index_values",
         "install",
+        "is_trading_day",
         "live_trade",
         "needed_codes",
+        "parse_daily",
         "parse_info",
         "parse_status",
         "post",
         "price_only",
+        "read_index",
         "read_status",
         "roll",
         "run_once",
         "scan_due",
+        "shares",
+        "slot_of",
         "start",
         "stats",
         "step"
@@ -11248,6 +11282,7 @@
         "d_live",
         "datetime",
         "kiwoom_rate_gate_v148",
+        "krx_session_v041",
         "news_directive_loader",
         "news_execution_bridge",
         "news_gdoc_reader_v0338",
@@ -11260,7 +11295,28 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "aaa50bc00b44a801c9ecb74d66983082a3e04a5b8c74ff66ec80129b4eff1643"
+      "sha256": "6551b1f1cd96e26ef2c9dae5c7bb90e51e2d37f454d92432aa1c114e1684cb89"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "atr14",
+        "climax_reached",
+        "dead_momentum",
+        "ma5",
+        "resistance_wick",
+        "upper_limit_left"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_scenarios_v2",
+      "imports": [
+        "__future__"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_scenarios_v2.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "e95fc04830ce062d4b219850cf716f2d3f80e342c17d336d18efbd9da8b52430"
     },
     {
       "defined_classes": [],
@@ -18118,7 +18174,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 222,
-    "total_nodes": 361
+    "overlay_python_files": 223,
+    "total_nodes": 362
   }
 }

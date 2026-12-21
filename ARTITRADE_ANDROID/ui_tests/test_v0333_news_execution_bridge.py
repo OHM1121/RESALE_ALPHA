@@ -102,10 +102,10 @@ class Queue(Base):
         self.assertEqual(out[1]["status"], "REJECTED")
         self.assertIn(G.R_SEED, out[1]["reasons"])
 
-    def test_loss_limit_at_queue_time(self):
-        out = self.br.enqueue(result([order(qty=200)]), at(8, 30))
-        self.assertEqual(out[0]["status"], "REJECTED")
-        self.assertIn(G.R_LOSS, out[0]["reasons"])
+    def test_no_per_stock_loss_cap(self):
+        # 0.3.43 (owner 12-21): 28 x 70,000원 with a 10 % stop risks about 200,000원 and is queued; only the seed limits the size
+        out = self.br.enqueue(result([order(qty=28, stop_loss_pct=10.0)]), at(8, 30))
+        self.assertEqual(out[0]["status"], "QUEUED", out[0]["reasons"])
 
 
 class Entry(Base):

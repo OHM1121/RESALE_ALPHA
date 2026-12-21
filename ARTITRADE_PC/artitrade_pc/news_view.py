@@ -23,8 +23,11 @@ REASON_KO = {
     "TRADING_VALUE_UNKNOWN": "당일 거래대금 확인 대기", "TRADING_VALUE_TOO_LOW": "당일 거래대금 기준 미달", "TRADING_HALTED": "거래정지 종목", "ADMINISTRATIVE_ISSUE": "관리종목", "INVESTMENT_WARNING_OR_RISK": "투자경고·위험 종목",
     "MAX_LOSS_PER_STOCK": "1종목 최대 손실 한도 초과", "NO_STOP_LOSS": "손절가 없음", "CODE_ALREADY_HELD_OR_WAITING": "이미 보유·대기 중인 종목", "INVALID_CODE": "종목코드 오류",
     "VALID_UNTIL_PASSED": "유효시간 지남", "WAITING_FOR_ENTRY_CONDITIONS": "진입 조건 대기",
+    "INDEX_SHOCK_BUY_HOLD": "지수 급락으로 신규 매수 보류", "INDEX_NOT_READ": "지수 확인 대기", "SAME_ORDER_ALREADY_FILLED": "이미 체결된 같은 주문", "NOT_YET_DIRECTIVE_DATE": "지시서 날짜 전 (해당일에 진입)",
 }
-EXIT_KO = {"FLASH_DROP": "급락 즉시매도", "STOP_LOSS": "손절", "LEADER_BREAK": "대장주 이탈 청산", "TAKE_PROFIT_50": "50% 분할익절", "TRAILING_STOP": "트레일링 스톱", "TIME_STOP": "타임스톱", "ENTRY": "진입"}
+EXIT_KO = {"FLASH_DROP": "급락 즉시매도", "STOP_LOSS": "손절", "LEADER_BREAK": "대장주 이탈 청산", "TAKE_PROFIT_50": "1차 목표 분할익절", "TRAILING_STOP": "트레일링 스톱", "TIME_STOP": "타임스톱", "ENTRY": "진입",
+           "BREAKEVEN_AFTER_TP1": "1차 목표 도달 후 본절 전량매도", "GEM_FORCE_EXIT": "GEM 즉시 전량청산", "GEM_PARTIAL_EXIT": "GEM 분할청산", "ATR_TRAIL": "ATR 이탈 청산", "MA5_BREAK": "5일선 이탈 청산",
+           "CLIMAX_TURNOVER": "거래대금 클라이맥스 청산", "RESISTANCE_WICK": "저항선 윗꼬리 청산", "INDEX_SHOCK": "지수 급락 이익실현", "DEAD_MOMENTUM": "3일 모멘텀 소멸 청산"}
 
 
 def is_news(row):

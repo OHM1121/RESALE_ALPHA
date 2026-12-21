@@ -9,7 +9,9 @@ Limits (GEM directive #007 section 2):
   * KRX tick size: the buy limit is rounded DOWN to a valid tick (never pays more than the directive); the ETF/ETN tick is 5원
   * no entry before 09:10:00 KST (the opening 허수 호가 window) and none from 15:20:00 (closing auction); the quote must itself be stamped at or after 09:10
   * gap-up chase ban: an entry price more than +7 % above the previous close is blocked (exactly +7.00 % is allowed)
-  * one stock may lose at most 2.0 % of the seed (40,000원) at its stop, estimated fees and tax included; the configurable value is clamped to 1.5 % ~ 2.0 %
+  * NO per-stock loss cap (owner 12-21, GEM news v2: the fixed 2 % of the seed was removed). The stop itself must exist and lie below the entry price;
+    the estimated loss at the stop is still reported. What limits a loss now is the seed, the order size GEM asks for and the stop
+  * market guard: while KODEX 200 or KODEX 코스닥150 (index proxies) trade at or below `index_block_pct` (default -2.0 %) new buys wait
 
 PAPER only. Real orders are not part of this module (R15/R28). Assumptions marked UNVERIFIED: the 15:20 end, the fee/tax estimate (same rates as
 market_trend_wallet_v043: fee 0.015 % each way, sell tax 0.20 %), the tick table (KRX table in force since 2023-01-25; confirm against the official notice before any real use).
@@ -30,6 +32,7 @@ LOSS_PCT_MAX = 2.0
 GAP_UP_HARD_PCT = 20.0          # GEM #004 (12-21): never above +20 % over the previous close, whatever a directive says
 GAP_UP_TIER_PCT = {"DAILY": 12.0, "WEEKLY": 15.0, "MONTHLY": 12.0}      # default when the order names none (MONTHLY not given: the stricter value)
 MIN_TRADING_VALUE_DEFAULT = 30_000_000_000      # GEM #004: today's traded value (won) below this = wait, when the order names none
+INDEX_BLOCK_PCT_DEFAULT = -2.0
 ENTRY_OPEN = dt.time(9, 10, 0)
 ENTRY_CLOSE = dt.time(15, 20, 0)
 FEE_RATE = 0.00015                  # same value as market_trend_wallet_v043.STOCK_FEE
@@ -63,10 +66,12 @@ R_LOSS = "MAX_LOSS_PER_STOCK"
 R_ASK_ABOVE = "ASK1_ABOVE_LIMIT"
 R_ASK_QTY = "ASK1_QTY_TOO_SMALL"
 R_TICK = "PRICE_BELOW_ONE_TICK"
+R_INDEX = "INDEX_SHOCK_BUY_HOLD"
+R_INDEX_UNKNOWN = "INDEX_NOT_READ"
 
 # reasons that can clear later in the same session (the order stays waiting); every other reason cancels the order
 TRANSIENT = frozenset({R_EARLY, R_QUOTE_EARLY, R_NO_QUOTE, R_ASK_ABOVE, R_ASK_QTY, R_STATUS_UNKNOWN, R_NO_PREV, R_SLOTS, R_SEED, R_LATE,      # no time limit on an order (owner 12-21): after 15:20 it waits for the next session
-                       R_GAP, R_VALUE_UNKNOWN, R_VALUE_LOW})     # a pullback order waits below the gap line / for the traded value until valid_until
+                       R_GAP, R_VALUE_UNKNOWN, R_VALUE_LOW, R_INDEX, R_INDEX_UNKNOWN})     # a pullback order waits below the gap line / for the traded value until valid_until
 
 
 # ---------------------------------------------------------------- KRX tick size
@@ -302,7 +307,15 @@ def evaluate(order, ctx):
     if amount > 0 and committed_krw(held, pending) + amount > SEED_KRW:
         why.append(R_SEED)
 
-    # --- one-stock loss limit
+    # --- market guard (index proxies). `index_required` = the engine reads them; unknown = wait, never a guess
+    index = [float(v) for v in (ctx.get("index_pct") or {}).values() if v is not None]
+    if ctx.get("index_required") and len(index) < 2:
+        why.append(R_INDEX_UNKNOWN)
+    block = _num(order.get("index_block_pct"), INDEX_BLOCK_PCT_DEFAULT) or INDEX_BLOCK_PCT_DEFAULT
+    if index and min(index) <= block:
+        why.append(R_INDEX)
+
+    # --- stop (required); the estimated loss at the stop is reported, not capped
     stop = stop_price_of({**order, "limit_price": price or limit})
     cap = loss_cap_krw(ctx.get("loss_pct", LOSS_PCT_MAX))
     est = 0
@@ -310,8 +323,6 @@ def evaluate(order, ctx):
         why.append(R_NO_STOP)
     elif price > 0 and qty > 0:
         est = estimated_loss_krw(price, stop, qty)
-        if est > cap:
-            why.append(R_LOSS)
 
     why = list(dict.fromkeys(why))
     return GuardResult(allowed=not why, reasons=why, price=price, qty=qty, amount=amount, stop_price=stop, est_max_loss=est, loss_cap=cap, gap_pct=gap_pct, notes=notes)
@@ -330,7 +341,7 @@ STATIC_REASONS = frozenset({R_CODE, R_SIDE, R_TIER, R_DUP, R_SLOTS, R_SEED, R_NO
 
 def static_check(order, held, pending, loss_pct=LOSS_PCT_MAX):
     """Limits that do not depend on the clock or the book: code, tier, slots, seed, duplicate, stop, one-stock loss. Used when a directive is queued;
-    the live checks (09:10, gap, status, book) run again at placement. Priced at the directive's own limit."""
+    the live checks (09:10, gap, status, book, index) run again at placement. Priced at the directive's own limit."""
     limit = int(_num(order.get("limit_price")))
     quote = {"ask1": limit, "ask1_qty": None, "prev_close": limit, "price": limit, "stamp": dt.datetime(2000, 1, 1, 10, 0, tzinfo=KST)}
     ctx = {"now": dt.datetime(2000, 1, 1, 10, 0, tzinfo=KST), "held": held, "pending": pending, "loss_pct": loss_pct, "quote": quote,

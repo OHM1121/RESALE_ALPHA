@@ -77,6 +77,28 @@ def _atomic_write_text(path: pathlib.Path, text: str) -> bool:
     return False
 
 
+def _news_summary(records):
+    """stock/news block of ledger_summary.json (GEM news v2 P1-1): holdings with their exit plan and every fill with its exact reason code. None = no news ledger yet."""
+    led = (((records.get("stock") or {}).get("news") or {}).get("ledger")) if isinstance(records.get("stock"), dict) else None
+    if not isinstance(led, dict):
+        return None
+    pos_keys = ("code", "name", "news_tier", "qty", "avg_entry_price", "tp1_price", "stop_loss_price", "tp1_reached", "scenarios", "pending_exit", "mark", "unrealized_pnl", "opened_at", "directive_id")
+    rows = led.get("executions") or []
+    return {
+        "title": "뉴스매매",
+        "realized_pnl": led.get("realized_pnl"),
+        "unrealized_pnl": led.get("unrealized_pnl"),
+        "total_pnl": led.get("total_pnl"),
+        "held": len(led.get("positions") or []),
+        "pending": len(led.get("pending") or []),
+        "positions": [{k: p.get(k) for k in pos_keys} for p in led.get("positions") or []],
+        "executions": [{"at": e.get("filled_at"), "side": e.get("side"), "code": e.get("code"), "name": e.get("name"), "qty": e.get("qty"), "price": e.get("price"),
+                        "reason": e.get("reason"), "net_profit": e.get("net_profit"), "position_id": e.get("position_id"), "basis": e.get("basis")} for e in rows[-200:]],
+        "position_updates": led.get("position_updates") or [],
+        "diagnostic": led.get("load_diagnostic"),
+    }
+
+
 def _atomic_replace_file(src: pathlib.Path, dst: pathlib.Path) -> bool:
     dst.parent.mkdir(parents=True, exist_ok=True)
     for i in range(6):
@@ -417,6 +439,9 @@ class LiveMirror:
                         "win_pct": round(st.win, 2) if M.finite(st.win) else None,
                         "wallet": {k: (round(v, 2) if isinstance(v, float) and M.finite(v) else (None if isinstance(v, float) else v)) for k, v in w.items()},
                     }
+            news = _news_summary(records)
+            if news is not None:
+                summary["strategies"]["stock/news"] = news
             folder.mkdir(parents=True, exist_ok=True)
             self._ensure_readme(folder)
             payload = '{"updated_kst":' + json.dumps(now_k) + ',"version":' + json.dumps(PC_HOST_VERSION) + ',"records":' + raw_text + "}"

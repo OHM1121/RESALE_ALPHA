@@ -1016,3 +1016,9 @@ a new instruction appears different. Cross-check original
 
 ## 2026-12-13 R37 answer quality contract (owner)
 Owner: the assistant answered "cannot" where the standing R16 rule already allowed a night job, listed a replaced strategy, and used "pieces" for 마켓패닉. New standing contract R37 (`ANSWER_CHECKLIST.md`). Supersedes nothing; R36 and R16 stay.
+
+## 2026-12-21: 뉴스매매 v2 (owner forwarded the GEM instruction, issue -26, version 0.3.43 - source only)
+- **Superseded:** the 2 % (40,000원) maximum loss per news stock is removed. Only logic errors are refused (no stop, or stop at/above the buy price). One stock's loss is now limited only by the 2,000,000원 seed, the order size and the stop.
+- **Superseded:** news read times 07:30-08:10 and hourly -> on KRX trading days every 10 minutes in 07:00, 09:00, 10:00, 11:00, 12:00, 14:00, 15:00, 17:00, 19:30 (30-minute windows); the screen button reads at any time.
+- **New, cannot be weakened:** after the first target was touched, price <= entry sells everything; after it, a stop below the entry is refused.
+- **Unchanged:** PAPER only, stock only, priority 1 and 2 only, no time limit on a buy order, entries 09:10-15:20, schema 1 directives keep working.

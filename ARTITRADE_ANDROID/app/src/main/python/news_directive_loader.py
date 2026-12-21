@@ -33,6 +33,15 @@ TIER_ALIAS = {"DAILY": "DAILY", "D": "DAILY", "데일리": "DAILY", "일간": "D
               "MONTHLY": "MONTHLY", "M": "MONTHLY", "월간": "MONTHLY", "월": "MONTHLY"}
 TAG_ROOT = "뉴스매매"
 SCHEMA_VERSION = 1
+SCHEMA_VERSIONS = (1, 2)
+MIXED = "MIXED"                                          # schema 2: every order carries its own tier in `track`
+ACTIONS = ("HOLD", "ADJUST_TARGETS", "PARTIAL_EXIT", "FORCE_EXIT")
+# scenario keys of a schema 2 order / position update: name -> (lowest, highest)
+SCENARIO_NUMBERS = {"tp1_exit_ratio": (0.0, 1.0), "trailing_pct": (0.1, 50.0), "atr_trailing_mult": (0.1, 10.0), "climax_turnover_ratio": (0.01, 10.0),
+                    "upper_wick_drop_pct": (0.5, 30.0), "index_shock_exit_pct": (-30.0, -0.1), "dead_momentum_days": (1.0, 60.0), "dead_momentum_vol_ratio": (0.05, 2.0),
+                    "flash_drop_pct": (0.1, 50.0), "flash_window_sec": (1.0, 3600.0), "leader_exit_pct": (0.1, 50.0), "time_stop_days": (0.0, 400.0)}
+SCENARIO_FLAGS = ("breakeven_after_tp1", "exit_below_ma5")
+UPDATE_ORDER_KEYS = ("tp1_price", "chart_levels", "scenarios", "track")
 SCHEMA_DOC = {
     "directive": ["date (YYYY-MM-DD)", "tier (DAILY|WEEKLY|MONTHLY or 데일리|주간|월간)", "decision (TRADE|NO_TRADE)", "no_trade_reason", "directive_id (optional)", "orders[]", "schema_version (optional)"],
     "order": ["code (6 chars)", "name", "side (BUY)", "limit_price (won, > 0)", "qty or budget_krw", "stop_loss_price or stop_loss_pct", "prev_close", "take_profit_pct",
@@ -94,9 +103,21 @@ class Order:
     max_entry_gap_pct: float = 0.0
     priority: int = 0                   # 1 = first choice; 0 = not stated (the bridge then uses the place in the list)
     extra: dict = field(default_factory=dict)
+    tier: str = ""                      # schema 2: DAILY | WEEKLY | MONTHLY of this order (`track`)
+    tp1_price: int = 0                  # schema 2: first target price; 0 = entry + take_profit_pct
+    scenarios: dict = field(default_factory=dict)
+    chart_levels: dict = field(default_factory=dict)
 
     def to_dict(self):
         return {k: getattr(self, k) for k in self.__dataclass_fields__}
+
+    def hash_dict(self):
+        """Schema 2 fields are left out while empty, so a schema 1 directive keeps the hash it had before (no false CONFLICT after an upgrade)."""
+        d = self.to_dict()
+        for k in ("tier", "tp1_price", "scenarios", "chart_levels"):
+            if not d[k]:
+                del d[k]
+        return d
 
 
 @dataclass
@@ -111,6 +132,10 @@ class Directive:
     idem_key: str = ""
     source_name: str = ""
     extra: dict = field(default_factory=dict)
+    schema: int = 1
+    position_updates: list = field(default_factory=list)
+    market_guard: dict = field(default_factory=dict)
+    cancel_pending: bool = False
 
     @property
     def tag(self):
@@ -127,7 +152,7 @@ class LoadResult:
 
     @property
     def tradable(self):
-        return self.status == NEW and self.directive is not None and self.directive.decision == "TRADE"
+        return self.status == NEW and self.directive is not None and self.directive.decision == "TRADE" and bool(self.directive.orders)
 
 
 # ---------------------------------------------------------------- reading
@@ -235,8 +260,61 @@ def _priority(raw):
     return 99 if "조건부" in text else 0
 
 
-def validate_order(raw, idx):
+def scenarios_of(raw, tag, errs, warns):
+    """The known scenario keys of one dict, checked. `hard_breakeven_after_tp1` is an engine rule and cannot be switched off."""
+    out = {}
+    if raw in (None, ""):
+        return out
+    if not isinstance(raw, dict):
+        errs.append(f"{tag}: not an object")
+        return out
+    for k, v in raw.items():
+        if k in SCENARIO_NUMBERS:
+            if v in (None, ""):
+                continue
+            lo, hi = SCENARIO_NUMBERS[k]
+            try:
+                f = float(str(v).replace("%", "").strip())
+            except ValueError:
+                errs.append(f"{tag}.{k}: not a number")
+                continue
+            if k == "upper_wick_drop_pct":
+                f = abs(f)
+            if f != f or f < lo or f > hi:
+                errs.append(f"{tag}.{k}: out of range {lo:g}..{hi:g}")
+                continue
+            out[k] = f
+        elif k in SCENARIO_FLAGS:
+            out[k] = v is True or str(v).strip().lower() == "true"
+        elif k == "leader_code":
+            code = str(v or "").strip().upper()
+            if code and not CODE_RE.match(code):
+                errs.append(f"{tag}.leader_code: not a 6-character KRX code")
+            elif code:
+                out[k] = code
+        elif k == "hard_breakeven_after_tp1":
+            if v is False or str(v).strip().lower() == "false":
+                warns.append(f"{tag}.hard_breakeven_after_tp1 cannot be switched off (engine rule)")
+        else:
+            warns.append(f"{tag}.{k}: unknown key, not used")
+    return out
+
+
+def levels_of(raw):
+    """chart_levels as written; resistance_levels / round_figures reduced to positive whole numbers."""
+    if not isinstance(raw, dict):
+        return {}
+    out = dict(raw)
+    for k in ("resistance_levels", "round_figures"):
+        if k in out:
+            vals = out[k] if isinstance(out[k], list) else []
+            out[k] = [int(x) for x in vals if isinstance(x, (int, float)) and x > 0]
+    return out
+
+
+def validate_order(raw, idx, warns=None, schema=1):
     errs = []
+    warns = [] if warns is None else warns
     tag = f"orders[{idx}]"
     if not isinstance(raw, dict):
         return None, [f"{tag}: not an object"]
@@ -274,6 +352,20 @@ def validate_order(raw, idx):
     known = {"code", "symbol", "name", "side", "limit_price", "price", "qty", "quantity", "budget_krw", "budget", "stop_loss_price", "stop_loss_pct", "prev_close",
              "take_profit_pct", "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at", "time_stop_days", "leader_code", "leader_exit_pct", "valid_until", "reason",
              "min_trading_value_krw", "max_entry_gap_pct", "priority", "rank"}
+    if schema >= 2:
+        known |= set(UPDATE_ORDER_KEYS)
+        levels = levels_of(raw.get("chart_levels"))
+        scen = scenarios_of(raw.get("scenarios"), f"{tag}.scenarios", errs, warns)
+        tp1 = _int(raw.get("tp1_price", levels.get("tp1_price")), f"{tag}.tp1_price", errs, minimum=1)
+        if tp1 and limit and tp1 <= limit:
+            errs.append(f"{tag}.tp1_price: must be above limit_price")
+        raw = dict(raw)
+        for k in ("trailing_pct", "flash_drop_pct", "flash_window_sec", "leader_code", "leader_exit_pct", "time_stop_days"):
+            if raw.get(k) in (None, "") and scen.get(k) not in (None, ""):
+                raw[k] = int(scen[k]) if k == "flash_window_sec" else scen[k]
+        tsd = raw.get("time_stop_days")
+        if tsd not in (None, "") and tsd_f < 0:
+            tsd_f = float(tsd)
     leader = str(raw.get("leader_code") or "").strip().upper()
     if leader and not CODE_RE.match(leader):
         errs.append(f"{tag}.leader_code: not a 6-character KRX code")
@@ -290,7 +382,49 @@ def validate_order(raw, idx):
               extra={k: v for k, v in raw.items() if k not in known})
     if errs:
         return None, errs
+    if schema >= 2:
+        o.tier = normalize_tier(raw.get("track")) or ""
+        if raw.get("track") not in (None, "") and not o.tier:
+            return None, [f"{tag}.track: must be DAILY / WEEKLY / MONTHLY"]
+        o.tp1_price, o.scenarios, o.chart_levels = tp1, scen, levels
     return o, []
+
+
+def validate_update(raw, idx, warns):
+    """One position_updates[] item -> dict. A broken item carries `error` and is only logged: it never blocks the rest of the directive."""
+    tag = f"position_updates[{idx}]"
+    if not isinstance(raw, dict):
+        return {"code": "", "action": "", "error": f"{tag}: not an object"}
+    code = str(raw.get("code") or raw.get("symbol") or "").strip().upper()
+    if code.startswith("A") and len(code) == 7:
+        code = code[1:]
+    action = str(raw.get("action") or "").strip().upper()
+    u = {"code": code, "action": action, "name": str(raw.get("name") or "")[:40], "reason": str(raw.get("reason") or "")[:600], "error": ""}
+    errs = []
+    if not CODE_RE.match(code):
+        errs.append(f"{tag}.code: not a 6-character KRX code")
+    if action not in ACTIONS:
+        errs.append(f"{tag}.action: must be one of {', '.join(ACTIONS)}")
+    for k in ("tp1_price", "stop_loss_price"):
+        v = raw.get(k)
+        u[k] = 0 if v in (None, "") else _int(v, f"{tag}.{k}", errs, minimum=1)
+    ratio = raw.get("exit_ratio")
+    u["exit_ratio"] = 0.0
+    if ratio not in (None, ""):
+        try:
+            u["exit_ratio"] = float(ratio)
+        except (TypeError, ValueError):
+            errs.append(f"{tag}.exit_ratio: not a number")
+        if not 0.0 < u["exit_ratio"] <= 1.0:
+            errs.append(f"{tag}.exit_ratio: out of range 0..1")
+    if action == "PARTIAL_EXIT" and not u["exit_ratio"]:
+        errs.append(f"{tag}.exit_ratio: required for PARTIAL_EXIT")
+    u["scenarios_override"] = scenarios_of(raw.get("scenarios_override"), f"{tag}.scenarios_override", errs, warns)
+    levels = levels_of(raw.get("chart_levels"))
+    if levels.get("resistance_levels"):
+        u["scenarios_override"]["resistance_levels"] = levels["resistance_levels"]
+    u["error"] = "; ".join(errs)
+    return u
 
 
 def canonical_json(obj):
@@ -304,13 +438,19 @@ def validate(raw, source_name=""):
         return LoadResult(INVALID, errors=["directive is not an object"], source_name=source_name)
     meta = parse_filename(source_name) if source_name else None
     sv = raw.get("schema_version")
-    if sv not in (None, "") and str(sv) != str(SCHEMA_VERSION):
-        errs.append(f"schema_version: {sv} is not supported (expected {SCHEMA_VERSION})")
+    schema = SCHEMA_VERSION
+    if sv not in (None, ""):
+        if str(sv) in [str(v) for v in SCHEMA_VERSIONS]:
+            schema = int(str(sv))
+        else:
+            errs.append(f"schema_version: {sv} is not supported (expected {' or '.join(str(v) for v in SCHEMA_VERSIONS)})")
     tier = normalize_tier(raw.get("tier") or raw.get("계층"))
+    if schema >= 2 and str(raw.get("tier") or "").strip().upper() in (MIXED, "혼합"):
+        tier = MIXED
     if tier is None and meta and meta.get("tier_from_name"):
         tier = meta["tier_from_name"]
         warns.append("tier taken from the file name")
-    elif tier and meta and meta.get("tier_from_name") and tier != meta["tier_from_name"]:
+    elif tier and tier != MIXED and meta and meta.get("tier_from_name") and tier != meta["tier_from_name"]:
         errs.append(f"tier: {tier} in the content, {meta['tier_from_name']} in the file name")
     if tier is None:
         errs.append("tier: must be DAILY / WEEKLY / MONTHLY (데일리 / 주간 / 월간)")
@@ -327,8 +467,17 @@ def validate(raw, source_name=""):
         decision = "NO_TRADE"
     if raw.get("no_trade") is True and not decision:
         decision = "NO_TRADE"
+    updates = []
+    if schema >= 2:
+        rawu = raw.get("position_updates")
+        if rawu not in (None, "") and not isinstance(rawu, list):
+            errs.append("position_updates: not a list")
+        updates = [validate_update(u, i, warns) for i, u in enumerate(rawu)] if isinstance(rawu, list) else []
+        warns += [u["error"] for u in updates if u["error"]]
+        if decision in ("HOLD", "UPDATE", "보유유지"):
+            decision = "TRADE"
     if not decision:
-        decision = "TRADE" if raw.get("orders") else ""
+        decision = "TRADE" if raw.get("orders") or updates else ""
     if decision not in ("TRADE", "NO_TRADE"):
         errs.append("decision: must be TRADE or NO_TRADE")
     directive_id = str(raw.get("directive_id") or (meta or {}).get("directive_id") or "").strip()
@@ -337,12 +486,18 @@ def validate(raw, source_name=""):
     orders = []
     rawo = raw.get("orders")
     if decision == "TRADE":
-        if not isinstance(rawo, list) or not rawo:
+        if schema >= 2 and updates and not rawo:
+            rawo = []                                                        # position updates only
+        elif not isinstance(rawo, list) or not rawo:
             errs.append("orders: a TRADE directive needs at least one order (say NO_TRADE to do nothing)")
         else:
             seen = set()
             for i, ro in enumerate(rawo):
-                o, e = validate_order(ro, i)
+                o, e = validate_order(ro, i, warns, schema)
+                if o and schema >= 2 and not o.tier:
+                    if tier == MIXED:
+                        e = e + [f"orders[{i}].track: required in a MIXED directive"]
+                        o = None
                 errs += e
                 if o:
                     if o.code in seen:
@@ -353,12 +508,18 @@ def validate(raw, source_name=""):
         warns.append("NO_TRADE directive carries orders - they are ignored")
     if errs:
         return LoadResult(INVALID, errors=errs, warnings=warns, source_name=source_name)
-    body = {"date": date_s, "tier": tier, "decision": decision, "orders": [o.to_dict() for o in orders] if decision == "TRADE" else []}
+    body = {"date": date_s, "tier": tier, "decision": decision, "orders": [o.hash_dict() for o in orders] if decision == "TRADE" else []}
+    cancel = schema >= 2 and raw.get("cancel_pending_orders") is True
+    if schema >= 2:                                          # schema 2 is sent by time slot: the same words under a new id are a new instruction (a second NO_TRADE must
+        body.update(position_updates=updates, cancel_pending_orders=cancel, directive_id=directive_id)      # cancel again); the bridge refuses a second buy of a filled order
     content_hash = hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()
     d = Directive(directive_id=directive_id, date=date_s, tier=tier, decision=decision, no_trade_reason=str(raw.get("no_trade_reason") or raw.get("reason") or "")[:200],
                   orders=orders if decision == "TRADE" else [], content_hash=content_hash,
                   idem_key=f"{directive_id}|{tier}|{content_hash[:16]}", source_name=Path(source_name).name if source_name else "",
-                  extra={k: v for k, v in raw.items() if k not in ("orders", "tier", "date", "decision", "directive_id", "schema_version", "no_trade_reason", "no_trade")})
+                  schema=schema, position_updates=updates, cancel_pending=cancel,
+                  market_guard=raw.get("market_guard") if schema >= 2 and isinstance(raw.get("market_guard"), dict) else {},
+                  extra={k: v for k, v in raw.items() if k not in ("orders", "tier", "date", "decision", "directive_id", "schema_version", "no_trade_reason", "no_trade",
+                                                                  "position_updates", "market_guard", "cancel_pending_orders")})
     return LoadResult(NO_TRADE if decision == "NO_TRADE" else NEW, directive=d, warnings=warns, source_name=source_name)
 
 

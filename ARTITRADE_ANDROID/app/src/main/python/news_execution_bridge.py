@@ -9,6 +9,15 @@ directive's limit, tick-valid) -> position with its exit plan -> `on_tick` / `ch
   4. take profit       price >= entry + `take_profit_pct` (default 5 %), once                                                         -> sell 50 % (a 1-share position only arms the trailing stop)
   5. trailing stop     after the 50 % sale: price <= highest price since entry x (1 - `trailing_pct`, default 3 %)                      -> sell the rest
   6. time stop         DAILY 15:15 of the entry day, WEEKLY +7 days, MONTHLY +30 days (calendar days, 15:15), or the directive's own          -> sell ALL
+
+GEM news v2 (owner 12-21, schema_version 2) adds:
+  0. HARD BREAKEVEN    once the first target was touched (`tp1_reached`, stored for good): price <= entry price -> sell ALL. Above every other rule and
+                       every instruction; nothing can switch it off or lower it. Applies to every position, also schema 1 ones
+  -  position_updates  HOLD / ADJUST_TARGETS (first target, stop, scenario values; never a stop below the entry price after the first target) /
+                       PARTIAL_EXIT / FORCE_EXIT (executed at the next in-session price of the day)
+  -  index shock       KODEX 200 or KODEX 코스닥150 at -2.5 % or worse -> positions in profit are sold (every position)
+  -  schema 2 positions only (they carry a scenario block): resistance wick, turnover climax, ATR trailing, 5-day average at 15:10, 3-day dead momentum
+Market cap, daily bars and the index proxies come from the runner (`set_market`, `set_index`); a rule whose input is missing does nothing.
 Sells are marketable limits at the first bid (`LIMIT_BID1`, paper fill without slippage, fee + tax only, R35); only sessions 09:00 ~ 15:30 are traded.
 
 Restart: every queue row, position (with its highest price, leader high, 50 % flag), execution and the directive ledger are committed to SQLite at the moment of change
@@ -28,9 +37,10 @@ from collections import deque
 from pathlib import Path
 
 import news_risk_guard as G
+import news_scenarios_v2 as S
 from news_directive_loader import TIER_LABEL, tier_tag
 
-VERSION = "NEWS_EXECUTION_BRIDGE_V0333"
+VERSION = "NEWS_EXECUTION_BRIDGE_V0343"
 KST = dt.timezone(dt.timedelta(hours=9))
 LIVE_ENABLED = False
 DB_NAME = "news_trading.sqlite3"
@@ -46,14 +56,28 @@ TIME_STOP_DAYS = {"DAILY": 0, "WEEKLY": 7, "MONTHLY": 30}
 SESSION_START = dt.time(9, 0, 0)
 SESSION_END = dt.time(15, 30, 0)
 PEAK_PERSIST_SECONDS = 1.0
+EOD_CHECK = dt.time(15, 10, 0)                     # 5-day average, turnover climax and dead momentum are judged here
+DEFAULT_INDEX_EXIT_PCT = -2.5
+V2_DEFAULTS = {"tp1_exit_ratio": 0.5, "climax_turnover_ratio": 0.25, "upper_wick_drop_pct": 5.0, "atr_trailing_mult": 1.5, "exit_below_ma5": True,
+               "dead_momentum_days": 3, "dead_momentum_vol_ratio": 0.5}
+TIERS = ("DAILY", "WEEKLY", "MONTHLY")
+UPDATE_MAX_AGE_DAYS = 4                            # position updates older than this (a weekend) are not applied late
 MAX_PRIORITY = 2                                   # owner 12-21: only the 1st and 2nd choice of a directive are bought
 MAX_DIRECTIVE_AGE_DAYS = 7                         # waiting orders have no time limit (owner 12-21): an old file found late is not queued
 POST_SALE_FRAME = {"DAILY": "5m", "WEEKLY": "60m", "MONTHLY": "day"}      # post_exit_high_v053 windows: 5 / 10 / 15 KRX trading days
 MIGRATIONS = (("news_executions", "basis", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "post_peak", "INTEGER NOT NULL DEFAULT 0"),
-              ("news_positions", "post_peak_at", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "post_until", "TEXT NOT NULL DEFAULT ''"))
+              ("news_positions", "post_peak_at", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "post_until", "TEXT NOT NULL DEFAULT ''"),
+              ("news_positions", "tp1_price", "INTEGER NOT NULL DEFAULT 0"), ("news_positions", "tp1_reached", "INTEGER NOT NULL DEFAULT 0"),
+              ("news_positions", "scen_json", "TEXT NOT NULL DEFAULT '{}'"), ("news_positions", "pending_exit", "TEXT NOT NULL DEFAULT ''"),
+              ("news_positions", "climax", "INTEGER NOT NULL DEFAULT 0"), ("news_positions", "day_high", "INTEGER NOT NULL DEFAULT 0"),
+              ("news_positions", "day_high_date", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "last_update_id", "TEXT NOT NULL DEFAULT ''"))
 
 EXIT_FLASH, EXIT_STOP, EXIT_LEADER, EXIT_TP, EXIT_TRAIL, EXIT_TIME = "FLASH_DROP", "STOP_LOSS", "LEADER_BREAK", "TAKE_PROFIT_50", "TRAILING_STOP", "TIME_STOP"
-EXIT_LABEL = {EXIT_FLASH: "급락 즉시매도", EXIT_STOP: "손절", EXIT_LEADER: "대장주 이탈", EXIT_TP: "50% 분할익절", EXIT_TRAIL: "트레일링 스톱", EXIT_TIME: "타임스톱"}
+EXIT_BREAKEVEN, EXIT_FORCE, EXIT_PARTIAL, EXIT_ATR = "BREAKEVEN_AFTER_TP1", "GEM_FORCE_EXIT", "GEM_PARTIAL_EXIT", "ATR_TRAIL"
+EXIT_MA5, EXIT_CLIMAX, EXIT_WICK, EXIT_INDEX, EXIT_DEAD = "MA5_BREAK", "CLIMAX_TURNOVER", "RESISTANCE_WICK", "INDEX_SHOCK", "DEAD_MOMENTUM"
+EXIT_LABEL = {EXIT_FLASH: "급락 즉시매도", EXIT_STOP: "손절", EXIT_LEADER: "대장주 이탈", EXIT_TP: "1차 목표 분할익절", EXIT_TRAIL: "트레일링 스톱", EXIT_TIME: "타임스톱",
+              EXIT_BREAKEVEN: "1차 목표 도달 후 본절 전량매도", EXIT_FORCE: "GEM 즉시 전량청산", EXIT_PARTIAL: "GEM 분할청산", EXIT_ATR: "ATR 이탈",
+              EXIT_MA5: "5일선 이탈", EXIT_CLIMAX: "거래대금 클라이맥스", EXIT_WICK: "저항선 윗꼬리", EXIT_INDEX: "지수 급락 이익실현", EXIT_DEAD: "3일 모멘텀 소멸"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS news_queue(
@@ -71,6 +95,9 @@ CREATE TABLE IF NOT EXISTS news_executions(
   side TEXT NOT NULL, qty INTEGER NOT NULL, price INTEGER NOT NULL, amount INTEGER NOT NULL, fee INTEGER NOT NULL DEFAULT 0, tax INTEGER NOT NULL DEFAULT 0, net_profit INTEGER,
   reason TEXT NOT NULL DEFAULT '', order_type TEXT NOT NULL DEFAULT 'LIMIT', price_ref TEXT NOT NULL DEFAULT '', filled_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS news_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS news_position_updates(
+  id INTEGER PRIMARY KEY, directive_id TEXT NOT NULL, code TEXT NOT NULL, action TEXT NOT NULL, position_id INTEGER NOT NULL DEFAULT 0,
+  result TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, UNIQUE(directive_id, code, action));
 CREATE INDEX IF NOT EXISTS idx_news_pos_status ON news_positions(status);
 CREATE INDEX IF NOT EXISTS idx_news_q_status ON news_queue(status);
 """
@@ -130,10 +157,17 @@ class NewsBridge:
         for table, column, kind in MIGRATIONS:           # additive only: existing rows are kept
             if column not in [r[1] for r in self._cx.execute(f"PRAGMA table_info({table})")]:
                 self._cx.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        # a position of an older version that already took its first profit keeps the breakeven protection (additive flag only)
+        self._cx.execute("UPDATE news_positions SET tp1_reached=1 WHERE status='OPEN' AND partial_done=1 AND tp1_reached=0")
         self._cx.commit()
         self.positions = {}          # id -> dict (OPEN only)
         self.queue = {}              # id -> dict (WAITING only)
         self.last = {}               # code -> last price
+        self._price_day = {}         # code -> day of that price: no exit decision on a price of another day
+        self.info = {}               # code -> daily-chart numbers of the day (set_market)
+        self.shares = {}             # code -> listed shares (market cap)
+        self.index = {}              # index proxy -> change % of the day (set_index)
+        self.index_day = ""
         self._hist = {}              # code -> deque[(epoch, price)]
         self._dirty = {}             # position id -> monotonic time of the last persisted peak
         self.restored = self.restore()
@@ -163,8 +197,11 @@ class NewsBridge:
             self._cx.commit()
 
     def _save_track(self, p):
-        self._cx.execute("UPDATE news_positions SET peak=?, mark=?, mark_at=?, leader_peak=?, partial_done=?, qty_open=? WHERE id=?",
-                         (p["peak"], p["mark"], p["mark_at"], p["leader_peak"], p["partial_done"], p["qty_open"], p["id"]))
+        self._cx.execute("UPDATE news_positions SET peak=?, mark=?, mark_at=?, leader_peak=?, partial_done=?, qty_open=?, tp1_price=?, tp1_reached=?, stop_price=?, scen_json=?, "
+                         "pending_exit=?, climax=?, day_high=?, day_high_date=?, last_update_id=?, leader_code=?, leader_pct=?, trail_pct=?, flash_pct=?, flash_window=?, time_stop_at=? WHERE id=?",
+                         (p["peak"], p["mark"], p["mark_at"], p["leader_peak"], p["partial_done"], p["qty_open"], p["tp1_price"], p["tp1_reached"], p["stop_price"], p["scen_json"],
+                          p["pending_exit"], p["climax"], p["day_high"], p["day_high_date"], p["last_update_id"], p["leader_code"], p["leader_pct"], p["trail_pct"], p["flash_pct"],
+                          p["flash_window"], p["time_stop_at"], p["id"]))
         self._dirty[p["id"]] = time.monotonic()
 
     def _held_pending(self, exclude_queue_id=None):
@@ -179,33 +216,48 @@ class NewsBridge:
                 "flash_window_sec": o.get("flash_window_sec") or DEFAULT_FLASH_WINDOW, "time_stop_at": o.get("time_stop_at") or "", "time_stop_days": o.get("time_stop_days", -1.0),
                 "leader_code": o.get("leader_code") or "", "leader_exit_pct": o.get("leader_exit_pct") or DEFAULT_LEADER_PCT, "etf": bool(o.get("etf")),
                 "min_trading_value_krw": o.get("min_trading_value_krw", 0), "max_entry_gap_pct": o.get("max_entry_gap_pct", 0.0),
-                "reason": str(o.get("reason") or ""), "rank": int(o.get("rank") or 0)}
+                "reason": str(o.get("reason") or ""), "rank": int(o.get("rank") or 0), "schema": int(o.get("schema") or 1), "date": str(o.get("date") or ""),
+                "tp1_price": int(o.get("tp1_price") or 0), "scenarios": dict(o.get("scenarios") or {}), "levels": dict(o.get("chart_levels") or {}),
+                "index_block_pct": o.get("index_block_pct")}
 
     def enqueue(self, result, now=None):
-        """Register the orders of one accepted TRADE directive as buy-wait rows. Idempotent (client id = directive id + code). Returns one dict per order:
-        {code, status: QUEUED | EXISTS | REJECTED, reasons}. A rejected order is written with status REJECTED (R30: nothing disappears without a reason)."""
+        """Apply one accepted directive: position updates first (schema 2), then the orders as buy-wait rows. Idempotent (client id = directive id + code).
+        Returns one dict per order: {code, status: QUEUED | EXISTS | REJECTED, reasons}. A rejected order is written with status REJECTED (R30)."""
         now = (now or dt.datetime.now(KST)).astimezone(KST)
         d = result.directive
         out = []
         if d is None or result.status not in ("NEW", "NO_TRADE"):
             return out
-        stale = ""
-        if d.tier == "DAILY" and d.date != now.date().isoformat():       # GEM #004 accepted: a daily directive of another day is never queued
-            stale = "DAILY_DIRECTIVE_NOT_TODAY"
-        elif (now.date() - dt.date.fromisoformat(d.date)).days > MAX_DIRECTIVE_AGE_DAYS:
-            stale = "DIRECTIVE_OLDER_THAN_7_DAYS"
+        schema = int(getattr(d, "schema", 1) or 1)
+        if schema >= 2 and d.position_updates:
+            self.apply_updates(d, now)
+        today = now.date().isoformat()
+        day = dt.date.fromisoformat(d.date)
+        # which tiers' waiting rows this directive replaces: the tiers it orders for; NO_TRADE / cancel_pending_orders replaces its whole scope
+        replaced = {(o.tier or d.tier) for o in d.orders} if d.decision == "TRADE" else set()
+        if d.decision == "NO_TRADE" or getattr(d, "cancel_pending", False):
+            replaced |= set(TIERS) if d.tier == "MIXED" else {d.tier}
+
+        def stale_of(tier):
+            if (now.date() - day).days > MAX_DIRECTIVE_AGE_DAYS:
+                return "DIRECTIVE_OLDER_THAN_7_DAYS"
+            # GEM #004: a daily directive of a past day is never queued; schema 2 may announce the next trading day ahead (it waits for that day)
+            if tier == "DAILY" and (d.date != today if schema < 2 else d.date < today):
+                return "DAILY_DIRECTIVE_NOT_TODAY"
+            return ""
+
         with self._lock:
-            newer = self._cx.execute("SELECT 1 FROM news_queue WHERE tier=? AND directive_id>?", (d.tier, d.directive_id)).fetchone()
-            if not newer and not stale:          # orders have no time limit: the newer directive of the tier (also NO_TRADE) replaces the waiting rows; positions are never touched
-                for q in list(self.queue.values()):
-                    if q["tier"] == d.tier and q["directive_id"] < d.directive_id:
-                        self._set_queue(q, "CANCELED", "SUPERSEDED_BY_NEWER_DIRECTIVE", now)
+            newer = {t: bool(self._cx.execute("SELECT 1 FROM news_queue WHERE tier=? AND directive_id>?", (t, d.directive_id)).fetchone()) for t in TIERS}
+            for q in list(self.queue.values()):          # orders have no time limit: the newer directive of the tier replaces the waiting rows; positions are never touched
+                t = q["tier"]
+                if t in replaced and not newer[t] and not stale_of(t) and q["directive_id"] < d.directive_id:
+                    self._set_queue(q, "CANCELED", "SUPERSEDED_BY_NEWER_DIRECTIVE", now)
             if not result.tradable:
                 return out
             for place, o in enumerate(d.orders, 1):
+                tier = o.tier or d.tier
                 od = o.to_dict()
-                od["tier"] = d.tier
-                od["rank"] = o.priority or place
+                od.update(tier=tier, rank=o.priority or place, schema=schema, date=d.date, index_block_pct=(getattr(d, "market_guard", None) or {}).get("intraday_index_block_pct"))
                 cid = f"{d.directive_id}:{o.code}"
                 if self._cx.execute("SELECT 1 FROM news_queue WHERE client_id=?", (cid,)).fetchone():
                     out.append({"code": o.code, "status": "EXISTS", "reasons": []})
@@ -214,19 +266,131 @@ class NewsBridge:
                 g = G.static_check(od, held, pend, self.loss_pct)
                 valid = ""                      # owner 12-21: a buy order has no time limit (valid_until is not applied)
                 reserved = g.amount if g.amount else 0
-                blocked = stale or ("SUPERSEDED_BY_NEWER_DIRECTIVE" if newer else "PRIORITY_BELOW_2" if od["rank"] > self.max_priority else "")
+                blocked = stale_of(tier) or ("SUPERSEDED_BY_NEWER_DIRECTIVE" if newer.get(tier) else "PRIORITY_BELOW_2" if od["rank"] > self.max_priority else "")
+                if not blocked and schema >= 2 and self._already_filled(o.code, tier, o.limit_price, d.date):
+                    blocked = "SAME_ORDER_ALREADY_FILLED"           # the same order repeated in a later slot never buys again (also after a sale)
                 if blocked:
                     g.allowed, g.reasons, reserved = False, [blocked], 0
                 status = "WAITING" if g.allowed else "REJECTED"
                 cur = self._cx.execute("INSERT INTO news_queue(client_id,directive_id,tier,code,name,qty,budget_krw,limit_price,prev_close,plan_json,status,wait_reason,reserved,created_at,expires_at,updated_at) "
                                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                       (cid, d.directive_id, d.tier, o.code, o.name, g.qty or o.qty, o.budget_krw, o.limit_price, o.prev_close, json.dumps(self._plan(od, d.tier), ensure_ascii=False),
+                                       (cid, d.directive_id, tier, o.code, o.name, g.qty or o.qty, o.budget_krw, o.limit_price, o.prev_close, json.dumps(self._plan(od, tier), ensure_ascii=False),
                                         status, "" if g.allowed else g.text, reserved, _iso(now), valid, _iso(now)))
                 self._cx.commit()
                 if g.allowed:
                     self.queue[cur.lastrowid] = dict(self._cx.execute("SELECT * FROM news_queue WHERE id=?", (cur.lastrowid,)).fetchone())
                 out.append({"code": o.code, "status": "QUEUED" if g.allowed else "REJECTED", "reasons": list(g.reasons)})
         return out
+
+    def _already_filled(self, code, tier, limit_price, date):
+        for r in self._cx.execute("SELECT plan_json FROM news_queue WHERE code=? AND tier=? AND limit_price=? AND status='FILLED'", (code, tier, limit_price)):
+            if json.loads(r[0]).get("date") == date:
+                return True
+        return False
+
+    # ------------------------------------------------------------ position updates (schema 2)
+    def apply_updates(self, d, now):
+        """position_updates[] of one directive onto the open positions. Every item is written to news_position_updates with what happened to it."""
+        now = now.astimezone(KST)
+        out = []
+        with self._lock:
+            for u in d.position_updates:
+                code, action = u.get("code", ""), u.get("action", "")
+                if self._cx.execute("SELECT 1 FROM news_position_updates WHERE directive_id=? AND code=? AND action=?", (d.directive_id, code, action)).fetchone():
+                    continue
+                p = next((x for x in self.positions.values() if x["code"] == code), None)
+                detail = ""
+                if u.get("error"):
+                    result, detail = "REJECTED", u["error"]
+                elif p is None:
+                    result = "SKIP_NOT_HELD"
+                elif (now.date() - dt.date.fromisoformat(d.date)).days > UPDATE_MAX_AGE_DAYS:
+                    result = "SKIP_STALE"
+                elif d.directive_id < p["directive_id"] or d.directive_id <= (p["last_update_id"] or ""):
+                    result = "SKIP_OLDER_INSTRUCTION"
+                else:
+                    result, detail = self._apply_one(p, u, d.directive_id)
+                    p["last_update_id"] = d.directive_id
+                    self._save_track(p)
+                self._cx.execute("INSERT INTO news_position_updates(directive_id,code,action,position_id,result,detail,reason,at) VALUES(?,?,?,?,?,?,?,?)",
+                                 (d.directive_id, code, action, p["id"] if p else 0, result, detail[:400], u.get("reason", ""), _iso(now)))
+                self._cx.commit()
+                out.append({"code": code, "action": action, "result": result, "detail": detail})
+        return out
+
+    def _apply_one(self, p, u, directive_id):
+        action = u["action"]
+        if action == "HOLD":
+            return "HELD", ""
+        if action in ("PARTIAL_EXIT", "FORCE_EXIT"):
+            old = json.loads(p["pending_exit"] or "{}")
+            if old.get("action") == "FORCE_EXIT" and action != "FORCE_EXIT":
+                return "SKIP_FORCE_PENDING", ""
+            p["pending_exit"] = json.dumps({"action": action, "ratio": u.get("exit_ratio") or 1.0, "reason": u.get("reason", ""), "directive_id": directive_id}, ensure_ascii=False)
+            return "QUEUED_FOR_SESSION", ""
+        done, refused = [], []
+        tp1, stop = int(u.get("tp1_price") or 0), int(u.get("stop_loss_price") or 0)
+        if tp1:
+            if p["tp1_reached"]:
+                refused.append("TP1_ALREADY_REACHED")
+            else:
+                done.append(f"1차 목표 {self._target(p):,}원 → {tp1:,}원")
+                p["tp1_price"] = tp1
+        if stop:
+            stop = G.round_up_to_tick(stop, bool(json.loads(self._queue_plan(p["queue_id"])).get("etf")))
+            if p["tp1_reached"] and stop < p["entry_price"]:
+                refused.append("STOP_BELOW_ENTRY_AFTER_TP1")
+            else:
+                done.append(f"손절 {p['stop_price']:,}원 → {stop:,}원")
+                p["stop_price"] = stop
+        over = u.get("scenarios_override") or {}
+        if over:
+            scen = self._scen(p)
+            scen.update(over)
+            p["scen_json"] = json.dumps(scen, ensure_ascii=False)
+            for key, column in (("trailing_pct", "trail_pct"), ("flash_drop_pct", "flash_pct"), ("flash_window_sec", "flash_window"), ("leader_code", "leader_code"), ("leader_exit_pct", "leader_pct")):
+                if key in over:
+                    p[column] = int(over[key]) if column == "flash_window" else over[key]
+            if over.get("leader_code"):
+                p["leader_peak"] = int(self.last.get(over["leader_code"], 0))
+                p["leader_pct"] = p["leader_pct"] or DEFAULT_LEADER_PCT
+            if "time_stop_days" in over:
+                opened = _parse(p["opened_at"])
+                p["time_stop_at"] = _iso(dt.datetime.combine(opened.date() + dt.timedelta(days=int(over["time_stop_days"])), TIME_STOP_CLOCK, tzinfo=KST))
+            done.append("시나리오 " + ", ".join(sorted(over)))
+        if refused:
+            return ("APPLIED_PARTLY" if done else "REJECTED"), "; ".join(done + refused)
+        return "APPLIED", "; ".join(done)
+
+    @staticmethod
+    def _scen(p):
+        try:
+            v = json.loads(p.get("scen_json") or "{}")
+        except ValueError:
+            v = {}
+        return v if isinstance(v, dict) else {}
+
+    def _target(self, p):
+        """First target price: the directive's own, else entry + take_profit_pct."""
+        if p["tp1_price"] > 0:
+            return p["tp1_price"]
+        return -(-p["entry_price"] * (10000 + int(round(p["tp_pct"] * 100))) // 10000)
+
+    # ------------------------------------------------------------ market numbers from the runner
+    def set_market(self, code, info, shares=0):
+        with self._lock:
+            if info:
+                self.info[code] = dict(info)
+            if shares:
+                self.shares[code] = int(shares)
+
+    def set_index(self, values, now):
+        with self._lock:
+            self.index, self.index_day = dict(values or {}), now.astimezone(KST).strftime("%Y%m%d")
+
+    def _info_today(self, code, now):
+        i = self.info.get(code)
+        return i if i and i.get("day") == now.strftime("%Y%m%d") else None
 
     def _set_queue(self, q, status=None, reason=None, now=None):
         status = status or q["status"]
@@ -237,7 +401,7 @@ class NewsBridge:
         if status != "WAITING":
             self.queue.pop(q["id"], None)
 
-    def process_queue(self, now, quotes, status):
+    def process_queue(self, now, quotes, status, market=None):
         """One pass over the waiting rows. quotes: code -> {ask1, ask1_qty, bid1, open, prev_close, price, trading_value, stamp}; status: code -> {halted, administrative, warning, etf}.
         Returns [(code, action, text)] with action FILLED | WAIT | CANCELED | EXPIRED."""
         now = now.astimezone(KST)
@@ -249,16 +413,24 @@ class NewsBridge:
                     acts.append((q["code"], "EXPIRED", "VALID_UNTIL_PASSED"))
                     continue
                 plan = json.loads(q["plan_json"])
-                same_day = q["directive_id"][:8] == now.strftime("%Y%m%d")        # the directive's previous close is true on its own day only
+                if plan.get("schema", 1) >= 2 and plan.get("date", "") > now.date().isoformat():        # announced for a later day: waits
+                    if q["wait_reason"] != "NOT_YET_DIRECTIVE_DATE":
+                        self._set_queue(q, reason="NOT_YET_DIRECTIVE_DATE", now=now)
+                    acts.append((q["code"], "WAIT", "NOT_YET_DIRECTIVE_DATE"))
+                    continue
+                directive_day = plan.get("date", "").replace("-", "") if plan.get("schema", 1) >= 2 else q["directive_id"][:8]
+                same_day = directive_day == now.strftime("%Y%m%d")        # the directive's previous close is true on its own day only
                 order = {"code": q["code"], "tier": q["tier"], "side": "BUY", "limit_price": q["limit_price"], "qty": q["qty"], "budget_krw": q["budget_krw"], "prev_close": q["prev_close"] if same_day else 0,
                          "stop_loss_price": plan["stop_loss_price"], "stop_loss_pct": plan["stop_loss_pct"],
-                         "min_trading_value_krw": plan.get("min_trading_value_krw", 0), "max_entry_gap_pct": plan.get("max_entry_gap_pct", 0.0)}
+                         "min_trading_value_krw": plan.get("min_trading_value_krw", 0), "max_entry_gap_pct": plan.get("max_entry_gap_pct", 0.0),
+                         "index_block_pct": plan.get("index_block_pct")}
                 held, pend = self._held_pending(exclude_queue_id=q["id"])
                 quote = dict(quotes.get(q["code"]) or {})
                 if same_day and not quote.get("prev_close") and q["prev_close"]:
                     quote["prev_close"] = q["prev_close"]
                 st = (status or {}).get(q["code"])
-                g = G.evaluate(order, {"now": now, "held": held, "pending": pend, "status": {q["code"]: st} if isinstance(st, dict) else {}, "quote": quote, "loss_pct": self.loss_pct})
+                g = G.evaluate(order, {"now": now, "held": held, "pending": pend, "status": {q["code"]: st} if isinstance(st, dict) else {}, "quote": quote, "loss_pct": self.loss_pct,
+                                        "index_pct": (market or {}).get("index_pct"), "index_required": bool((market or {}).get("required"))})
                 if not g.allowed:
                     if g.transient:
                         if q["wait_reason"] != g.text:
@@ -291,12 +463,17 @@ class NewsBridge:
         fee = int(round(cost * G.FEE_RATE))
         leader = plan.get("leader_code") or ""
         leader_px = int(self.last.get(leader, 0)) if leader else 0
+        scen = {}
+        if plan.get("schema", 1) >= 2:
+            scen = {**V2_DEFAULTS, **(plan.get("scenarios") or {})}
+            if (plan.get("levels") or {}).get("resistance_levels"):
+                scen["resistance_levels"] = plan["levels"]["resistance_levels"]
         with self._cx:
             cur = self._cx.execute("INSERT INTO news_positions(queue_id,directive_id,tier,code,name,qty,qty_open,entry_price,cost,buy_fee,opened_at,stop_price,tp_pct,trail_pct,flash_pct,flash_window,time_stop_at,"
-                                   "leader_code,leader_pct,leader_peak,peak,partial_done,mark,mark_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)",
+                                   "leader_code,leader_pct,leader_peak,peak,partial_done,mark,mark_at,tp1_price,scen_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)",
                                    (q["id"], q["directive_id"], q["tier"], q["code"], q["name"], qty, qty, price, cost, fee, _iso(now), g.stop_price, float(plan["take_profit_pct"]), float(plan["trailing_pct"]),
                                     float(plan["flash_drop_pct"]), int(plan["flash_window_sec"]), self._time_stop_at(plan, q["tier"], now), leader, float(plan["leader_exit_pct"]) if leader else 0.0,
-                                    leader_px, price, price, _iso(now)))
+                                    leader_px, price, price, _iso(now), int(plan.get("tp1_price") or 0), json.dumps(scen, ensure_ascii=False)))
             pid = cur.lastrowid
             basis = (f"매수 근거: [지시서 {q['directive_id']} · {plan.get('rank') or '-'}순위] {plan.get('reason') or '지시서에 사유 없음'} "
                      f"| 지정가 {q['limit_price']:,}원 · 매수가 {price:,}원 · 수량 {qty}주 · 손절 {g.stop_price:,}원")
@@ -307,6 +484,7 @@ class NewsBridge:
         self.queue.pop(q["id"], None)
         self.positions[pid] = dict(self._cx.execute("SELECT * FROM news_positions WHERE id=?", (pid,)).fetchone())
         self.last[q["code"]] = price
+        self._price_day[q["code"]] = now.strftime("%Y%m%d")
         self._dirty[pid] = time.monotonic()
 
     # ------------------------------------------------------------ exits
@@ -319,6 +497,7 @@ class NewsBridge:
         acts = []
         with self._lock:
             self.last[code] = price
+            self._price_day[code] = now.strftime("%Y%m%d")
             h = self._hist.setdefault(code, deque())
             h.append((now.timestamp(), price))
             horizon = now.timestamp() - max([60] + [p["flash_window"] for p in self.positions.values()])
@@ -332,6 +511,10 @@ class NewsBridge:
                     p["mark"], p["mark_at"] = price, _iso(now)
                     if price > p["peak"]:
                         p["peak"] = price
+                    if in_session(now):
+                        if p["day_high_date"] != now.strftime("%Y%m%d"):
+                            p["day_high"], p["day_high_date"] = price, now.strftime("%Y%m%d")
+                        p["day_high"] = max(p["day_high"], price)
                     if time.monotonic() - self._dirty.get(pid, 0.0) >= PEAK_PERSIST_SECONDS:
                         self._save_track(p)
                         self._cx.commit()
@@ -343,16 +526,20 @@ class NewsBridge:
         return acts
 
     def check_time(self, now):
-        """Time stops need no tick: call this every few seconds (and on start, after a restart)."""
+        """Time stops and the 15:10 rules need no tick: call this every few seconds (and on start, after a restart)."""
         now = now.astimezone(KST)
         acts = []
         with self._lock:
             for pid in list(self.positions):
                 p = self.positions.get(pid)
-                if p and now >= _parse(p["time_stop_at"]) and in_session(now):
+                if not p or not in_session(now):
+                    continue
+                if now >= _parse(p["time_stop_at"]):
                     a = self._sell(p, p["qty_open"], int(self.last.get(p["code"], p["mark"] or p["entry_price"])), EXIT_TIME, now)
-                    if a:
-                        acts.append(a)
+                else:
+                    a = self._decide(p, now, None)
+                if a:
+                    acts.append(a)
         return acts
 
     def _decide(self, p, now, bid1):
@@ -360,6 +547,16 @@ class NewsBridge:
         if px <= 0 or not in_session(now):
             return None
         sell_px = int(bid1) if bid1 else px
+        today = now.strftime("%Y%m%d")
+        if self._price_day.get(code) != today:          # a remembered price of another day never triggers a sale (the time stop aside)
+            return self._sell(p, p["qty_open"], sell_px, EXIT_TIME, now) if now >= _parse(p["time_stop_at"]) else None
+        # 0 hard breakeven: above every other rule and instruction
+        if p["tp1_reached"] and px <= p["entry_price"]:
+            return self._sell(p, p["qty_open"], sell_px, EXIT_BREAKEVEN, now)
+        if p["pending_exit"]:
+            a = self._pending(p, px, sell_px, now)
+            if a or p["id"] not in self.positions:
+                return a
         # 1 flash drop
         win = float(p["flash_window"])
         since = max(now.timestamp() - win, _parse(p["opened_at"]).timestamp())
@@ -369,34 +566,100 @@ class NewsBridge:
         # 2 stop loss
         if px <= p["stop_price"]:
             return self._sell(p, p["qty_open"], sell_px, EXIT_STOP, now)
+        scen = self._scen(p)
+        # 2b index shock: positions in profit are taken
+        if self.index_day == today and self.index:
+            line = float(scen.get("index_shock_exit_pct", DEFAULT_INDEX_EXIT_PCT))
+            gain = (sell_px - p["entry_price"]) * p["qty_open"] - _fee_sell(sell_px * p["qty_open"]) - int(round(p["buy_fee"] * p["qty_open"] / p["qty"]))
+            if min(self.index.values()) <= line and gain > 0:
+                return self._sell(p, p["qty_open"], sell_px, EXIT_INDEX, now)
         # 3 leader break
         if p["leader_code"] and p["leader_peak"] > 0:
             lp = int(self.last.get(p["leader_code"], 0))
             if lp > 0 and (p["leader_peak"] - lp) * 10000 >= int(round(p["leader_pct"] * 100)) * p["leader_peak"]:
                 return self._sell(p, p["qty_open"], sell_px, EXIT_LEADER, now)
-        # 4 take profit 50 %
-        if not p["partial_done"] and px * 10000 >= p["entry_price"] * (10000 + int(round(p["tp_pct"] * 100))):
-            half = p["qty_open"] // 2
-            if half < 1:
-                p["partial_done"] = 1                      # one share: nothing to split, the trailing stop is armed
+        info = self._info_today(code, now)
+        entry_day = _parse(p["opened_at"]).strftime("%Y%m%d")
+        day_high = p["day_high"] if p["day_high_date"] == today else 0
+        if info and entry_day < today:                        # on the entry day the chart's high may be from before the buy
+            day_high = max(day_high, info.get("high") or 0)
+        if scen:
+            # 3b resistance wick
+            if S.resistance_wick(scen.get("resistance_levels"), day_high, px, float(scen.get("upper_wick_drop_pct", 5.0))):
+                return self._sell(p, p["qty_open"], sell_px, EXIT_WICK, now)
+            # 3c turnover climax: armed once, sold when the upper limit breaks or at 15:10
+            if not p["climax"] and S.climax_reached(info, self.shares.get(code), px, float(scen.get("climax_turnover_ratio", 0.25))):
+                p["climax"] = 1
                 self._save_track(p)
                 self._cx.commit()
-            else:
-                a = self._sell(p, half, sell_px, EXIT_TP, now)
-                if p["id"] in self.positions:
-                    p["partial_done"] = 1
+            if p["climax"] and (S.upper_limit_left(info, day_high, px) or now.time() >= EOD_CHECK):
+                return self._sell(p, p["qty_open"], sell_px, EXIT_CLIMAX, now)
+        # 4 first target: the touch is stored for good, then the partial sale
+        if px >= self._target(p):
+            if not p["tp1_reached"]:
+                p["tp1_reached"] = 1
+                self._save_track(p)
+                self._cx.commit()
+            if not p["partial_done"]:
+                ratio = float(scen.get("tp1_exit_ratio", 0.5))
+                part = p["qty_open"] if ratio >= 1.0 else int(p["qty_open"] * ratio)
+                if part < 1:
+                    p["partial_done"] = 1                      # one share: nothing to split, the breakeven rule and the trailing stop are armed
                     self._save_track(p)
                     self._cx.commit()
-                return a
-        # 5 trailing stop (armed by the 50 % sale)
-        if p["partial_done"] and px * 10000 <= p["peak"] * (10000 - int(round(p["trail_pct"] * 100))):
-            return self._sell(p, p["qty_open"], sell_px, EXIT_TRAIL, now)
+                else:
+                    a = self._sell(p, part, sell_px, EXIT_TP, now)
+                    if a and p["id"] in self.positions:
+                        p["partial_done"] = 1
+                        self._save_track(p)
+                        self._cx.commit()
+                    return a
+        # 5 trailing stop (armed by the first target), ATR trailing for schema 2
+        if p["partial_done"] or p["tp1_reached"]:
+            if px * 10000 <= p["peak"] * (10000 - int(round(p["trail_pct"] * 100))):
+                return self._sell(p, p["qty_open"], sell_px, EXIT_TRAIL, now)
+            atr = S.atr14(info) if scen.get("atr_trailing_mult") else None
+            if atr and px <= p["peak"] - float(scen["atr_trailing_mult"]) * atr:
+                return self._sell(p, p["qty_open"], sell_px, EXIT_ATR, now)
+        # 5b 15:10 rules of schema 2
+        if scen and info and now.time() >= EOD_CHECK:
+            if p["tp1_reached"] and scen.get("exit_below_ma5"):
+                ma = S.ma5(info, px)
+                if ma and px < ma:
+                    return self._sell(p, p["qty_open"], sell_px, EXIT_MA5, now)
+            if not p["tp1_reached"] and scen.get("dead_momentum_days") and entry_day < today and \
+                    S.dead_momentum(info, entry_day, p["peak"], int(scen["dead_momentum_days"]), float(scen.get("dead_momentum_vol_ratio", 0.5))):
+                return self._sell(p, p["qty_open"], sell_px, EXIT_DEAD, now)
         # 6 time stop
         if now >= _parse(p["time_stop_at"]):
             return self._sell(p, p["qty_open"], sell_px, EXIT_TIME, now)
         return None
 
-    def _sell(self, p, qty, price, reason, now):
+    def _pending(self, p, px, sell_px, now):
+        """Execute a PARTIAL_EXIT / FORCE_EXIT of a position update at today's price."""
+        order = json.loads(p["pending_exit"])
+        force = order.get("action") == "FORCE_EXIT"
+        ratio = 1.0 if force else float(order.get("ratio") or 0.0)
+        qty = p["qty_open"] if ratio >= 1.0 else int(p["qty_open"] * ratio)
+        result, sale = "EXECUTED", None
+        p["pending_exit"] = ""
+        if qty < 1:
+            result = "SKIP_ONE_SHARE_CANNOT_SPLIT"
+            self._save_track(p)
+        else:
+            sale = self._sell(p, qty, sell_px, EXIT_FORCE if force else EXIT_PARTIAL, now, order.get("reason", ""))
+            if sale is None:                                       # not filled: tried again with the next price
+                p["pending_exit"] = json.dumps(order, ensure_ascii=False)
+                return None
+            if p["id"] in self.positions and self._scen(p).get("breakeven_after_tp1") and px > p["entry_price"]:
+                p["stop_price"] = max(p["stop_price"], p["entry_price"])
+            self._save_track(p)
+        self._cx.execute("UPDATE news_position_updates SET result=? WHERE directive_id=? AND code=? AND action=?",
+                         (result, order.get("directive_id", ""), p["code"], order.get("action", "")))
+        self._cx.commit()
+        return sale
+
+    def _sell(self, p, qty, price, reason, now, note=""):
         qty = min(int(qty), p["qty_open"])
         if qty < 1 or price <= 0:
             return None
@@ -413,6 +676,8 @@ class NewsBridge:
         buy_fee = p["buy_fee"] - int(round(p["buy_fee"] * (p["qty"] - p["qty_open"]) / p["qty"])) if closing else int(round(p["buy_fee"] * qty / p["qty"]))
         net = (price - p["entry_price"]) * qty - fee - tax - buy_fee
         basis = self._sell_basis(p, qty, price, reason)
+        if note:
+            basis += f" | GEM 수정 근거: {note[:300]}"
         with self._cx:
             self._cx.execute("INSERT INTO news_executions(client_id,position_id,queue_id,tier,code,name,side,qty,price,amount,fee,tax,net_profit,reason,order_type,price_ref,filled_at,basis) "
                              "VALUES(?,?,?,?,?,?,'SELL',?,?,?,?,?,?,?,'LIMIT','BID1',?,?)", (cid, p["id"], p["queue_id"], p["tier"], p["code"], p["name"], qty, price, amount, fee, tax, net, reason, _iso(now), basis))
@@ -432,7 +697,12 @@ class NewsBridge:
 
     def _sell_basis(self, p, qty, price, reason):
         plan = json.loads(self._queue_plan(p["queue_id"]))
-        rule = {EXIT_STOP: f"손절가 {p['stop_price']:,}원 이탈", EXIT_TP: f"익절 +{p['tp_pct']:g}% 도달, 50% 분할",
+        scen = self._scen(p)
+        rule = {EXIT_STOP: f"손절가 {p['stop_price']:,}원 이탈", EXIT_TP: f"1차 목표 {self._target(p):,}원 도달, 분할",
+                EXIT_BREAKEVEN: f"1차 목표 {self._target(p):,}원 도달 후 매수가 {p['entry_price']:,}원 이하", EXIT_FORCE: "지시서 즉시 청산", EXIT_PARTIAL: "지시서 분할 청산",
+                EXIT_ATR: f"고점 {p['peak']:,}원 - {scen.get('atr_trailing_mult', 0):g}×ATR14", EXIT_MA5: "15:10 현재가가 5일선 아래",
+                EXIT_CLIMAX: f"당일 거래대금/시총 {scen.get('climax_turnover_ratio', 0):g} 이상, +15% 이상", EXIT_WICK: f"저항선 근접 후 고가 대비 -{scen.get('upper_wick_drop_pct', 0):g}%",
+                EXIT_INDEX: "지수 대용 ETF 급락, 수익권 정리", EXIT_DEAD: f"{scen.get('dead_momentum_days', 0):g}거래일 고점 미돌파·거래량 감소",
                 EXIT_TRAIL: f"고점 {p['peak']:,}원 대비 -{p['trail_pct']:g}%", EXIT_FLASH: f"{p['flash_window']}초 안에 -{p['flash_pct']:g}%",
                 EXIT_LEADER: f"대장주 {p['leader_code']} 고점 대비 -{p['leader_pct']:g}%", EXIT_TIME: f"보유 기한 {p['time_stop_at'][:16].replace('T', ' ')}"}.get(reason, reason)
         return (f"매도 근거: {EXIT_LABEL.get(reason, reason)} ({rule}) | 매수가 {p['entry_price']:,}원 → 매도가 {price:,}원 · {qty}주 "
@@ -528,6 +798,20 @@ def _wait_basis(plan_json, directive_id):
     return f"[지시서 {directive_id} · {plan.get('rank') or '-'}순위] {plan.get('reason') or '지시서에 사유 없음'}"
 
 
+def _v2_cells(r):
+    """The exit plan of one open position as the ledger mirror shows it (works on a file without the newer columns)."""
+    target = int(r.get("tp1_price") or 0) or -(-r["entry_price"] * (10000 + int(round(r["tp_pct"] * 100))) // 10000)
+    try:
+        scen = json.loads(r.get("scen_json") or "{}")
+        pending = json.loads(r.get("pending_exit") or "{}")
+    except ValueError:
+        scen, pending = {}, {}
+    return {"avg_entry_price": r["entry_price"], "tp1_price": target, "stop_loss_price": r["stop_price"], "tp1_reached": bool(r.get("tp1_reached")),
+            "scenarios": {**{"trailing_pct": r["trail_pct"], "flash_drop_pct": r["flash_pct"], "flash_window_sec": r["flash_window"], "leader_code": r["leader_code"],
+                             "leader_exit_pct": r["leader_pct"], "hard_breakeven_after_tp1": True, "time_stop_at": r["time_stop_at"]}, **scen},
+            "pending_exit": pending}
+
+
 def _post_sale(pos):
     """The post-sale cells of the history screen for one SELL row."""
     peak = int(pos.get("post_peak") or 0)
@@ -566,7 +850,8 @@ def _build(cx):
         positions.append({"position_id": r["id"], "code": r["code"], "name": r["name"] or r["code"], "qty": r["qty_open"], "entry_price": r["entry_price"], "buy_amount": cost_open, "mark": mark,
                           "last_price": mark, "unrealized_pnl": unreal, "unrealized_pct": (unreal / cost_open * 100.0) if cost_open else 0.0, "stop_price": r["stop_price"], "peak": r["peak"],
                           "partial_done": bool(r["partial_done"]), "time_stop_at": r["time_stop_at"], "leader_code": r["leader_code"], "opened_at": r["opened_at"], "buy_at": r["opened_at"],
-                          "status": "OPEN", "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t), "directive_id": r["directive_id"]})
+                          "status": "OPEN", "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t), "directive_id": r["directive_id"],
+                          **_v2_cells(dict(r))})
     for r in cx.execute("SELECT * FROM news_queue WHERE status='WAITING' ORDER BY id"):
         t = r["tier"]
         tiers[t]["pending"] += 1
@@ -584,12 +869,17 @@ def _build(cx):
                       "basis": row.get("basis") or "", "verified_trade_basis": row.get("basis") or "", "entry_price": pos.get("entry_price"), "buy_price": pos.get("entry_price")})
         if r["side"] == "SELL":
             execs[-1].update(_post_sale(pos))
+    updates = []
+    try:
+        updates = [dict(r) for r in cx.execute("SELECT directive_id,code,action,result,detail,reason,at FROM news_position_updates ORDER BY id DESC LIMIT 50")]
+    except sqlite3.Error:                                       # a file written before schema 2
+        pass
     unreal_total = sum(p["unrealized_pnl"] for p in positions)
     invested = sum(p["buy_amount"] for p in positions)
     reserved = sum(p["reserved"] for p in pending)
     slots = {p["code"] for p in positions} | {p["code"] for p in pending}
     return {"positions": positions, "pending": pending, "executions": execs, "realized_pnl": realized_total, "unrealized_pnl": unreal_total, "total_pnl": realized_total + unreal_total,
-            "accounts": [{"tf": "news", "seed": G.SEED_KRW, "cash": G.SEED_KRW + realized_total - invested, "reserved": reserved}],
+            "position_updates": updates, "accounts": [{"tf": "news", "seed": G.SEED_KRW, "cash": G.SEED_KRW + realized_total - invested, "reserved": reserved}],
             "news": {"tiers": tiers, "slots_used": len(slots), "slots_max": G.MAX_SLOTS, "seed_krw": G.SEED_KRW, "paper_only": True, "last_read": _last_read(cx)},
             "load_diagnostic": {"stage": "OK", "source": VERSION}}
 

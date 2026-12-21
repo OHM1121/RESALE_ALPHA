@@ -1,8 +1,9 @@
 """0.3.33 (owner 2026-12-18): 뉴스매매 runs in the engine - directive folder read 07:30-08:10 (0.3.38), live Kiwoom quotes into the queue / exit bridge. PAPER only.
 
 What it does (one daemon thread, started with the stock runner's market workers):
-* DIRECTIVES: on weekdays from 07:30 KST (0.3.38, owner: 07:30 .. 08:10 every 10 min) the GEM channel folder is scanned with `news_directive_loader.scan_folder` (the loader's own ledger makes every directive
-  count once), then every RESCAN_SECONDS until the 08:10 read ONLY while no valid directive for today has been read (0.3.38: one a day; a late one is still read). Accepted, tradable results go to `NewsBridge.enqueue`.
+* DIRECTIVES (0.3.43, GEM news v2, owner 12-21): on KRX trading days the channel folder and Drive are read every 10 minutes inside nine 30-minute windows
+  (07:00, 09:00, 10:00, 11:00, 12:00, 14:00, 15:00, 17:00 and 19:30 onwards); outside them there is no automatic read. The screen's '지시서 지금 읽기' button
+  (rescan.request) reads at once at any hour of any day. Every directive counts once (the loader's own ledger); accepted ones go to `NewsBridge.enqueue`.
   Folder: environment ARTITRADE_NEWS_DIRECTIVE_DIR, else DEFAULT_DIR (CH_GEM_AG: the directives are named FROM-GEM_TO-AG). A missing folder is a status line, never an error.
 * QUOTES, 09:00 ~ 15:30 only, only for codes the bridge needs (waiting rows, open positions, their leader stocks):
   - a FRESH Kiwoom real-time trade (0B) already received for the code (`runner._v066_quote_by_venue`, <= LIVE_MAX_AGE seconds) is used first;
@@ -12,6 +13,8 @@ What it does (one daemon thread, started with the stock runner's market workers)
     guard then refuses the entry (fail closed) and writes why - nothing is guessed.
   0.3.41: ONLY inquiries of the vendor core's allow list are used (ka10004 / ka10007 / ka10100 are refused by the core: 0.3.40 read no quote at all). There is
   no order book on that list, so the last trade price stands for the first ask: a waiting buy fills when a trade is at or below its limit.
+  The same chart read gives the daily bars (ATR14, 5-day average, prior high, volume) and ka10099 the listed shares (market cap = shares x price).
+  MARKET GUARD: KODEX 200 and KODEX 코스닥150 (index proxies) are read every 30 s; while either is unread or older than 120 s nothing is bought.
   Then `process_queue(now, quotes, status)`, `on_tick(code, price, now, bid1)` for every open position and `check_time(now)`.
 * No order is real: the bridge's PaperSender only. No other strategy's ledger, wallet or vendor file is touched.
 Known limit: without a WebSocket slot, a code gets a new price every 2 x (number of codes) seconds, so the 60-second flash-drop exit reacts later than on a streamed code. Kill switch: ARTITRADE_DISABLE_NEWS_RUNNER=1.
@@ -24,13 +27,16 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "NEWS_RUNNER_V0333"
+VERSION = "NEWS_RUNNER_V0343"
 KST = dt.timezone(dt.timedelta(hours=9))
 DEFAULT_DIR = r"G:\내 드라이브\ARTITRADE_LIVE\NEWS_TRADING_EXCHANGE\01_OPEN\CH_GEM_AG"
-SCAN_FROM = dt.time(7, 30)                   # 0.3.38 (owner): 07:30, 07:40, 07:50, 08:00, 08:10
-SCAN_UNTIL = dt.time(8, 11)                  # the 08:10 read is the last one of the day
-RESCAN_SECONDS = 600.0
-FOLDER_FROM, FOLDER_UNTIL, FOLDER_SECONDS = dt.time(7, 30), dt.time(15, 30), 3600.0   # owner 12-21: hourly by default; the screen's '지시서 지금 읽기' button reads at once
+# 0.3.43 (GEM news v2): nine 30-minute windows on a trading day, one read every 10 minutes inside each (start, +10, +20, +30)
+SCAN_WINDOWS = ((7, 0), (9, 0), (10, 0), (11, 0), (12, 0), (14, 0), (15, 0), (17, 0), (19, 30))
+SCAN_STEP_MINUTES, SCAN_WINDOW_MINUTES = 10, 30
+INDEX_CODES = ("069500", "229200")           # KODEX 200, KODEX 코스닥150: stand-ins for KOSPI / KOSDAQ (no index inquiry on the core's allow list)
+INDEX_EVERY_SECONDS = 30.0
+INDEX_STALE_SECONDS = 120.0
+DAILY_BARS = 30
 TRACK_EVERY = 5                              # every 5th pass asks the price of one fully sold stock (post-sale high)
 QUOTE_FROM = dt.time(9, 0)
 QUOTE_UNTIL = dt.time(15, 30)
@@ -43,7 +49,7 @@ STATUS_MARKETS = ("0", "10", "8")            # KOSPI, KOSDAQ, ETF
 STATUS_RETRY_SECONDS = 60.0
 BAD_WARNING = {"2": "정리매매", "3": "단기과열", "4": "투자위험", "5": "투자경고"}
 
-_STATE = {"thread": None, "installed": False, "last_scan": 0.0, "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
+_STATE = {"thread": None, "installed": False, "last_slot": "", "scan_day": "", "scans": 0, "accepted": 0, "queued": 0, "inquiries": 0, "errors": 0,
           "last_error": "", "folder_status": "", "codes": 0, "bridge_error": "", "drive_status": "", "got_day": ""}
 _LOCK = threading.Lock()
 
@@ -63,14 +69,35 @@ def directive_dir():
     return Path(os.environ.get("ARTITRADE_NEWS_DIRECTIVE_DIR") or DEFAULT_DIR)
 
 
-def scan_due(now, last_scan_mono, scan_day, mono):
-    """True when the folder should be read now: weekday, 07:30 .. 08:10, first time today or RESCAN_SECONDS after the last read."""
-    t = now.astimezone(KST)
-    if t.weekday() >= 5 or not (SCAN_FROM <= t.time() < SCAN_UNTIL):
+def is_trading_day(day):
+    """KRX is open: a weekday that is not in the holiday table (a year the table does not know counts every weekday)."""
+    if day.weekday() >= 5:
         return False
-    if scan_day != t.date().isoformat():
+    try:
+        from krx_session_v041 import CLOSED
+    except ImportError:
         return True
-    return mono - last_scan_mono >= RESCAN_SECONDS
+    return day.isoformat() not in CLOSED.get(day.year, ())
+
+
+def slot_of(now):
+    """'YYYY-MM-DD HH:MM' of the read slot `now` lies in, or '' outside the windows and on closed days."""
+    t = now.astimezone(KST)
+    if not is_trading_day(t.date()):
+        return ""
+    minutes = t.hour * 60 + t.minute
+    for hour, minute in SCAN_WINDOWS:
+        offset = minutes - (hour * 60 + minute)
+        if 0 <= offset <= SCAN_WINDOW_MINUTES:
+            at = minutes - offset % SCAN_STEP_MINUTES
+            return f"{t.date().isoformat()} {at // 60:02d}:{at % 60:02d}"
+    return ""
+
+
+def scan_due(now, last_slot):
+    """The slot to read now, or '' when there is none or it has been read."""
+    slot = slot_of(now)
+    return slot if slot != last_slot else ""
 
 
 def in_quote_session(now):
@@ -100,6 +127,21 @@ def parse_info(data, code, day):
     if value is not None and volume and not 0.5 <= value / (volume * price) <= 2.0:
         value = None                                        # the unit is not what it should be: unknown, never a guess
     return {"price": price, "open": open_ or None, "prev_close": base or None, "trading_value": value}
+
+
+def parse_daily(data, code, day):
+    """The same ka10081 reply -> what the schema 2 exit rules need: today's high / traded value / volume and the finished days before (newest first)."""
+    info = parse_info(data, code, day)
+    if info is None:
+        return None
+    rows = sorted((r for r in data["stk_dt_pole_chart_qry"] if isinstance(r, dict) and len(str(r.get("dt") or "")) == 8), key=lambda r: str(r["dt"]), reverse=True)
+
+    def bar(r):
+        return {"date": str(r["dt"]), "high": _abs_int(r.get("high_pric")), "low": _abs_int(r.get("low_pric")), "close": _abs_int(r.get("cur_prc")), "volume": _abs_int(r.get("trde_qty"))}
+
+    today = rows[0]
+    return {"day": day, "prev_close": info["prev_close"], "high": _abs_int(today.get("high_pric")), "value": info["trading_value"],
+            "volume": _abs_int(today.get("trde_qty")) if str(today.get("trde_qty") or "").strip() else None, "bars": [bar(r) for r in rows[1:DAILY_BARS + 1]]}
 
 
 def parse_status(data, code):
@@ -161,6 +203,7 @@ class Feeder:
         self.clock = clock or (lambda: dt.datetime.now(KST))
         self.quotes, self.status, self._next = {}, {}, 0
         self.listing, self.listed, self.retry_at = {}, set(), 0.0
+        self.daily, self.index, self.index_tried = {}, {}, {}      # daily bars per code; index proxy -> (change %, read at)
         self.day = ""
         self.passes = 0
 
@@ -173,6 +216,9 @@ class Feeder:
             self.status.clear()
             self.listing.clear()
             self.listed.clear()
+            self.daily.clear()
+            self.index.clear()
+            self.index_tried.clear()
 
     def _call(self, api, path, body, *page):
         if self.gate is not None:
@@ -222,7 +268,37 @@ class Feeder:
 
     def _info(self, code, now):
         day = now.astimezone(KST).strftime("%Y%m%d")
-        return parse_info(self._call(INFO_API, INFO_PATH, {"stk_cd": code, "base_dt": day, "upd_stkpc_tp": "1"}), code, day)
+        data = self._call(INFO_API, INFO_PATH, {"stk_cd": code, "base_dt": day, "upd_stkpc_tp": "1"})
+        daily = parse_daily(data, code, day)
+        if daily is not None:
+            self.daily[code] = daily
+        return parse_info(data, code, day)
+
+    def shares(self, code):
+        """Listed shares from the market list (0 = the list does not say)."""
+        row = self.listing.get(code)
+        return _abs_int(row.get("listCount")) if row else 0
+
+    def index_due(self, now):
+        """The index proxy whose reading is due, or ''."""
+        for code in INDEX_CODES:
+            tried = self.index_tried.get(code)
+            if tried is None or (now - tried).total_seconds() >= INDEX_EVERY_SECONDS:
+                return code
+        return ""
+
+    def read_index(self, code):
+        now = self.clock()
+        self.index_tried[code] = now
+        try:
+            info = self._info(code, now)
+            if info is not None and info["prev_close"]:
+                self.index[code] = (round((info["price"] - info["prev_close"]) * 100.0 / info["prev_close"], 2), now)
+        except Exception as exc:
+            self._failed(exc)
+
+    def index_values(self, now):
+        return {c: v for c, (v, at) in self.index.items() if (now - at).total_seconds() <= INDEX_STALE_SECONDS}
 
     def price_only(self, code):
         """One current-price inquiry (a fully sold stock: only its high is wanted)."""
@@ -259,9 +335,8 @@ class Feeder:
 
 
 def run_once(bridge, runner, feeder, now, mono):
-    """One loop pass (testable): directive scan when due, then quotes / queue / exits during the session."""
+    """One loop pass (testable): directive read when a slot or the button asks for it, then quotes / queue / exits during the session."""
     import news_directive_loader as loader
-    # 0.3.38 (owner): one directive a day - once today's valid directive has been read, the folder / Drive is not asked again today.
     manual = False
     try:
         (Path(bridge.path).parent / RESCAN_REQUEST).unlink()      # consumed first: one request = one read
@@ -269,27 +344,24 @@ def run_once(bridge, runner, feeder, now, mono):
     except OSError:
         pass
     local = now.astimezone(KST)
-    read_window = manual or (_STATE["got_day"] != local.date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono))
-    # the channel folder is read every hour 07:30-15:30 (Drive keeps the 07:30-08:10 rule); the screen's button (rescan.request) reads both at once
-    folder_only = (not read_window and local.weekday() < 5 and FOLDER_FROM <= local.time() < FOLDER_UNTIL and mono - _STATE.get("last_folder", -1e9) >= FOLDER_SECONDS)
-    if read_window or folder_only:
-        _STATE["last_folder"] = mono
-        if read_window:
-            _STATE["last_scan"], _STATE["scan_day"] = mono, local.date().isoformat()
+    due = scan_due(now, _STATE["last_slot"])
+    if manual or due:
+        if slot_of(now):
+            _STATE["last_slot"] = slot_of(now)
+        _STATE["scan_day"] = local.date().isoformat()
         folder = directive_dir()
         today = local.date()
         ledger = None
         results = []
         mirror = None
         base = Path(bridge.path).parent
-        if read_window:
-            # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
-            try:
-                import news_gdoc_reader_v0338 as gdoc
-                mirror = gdoc.sync(base, now)
-                _STATE["drive_status"] = gdoc.status()["status"]
-            except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
-                _STATE["drive_status"] = "ERROR:" + type(exc).__name__
+        # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
+        try:
+            import news_gdoc_reader_v0338 as gdoc
+            mirror = gdoc.sync(base, now)
+            _STATE["drive_status"] = gdoc.status()["status"]
+        except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
+            _STATE["drive_status"] = "ERROR:" + type(exc).__name__
         if mirror is not None and Path(mirror).is_dir():
             ledger = loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
             results += loader.scan_folder(mirror, ledger, today=today)
@@ -300,9 +372,9 @@ def run_once(bridge, runner, feeder, now, mono):
             ledger = ledger or loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
             results += loader.scan_folder(folder, ledger, today=today)
         if ledger is not None:
-            if read_window:
-                _STATE["scans"] += 1
-            for res in results:
+            _STATE["scans"] += 1
+            # oldest instruction first, whichever source it came from: a later one must be applied on top of an earlier one
+            for res in sorted(results, key=lambda r: getattr(r.directive, "directive_id", "") if r.directive else ""):
                 d = getattr(res, "directive", None)
                 if d is not None and d.date == today.isoformat() and res.status in (loader.NEW, loader.NO_TRADE, loader.DUPLICATE, loader.CONFLICT):
                     _STATE["got_day"] = today.isoformat()
@@ -334,7 +406,10 @@ def run_once(bridge, runner, feeder, now, mono):
         if live is not None:
             feeder.quotes.setdefault(code, {}).update(price=live["price"], ask1=live["price"], stamp=live["stamp"], price_at=live["stamp"])
     feeder.passes += 1
-    if tracked and (not codes or feeder.passes % TRACK_EVERY == 0):
+    index_code = feeder.index_due(now) if codes else ""
+    if index_code:
+        feeder.read_index(index_code)
+    elif tracked and (not codes or feeder.passes % TRACK_EVERY == 0):
         feeder.price_only(tracked[(feeder.passes // TRACK_EVERY) % len(tracked)])
     else:
         feeder.step(codes)
@@ -342,7 +417,12 @@ def run_once(bridge, runner, feeder, now, mono):
         q = feeder.quotes.get(code) or {}
         bridge.track_after_exit(code, q.get("price") or 0, q.get("price_at"), now)
     quotes = {c: dict(v) for c, v in feeder.quotes.items() if c in codes}
-    bridge.process_queue(now, quotes, dict(feeder.status))
+    for code in codes:
+        if code in feeder.daily:
+            bridge.set_market(code, feeder.daily[code], feeder.shares(code))
+    index = feeder.index_values(now)
+    bridge.set_index(index, now)
+    bridge.process_queue(now, quotes, dict(feeder.status), market={"required": True, "index_pct": index})
     for code, q in quotes.items():
         if q.get("price"):
             bridge.on_tick(code, q["price"], now, q.get("bid1"))

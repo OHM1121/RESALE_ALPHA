@@ -272,7 +272,7 @@ def extract_json(text):
                         obj = json.loads(t[s:j + 1])
                     except ValueError:
                         obj = None
-                    if isinstance(obj, dict) and ("decision" in obj or "orders" in obj or "tier" in obj):
+                    if isinstance(obj, dict) and ("decision" in obj or "orders" in obj or "tier" in obj or "position_updates" in obj):
                         if best is None or j + 1 - s > best[0]:
                             best = (j + 1 - s, obj)
                     break
