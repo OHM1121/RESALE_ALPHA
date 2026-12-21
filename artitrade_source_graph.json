@@ -4263,6 +4263,11 @@
     {
       "from": "overlay:news_execution_bridge",
       "kind": "import_or_dynamic_import",
+      "to": "overlay:news_five_axis_pricer"
+    },
+    {
+      "from": "overlay:news_execution_bridge",
+      "kind": "import_or_dynamic_import",
       "to": "overlay:news_risk_guard"
     },
     {
@@ -4274,6 +4279,11 @@
       "from": "overlay:news_execution_bridge",
       "kind": "import_or_dynamic_import",
       "to": "overlay:post_exit_high_v053"
+    },
+    {
+      "from": "overlay:news_five_axis_pricer",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:news_risk_guard"
     },
     {
       "from": "overlay:news_runner_v0333",
@@ -11073,6 +11083,7 @@
       ],
       "defined_functions": [
         "__init__",
+        "_alert",
         "_already_filled",
         "_apply_one",
         "_build",
@@ -11128,7 +11139,9 @@
         "collections",
         "datetime",
         "json",
+        "logging",
         "news_directive_loader",
+        "news_five_axis_pricer",
         "news_risk_guard",
         "news_scenarios_v2",
         "pathlib",
@@ -11141,7 +11154,37 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "9d4654fb04bd19ee71e4954dc20033dc233974eb1fab5a75888d3df95f43a315"
+      "sha256": "bdde3f42ae29b14b485e756f3b6ad53d460181e0ebeaebe5fe1c9c23a52fe81c"
+    },
+    {
+      "defined_classes": [],
+      "defined_functions": [
+        "_tick_down",
+        "anchor_candle",
+        "atr",
+        "catalyst_gate",
+        "core_zones",
+        "flow_average",
+        "mechanical_stop_warning",
+        "price_plan",
+        "rsi",
+        "stop_gap_warning",
+        "swing_pivots",
+        "volume_profile",
+        "vwap_since"
+      ],
+      "dynamic_imports": [],
+      "id": "overlay:news_five_axis_pricer",
+      "imports": [
+        "__future__",
+        "math",
+        "news_risk_guard"
+      ],
+      "monkeypatches": [],
+      "name": "ARTITRADE_ANDROID/app/src/main/python/news_five_axis_pricer.py",
+      "origin": "overlay",
+      "parse_status": "OK",
+      "sha256": "b7ba3f33bed90c6f04d1649abd3c9f7fcf581d3d92c7a25534f11f27516b638c"
     },
     {
       "defined_classes": [
@@ -18174,7 +18217,7 @@
   "summary": {
     "java_files": 67,
     "native_python_files": 72,
-    "overlay_python_files": 223,
-    "total_nodes": 362
+    "overlay_python_files": 224,
+    "total_nodes": 363
   }
 }
