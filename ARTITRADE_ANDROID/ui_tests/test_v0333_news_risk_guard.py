@@ -216,7 +216,24 @@ class Gap(unittest.TestCase):
     def test_over_7_percent_is_blocked(self):
         r = G.evaluate(order(limit_price=10_710, qty=10), ctx(ask1=10_710, prev=10_000))
         self.assertIn(G.R_GAP, r.reasons)
-        self.assertFalse(r.transient)
+        self.assertTrue(r.transient)                      # a pullback order waits until the price is under the line
+
+    def test_directive_gap_limit_cannot_loosen_but_can_tighten(self):
+        r = G.evaluate(order(limit_price=10_800, qty=10, max_entry_gap_pct=15.0), ctx(ask1=10_800, prev=10_000))
+        self.assertIn(G.R_GAP, r.reasons)
+        r = G.evaluate(order(limit_price=10_400, qty=10, max_entry_gap_pct=3.0), ctx(ask1=10_400, prev=10_000))
+        self.assertIn(G.R_GAP, r.reasons)
+
+    def test_trading_value_condition(self):
+        o = order(qty=10, min_trading_value_krw=30_000_000_000)
+        c = ctx()
+        self.assertIn(G.R_VALUE_UNKNOWN, G.evaluate(o, c).reasons)          # unknown = wait
+        c["quote"]["trading_value"] = 29_999_999_999
+        r = G.evaluate(o, c)
+        self.assertEqual(r.reasons, [G.R_VALUE_LOW])
+        self.assertTrue(r.transient)
+        c["quote"]["trading_value"] = 30_000_000_000
+        self.assertTrue(G.evaluate(o, c).allowed)
 
     def test_cheap_limit_does_not_hide_a_market_already_over_7(self):
         r = G.evaluate(order(limit_price=10_500, qty=10), ctx(ask1=10_500, prev=10_000, price=10_800))

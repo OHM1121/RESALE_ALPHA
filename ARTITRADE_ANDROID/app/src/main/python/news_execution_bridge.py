@@ -167,7 +167,8 @@ class NewsBridge:
         return {"stop_loss_price": o.get("stop_loss_price", 0), "stop_loss_pct": o.get("stop_loss_pct", 0.0), "take_profit_pct": o.get("take_profit_pct") or DEFAULT_TP_PCT,
                 "trailing_pct": o.get("trailing_pct") or DEFAULT_TRAIL_PCT, "flash_drop_pct": o.get("flash_drop_pct") or DEFAULT_FLASH_PCT,
                 "flash_window_sec": o.get("flash_window_sec") or DEFAULT_FLASH_WINDOW, "time_stop_at": o.get("time_stop_at") or "", "time_stop_days": o.get("time_stop_days", -1.0),
-                "leader_code": o.get("leader_code") or "", "leader_exit_pct": o.get("leader_exit_pct") or DEFAULT_LEADER_PCT, "etf": bool(o.get("etf"))}
+                "leader_code": o.get("leader_code") or "", "leader_exit_pct": o.get("leader_exit_pct") or DEFAULT_LEADER_PCT, "etf": bool(o.get("etf")),
+                "min_trading_value_krw": o.get("min_trading_value_krw", 0), "max_entry_gap_pct": o.get("max_entry_gap_pct", 0.0)}
 
     def enqueue(self, result, now=None):
         """Register the orders of one accepted TRADE directive as buy-wait rows. Idempotent (client id = directive id + code). Returns one dict per order:
@@ -210,7 +211,7 @@ class NewsBridge:
             self.queue.pop(q["id"], None)
 
     def process_queue(self, now, quotes, status):
-        """One pass over the waiting rows. quotes: code -> {ask1, ask1_qty, bid1, open, prev_close, price, stamp}; status: code -> {halted, administrative, warning, etf}.
+        """One pass over the waiting rows. quotes: code -> {ask1, ask1_qty, bid1, open, prev_close, price, trading_value, stamp}; status: code -> {halted, administrative, warning, etf}.
         Returns [(code, action, text)] with action FILLED | WAIT | CANCELED | EXPIRED."""
         now = now.astimezone(KST)
         acts = []
@@ -222,7 +223,8 @@ class NewsBridge:
                     continue
                 plan = json.loads(q["plan_json"])
                 order = {"code": q["code"], "tier": q["tier"], "side": "BUY", "limit_price": q["limit_price"], "qty": q["qty"], "budget_krw": q["budget_krw"], "prev_close": q["prev_close"],
-                         "stop_loss_price": plan["stop_loss_price"], "stop_loss_pct": plan["stop_loss_pct"]}
+                         "stop_loss_price": plan["stop_loss_price"], "stop_loss_pct": plan["stop_loss_pct"],
+                         "min_trading_value_krw": plan.get("min_trading_value_krw", 0), "max_entry_gap_pct": plan.get("max_entry_gap_pct", 0.0)}
                 held, pend = self._held_pending(exclude_queue_id=q["id"])
                 quote = dict(quotes.get(q["code"]) or {})
                 if not quote.get("prev_close") and q["prev_close"]:

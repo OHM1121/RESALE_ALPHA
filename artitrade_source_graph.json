@@ -10711,7 +10711,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "99007fe6220be0a13250646854d87a16508f11a877ce70ae7c743c42f7a89d8f"
+      "sha256": "dc3b656fa6b209f1eef488d56d54a606de09e3d6fe8333e2e5f40cd66c0a7c9f"
     },
     {
       "defined_classes": [
@@ -10767,13 +10767,14 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6c59b2010d091cd7f50b8e112669f8461c42c1e3737d4da89b3c9e637271b8dc"
+      "sha256": "200c6884c63e397bffe759f0668ae36329125c988656d4cb2777730af915b3c8"
     },
     {
       "defined_classes": [
         "GuardResult"
       ],
       "defined_functions": [
+        "_field",
         "_num",
         "committed_krw",
         "estimated_loss_krw",
@@ -10802,7 +10803,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "058fa8abb4d15f72cfb10c226b2bd8950807b8d386da2af3914c90120dd05813"
+      "sha256": "7e3d4fbe13be6bc592ed8a999bdddfeb714c6c5d5ed9ea41ad07d1d35f88f5da"
     },
     {
       "defined_classes": [],

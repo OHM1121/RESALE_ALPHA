@@ -128,12 +128,14 @@ class Entry(Base):
         p = next(iter(self.br.positions.values()))
         self.assertEqual((p["entry_price"], p["qty_open"], p["cost"], p["stop_price"]), (69900, 10, 699000, 68600))
 
-    def test_gap_over_7_percent_cancels(self):
+    def test_gap_over_7_percent_waits_and_fills_after_pullback(self):
         self.br.enqueue(result([order(limit_price=74000)]), at(9, 30))
         acts = self.br.process_queue(at(9, 30), {"005930": quote(ask1=74000, prev=69000, t=at(9, 30))}, {"005930": CLEAN})
-        self.assertEqual(acts[0][1], "CANCELED")
+        self.assertEqual(acts[0][1], "WAIT")
         self.assertIn(G.R_GAP, acts[0][2])
-        self.assertEqual(len(self.br.queue), 0)
+        self.assertEqual(len(self.br.queue), 1)
+        acts = self.br.process_queue(at(9, 40), {"005930": quote(ask1=73800, prev=69000, t=at(9, 40))}, {"005930": CLEAN})
+        self.assertEqual(acts[0][1], "FILLED")
 
     def test_halted_cancels(self):
         self.br.enqueue(result([order()]), at(9, 30))

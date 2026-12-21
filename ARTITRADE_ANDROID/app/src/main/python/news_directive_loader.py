@@ -36,7 +36,8 @@ SCHEMA_VERSION = 1
 SCHEMA_DOC = {
     "directive": ["date (YYYY-MM-DD)", "tier (DAILY|WEEKLY|MONTHLY or 데일리|주간|월간)", "decision (TRADE|NO_TRADE)", "no_trade_reason", "directive_id (optional)", "orders[]", "schema_version (optional)"],
     "order": ["code (6 chars)", "name", "side (BUY)", "limit_price (won, > 0)", "qty or budget_krw", "stop_loss_price or stop_loss_pct", "prev_close", "take_profit_pct",
-              "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at (ISO) or time_stop_days", "leader_code", "leader_exit_pct", "valid_until (ISO)", "reason"],
+              "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at (ISO) or time_stop_days", "leader_code", "leader_exit_pct", "valid_until (ISO)", "reason",
+              "min_trading_value_krw (won traded today, entry waits below it)", "max_entry_gap_pct (can only tighten the hard 7 %)"],
 }
 FILE_RE = re.compile(r"^(?P<date>\d{8})_(?P<seq>\d{3,4})_FROM-(?P<src>[A-Z]+)_TO-(?P<dst>[A-Z]+)(?:_(?P<status>PENDING|URGENT))?_(?P<topic>.+)\.(?P<ext>json|md|txt|gdoc)$", re.I)
 CODE_RE = re.compile(r"^[0-9]{4}[0-9A-Z]{2}$")
@@ -89,6 +90,8 @@ class Order:
     leader_exit_pct: float = 0.0
     valid_until: str = ""
     reason: str = ""
+    min_trading_value_krw: int = 0
+    max_entry_gap_pct: float = 0.0
     extra: dict = field(default_factory=dict)
 
     def to_dict(self):
@@ -255,7 +258,8 @@ def validate_order(raw, idx):
         except ValueError:
             errs.append(f"{tag}.time_stop_days: not a number")
     known = {"code", "symbol", "name", "side", "limit_price", "price", "qty", "quantity", "budget_krw", "budget", "stop_loss_price", "stop_loss_pct", "prev_close",
-             "take_profit_pct", "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at", "time_stop_days", "leader_code", "leader_exit_pct", "valid_until", "reason"}
+             "take_profit_pct", "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at", "time_stop_days", "leader_code", "leader_exit_pct", "valid_until", "reason",
+             "min_trading_value_krw", "max_entry_gap_pct"}
     leader = str(raw.get("leader_code") or "").strip().upper()
     if leader and not CODE_RE.match(leader):
         errs.append(f"{tag}.leader_code: not a 6-character KRX code")
@@ -267,6 +271,8 @@ def validate_order(raw, idx):
               flash_window_sec=_int(raw.get("flash_window_sec"), f"{tag}.flash_window_sec", errs, minimum=1), time_stop_at=_iso(raw.get("time_stop_at"), f"{tag}.time_stop_at", errs),
               time_stop_days=tsd_f, leader_code=leader, leader_exit_pct=_pct(raw.get("leader_exit_pct"), f"{tag}.leader_exit_pct", errs, hi=50.0),
               valid_until=_iso(raw.get("valid_until"), f"{tag}.valid_until", errs), reason=str(raw.get("reason") or "")[:200],
+              min_trading_value_krw=_int(raw.get("min_trading_value_krw"), f"{tag}.min_trading_value_krw", errs, minimum=1),
+              max_entry_gap_pct=_pct(raw.get("max_entry_gap_pct"), f"{tag}.max_entry_gap_pct", errs, hi=30.0),
               extra={k: v for k, v in raw.items() if k not in known})
     if errs:
         return None, errs

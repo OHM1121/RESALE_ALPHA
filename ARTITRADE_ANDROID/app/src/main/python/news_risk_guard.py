@@ -54,6 +54,8 @@ R_LATE = "AFTER_1520_CLOSING_AUCTION"
 R_NO_QUOTE = "NO_QUOTE"
 R_NO_PREV = "NO_PREVIOUS_CLOSE"
 R_GAP = "GAP_UP_OVER_7PCT"
+R_VALUE_UNKNOWN = "TRADING_VALUE_UNKNOWN"
+R_VALUE_LOW = "TRADING_VALUE_TOO_LOW"
 R_NO_STOP = "NO_STOP_LOSS"
 R_LOSS = "MAX_LOSS_PER_STOCK"
 R_ASK_ABOVE = "ASK1_ABOVE_LIMIT"
@@ -61,7 +63,8 @@ R_ASK_QTY = "ASK1_QTY_TOO_SMALL"
 R_TICK = "PRICE_BELOW_ONE_TICK"
 
 # reasons that can clear later in the same session (the order stays waiting); every other reason cancels the order
-TRANSIENT = frozenset({R_EARLY, R_QUOTE_EARLY, R_NO_QUOTE, R_ASK_ABOVE, R_ASK_QTY, R_STATUS_UNKNOWN, R_NO_PREV, R_SLOTS, R_SEED})
+TRANSIENT = frozenset({R_EARLY, R_QUOTE_EARLY, R_NO_QUOTE, R_ASK_ABOVE, R_ASK_QTY, R_STATUS_UNKNOWN, R_NO_PREV, R_SLOTS, R_SEED,
+                       R_GAP, R_VALUE_UNKNOWN, R_VALUE_LOW})     # a pullback order waits below the gap line / for the traded value until valid_until
 
 
 # ---------------------------------------------------------------- KRX tick size
@@ -161,6 +164,11 @@ def _num(v, default=0):
         return default
 
 
+def _field(order, key):
+    v = order.get(key)
+    return v if v not in (None, "") else (order.get("extra") or {}).get(key)
+
+
 def slots_used(held, pending):
     """Distinct stocks held or waiting (all three tiers together)."""
     return {str(x.get("code")) for x in list(held) + list(pending) if x.get("code")}
@@ -179,7 +187,7 @@ def committed_krw(held, pending):
 def evaluate(order, ctx):
     """order: dict (Order.to_dict() shape + `tier`). ctx keys:
          now (aware datetime), held [{code,cost}], pending [{code,reserved}] (the order itself excluded), status {code,halted,administrative,warning,etf},
-         quote {ask1, ask1_qty, bid1, open, prev_close, price, stamp (aware datetime)}, loss_pct (optional, clamped).
+         quote {ask1, ask1_qty, bid1, open, prev_close, price, trading_value (won, today), stamp (aware datetime)}, loss_pct (optional, clamped).
     The result carries every reason found (not only the first), so the wait row can say all of them."""
     why = []
     notes = []
@@ -247,15 +255,29 @@ def evaluate(order, ctx):
     # --- gap-up chase ban (integer arithmetic: exactly +7.00 % passes)
     prev = int(_num(quote.get("prev_close", order.get("prev_close"))))
     gap_pct = float("nan")
+    asked = _num(_field(order, "max_entry_gap_pct"))
+    gap_limit = min(GAP_UP_LIMIT_PCT, asked) if asked > 0 else GAP_UP_LIMIT_PCT      # a directive may tighten the line, never loosen it
+    gap_bp = int(round(gap_limit * 100))
+    if asked > GAP_UP_LIMIT_PCT:
+        notes.append(f"directive gap limit {asked:g}% is held at the hard {GAP_UP_LIMIT_PCT:g}%")
     if prev <= 0:
         why.append(R_NO_PREV)
     elif price > 0:
         gap_pct = (price - prev) * 100.0 / prev
-        if (price - prev) * 10000 > int(GAP_UP_LIMIT_PCT * 100) * prev:
+        if (price - prev) * 10000 > gap_bp * prev:
             why.append(R_GAP)
     ref_for_gap = int(_num(quote.get("price")))
-    if prev > 0 and ref_for_gap > 0 and (ref_for_gap - prev) * 10000 > int(GAP_UP_LIMIT_PCT * 100) * prev and R_GAP not in why:
-        why.append(R_GAP)                       # the market itself already trades above +7 %: no chase even when the limit is low
+    if prev > 0 and ref_for_gap > 0 and (ref_for_gap - prev) * 10000 > gap_bp * prev and R_GAP not in why:
+        why.append(R_GAP)                       # the market itself already trades above the line: no chase even when the limit is low
+
+    # --- traded value of the day (only when the directive asks for it; unknown = wait)
+    need = int(_num(_field(order, "min_trading_value_krw")))
+    if need > 0:
+        traded = _num(quote.get("trading_value"), -1)
+        if traded < 0:
+            why.append(R_VALUE_UNKNOWN)
+        elif traded < need:
+            why.append(R_VALUE_LOW)
 
     # --- quantity
     qty = int(_num(order.get("qty")))
