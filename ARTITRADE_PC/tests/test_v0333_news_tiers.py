@@ -113,7 +113,43 @@ class Pure(unittest.TestCase):
         row = M.calc_stats(self.rec, "stock", "news").pending[0]
         self.assertNotIn("NO_QUOTE", M.wait_reason(row))
         sell = next(r for r in M.calc_stats(self.rec, "stock", "news").executions if r["side"] == "SELL")
-        self.assertEqual(M.trade_reason(sell, "매도"), "손절")
+        self.assertIn("매도 근거: 손절", M.trade_reason(sell, "매도"))
+
+    def test_basis_and_post_sale_high_reach_the_screens(self):
+        from artitrade_pc.ui import history_core as H
+        rows = M.calc_stats(self.rec, "stock", "news").executions
+        buy = next(r for r in rows if r["side"] == "BUY")
+        sell = next(r for r in rows if r["side"] == "SELL")
+        for text in ("매수 근거", "원"):
+            self.assertIn(text, H.trade_reason_of(buy, "매수"))
+            self.assertIn(text, M.trade_reason(buy, "매수"))
+        self.assertIn("매도 근거: 손절", H.trade_reason_of(sell, "매도"))
+        e = H.news_evidence({**sell, "post_sale_peak": 72000, "post_sale_state": "추적 중", "post_sale_peak_pct_from_buy": 2.857}, None)
+        self.assertEqual((e["post_sale_peak"], e["post_sale_state"]), (72000, "추적 중"))
+        self.assertEqual(H.news_evidence({"strategy": "gmo", "post_sale_peak": 1}, {"x": 1}), {"x": 1})
+
+    def test_read_now_button_writes_the_request_the_engine_consumes(self):
+        import os, tempfile
+        from pathlib import Path
+        from PySide6 import QtWidgets
+        from artitrade_pc import paths, news_view as NV
+        from artitrade_pc.ui.news_tier_bar import TierFilterBar
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        old = os.environ.get("ARTITRADE_PC_HOME")
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["ARTITRADE_PC_HOME"] = d
+            try:
+                bar = TierFilterBar()
+                bar.set_present(True, NV.last_read_text({"stock": {"news": {"ledger": {"news": {"last_read": {"at": "2026-12-21T12:05:00+09:00", "new": 1}}}}}}))
+                self.assertEqual(bar.info.text(), "마지막 읽기 12:05 · 새 지시서 1건")
+                bar.read_btn.click()
+                self.assertTrue((paths.ledger_dir() / "stock" / "news" / "rescan.request").is_file())
+                self.assertFalse(bar.read_btn.isEnabled())
+                self.assertEqual(Path(paths.data_root()), Path(d))
+                bar.deleteLater()
+            finally:
+                if old is None: os.environ.pop("ARTITRADE_PC_HOME", None)
+                else: os.environ["ARTITRADE_PC_HOME"] = old
 
     def test_existing_strategies_unchanged(self):
         base = demo_records.build()

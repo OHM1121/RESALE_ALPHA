@@ -19,6 +19,7 @@ REASON_KO = {
     "STATUS_UNKNOWN": "종목 상태(거래정지·관리종목) 확인 대기", "SLOT_LIMIT_5": "5슬롯 가득 참", "SEED_LIMIT_2000000": "시드 2,000,000원 한도 초과",
     "GAP_UP_OVER_LIMIT": "전일 대비 갭상승 한도 초과 (추격 금지, 내려오면 진입)", "GAP_UP_OVER_7PCT": "전일 대비 +7% 초과 갭상승 (이전 규칙)",
     "DAILY_DIRECTIVE_NOT_TODAY": "데일리 지시서 날짜가 오늘이 아님", "SUPERSEDED_BY_NEWER_DIRECTIVE": "새 지시서로 대체됨",
+    "PRIORITY_BELOW_2": "3순위 이하 (1·2순위만 매수)", "DIRECTIVE_OLDER_THAN_7_DAYS": "7일 지난 지시서",
     "TRADING_VALUE_UNKNOWN": "당일 거래대금 확인 대기", "TRADING_VALUE_TOO_LOW": "당일 거래대금 기준 미달", "TRADING_HALTED": "거래정지 종목", "ADMINISTRATIVE_ISSUE": "관리종목", "INVESTMENT_WARNING_OR_RISK": "투자경고·위험 종목",
     "MAX_LOSS_PER_STOCK": "1종목 최대 손실 한도 초과", "NO_STOP_LOSS": "손절가 없음", "CODE_ALREADY_HELD_OR_WAITING": "이미 보유·대기 중인 종목", "INVALID_CODE": "종목코드 오류",
     "VALID_UNTIL_PASSED": "유효시간 지남", "WAITING_FOR_ENTRY_CONDITIONS": "진입 조건 대기",
@@ -65,6 +66,15 @@ def explain_reason(text):
 def news_ledger(rec):
     l = (((rec or {}).get("stock") or {}).get("news") or {}).get("ledger")
     return l if isinstance(l, dict) else {}
+
+
+def last_read_text(rec):
+    """'마지막 읽기 12:05 · 새 지시서 0건' from the engine's news ledger ('' before the first read)."""
+    r = ((news_ledger(rec).get("news") or {}).get("last_read")) or {}
+    at = str(r.get("at") or "")
+    if not at: return ""
+    if r.get("folder") == "FOLDER_NOT_FOUND": return f"마지막 읽기 {at[11:16]} · 지시서 폴더를 찾지 못함"
+    return f"마지막 읽기 {at[11:16]} · 새 지시서 {int(r.get('new') or 0)}건"
 
 
 def news_present(rec):

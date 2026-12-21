@@ -42,7 +42,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.br = B.NewsBridge(self.root)
+        self.br = B.NewsBridge(self.root, max_priority=99)
 
     def tearDown(self):
         try:
@@ -148,10 +148,12 @@ class Entry(Base):
         self.assertEqual(acts[0][1], "WAIT")
         self.assertEqual(len(self.br.queue), 1)
 
-    def test_expired_rows_are_closed(self):
-        self.br.enqueue(result([order()]), at(8, 30))
-        acts = self.br.process_queue(at(15, 20), {"005930": quote(t=at(15, 20))}, {"005930": CLEAN})
-        self.assertEqual(acts[0][1], "EXPIRED")
+    def test_a_buy_order_has_no_time_limit(self):
+        self.br.enqueue(result([order(valid_until="2026-12-18T15:10:00+09:00")], tier="WEEKLY"), at(8, 30))
+        acts = self.br.process_queue(at(15, 25), {"005930": quote(t=at(15, 25))}, {"005930": CLEAN})
+        self.assertEqual(acts[0][1], "WAIT")            # closing auction: waits, is not closed
+        acts = self.br.process_queue(at(10, 0, day=22), {"005930": quote(t=at(10, 0, day=22))}, {"005930": CLEAN})
+        self.assertEqual(acts[0][1], "FILLED")
 
     def test_filled_twice_never(self):
         self.br.enqueue(result([order()]), at(9, 30))
@@ -242,7 +244,7 @@ class Exits(Base):
         p = self.open_position(tier="MONTHLY", seq=23)
         self.assertTrue(p["time_stop_at"].startswith("2027-01-17T15:15"))
         self.br.close()
-        self.br = B.NewsBridge(self.root)
+        self.br = B.NewsBridge(self.root, max_priority=99)
         # a directive's own time_stop_days wins over the tier default
         p2 = self.open_position("000660", tier="WEEKLY", seq=24, limit_price=20000, qty=10, time_stop_days=2, name="x")
         self.assertTrue(p2["time_stop_at"].startswith("2026-12-20T15:15"))
@@ -283,7 +285,7 @@ class Exits(Base):
 class Persistence(Base):
     def reopen(self):
         self.br.close()
-        self.br = B.NewsBridge(self.root)
+        self.br = B.NewsBridge(self.root, max_priority=99)
         return self.br.restored
 
     def test_waiting_rows_and_positions_survive_a_restart(self):
@@ -418,6 +420,55 @@ class Reissue(Base):
         self.assertEqual(len(self.br.queue), 0)
         out = self.br.enqueue(result([order()], tier="WEEKLY", seq=22), at(9, 30, day=21))
         self.assertEqual(out[0]["status"], "QUEUED")
+
+
+class OwnerRules(Base):
+    def test_only_first_and_second_choice_are_bought(self):
+        br = B.NewsBridge(self.root / "p")
+        out = br.enqueue(result([order("000660", reason="[WEEKLY 조건부] c"), order("005930", reason="[WEEKLY 1순위] a"), order("035420", reason="[WEEKLY 2순위] b")], tier="WEEKLY"), at(9, 30))
+        self.assertEqual([(x["code"], x["status"]) for x in out], [("000660", "REJECTED"), ("005930", "QUEUED"), ("035420", "QUEUED")])
+        self.assertEqual(out[0]["reasons"], ["PRIORITY_BELOW_2"])
+        out = br.enqueue(result([order("051910", qty=1), order("006400", qty=1), order("068270", qty=1)], tier="MONTHLY", seq=30), at(9, 31))        # no rank written: the place in the list
+        self.assertEqual([x["status"] for x in out], ["QUEUED", "QUEUED", "REJECTED"])
+        br.close()
+
+    def test_newer_no_trade_cancels_the_waiting_rows(self):
+        self.br.enqueue(result([order()], tier="DAILY", seq=2), at(9, 30))
+        name = "20261219_001_FROM-GEM_TO-AG_PENDING_데일리_뉴스매매_지시서.json"
+        nt = L.validate({"date": "2026-12-19", "tier": "DAILY", "decision": "NO_TRADE", "no_trade_reason": "x", "orders": []}, name)
+        self.br.enqueue(nt, at(8, 0, day=19))
+        self.assertEqual(len(self.br.queue), 0)
+
+    def test_basis_is_recorded_and_the_high_is_followed_after_the_full_sale(self):
+        p = self.open_position(reason="[WEEKLY 1순위] 눌림목", tier="WEEKLY")
+        buy = self.br._cx.execute("SELECT basis FROM news_executions WHERE side='BUY'").fetchone()[0]
+        for text in ("눌림목", "1순위", "70,000원", "10주"):
+            self.assertIn(text, buy)
+        self.br.on_tick("005930", p["stop_price"], at(10, 5))
+        sell = self.br._cx.execute("SELECT basis FROM news_executions WHERE side='SELL'").fetchone()[0]
+        for text in ("손절", "매수가 70,000원", "눌림목"):
+            self.assertIn(text, sell)
+        self.assertEqual(self.br.tracking_codes(at(10, 6)), ["005930"])
+        self.br.track_after_exit("005930", 75000, at(10, 4), at(10, 6))             # a price from before the sale does not count
+        self.br.track_after_exit("005930", 72000, at(11, 0), at(11, 0))
+        self.br.track_after_exit("005930", 71000, at(11, 5), at(11, 5))
+        self.br.close()
+        self.br = B.NewsBridge(self.root, max_priority=99)                          # restart keeps following
+        self.assertEqual(self.br.tracking_codes(at(9, 0, day=21)), ["005930"])
+        row = [e for e in B.ledger_record(self.root)["executions"] if e["side"] == "SELL"][0]
+        self.assertEqual((row["post_sale_peak"], row["entry_price"], row["post_sale_anchor_kind"]), (72000, 70000, "FULL_SALE"))
+        self.assertIn("매도 근거", row["verified_trade_basis"])
+        self.assertEqual(self.br.tracking_codes(at(9, 0, day=18) + dt.timedelta(days=60)), [])
+
+    def test_old_database_gets_the_new_columns_and_keeps_rows(self):
+        import sqlite3
+        d = self.root / "old"
+        br = B.NewsBridge(d); br.enqueue(result([order()]), at(9, 30)); br.close()
+        cx = sqlite3.connect(str(B.db_path(d))); cx.execute("ALTER TABLE news_executions DROP COLUMN basis"); cx.commit(); cx.close()
+        br = B.NewsBridge(d)
+        self.assertEqual(len(br.queue), 1)
+        self.assertIn("basis", [r[1] for r in br._cx.execute("PRAGMA table_info(news_executions)")])
+        br.close()
 
 
 if __name__ == "__main__":

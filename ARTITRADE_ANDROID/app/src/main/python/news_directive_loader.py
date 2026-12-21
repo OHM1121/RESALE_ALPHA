@@ -92,6 +92,7 @@ class Order:
     reason: str = ""
     min_trading_value_krw: int = 0
     max_entry_gap_pct: float = 0.0
+    priority: int = 0                   # 1 = first choice; 0 = not stated (the bridge then uses the place in the list)
     extra: dict = field(default_factory=dict)
 
     def to_dict(self):
@@ -221,6 +222,19 @@ def _iso(v, name, errs):
     return t.astimezone(KST).isoformat(timespec="seconds")
 
 
+def _priority(raw):
+    """priority / rank field, else 'N순위' in the reason; a '조건부' line without a number is never a first or second choice (99)."""
+    for k in ("priority", "rank"):
+        v = str(raw.get(k) or "").strip()
+        if v.isdigit() and int(v) >= 1:
+            return int(v)
+    text = str(raw.get("reason") or "")
+    m = re.search(r"(\d+)\s*순위", text)
+    if m:
+        return int(m.group(1))
+    return 99 if "조건부" in text else 0
+
+
 def validate_order(raw, idx):
     errs = []
     tag = f"orders[{idx}]"
@@ -259,7 +273,7 @@ def validate_order(raw, idx):
             errs.append(f"{tag}.time_stop_days: not a number")
     known = {"code", "symbol", "name", "side", "limit_price", "price", "qty", "quantity", "budget_krw", "budget", "stop_loss_price", "stop_loss_pct", "prev_close",
              "take_profit_pct", "trailing_pct", "flash_drop_pct", "flash_window_sec", "time_stop_at", "time_stop_days", "leader_code", "leader_exit_pct", "valid_until", "reason",
-             "min_trading_value_krw", "max_entry_gap_pct"}
+             "min_trading_value_krw", "max_entry_gap_pct", "priority", "rank"}
     leader = str(raw.get("leader_code") or "").strip().upper()
     if leader and not CODE_RE.match(leader):
         errs.append(f"{tag}.leader_code: not a 6-character KRX code")
@@ -270,7 +284,7 @@ def validate_order(raw, idx):
               trailing_pct=_pct(raw.get("trailing_pct"), f"{tag}.trailing_pct", errs, hi=50.0), flash_drop_pct=_pct(raw.get("flash_drop_pct"), f"{tag}.flash_drop_pct", errs, hi=50.0),
               flash_window_sec=_int(raw.get("flash_window_sec"), f"{tag}.flash_window_sec", errs, minimum=1), time_stop_at=_iso(raw.get("time_stop_at"), f"{tag}.time_stop_at", errs),
               time_stop_days=tsd_f, leader_code=leader, leader_exit_pct=_pct(raw.get("leader_exit_pct"), f"{tag}.leader_exit_pct", errs, hi=50.0),
-              valid_until=_iso(raw.get("valid_until"), f"{tag}.valid_until", errs), reason=str(raw.get("reason") or "")[:200],
+              valid_until=_iso(raw.get("valid_until"), f"{tag}.valid_until", errs), reason=str(raw.get("reason") or "")[:600], priority=_priority(raw),
               min_trading_value_krw=_int(raw.get("min_trading_value_krw"), f"{tag}.min_trading_value_krw", errs, minimum=1),
               max_entry_gap_pct=_pct(raw.get("max_entry_gap_pct"), f"{tag}.max_entry_gap_pct", errs, hi=30.0),
               extra={k: v for k, v in raw.items() if k not in known})

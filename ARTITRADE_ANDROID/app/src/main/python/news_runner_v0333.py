@@ -29,6 +29,8 @@ DEFAULT_DIR = r"G:\내 드라이브\ARTITRADE_LIVE\NEWS_TRADING_EXCHANGE\01_OPEN
 SCAN_FROM = dt.time(7, 30)                   # 0.3.38 (owner): 07:30, 07:40, 07:50, 08:00, 08:10
 SCAN_UNTIL = dt.time(8, 11)                  # the 08:10 read is the last one of the day
 RESCAN_SECONDS = 600.0
+FOLDER_FROM, FOLDER_UNTIL, FOLDER_SECONDS = dt.time(7, 30), dt.time(15, 30), 3600.0   # owner 12-21: hourly by default; the screen's '지시서 지금 읽기' button reads at once
+TRACK_EVERY = 5                              # every 5th pass asks the price of one fully sold stock (post-sale high)
 QUOTE_FROM = dt.time(9, 0)
 QUOTE_UNTIL = dt.time(15, 30)
 LIVE_MAX_AGE = 5.0
@@ -147,6 +149,7 @@ class Feeder:
         self.clock = clock or (lambda: dt.datetime.now(KST))
         self.quotes, self.status, self.status_day, self._turn, self._next = {}, {}, {}, {}, 0
         self.day = ""
+        self.passes = 0
 
     def roll(self, now):
         """A new day drops every quote: yesterday's traded value must never satisfy today's line."""
@@ -161,6 +164,17 @@ class Feeder:
             self.gate()
         _STATE["inquiries"] += 1
         return self.post(api, path, {"stk_cd": code})
+
+    def price_only(self, code):
+        """One current-price inquiry (a fully sold stock: only its high is wanted)."""
+        now = self.clock()
+        try:
+            info = parse_info(self._call(INFO_API, INFO_PATH, code), code)
+            if info is not None:
+                self.quotes.setdefault(code, {}).update(price=info["price"], stamp=now, price_at=now)
+        except Exception as exc:
+            _STATE["errors"] += 1
+            _STATE["last_error"] = type(exc).__name__ + ":" + str(exc)[:80]
 
     def step(self, codes):
         """One inquiry for the next code. Returns the code that was refreshed or None."""
@@ -190,7 +204,7 @@ class Feeder:
             else:
                 info = parse_info(self._call(INFO_API, INFO_PATH, code), code)
                 if info is not None:
-                    q.update(price=info["price"], stamp=now)
+                    q.update(price=info["price"], stamp=now, price_at=now)
                     if info["open"]:
                         q["open"] = info["open"]
                     if info["prev_close"]:
@@ -213,20 +227,28 @@ def run_once(bridge, runner, feeder, now, mono):
         manual = True
     except OSError:
         pass
-    if manual or (_STATE["got_day"] != now.astimezone(KST).date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono)):
-        _STATE["last_scan"], _STATE["scan_day"] = mono, now.astimezone(KST).date().isoformat()
+    local = now.astimezone(KST)
+    read_window = manual or (_STATE["got_day"] != local.date().isoformat() and scan_due(now, _STATE["last_scan"], _STATE["scan_day"], mono))
+    # the channel folder is read every hour 07:30-15:30 (Drive keeps the 07:30-08:10 rule); the screen's button (rescan.request) reads both at once
+    folder_only = (not read_window and local.weekday() < 5 and FOLDER_FROM <= local.time() < FOLDER_UNTIL and mono - _STATE.get("last_folder", -1e9) >= FOLDER_SECONDS)
+    if read_window or folder_only:
+        _STATE["last_folder"] = mono
+        if read_window:
+            _STATE["last_scan"], _STATE["scan_day"] = mono, local.date().isoformat()
         folder = directive_dir()
-        today = now.astimezone(KST).date()
+        today = local.date()
         ledger = None
         results = []
-        # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
-        try:
-            import news_gdoc_reader_v0338 as gdoc
-            mirror = gdoc.sync(Path(bridge.path).parent, now)
-            _STATE["drive_status"] = gdoc.status()["status"]
-        except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
-            mirror = None
-            _STATE["drive_status"] = "ERROR:" + type(exc).__name__
+        mirror = None
+        base = Path(bridge.path).parent
+        if read_window:
+            # 0.3.38: GEM's Google Docs are read through the Drive API into a local mirror first (a .gdoc body cannot be read from the disk).
+            try:
+                import news_gdoc_reader_v0338 as gdoc
+                mirror = gdoc.sync(base, now)
+                _STATE["drive_status"] = gdoc.status()["status"]
+            except Exception as exc:                                  # noqa: BLE001 - the channel folder scan must still run
+                _STATE["drive_status"] = "ERROR:" + type(exc).__name__
         if mirror is not None and Path(mirror).is_dir():
             ledger = loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
             results += loader.scan_folder(mirror, ledger, today=today)
@@ -237,30 +259,47 @@ def run_once(bridge, runner, feeder, now, mono):
             ledger = ledger or loader.DirectiveLedger(str(Path(bridge.path).with_name("news_directives.sqlite3")))
             results += loader.scan_folder(folder, ledger, today=today)
         if ledger is not None:
-            _STATE["scans"] += 1
+            if read_window:
+                _STATE["scans"] += 1
             for res in results:
                 d = getattr(res, "directive", None)
                 if d is not None and d.date == today.isoformat() and res.status in (loader.NEW, loader.NO_TRADE, loader.DUPLICATE, loader.CONFLICT):
                     _STATE["got_day"] = today.isoformat()
-                if getattr(res, "tradable", False) is True or (callable(getattr(res, "tradable", None)) and res.tradable()):
+                if d is None or res.status not in (loader.NEW, loader.NO_TRADE):
+                    continue
+                if res.tradable:
                     _STATE["accepted"] += 1
-                    try:
-                        bridge.enqueue(res, now)
+                try:
+                    bridge.enqueue(res, now)
+                    if res.tradable:
                         _STATE["queued"] += 1
-                    except Exception as exc:
-                        _STATE["bridge_error"] = "ENQUEUE:" + type(exc).__name__ + ":" + str(exc)[:60]
+                except Exception as exc:
+                    _STATE["bridge_error"] = "ENQUEUE:" + type(exc).__name__ + ":" + str(exc)[:60]
+        try:                                                          # the screen shows when the folder was read last and what came of it
+            bridge.set_state("last_read", {"at": local.isoformat(timespec="seconds"), "manual": manual, "folder": _STATE["folder_status"],
+                                           "new": sum(1 for r in results if r.status in (loader.NEW, loader.NO_TRADE))})
+        except Exception as exc:                                      # noqa: BLE001
+            _STATE["bridge_error"] = "STATE:" + type(exc).__name__
     if not in_quote_session(now):
         return
     feeder.roll(now)
     codes = needed_codes(bridge)
+    tracked = bridge.tracking_codes(now)
     _STATE["codes"] = len(codes)
-    if not codes:
+    if not codes and not tracked:
         return
-    for code in codes:
+    for code in set(codes) | set(tracked):
         live = live_trade(runner, code) if runner is not None else None
         if live is not None:
-            feeder.quotes.setdefault(code, {}).update(price=live["price"], stamp=live["stamp"])
-    feeder.step(codes)
+            feeder.quotes.setdefault(code, {}).update(price=live["price"], stamp=live["stamp"], price_at=live["stamp"])
+    feeder.passes += 1
+    if tracked and (not codes or feeder.passes % TRACK_EVERY == 0):
+        feeder.price_only(tracked[(feeder.passes // TRACK_EVERY) % len(tracked)])
+    else:
+        feeder.step(codes)
+    for code in tracked:
+        q = feeder.quotes.get(code) or {}
+        bridge.track_after_exit(code, q.get("price") or 0, q.get("price_at"), now)
     quotes = {c: dict(v) for c, v in feeder.quotes.items() if c in codes}
     bridge.process_queue(now, quotes, dict(feeder.status))
     for code, q in quotes.items():

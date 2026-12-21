@@ -297,6 +297,8 @@ _BUY_KEYS = ("buy_reason", "entry_reason", "buy_cause", "entry_cause", "fill_rea
 _ANY_KEYS = ("reason", "decision", "cause", "signal_reason", "purpose")
 def trade_reason(row, action):
     """tradeReasonOf: first non-empty reason field, explained in Korean; a bare BUY signal never explains a SELL."""
+    if str(row.get("strategy") or "").lower() == "news" and str(row.get("basis") or "").strip():
+        return str(row.get("basis"))                                  # the recorded buy / sell basis of the directive
     if str(row.get("strategy") or "").lower() == "news" and str(row.get("reason") or "").strip():
         from . import news_view as NV
         return NV.explain_reason(row.get("reason"))

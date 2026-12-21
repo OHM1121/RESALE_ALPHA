@@ -59,7 +59,7 @@ class NewsRunnerTest(unittest.TestCase):
         self.folder.mkdir(parents=True)
         os.environ["ARTITRADE_NEWS_DIRECTIVE_DIR"] = str(self.folder)
         os.environ["ARTITRADE_SECRETS_DIR"] = str(Path(self.tmp.name) / "secrets")      # 0.3.38: no Drive login in tests
-        R._STATE.update(last_scan=0.0, scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="",
+        R._STATE.update(last_folder=-1e9, last_scan=0.0, scan_day="", scans=0, accepted=0, queued=0, inquiries=0, errors=0, last_error="", folder_status="", codes=0, bridge_error="",
                         drive_status="", got_day="")
         self.br = B.NewsBridge(self.root)
         self.kw = FakeKiwoom()
@@ -150,14 +150,23 @@ class NewsRunnerTest(unittest.TestCase):
         directive_file(self.folder)
         flag = Path(self.br.path).parent / R.RESCAN_REQUEST
         flag.parent.mkdir(parents=True, exist_ok=True)
-        R.run_once(self.br, Runner(), self.feeder(at(8, 30)), at(8, 30), 1.0)
+        R.run_once(self.br, Runner(), self.feeder(at(16, 0)), at(16, 0), 1.0)
         self.assertEqual(R.stats()["queued"], 0)
         flag.write_text("", encoding="utf-8")
-        R.run_once(self.br, Runner(), self.feeder(at(8, 30)), at(8, 30), 2.0)
+        R.run_once(self.br, Runner(), self.feeder(at(16, 0)), at(16, 0), 2.0)
         self.assertEqual(R.stats()["queued"], 1)
         self.assertFalse(flag.exists())
-        R.run_once(self.br, Runner(), self.feeder(at(8, 31)), at(8, 31), 3.0)
+        R.run_once(self.br, Runner(), self.feeder(at(16, 1)), at(16, 1), 4000.0)
         self.assertEqual(R.stats()["scans"], 1)
+
+    def test_a_directive_uploaded_during_the_day_is_read_on_the_next_hour(self):
+        R.run_once(self.br, Runner(), self.feeder(at(13, 0)), at(13, 0), 100.0)
+        directive_file(self.folder)
+        R.run_once(self.br, Runner(), self.feeder(at(13, 59)), at(13, 59), 3600.0)
+        self.assertEqual(R.stats()["queued"], 0)
+        R.run_once(self.br, Runner(), self.feeder(at(14, 0)), at(14, 0), 3701.0)
+        self.assertEqual(R.stats()["queued"], 1)
+        self.assertEqual(B.ledger_record(self.root)["news"]["last_read"]["new"], 1)
 
     def test_a_new_day_drops_yesterdays_traded_value(self):
         f = self.feeder(at(10, 0))

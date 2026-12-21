@@ -288,6 +288,8 @@ def trade_side_of(row):
 def trade_reason_of(row, action):
     from ..reasons import short_reason
     if str(row.get("strategy") or "").lower() == "news":
+        if str(row.get("basis") or "").strip() and not (action == "매수" and row.get("wait_reason")):
+            return str(row.get("basis"))
         from .. import news_view as NV
         t = NV.explain_reason(row.get("wait_reason") if action == "매수" and row.get("wait_reason") else row.get("reason"))
         if t: return t
@@ -605,9 +607,17 @@ def build_evidence_requests(items, market, cache, fetched_at, pending, now_ms):
         pending.add(key)
         requests.append({"key": key, "market": market, "strategy": item.source, "frame": item.frame, "symbol": symbol, "position_id": pid, "side": "SELL" if is_sell else "BUY", "execution_id": str(row.get("id") or ""), "at": item.at}); keys.append(key)
     return requests, keys
+def news_evidence(r, evidence):
+    """뉴스매매 rows carry their own basis and post-sale high (the engine's news ledger), the other strategies are answered by the evidence request."""
+    e = dict(evidence or {})
+    if str(r.get("strategy") or "").lower() == "news":
+        for k in ("verified_trade_basis", "post_sale_peak", "post_sale_peak_pct_from_buy", "post_sale_state", "post_sale_anchor_kind"):
+            if r.get(k) is not None: e[k] = r[k]
+    return e
+
 def evidence_cells(item, evidence, loading, market):
     """The horizontal evidence strip of one fill: [(title, value, width_px)] plus the long text lines under it."""
-    r = item.row; e = evidence or {}; sell = trade_side_of(r) == "매도"; cells = []
+    r = item.row; e = news_evidence(r, evidence); sell = trade_side_of(r) == "매도"; cells = []
     cells.append(("매매전략", strategy_tag(item.source, item.frame), 112))
     if "ma_v061_kind_label" in r: cells.append(("MA 신호유형", str(r.get("ma_v061_kind_label") or ""), 143))
     cells += [("체결시각", fill_time_of(r, "executions", item.source), 148), ("체결구분", trade_side_of(r), 78), ("체결가", fmt_price(r, "price", "fill_price"), 116), ("체결수량", fmt_number(r, "qty", "fill_qty"), 106)]
@@ -651,6 +661,7 @@ def policy_label(column, strategy=""):
 def policy_column_weight(key): return {"identity": 1.5, "side": 0.85, "reason": 2.6, "when": 1.75, "score": 1.05}.get(key, 1.0)
 def policy_values(item, evidence, market, score_lookup=None):
     record = item.row; side = trade_side_of(record); pnl = trade_pnl(record, "executions"); rec = score_lookup(item.at) if score_lookup else None
+    evidence = news_evidence(record, evidence)
     return {"identity": name_of(record, market) + "\n" + strategy_tag(item.source, item.frame), "side": side, "reason": trade_reason_of(record, side), "when": fill_time_of(record, "executions", item.source),
             "reference": reference_timeline_of(record, item.source), "score": "미기록" if rec is None else f"{rec:+.1f}", "price": fmt_money(record, "price", "fill_price"), "qty": fmt_number(record, "qty", "fill_qty"),
             "pnl": money(pnl) if finite(pnl) else "미기록", "position_id": str(record.get("position_id") or "미기록"), "ai_sources": evidence_value(evidence, "ai_source_count", "개"),

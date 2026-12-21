@@ -46,6 +46,11 @@ TIME_STOP_DAYS = {"DAILY": 0, "WEEKLY": 7, "MONTHLY": 30}
 SESSION_START = dt.time(9, 0, 0)
 SESSION_END = dt.time(15, 30, 0)
 PEAK_PERSIST_SECONDS = 1.0
+MAX_PRIORITY = 2                                   # owner 12-21: only the 1st and 2nd choice of a directive are bought
+MAX_DIRECTIVE_AGE_DAYS = 7                         # waiting orders have no time limit (owner 12-21): an old file found late is not queued
+POST_SALE_FRAME = {"DAILY": "5m", "WEEKLY": "60m", "MONTHLY": "day"}      # post_exit_high_v053 windows: 5 / 10 / 15 KRX trading days
+MIGRATIONS = (("news_executions", "basis", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "post_peak", "INTEGER NOT NULL DEFAULT 0"),
+              ("news_positions", "post_peak_at", "TEXT NOT NULL DEFAULT ''"), ("news_positions", "post_until", "TEXT NOT NULL DEFAULT ''"))
 
 EXIT_FLASH, EXIT_STOP, EXIT_LEADER, EXIT_TP, EXIT_TRAIL, EXIT_TIME = "FLASH_DROP", "STOP_LOSS", "LEADER_BREAK", "TAKE_PROFIT_50", "TRAILING_STOP", "TIME_STOP"
 EXIT_LABEL = {EXIT_FLASH: "급락 즉시매도", EXIT_STOP: "손절", EXIT_LEADER: "대장주 이탈", EXIT_TP: "50% 분할익절", EXIT_TRAIL: "트레일링 스톱", EXIT_TIME: "타임스톱"}
@@ -107,7 +112,8 @@ class PaperSender:
 
 
 class NewsBridge:
-    def __init__(self, root_or_db, sender=None, loss_pct=G.LOSS_PCT_MAX):
+    def __init__(self, root_or_db, sender=None, loss_pct=G.LOSS_PCT_MAX, max_priority=MAX_PRIORITY):
+        self.max_priority = int(max_priority)
         p = Path(root_or_db)
         self.path = p if p.suffix == ".sqlite3" else db_path(p)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -121,6 +127,9 @@ class NewsBridge:
         self._cx.execute("PRAGMA journal_mode=WAL")
         self._cx.execute("PRAGMA synchronous=FULL")
         self._cx.executescript(SCHEMA)
+        for table, column, kind in MIGRATIONS:           # additive only: existing rows are kept
+            if column not in [r[1] for r in self._cx.execute(f"PRAGMA table_info({table})")]:
+                self._cx.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         self._cx.commit()
         self.positions = {}          # id -> dict (OPEN only)
         self.queue = {}              # id -> dict (WAITING only)
@@ -135,6 +144,7 @@ class NewsBridge:
         with self._lock:
             self.positions = {r["id"]: dict(r) for r in self._cx.execute("SELECT * FROM news_positions WHERE status='OPEN'")}
             self.queue = {r["id"]: dict(r) for r in self._cx.execute("SELECT * FROM news_queue WHERE status='WAITING'")}
+            self.tracking = {r["id"]: dict(r) for r in self._cx.execute("SELECT * FROM news_positions WHERE status='CLOSED' AND post_until<>''")}
             for p in self.positions.values():
                 if p["mark"] > 0:
                     self.last[p["code"]] = p["mark"]
@@ -168,7 +178,8 @@ class NewsBridge:
                 "trailing_pct": o.get("trailing_pct") or DEFAULT_TRAIL_PCT, "flash_drop_pct": o.get("flash_drop_pct") or DEFAULT_FLASH_PCT,
                 "flash_window_sec": o.get("flash_window_sec") or DEFAULT_FLASH_WINDOW, "time_stop_at": o.get("time_stop_at") or "", "time_stop_days": o.get("time_stop_days", -1.0),
                 "leader_code": o.get("leader_code") or "", "leader_exit_pct": o.get("leader_exit_pct") or DEFAULT_LEADER_PCT, "etf": bool(o.get("etf")),
-                "min_trading_value_krw": o.get("min_trading_value_krw", 0), "max_entry_gap_pct": o.get("max_entry_gap_pct", 0.0)}
+                "min_trading_value_krw": o.get("min_trading_value_krw", 0), "max_entry_gap_pct": o.get("max_entry_gap_pct", 0.0),
+                "reason": str(o.get("reason") or ""), "rank": int(o.get("rank") or 0)}
 
     def enqueue(self, result, now=None):
         """Register the orders of one accepted TRADE directive as buy-wait rows. Idempotent (client id = directive id + code). Returns one dict per order:
@@ -176,28 +187,34 @@ class NewsBridge:
         now = (now or dt.datetime.now(KST)).astimezone(KST)
         d = result.directive
         out = []
-        if d is None or not result.tradable:
+        if d is None or result.status not in ("NEW", "NO_TRADE"):
             return out
-        day = d.directive_id[:9]
-        stale_daily = d.tier == "DAILY" and d.date != now.date().isoformat()      # GEM #004 accepted: a daily directive of another day is never queued
+        stale = ""
+        if d.tier == "DAILY" and d.date != now.date().isoformat():       # GEM #004 accepted: a daily directive of another day is never queued
+            stale = "DAILY_DIRECTIVE_NOT_TODAY"
+        elif (now.date() - dt.date.fromisoformat(d.date)).days > MAX_DIRECTIVE_AGE_DAYS:
+            stale = "DIRECTIVE_OLDER_THAN_7_DAYS"
         with self._lock:
-            newer = self._cx.execute("SELECT 1 FROM news_queue WHERE tier=? AND substr(directive_id,1,9)=? AND directive_id>?", (d.tier, day, d.directive_id)).fetchone()
-            if not newer and not stale_daily:          # a re-issue of the same day and tier replaces the older waiting rows (positions are never touched)
+            newer = self._cx.execute("SELECT 1 FROM news_queue WHERE tier=? AND directive_id>?", (d.tier, d.directive_id)).fetchone()
+            if not newer and not stale:          # orders have no time limit: the newer directive of the tier (also NO_TRADE) replaces the waiting rows; positions are never touched
                 for q in list(self.queue.values()):
-                    if q["tier"] == d.tier and q["directive_id"][:9] == day and q["directive_id"] < d.directive_id:
+                    if q["tier"] == d.tier and q["directive_id"] < d.directive_id:
                         self._set_queue(q, "CANCELED", "SUPERSEDED_BY_NEWER_DIRECTIVE", now)
-            for o in d.orders:
+            if not result.tradable:
+                return out
+            for place, o in enumerate(d.orders, 1):
                 od = o.to_dict()
                 od["tier"] = d.tier
+                od["rank"] = o.priority or place
                 cid = f"{d.directive_id}:{o.code}"
                 if self._cx.execute("SELECT 1 FROM news_queue WHERE client_id=?", (cid,)).fetchone():
                     out.append({"code": o.code, "status": "EXISTS", "reasons": []})
                     continue
                 held, pend = self._held_pending()
                 g = G.static_check(od, held, pend, self.loss_pct)
-                valid = o.valid_until or _iso(dt.datetime.combine(dt.date.fromisoformat(d.date), G.ENTRY_CLOSE, tzinfo=KST))
+                valid = ""                      # owner 12-21: a buy order has no time limit (valid_until is not applied)
                 reserved = g.amount if g.amount else 0
-                blocked = "DAILY_DIRECTIVE_NOT_TODAY" if stale_daily else "SUPERSEDED_BY_NEWER_DIRECTIVE" if newer else ""
+                blocked = stale or ("SUPERSEDED_BY_NEWER_DIRECTIVE" if newer else "PRIORITY_BELOW_2" if od["rank"] > self.max_priority else "")
                 if blocked:
                     g.allowed, g.reasons, reserved = False, [blocked], 0
                 status = "WAITING" if g.allowed else "REJECTED"
@@ -227,17 +244,18 @@ class NewsBridge:
         acts = []
         with self._lock:
             for q in sorted(self.queue.values(), key=lambda x: x["id"]):
-                if now >= _parse(q["expires_at"]):
+                if q["expires_at"] and now >= _parse(q["expires_at"]):      # only rows an older version wrote
                     self._set_queue(q, "EXPIRED", "VALID_UNTIL_PASSED", now)
                     acts.append((q["code"], "EXPIRED", "VALID_UNTIL_PASSED"))
                     continue
                 plan = json.loads(q["plan_json"])
-                order = {"code": q["code"], "tier": q["tier"], "side": "BUY", "limit_price": q["limit_price"], "qty": q["qty"], "budget_krw": q["budget_krw"], "prev_close": q["prev_close"],
+                same_day = q["directive_id"][:8] == now.strftime("%Y%m%d")        # the directive's previous close is true on its own day only
+                order = {"code": q["code"], "tier": q["tier"], "side": "BUY", "limit_price": q["limit_price"], "qty": q["qty"], "budget_krw": q["budget_krw"], "prev_close": q["prev_close"] if same_day else 0,
                          "stop_loss_price": plan["stop_loss_price"], "stop_loss_pct": plan["stop_loss_pct"],
                          "min_trading_value_krw": plan.get("min_trading_value_krw", 0), "max_entry_gap_pct": plan.get("max_entry_gap_pct", 0.0)}
                 held, pend = self._held_pending(exclude_queue_id=q["id"])
                 quote = dict(quotes.get(q["code"]) or {})
-                if not quote.get("prev_close") and q["prev_close"]:
+                if same_day and not quote.get("prev_close") and q["prev_close"]:
                     quote["prev_close"] = q["prev_close"]
                 st = (status or {}).get(q["code"])
                 g = G.evaluate(order, {"now": now, "held": held, "pending": pend, "status": {q["code"]: st} if isinstance(st, dict) else {}, "quote": quote, "loss_pct": self.loss_pct})
@@ -280,8 +298,10 @@ class NewsBridge:
                                     float(plan["flash_drop_pct"]), int(plan["flash_window_sec"]), self._time_stop_at(plan, q["tier"], now), leader, float(plan["leader_exit_pct"]) if leader else 0.0,
                                     leader_px, price, price, _iso(now)))
             pid = cur.lastrowid
-            self._cx.execute("INSERT INTO news_executions(client_id,position_id,queue_id,tier,code,name,side,qty,price,amount,fee,tax,net_profit,reason,order_type,price_ref,filled_at) "
-                             "VALUES(?,?,?,?,?,?,'BUY',?,?,?,?,0,NULL,'ENTRY','LIMIT','ASK1',?)", (cid, pid, q["id"], q["tier"], q["code"], q["name"], qty, price, cost, fee, _iso(now)))
+            basis = (f"매수 근거: [지시서 {q['directive_id']} · {plan.get('rank') or '-'}순위] {plan.get('reason') or '지시서에 사유 없음'} "
+                     f"| 지정가 {q['limit_price']:,}원 · 매수가 {price:,}원 · 수량 {qty}주 · 손절 {g.stop_price:,}원")
+            self._cx.execute("INSERT INTO news_executions(client_id,position_id,queue_id,tier,code,name,side,qty,price,amount,fee,tax,net_profit,reason,order_type,price_ref,filled_at,basis) "
+                             "VALUES(?,?,?,?,?,?,'BUY',?,?,?,?,0,NULL,'ENTRY','LIMIT','ASK1',?,?)", (cid, pid, q["id"], q["tier"], q["code"], q["name"], qty, price, cost, fee, _iso(now), basis))
             self._cx.execute("UPDATE news_queue SET status='FILLED', wait_reason='', updated_at=? WHERE id=?", (_iso(now), q["id"]))
         q["status"] = "FILLED"
         self.queue.pop(q["id"], None)
@@ -392,9 +412,10 @@ class NewsBridge:
         closing = qty == p["qty_open"]
         buy_fee = p["buy_fee"] - int(round(p["buy_fee"] * (p["qty"] - p["qty_open"]) / p["qty"])) if closing else int(round(p["buy_fee"] * qty / p["qty"]))
         net = (price - p["entry_price"]) * qty - fee - tax - buy_fee
+        basis = self._sell_basis(p, qty, price, reason)
         with self._cx:
-            self._cx.execute("INSERT INTO news_executions(client_id,position_id,queue_id,tier,code,name,side,qty,price,amount,fee,tax,net_profit,reason,order_type,price_ref,filled_at) "
-                             "VALUES(?,?,?,?,?,?,'SELL',?,?,?,?,?,?,?,'LIMIT','BID1',?)", (cid, p["id"], p["queue_id"], p["tier"], p["code"], p["name"], qty, price, amount, fee, tax, net, reason, _iso(now)))
+            self._cx.execute("INSERT INTO news_executions(client_id,position_id,queue_id,tier,code,name,side,qty,price,amount,fee,tax,net_profit,reason,order_type,price_ref,filled_at,basis) "
+                             "VALUES(?,?,?,?,?,?,'SELL',?,?,?,?,?,?,?,'LIMIT','BID1',?,?)", (cid, p["id"], p["queue_id"], p["tier"], p["code"], p["name"], qty, price, amount, fee, tax, net, reason, _iso(now), basis))
             p["qty_open"] -= qty
             p["realized"] += net
             if p["qty_open"] == 0:
@@ -403,11 +424,53 @@ class NewsBridge:
                              (p["qty_open"], p["realized"], p["status"], p["closed_at"], p["exit_reason"], p["peak"], p["mark"], p["mark_at"], 1 if reason == EXIT_TP else p["partial_done"], p["leader_peak"], p["id"]))
         if p["status"] == "CLOSED":
             self.positions.pop(p["id"], None)
+            p["post_peak"], p["post_peak_at"], p["post_until"] = price, _iso(now), self._post_until(p["tier"], now)     # keep watching the high after the full sale
+            self._cx.execute("UPDATE news_positions SET post_peak=?, post_peak_at=?, post_until=? WHERE id=?", (p["post_peak"], p["post_peak_at"], p["post_until"], p["id"]))
+            self._cx.commit()
+            self.tracking[p["id"]] = p
         return {"position_id": p["id"], "code": p["code"], "tier": p["tier"], "reason": reason, "qty": qty, "price": price, "net_profit": net, "closed": p["status"] == "CLOSED"}
+
+    def _sell_basis(self, p, qty, price, reason):
+        plan = json.loads(self._queue_plan(p["queue_id"]))
+        rule = {EXIT_STOP: f"손절가 {p['stop_price']:,}원 이탈", EXIT_TP: f"익절 +{p['tp_pct']:g}% 도달, 50% 분할",
+                EXIT_TRAIL: f"고점 {p['peak']:,}원 대비 -{p['trail_pct']:g}%", EXIT_FLASH: f"{p['flash_window']}초 안에 -{p['flash_pct']:g}%",
+                EXIT_LEADER: f"대장주 {p['leader_code']} 고점 대비 -{p['leader_pct']:g}%", EXIT_TIME: f"보유 기한 {p['time_stop_at'][:16].replace('T', ' ')}"}.get(reason, reason)
+        return (f"매도 근거: {EXIT_LABEL.get(reason, reason)} ({rule}) | 매수가 {p['entry_price']:,}원 → 매도가 {price:,}원 · {qty}주 "
+                f"| 매수 근거: [지시서 {p['directive_id']}] {plan.get('reason') or '지시서에 사유 없음'}")
+
+    # ------------------------------------------------------------ high after the full sale
+    def _post_until(self, tier, sold):
+        try:
+            from post_exit_high_v053 import deadline
+            return _iso(deadline(_iso(sold), "stock", POST_SALE_FRAME.get(tier, "60m")))
+        except Exception:                                  # noqa: BLE001 - calendar fallback, never a failed sale
+            days = {"DAILY": 7, "WEEKLY": 14, "MONTHLY": 21}.get(tier, 14)
+            return _iso(dt.datetime.combine(sold.date() + dt.timedelta(days=days), SESSION_END, tzinfo=KST))
+
+    def tracking_codes(self, now):
+        with self._lock:
+            return sorted({p["code"] for p in self.tracking.values() if _parse(p["post_until"]) >= now})
+
+    def track_after_exit(self, code, price, at, now):
+        """A price observed at `at`: raises the post-sale high of closed positions of this stock sold before that moment."""
+        price = int(price)
+        if price <= 0 or at is None or not in_session(at):
+            return
+        with self._lock:
+            for p in self.tracking.values():
+                if p["code"] == code and _parse(p["closed_at"]) < at <= _parse(p["post_until"]) and price > p["post_peak"]:
+                    p["post_peak"], p["post_peak_at"] = price, _iso(at)
+                    self._cx.execute("UPDATE news_positions SET post_peak=?, post_peak_at=? WHERE id=?", (price, p["post_peak_at"], p["id"]))
+                    self._cx.commit()
 
     def _queue_plan(self, queue_id):
         r = self._cx.execute("SELECT plan_json FROM news_queue WHERE id=?", (queue_id,)).fetchone()
         return r[0] if r else "{}"
+
+    def set_state(self, key, value):
+        with self._lock:
+            self._cx.execute("INSERT INTO news_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(value, ensure_ascii=False)))
+            self._cx.commit()
 
     # ------------------------------------------------------------ reading
     def state_summary(self):
@@ -449,12 +512,44 @@ def _fee_sell(amount):
     return int(round(amount * G.FEE_RATE)) + int(round(amount * G.SELL_TAX_RATE))
 
 
+def _last_read(cx):
+    try:
+        r = cx.execute("SELECT value FROM news_state WHERE key='last_read'").fetchone()
+        return json.loads(r[0]) if r else None
+    except (ValueError, sqlite3.Error):
+        return None
+
+
+def _wait_basis(plan_json, directive_id):
+    try:
+        plan = json.loads(plan_json)
+    except ValueError:
+        return ""
+    return f"[지시서 {directive_id} · {plan.get('rank') or '-'}순위] {plan.get('reason') or '지시서에 사유 없음'}"
+
+
+def _post_sale(pos):
+    """The post-sale cells of the history screen for one SELL row."""
+    peak = int(pos.get("post_peak") or 0)
+    if pos.get("status") != "CLOSED" or peak <= 0:
+        return {"post_sale_state": "전량 매도 전"}
+    until = str(pos.get("post_until") or "")
+    done = bool(until) and _parse(until) < dt.datetime.now(KST)
+    out = {"post_sale_peak": peak, "post_sale_anchor_kind": "FULL_SALE", "post_sale_peak_at": pos.get("post_peak_at") or "",
+           "post_sale_state": ("추적 종료" if done else "추적 중") + f" (~{until[5:10]})"}
+    if pos.get("entry_price"):
+        out["post_sale_peak_pct_from_buy"] = (peak - pos["entry_price"]) * 100.0 / pos["entry_price"]
+    return out
+
+
 def _build(cx):
     tiers = _empty_tiers()
     positions, pending, execs = [], [], []
     realized_total = 0
+    pos_rows = {}
     for r in cx.execute("SELECT * FROM news_positions ORDER BY id"):
         t = r["tier"]
+        pos_rows[r["id"]] = dict(r)
         realized_total += r["realized"]
         tiers[t]["realized"] += r["realized"]
         if r["status"] != "OPEN":
@@ -477,19 +572,25 @@ def _build(cx):
         tiers[t]["pending"] += 1
         pending.append({"queue_id": r["id"], "code": r["code"], "name": r["name"] or r["code"], "qty": r["qty"], "limit_price": r["limit_price"], "target_price": r["limit_price"], "price": r["limit_price"],
                         "reserved": r["reserved"], "status_label": "대기 중", "wait_reason": r["wait_reason"] or "WAITING_FOR_ENTRY_CONDITIONS", "created_at": r["created_at"], "expires_at": r["expires_at"], "status": "WAITING",
-                        "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t), "directive_id": r["directive_id"]})
+                        "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t), "directive_id": r["directive_id"],
+                        "basis": _wait_basis(r["plan_json"], r["directive_id"])})
     for r in cx.execute("SELECT * FROM news_executions ORDER BY id"):
         t = r["tier"]
+        row = dict(r)
+        pos = pos_rows.get(r["position_id"]) or {}
         execs.append({"execution_id": r["id"], "position_id": r["position_id"], "code": r["code"], "name": r["name"] or r["code"], "side": r["side"], "qty": r["qty"], "price": r["price"], "amount": r["amount"],
                       "fee": r["fee"], "tax": r["tax"], "net_profit": r["net_profit"], "reason": r["reason"], "filled_at": r["filled_at"], "order_type": r["order_type"], "price_ref": r["price_ref"],
-                      "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t)})
+                      "strategy": STRATEGY_KEY, "tf": "news", "news_tier": t, "news_tier_label": TIER_LABEL[t], "news_tag": tier_tag(t),
+                      "basis": row.get("basis") or "", "verified_trade_basis": row.get("basis") or "", "entry_price": pos.get("entry_price"), "buy_price": pos.get("entry_price")})
+        if r["side"] == "SELL":
+            execs[-1].update(_post_sale(pos))
     unreal_total = sum(p["unrealized_pnl"] for p in positions)
     invested = sum(p["buy_amount"] for p in positions)
     reserved = sum(p["reserved"] for p in pending)
     slots = {p["code"] for p in positions} | {p["code"] for p in pending}
     return {"positions": positions, "pending": pending, "executions": execs, "realized_pnl": realized_total, "unrealized_pnl": unreal_total, "total_pnl": realized_total + unreal_total,
             "accounts": [{"tf": "news", "seed": G.SEED_KRW, "cash": G.SEED_KRW + realized_total - invested, "reserved": reserved}],
-            "news": {"tiers": tiers, "slots_used": len(slots), "slots_max": G.MAX_SLOTS, "seed_krw": G.SEED_KRW, "paper_only": True},
+            "news": {"tiers": tiers, "slots_used": len(slots), "slots_max": G.MAX_SLOTS, "seed_krw": G.SEED_KRW, "paper_only": True, "last_read": _last_read(cx)},
             "load_diagnostic": {"stage": "OK", "source": VERSION}}
 
 

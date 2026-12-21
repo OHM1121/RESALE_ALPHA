@@ -196,7 +196,7 @@ class HomePage(Page):
         cl.addLayout(mrow); return c
     def _paint_news(self, rec):
         """뉴스매매 card of the dashboard: one row per tier (데일리 / 주간 / 월간) + the 5-slot strip; the filter picks the tiers that make the total."""
-        present = NV.news_present(rec); self.news_bar.set_present(present)
+        present = NV.news_present(rec); self.news_bar.set_present(present, NV.last_read_text(rec))
         for w in (self.news_head, self.news_box): w.setVisible(present)
         if not present: return
         sm = NV.tier_summary(rec, self.news_bar.value); t = sm["total"]
@@ -377,7 +377,7 @@ class HoldingsPage(Page):
         rec = d.get("records") or {}; snap = d.get("snapshot") or {}
         live_rev = str((snap.get("stock_quote_live_v086") or {}).get("revision", "")) if isinstance(snap.get("stock_quote_live_v086"), dict) else ""
         price_rev = str(d.get("price_rev") or "")
-        self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
+        self._data = d; self.bar.set_present(NV.news_present(rec), NV.last_read_text(rec)); flt = self.bar.value
         key = (id(rec), live_rev, price_rev, flt)
         if key == getattr(self, "_last_key", None): return
         self._last_key = key
@@ -457,7 +457,7 @@ class TradesPage(Page):
         self._sig = None
         if self._data is not None: self.update_data(self._data)
     def update_data(self, d):
-        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
+        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec), NV.last_read_text(rec)); flt = self.bar.value
         for m in ("stock", "coin"):
             for s, title in M.dashboard_list(m, rec):
                 if flt != "all" and s != "news": continue
@@ -763,7 +763,7 @@ class WaitingPage(Page):
         self._sig = None
         if self._data is not None: self.update_data(self._data)
     def update_data(self, d):
-        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec)); flt = self.bar.value
+        rec = d.get("records") or {}; rows = []; self._data = d; self.bar.set_present(NV.news_present(rec), NV.last_read_text(rec)); flt = self.bar.value
         for m in ("stock", "coin"):
             for s, title in M.dashboard_list(m, rec):
                 if flt != "all" and s != "news": continue

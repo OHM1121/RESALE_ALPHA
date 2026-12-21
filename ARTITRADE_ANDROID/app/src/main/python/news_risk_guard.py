@@ -65,7 +65,7 @@ R_ASK_QTY = "ASK1_QTY_TOO_SMALL"
 R_TICK = "PRICE_BELOW_ONE_TICK"
 
 # reasons that can clear later in the same session (the order stays waiting); every other reason cancels the order
-TRANSIENT = frozenset({R_EARLY, R_QUOTE_EARLY, R_NO_QUOTE, R_ASK_ABOVE, R_ASK_QTY, R_STATUS_UNKNOWN, R_NO_PREV, R_SLOTS, R_SEED,
+TRANSIENT = frozenset({R_EARLY, R_QUOTE_EARLY, R_NO_QUOTE, R_ASK_ABOVE, R_ASK_QTY, R_STATUS_UNKNOWN, R_NO_PREV, R_SLOTS, R_SEED, R_LATE,      # no time limit on an order (owner 12-21): after 15:20 it waits for the next session
                        R_GAP, R_VALUE_UNKNOWN, R_VALUE_LOW})     # a pullback order waits below the gap line / for the traded value until valid_until
 
 

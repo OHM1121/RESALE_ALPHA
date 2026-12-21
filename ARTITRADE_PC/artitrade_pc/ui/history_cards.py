@@ -106,6 +106,7 @@ def pending_card(page, item, market, buy_now_signal):
     il = QtWidgets.QHBoxLayout(info_box); il.setContentsMargins(10, 6, 10, 6); il.setSpacing(10)
     when = label("접수 " + H.fill_time_of(r, "pending", source), 8.8, color="#8ea7c2"); when.setWordWrap(True)
     reason = M.wait_reason(r) if NV.is_news(r) else H.trade_reason_of(r, "매수")
+    if NV.is_news(r) and r.get("basis"): reason = reason + " · 매수 근거 " + str(r.get("basis"))
     if r.get("gmo_buy_rule"): reason = str(r.get("gmo_buy_rule")) + " · " + reason
     why = label(reason, 9.0, color="#c2d6ea"); why.setWordWrap(True)
     il.addWidget(when, 10); il.addWidget(why, 18); lay.addWidget(info_box)
