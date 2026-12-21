@@ -7,7 +7,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T, shorts_model as SM
 from .motion import Tween, decelerate
 from .widgets import label, card, Spark, GlideLabel, fade_in
-from .pages import Page, heading, Flow, table, clear_layout
+from .pages import Page, heading, Flow, table, clear_layout, fold_all_button
+from .rolling import zeros
 from .. import model as M
 
 TONE = {"profit": T.PROFIT, "loss": T.LOSS, "wait": T.WAIT, "muted": T.MUTED, "text": T.TEXT}
@@ -20,10 +21,10 @@ def _rounded(bg, border, radius): return f"background:{bg};border:1px solid {bor
 def _rgb(t): return "#%02x%02x%02x" % t
 
 def glide(lbl, memory, key, to, suffix, tweens):
-    """ShortBoardUi.glide: 650 ms Decelerate(1.6) from the last shown value (kept in memory) to the new one."""
-    last = memory.get(key); frm = 0.0 if last is None else last; memory[key] = to; lbl.setText(SM.signed_n(to) + suffix)
-    if abs(frm - to) < 0.5: return
-    tw = Tween(lbl); tweens.append(tw); tw.start(650, decelerate(1.6), lambda p: lbl.setText(SM.signed_n(frm + (to - frm) * p) + suffix))
+    """ShortBoardUi.glide: the digits roll from the last shown value (kept in memory) to the new one."""
+    last = memory.get(key); memory[key] = to; text = SM.signed_n(to) + suffix
+    from_text = zeros(text) if last is None else SM.signed_n(last) + suffix
+    lbl.setText(from_text); lbl.roll_to(text, abs(to) >= abs(last or 0.0), from_text=from_text)
 
 class RuleBar(QtWidgets.QWidget):
     """ShortBoardUi.BarView: losses left of the centre line, profits right; glides 720 ms Decelerate(1.7); the reference rows are grey."""
@@ -62,6 +63,7 @@ class ShortBoard(QtWidgets.QWidget):
     def _build(self, title, paused, link):
         summary = self.ledger.get("rule_summary") or {}
         head = QtWidgets.QHBoxLayout(); head.addWidget(_lbl(title, 17, bold=True), 1); txt, ck = SM.link_text(paused, link); col = TONE[ck]
+        head.addWidget(fold_all_button(self.fold_all))
         dot = QtWidgets.QLabel("● " + txt); dot.setFont(T.app_font(9)); dot.setStyleSheet(f"color:{col};background:{_rgba(col, 0x24)};border:1px solid {_rgba(col, 0x55)};border-radius:12px;padding:3px 9px;"); head.addWidget(dot)
         pb = QtWidgets.QPushButton("재개" if paused else "일시정지"); pb.setCursor(QtCore.Qt.PointingHandCursor); pb.setStyleSheet(f"QPushButton{{{_rounded(T.SURFACE_HIGH, T.LINE, 12)}padding:3px 10px;font-weight:bold;}}QPushButton:hover{{background:#1c222c;}}"); pb.clicked.connect(self.on_toggle_pause); head.addWidget(pb); self.root.addLayout(head)
         tot = SM.board_totals(summary); hero = QtWidgets.QWidget(); hl = QtWidgets.QVBoxLayout(hero); hl.setContentsMargins(2, 2, 2, 8); hl.setSpacing(0)
@@ -92,6 +94,8 @@ class ShortBoard(QtWidgets.QWidget):
         line, few = SM.rule_line(s); meta = QtWidgets.QHBoxLayout(); meta.addWidget(_lbl(line, 8.5, T.MUTED), 1)
         if few: f = QtWidgets.QLabel("표본 부족"); f.setFont(T.app_font(7.5, True)); f.setStyleSheet(f"color:{T.WAIT};background:{_rgba(T.WAIT, 0x24)};border:1px solid {_rgba(T.WAIT, 0x55)};border-radius:8px;padding:1px 7px;"); meta.addWidget(f)
         v.addLayout(meta); return row
+    def fold_all(self):
+        if self.open_rule: self.select(self.open_rule)
     # -- selection (second tap on the open rule closes it)
     def select(self, rule):
         prev = self.open_rule

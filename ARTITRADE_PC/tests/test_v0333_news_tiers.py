@@ -195,45 +195,27 @@ class Screens(unittest.TestCase):
         self.app.processEvents()
         return " ".join(l.text() for l in page.findChildren(self.QtWidgets.QLabel))
 
-    def test_dashboard_shows_the_three_tiers_and_filters(self):
+    def test_dashboard_has_the_news_tile_and_no_tier_block(self):
+        # 0.3.42 (owner 12-21): the 데일리 / 주간 / 월간 block of the dashboard is gone; 뉴스매매 stays as a strategy tile and wallet
         pg = self.w.pages["home"]
         pg.update_data(self.d)
         t = self.texts(pg)
-        for k in ("뉴스매매 > 데일리", "뉴스매매 > 주간", "뉴스매매 > 월간", "슬롯 3/5", "2,000,000원", "PAPER"):
-            self.assertIn(k, t)
-        self.assertTrue(pg.news_bar.isVisibleTo(pg))
-        pg.news_bar.set_value("WEEKLY")
-        t = self.texts(pg)
-        self.assertIn("뉴스매매 > 주간", t)
-        self.assertNotIn("뉴스매매 > 데일리  ", t)
-        self.assertEqual(pg.news_rows.count(), 1)
-        pg.news_bar.set_value("all")
-        self.assertEqual(pg.news_rows.count(), 3)
+        self.assertIn("뉴스매매", t)
+        for k in ("뉴스매매 > 데일리", "뉴스매매 > 주간", "뉴스매매 > 월간", "선택 계층 합계"):
+            self.assertNotIn(k, t)
+        self.assertFalse(hasattr(pg, "news_box"))
+        self.assertFalse(hasattr(pg, "news_bar"))
 
-    def test_dashboard_without_news_is_unchanged(self):
-        pg = self.w.pages["home"]
-        pg.update_data({**self.d, "records": demo_records.build()})
-        self.assertFalse(pg.news_box.isVisibleTo(pg))
-        self.assertFalse(pg.news_bar.isVisibleTo(pg))
-        pg.update_data(self.d)
-
-    def test_holdings_filter(self):
+    def test_holdings_has_no_tier_bar_and_keeps_the_news_holding(self):
+        # 0.3.42 (owner 12-21): no tier filter bar; every holding is listed, the news one under 뉴스매매 with its tier on the card
         pg = self.w.pages["holdings"]
-        pg.bar.set_value("all", emit=False)
         pg._last_key = None
         pg.update_data(self.d)
-        self.assertIn("뉴스매매 > 주간", self.texts(pg))
-        pg.bar.set_value("DAILY")
+        self.assertFalse(hasattr(pg, "bar"))
         t = self.texts(pg)
-        self.assertNotIn("뉴스매매 > 주간", t)
-        self.assertIn("보유 중인 종목이 없습니다", t)                              # DAILY holds nothing (stopped out)
-        pg.bar.set_value("WEEKLY")
-        t = self.texts(pg)
-        self.assertIn("뉴스매매 > 주간", t)
+        self.assertIn("뉴스매매 · 1건", t)
         self.assertIn("SK하이닉스", t)
-        pg.bar.set_value("news")
-        self.assertIn("SK하이닉스", self.texts(pg))
-        pg.bar.set_value("all")
+        self.assertIn("주간", t)
 
     def test_waiting_filter_and_reason(self):
         pg = self.w.pages["waiting"]

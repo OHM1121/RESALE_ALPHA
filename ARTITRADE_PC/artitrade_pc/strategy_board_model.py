@@ -144,25 +144,18 @@ def trade_pnl(r):
     if M.is_stock_code(r):
         mark = position_mark(r)
         if not finite(mark) or mark <= 0: return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
-        if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
-            qty, acq, fee, tax = position_qty(r), num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
-            if finite(qty) and qty > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1: return mark * qty * (1 - fee - tax) - acq
-        live = num(r, "stock_quote_unrealized_estimate")
-        if finite(live) and stock_quote_current(r): return live
-        entry, qty = position_entry(r), position_qty(r)
-        return (mark - entry) * qty if finite(entry) and entry > 0 and finite(qty) and qty > 0 else NAN
+        if str(r.get("strategy") or "").lower() == "news": return M.pos_pnl(r)
+        return M.stock_net_pnl(r, mark)                       # one valuation for card, dashboard and list (sell fee, tax and buy fee included)
     v = num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     if finite(v): return v
-    entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
-    return (mark - entry) * qty if finite(entry) and entry > 0 and finite(mark) and mark > 0 and finite(qty) and qty > 0 else NAN
+    return M.coin_net_pnl(r, position_mark(r))
 def trade_return_pct(r, profit):
     up = num(r, "unrealized_pct")
+    if finite(up) and (not M.is_stock_code(r) or str(r.get("strategy") or "").lower() == "news"): return up
+    entry, mark = position_entry(r), position_mark(r)
+    paid = M.pos_cost(r)
+    if finite(profit) and finite(paid) and paid > 0: return profit / paid * 100.0
     if finite(up): return up
-    entry, mark, qty = position_entry(r), position_mark(r), position_qty(r)
-    if finite(profit) and r.get("gmo"):
-        paid = num(r, "gmo_cost_basis")
-        if finite(paid) and paid > 0: return profit / paid * 100.0
-    if finite(profit) and finite(entry) and entry > 0 and finite(qty) and qty > 0: return profit / (entry * qty) * 100.0
     return (mark / entry - 1.0) * 100.0 if finite(entry) and entry > 0 and finite(mark) and mark > 0 else NAN
 def overlay_live_stock_quotes(snapshot, positions):
     """Only quote evidence from the 2.5 s heartbeat, never an executable depth or a fill (overlayLiveStockQuotes)."""

@@ -5,7 +5,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from .. import guard, model as M, paths, news_view as NV
 from . import theme as T, history_core as H
 from .widgets import label, card
-from .pages import Page, clear_layout, heading, position_card
+from .pages import Page, clear_layout, heading, position_card, fold_all_button
 from .history_bridge import EvidenceStore
 from .history_widgets import PagerBar, TablePrefs, SortableTable, table_options_dialog, css
 from .history_cards import trade_group_card, pending_card, holding_extra, small_button, accent_of
@@ -61,6 +61,7 @@ class HistoryListPage(_Base):
         for w in (self.mcombo, self.scombo, self.filter_btn): self.control_row.addWidget(w)
         self.control_row.addWidget(self.title, 1)
         for w in (self.legacy_btn, self.arrange, self.policy_btn): self.control_row.addWidget(w)
+        self.fold_btn = fold_all_button(self.fold_all); self.control_row.addWidget(self.fold_btn); self.fold_btn.setVisible(kind == "executions")
         self.legacy_btn.hide(); self.policy_btn.setVisible(kind == "positions"); self.mcombo.currentIndexChanged.connect(self._market_changed); self.scombo.currentIndexChanged.connect(self._strategy_changed); self.filter_btn.clicked.connect(self.filter_menu)
         self._fill_strategies(); self.query = TablePrefs.query(self.table_id(), *LIST_COLUMNS)
     # --- state
@@ -88,6 +89,9 @@ class HistoryListPage(_Base):
         menu.exec(self.filter_btn.mapToGlobal(QtCore.QPoint(0, self.filter_btn.height())))
     def set_filter(self, choice):
         self.filters[self.market] = choice; guard.Prefs(NAV_PREF).put(**{("stock_filter_v2" if self.market == "stock" else "coin_filter_v2"): choice}); self.context = ""; self.offset = 0; self._sig = None; self.render()
+    def fold_all(self):
+        """Close every opened split-fill list and fill detail."""
+        self.expanded_groups.clear(); self.expanded_evidence.clear(); self._sig = None; self._keep_scroll(self.render)
     def toggle_legacy(self): self.show_legacy_ma = not self.show_legacy_ma; self.context = ""; self.offset = 0; self._sig = None; self.render()
     def set_offset(self, off): self.offset = off; self._sig = None; self.render()
     def open_options(self): table_options_dialog(self, self.table_id(), self.query, lambda: (setattr(self, "_sig", None), self.render()))

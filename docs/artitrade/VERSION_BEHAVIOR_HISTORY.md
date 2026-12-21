@@ -87,6 +87,7 @@ Findings (2026-11-28, #188): the entry code (`_entry_window`, `_prefetch`, `_con
 
 9. Network outages of the phone (DNS / TLS / read timeouts, REST and WS failing at the same time) look like "the app does not receive coin quotes": check the gap list of `coin_top35_snapshots` against `UPBIT_WS_RECONNECT` reasons BEFORE changing a trading rule; the app cannot fix a dead path, it can only recover fast and never trade on stale data.
 10. Vendor facts for the coin feed (read from the packaged `d_upbit.py`): WS ping 20 s / timeout 30 s, reconnect backoff 2 -> 30 s, REST `get` timeout (4, 12) s with 3 tries, public-operation retry 8 .. 90 s, ticker frames older than 10 s and books older than 6 s are rejected on arrival, ONE worker thread drains both `mark` and `book` events and `process_book` takes `BEGIN IMMEDIATE` on every ledger for every book (`_observe_prebuy_path`). The vendor file is not modified (hash rule); fixes go into overlays.
+- PC screens (0.3.42): a holding result is ALWAYS after costs (stock buy fee 0.015 % + sell fee 0.015 % + tax 0.2 %; coin fees as the engine booked them). Use `model.pos_pnl` / `pos_cost`; never show (mark - entry) x qty. Screen holding totals are lower than 0.3.41 by the costs - that is correct, not a loss.
 
 ## 6. Device baseline (export 2026-11-28 22:06, app 0.6.8) - compare the next export with these
 | Metric | Baseline |

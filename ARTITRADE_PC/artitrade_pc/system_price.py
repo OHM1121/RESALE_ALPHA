@@ -9,6 +9,7 @@ What the phone did and what this does:
     live_price / live_quote_fresh / live_quote_label / live_quote_time (what the dot + caption of the card said), coin rows additionally show the live price as
     last_price (the ledger value is kept in ledger_last_price) so every existing screen shows the 2.5 s mark, not the 8 s records mark."""
 import math, time
+from . import model as M
 
 def _finite(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 def _num(o, *keys):
@@ -97,6 +98,8 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
         if not isinstance(quote, dict):
             r["live_quote_label"] = "실시간 수신 미확인 · 이전 원장 평가가는 최신가 아님"; r["live_quote_fresh"] = False; r.pop("live_price", None)
             if "ledger_last_price" in r: r["last_price"] = r["ledger_last_price"]      # no quote any more: back to the ledger value, never a stale live print
+            if "ledger_unrealized_pnl" in r and r["ledger_unrealized_pnl"] is not None:
+                r["unrealized_pnl"] = r["net_pnl"] = r["ledger_unrealized_pnl"]; r["unrealized_pct"] = r.get("ledger_unrealized_pct")
             continue
         price = _num(quote, "price")
         if not _finite(price) or price <= 0: continue
@@ -113,12 +116,28 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
             entry = _num(r, "entry_price", "entry", "avg_buy_price", "buy_price")
             qty = _num(r, "qty", "quantity", "holding_qty")
             if _finite(entry) and entry > 0 and _finite(qty) and qty > 0:
-                if "ledger_unrealized_pnl" not in r: r["ledger_unrealized_pnl"] = r.get("unrealized_pnl")
-                live_pnl = (price - entry) * qty
-                r["unrealized_pnl"] = live_pnl
-                r["net_pnl"] = live_pnl
-                r["unrealized_pct"] = (price / entry - 1.0) * 100.0
+                if "ledger_unrealized_pnl" not in r:
+                    stored = _num(r, "unrealized_pnl", "net_pnl", "paper_pnl")
+                    r["ledger_unrealized_pnl"] = stored if _finite(stored) else None
+                    r["ledger_unrealized_pct"] = r.get("unrealized_pct")
+                live_pnl = coin_live_net(r, price, qty)
+                if _finite(live_pnl):
+                    r["unrealized_pnl"] = live_pnl
+                    r["net_pnl"] = live_pnl
+                    cost = M.pos_cost(r)
+                    r["unrealized_pct"] = live_pnl / cost * 100.0 if _finite(cost) and cost > 0 else None
     return records
+
+# sell-side cost of one more won of price, per market-panic rule (market_panic_engine_v159: slip + fee); everything else pays the fee only
+_SELL_COST = {"PANIC": 0.0055, "FILL": 0.0015, "REL": 0.0035}
+
+def coin_live_net(r, price, qty):
+    """Open coin result at the live price WITH costs (0.3.42): the engine's own net result (fees, slippage already in it) moved by the price change since the engine's mark.
+    The former (price - entry) x qty wiped the costs off the screen. Without an engine number: price x qty after the sell fee, minus the money paid including the buy fee."""
+    base, mark = r.get("ledger_unrealized_pnl"), _num(r, "mark", "ledger_last_price")
+    if isinstance(base, (int, float)) and _finite(base) and _finite(mark) and mark > 0:
+        return base + (price - mark) * qty * (1.0 - _SELL_COST.get(str(r.get("rule") or "").upper(), M.COIN_FEE_RATE))
+    return M.coin_net_pnl(r, price)
 
 _FUNDING_CACHE = {}   # (symbol, entry_sec) -> (fetched_mono, pct_float_or_None)
 

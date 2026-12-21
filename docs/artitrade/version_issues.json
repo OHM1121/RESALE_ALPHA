@@ -15046,6 +15046,55 @@
       "STOCK_TREND": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client.",
       "STOCK_TREND_AT_UNIVERSE_V0200": "OK: news runner only; vendor core and its allow list unchanged; one inquiry per 2 s through the shared pace and the runner's Kiwoom client."
     }
+  },
+  {
+    "id": "PC-SCREEN-0342-01",
+    "issue": -25,
+    "family": "DASHBOARD_LEDGER_LINK",
+    "found": "Owner 12-21 on PC 0.3.41: holding results shown without fees / tax; news tier blocks not wanted; holdings need long scrolling (one strategy per row); no collapse-all; bar amounts unreadable on bars of the same colour; no list of what was sold on a calendar day; choppy line-chart and number animations",
+    "category": "DEFECT_FIX_AND_UI_OWNER_REQUEST",
+    "title": "PC screens: holding results after costs everywhere; holdings side by side with a one-look strip; collapse-all; amounts beside bars; day sales panel on 일별수익; rolling digits and smoother charts",
+    "evidence": "12-21 12:47 screen records: stock MA 125490 showed +1,950원 = price difference only (net about +1,509원); market-trend 241560 showed +1,600원 with -1.36 percent; live coin price replaced the engine's cost-inclusive result. New tests test_v0342_ui_costs.py (10) and the rewritten news screen tests pass; offscreen captures of home / holdings / daily / coin MA checked.",
+    "root": "Three screen copies of the stock holding formula (model.pos_pnl, strategy_board_model.trade_pnl, history_core.trade_pnl) returned (mark - entry) x qty, and the live price overlay overwrote coin results with the same gross difference; only supply-demand (gmo) and news were net. One stock formula in model.stock_net_pnl now serves all of them and the overlay moves the engine's net result by the price change.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.3.42",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_PC/artitrade_pc/__init__.py",
+      "ARTITRADE_PC/artitrade_pc/model.py",
+      "ARTITRADE_PC/artitrade_pc/strategy_board_model.py",
+      "ARTITRADE_PC/artitrade_pc/system_price.py",
+      "ARTITRADE_PC/artitrade_pc/ui/pages.py",
+      "ARTITRADE_PC/artitrade_pc/ui/widgets.py",
+      "ARTITRADE_PC/artitrade_pc/ui/motion.py",
+      "ARTITRADE_PC/artitrade_pc/ui/history_core.py",
+      "ARTITRADE_PC/artitrade_pc/ui/feature_history.py",
+      "ARTITRADE_PC/artitrade_pc/ui/feature_shorts.py",
+      "ARTITRADE_PC/artitrade_pc/ui/strategy_board_pages.py",
+      "ARTITRADE_PC/artitrade_pc/ui/strategy_board_widgets.py",
+      "ARTITRADE_PC/artitrade_pc/ui/rolling.py",
+      "ARTITRADE_PC/artitrade_pc/ui/group_board.py",
+      "ARTITRADE_PC/artitrade_pc/ui/slide_drawer.py"
+    ],
+    "data_touch": [],
+    "creates_files": true,
+    "nodes": [
+      "ACTIVITY_UI"
+    ],
+    "tests": [
+      "test_v0342_ui_costs.py",
+      "test_v0333_news_tiers.py",
+      "test_m3_screens.py",
+      "test_resting_tp_and_force_sell.py"
+    ],
+    "notes": "PAPER, display only: no engine, ledger, wallet or order code changed. R14 plan chosen: compute net on the screen side with the engine's own rates (test keeps them equal); downside: two places hold the rates; alternative (change the engines' stored unrealized values) rejected - it would touch ledgers and the hash-locked core. Holdings layout: strategies packed side by side; downside: a short group leaves space under it; alternative (collapsed tables) rejected because the owner wants all card content. The calendar now also counts news sales (home already did).",
+    "impact_reviewed": {
+      "ACTIVITY_UI": "OK: PC screen code only; no Android / engine file, table, broker inquiry, frame badge source or symbol preload is changed; read-only display of the same records.",
+      "BROKER_SELL_READONLY_V008": "OK: PC screen code only; no Android / engine file, table, broker inquiry, frame badge source or symbol preload is changed; read-only display of the same records.",
+      "HOLDING_FRAME_BADGE_V012": "OK: PC screen code only; no Android / engine file, table, broker inquiry, frame badge source or symbol preload is changed; read-only display of the same records.",
+      "PRELOAD_STOCK_SYMBOLS_V017": "OK: PC screen code only; no Android / engine file, table, broker inquiry, frame badge source or symbol preload is changed; read-only display of the same records."
+    }
   }
   ],
   "known_normal": [

@@ -8606,7 +8606,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/gmo_stale_book_v0332.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "6baa90251777600a2a4848c56aff5c443f69941d99e44cb69b0f74758408bcf9"
+      "sha256": "4c26e91742b73a4408eaace2662f55d8b47e873928c39855b13d9de0de25c17a"
     },
     {
       "defined_classes": [
@@ -10756,7 +10756,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/missed_buy_audit_v0330.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "502126d3b3b9718b69a957ccc5ae5b6aac99e16eb143b16119620ba74c966b3a"
+      "sha256": "3ba15260d7208b595002d99bcf0bd749eed2b2f67dd8f82a3fd07243f202ac04"
     },
     {
       "defined_classes": [],
@@ -11050,7 +11050,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_directive_loader.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "fc158f843b878b69a371fc3f56e2332867a938ff885342f34ce0954dd434d39b"
+      "sha256": "ee9cda6de94b57b073249794d131422e2a3514ce47feef3d0e8b0cf26ab064e2"
     },
     {
       "defined_classes": [
@@ -11115,7 +11115,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_execution_bridge.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "14b46cac0fd39a8bef2ff960c35f362280aa611e37ef498774e4081b953766bb"
+      "sha256": "034c5e4d5e14ec806621cf2a98980952e46b6e153660650c5d7cf34ffe31979e"
     },
     {
       "defined_classes": [
@@ -11206,7 +11206,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_risk_guard.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "59baa51eb3ec96a83802e39a709640118d30c5255d51db29ba41eaa641bf3098"
+      "sha256": "109bd4d0b3d2a405e5d8f30140633f8f6334a39429fe5de363cd850c16963a43"
     },
     {
       "defined_classes": [
@@ -11260,7 +11260,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "c1c186d5b46fe0866eeb79734e05e63c9d043d7d09e9f841ed1d88cc2500551b"
+      "sha256": "aaa50bc00b44a801c9ecb74d66983082a3e04a5b8c74ff66ec80129b4eff1643"
     },
     {
       "defined_classes": [],

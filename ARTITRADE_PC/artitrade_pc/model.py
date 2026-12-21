@@ -214,29 +214,60 @@ def pos_mark(r):
         return num(r, "last_price", "mark", "current_price", "market_price")
     return num(r, "last_price", "mark", "current_price", "market_price")
 def pos_qty(r): return num(r, "qty", "quantity", "holding_qty")
+# ---- trading costs of an OPEN position (owner 12-21): every holding result on screen is what selling it now would leave ----
+STOCK_FEE_RATE = 0.00015      # = market_trend_wallet_v043.STOCK_FEE (a test keeps them equal)
+STOCK_SELL_TAX_RATE = 0.002   # = market_trend_wallet_v043.STOCK_SELL_TAX
+COIN_FEE_RATE = 0.0005        # = d_upbit.FEE_RATE
+
+def buy_fee(r, entry, qty):
+    """Buy fee belonging to the open quantity: the ledger's own entry_fee (pro-rated after partial sales), else the model rate."""
+    paid, q0 = num(r, "entry_fee"), num(r, "qty0")
+    if finite(paid) and paid >= 0: return paid * (qty / q0) if finite(q0) and q0 > 0 and qty < q0 else paid
+    return entry * qty * (STOCK_FEE_RATE if is_stock_code(r) else COIN_FEE_RATE)
+
+def pos_cost(r):
+    """Money really paid for the open quantity (buy fee included)."""
+    for k in ("gmo_cost_basis", "buy_amount", "size"):
+        v = num(r, k)
+        if finite(v) and v > 0: return v
+    e, q = pos_entry(r), pos_qty(r)
+    return e * q + buy_fee(r, e, q) if finite(e) and e > 0 and finite(q) and q > 0 else NAN
+
+def stock_net_pnl(r, mark):
+    """Stock holding at `mark` after the sell fee, the sell tax and the buy fee already paid; NaN when a number is missing."""
+    entry, qty = pos_entry(r), pos_qty(r)
+    if not (finite(mark) and mark > 0 and finite(qty) and qty > 0): return NAN
+    proceeds = mark * qty * (1 - STOCK_FEE_RATE - STOCK_SELL_TAX_RATE)
+    if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
+        acq, fee, tax = num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
+        if finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1: return mark * qty * (1 - fee - tax) - acq
+    if not (finite(entry) and entry > 0): return NAN
+    return proceeds - (entry * qty + buy_fee(r, entry, qty))
+
+def coin_net_pnl(r, mark):
+    """Fallback for a coin holding the engine sent without its own net result."""
+    qty = pos_qty(r); cost = pos_cost(r)
+    return mark * qty * (1 - COIN_FEE_RATE) - cost if finite(mark) and mark > 0 and finite(qty) and qty > 0 and finite(cost) else NAN
+
 def pos_pnl(r):
     if str(r.get("strategy") or "").lower() == "news":                # 뉴스매매: the engine already netted fees and tax
         v = num(r, "unrealized_pnl")
         if finite(v): return v
     if is_stock_code(r):
-        mark, entry, q = pos_mark(r), pos_entry(r), pos_qty(r)
-        if finite(mark) and mark > 0:
-            if r.get("gmo") or str(r.get("strategy") or "").lower() == "gmo":
-                acq, fee, tax = num(r, "gmo_cost_basis"), num(r, "gmo_sell_fee_rate"), num(r, "gmo_sell_tax_rate")
-                if finite(q) and q > 0 and finite(acq) and acq > 0 and finite(fee) and finite(tax) and fee >= 0 and tax >= 0 and fee + tax < 1:
-                    return mark * q * (1 - fee - tax) - acq
-            if finite(entry) and entry > 0 and finite(q) and q > 0:
-                return (mark - entry) * q
+        net = stock_net_pnl(r, pos_mark(r))
+        if finite(net): return net
         return num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     v = num(r, "net_pnl", "unrealized_pnl", "paper_pnl", "pnl")
     if finite(v): return v
-    e, m, q = pos_entry(r), pos_mark(r), pos_qty(r)
-    return (m - e) * q if finite(e) and e > 0 and finite(m) and m > 0 and finite(q) and q > 0 else NAN
+    return coin_net_pnl(r, pos_mark(r))
 def pos_rate(r):
+    # a stock's stored unrealized_pct is a price change at an older mark without costs (마켓트렌드 showed +1,600원 next to -1.36%): derive it from the shown amount
+    stored_first = not is_stock_code(r) or str(r.get("strategy") or "").lower() == "news"
     up = num(r, "unrealized_pct")
-    if finite(up): return up
-    pnl, bought = pos_pnl(r), num(r, "buy_amount", "gmo_cost_basis")
+    if stored_first and finite(up): return up
+    pnl, bought = pos_pnl(r), pos_cost(r)
     if finite(pnl) and finite(bought) and bought > 0: return pnl / bought * 100
+    if finite(up): return up
     e, m = pos_entry(r), pos_mark(r)
     return (m / e - 1) * 100 if finite(e) and e > 0 and finite(m) and m > 0 else NAN
 def to_ms(raw):
@@ -466,10 +497,7 @@ def wallet_summary(rec, m, s, st=None):
                 frame_cut = True; continue
             pu = _sum([p], False)
             if finite(pu): frame_unreal += pu
-            paid = num(p, "buy_amount", "gmo_cost_basis", "size")
-            if not finite(paid):
-                e, q = pos_entry(p), pos_qty(p)
-                if finite(e) and finite(q): paid = e * q
+            paid = pos_cost(p)
             if finite(paid) and paid > 0: invested += paid
     if strat_paused:
         seed = 0.0; cash = 0.0; seed_known = True; cash_known = True

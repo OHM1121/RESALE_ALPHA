@@ -6,6 +6,8 @@ from . import theme as T
 from .motion import Tween, decelerate
 from .pages import Page, Flow, clear_layout, table, heading
 from .widgets import Spark, Donut, fade_in
+from .rolling import roll_remembered
+from .pages import fold_all_button
 from .strategy_board_widgets import (Box, lbl, AutoLabel, Glide, DivBar, amount_line, WinBar, SignedAmountBar, CountGlyph, InsightGlyph, PnlTrendChart, FoldPill,
                                      fold_container_colors, PriceLadder, pt, mcolor, tone_of, bar_scale)
 from .. import model as M, analysis as A, guard, strategy_board_model as B
@@ -88,14 +90,15 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     top.addWidget(sym, 1)
     pill = lbl(M.signed_pct(rate) if M.finite(rate) else "—", 16, tone, True, QtCore.Qt.AlignCenter); pill.setFixedHeight(28)
     pill.setStyleSheet(f"color:{tone};background:{mcolor(tone, 34).name(QtGui.QColor.HexArgb)};border:1px solid {mcolor(tone, 90).name(QtGui.QColor.HexArgb)};border-radius:12px;padding:0 10px;"); top.addWidget(pill); body.addLayout(top)
+    who = (market, strategy, name, B.position_entry(p), B.position_qty(p)); roll_remembered(pill, who + ("rate",), rate)
     qty, entry, current = B.position_qty(p), B.position_entry(p), B.position_mark(p); paid = M.num(p, "buy_amount", "gmo_cost_basis")
     if not M.finite(paid) and M.finite(entry) and entry > 0 and M.finite(qty) and qty > 0: paid = entry * qty
     dot = lbl("●", 10, "#78849a", align=QtCore.Qt.AlignCenter); dot.setFixedSize(14, 14); dot.setToolTip("시세 상태 확인 중")
-    res = QtWidgets.QHBoxLayout(); res.setContentsMargins(0, 6, 0, 0); hero_stat(res, "평가손익", M.signed_won(pnl) if M.finite(pnl) else "—", tone, 1.35)
+    res = QtWidgets.QHBoxLayout(); res.setContentsMargins(0, 6, 0, 0); pnl_value = hero_stat(res, "평가손익", M.signed_won(pnl) if M.finite(pnl) else "—", tone, 1.35); roll_remembered(pnl_value, who + ("pnl",), pnl)
     vshort = B.is_short_row(p); quote_label = "저장가" if (M.is_stock_code(p) and p.get("stock_quote_status") == "LAST_LEDGER") else "현재가"
     if vshort: quote_label = "현재가 · " + B.price_age(int(p.get("mark_at", 0) or 0))
     now_text = (B.usdt(current) + " USDT" if vshort else M.price(current)) if M.finite(current) and current > 0 else "조회 중"
-    now_value = hero_stat(res, quote_label, now_text, tone, 1.0, dot); body.addLayout(res)
+    now_value = hero_stat(res, quote_label, now_text, tone, 1.0, dot); body.addLayout(res); roll_remembered(now_value, who + ("now",), current)
     if live_prices is not None: live_prices.append({"position": p, "market": market, "strategy": strategy, "now_label": now_value, "dot": dot, "tone": tone})
     if not vshort:
         stop = M.num(p, "stop_loss_price"); first = B.first_profit_target_value(p, market, strategy); second = M.num(p, "second_profit_target"); stage = int(round(M.num(p, "profit_stage") if M.finite(M.num(p, "profit_stage")) else 0))
@@ -273,7 +276,7 @@ class StrategyBoardPage(Page):
         roi_col = tone_of(w["roi"], M.finite(w["roi"]))
         roi_lbl = lbl(M.signed_pct(w["roi"]) if M.finite(w["roi"]) else "—", 12, roi_col, True)
         roi_lbl.setStyleSheet(f"color:{roi_col};background:{mcolor(roi_col, 30).name(QtGui.QColor.HexArgb)};border:1px solid {mcolor(roi_col, 80).name(QtGui.QColor.HexArgb)};border-radius:9px;padding:1px 9px;")
-        top.addWidget(roi_lbl); lay.addLayout(top)
+        top.addWidget(roi_lbl); lay.addLayout(top); roll_remembered(roi_lbl, ("board", self.m, self.s, "roi"), w["roi"])
         rb = RatioBar("#4fa3ff", T.UP)
         c_val = w["cash"] if M.finite(w["cash"]) and w["cash"] > 0 else 0.0
         i_val = w["invested"] if M.finite(w["invested"]) and w["invested"] > 0 else 0.0
@@ -288,7 +291,8 @@ class StrategyBoardPage(Page):
         for k, v, col in items:
             pbox = QtWidgets.QFrame(); pbox.setStyleSheet("QFrame{background:#0b1018;border:1px solid #1c2636;border-radius:9px;}")
             pl = QtWidgets.QVBoxLayout(pbox); pl.setContentsMargins(9, 4, 9, 4); pl.setSpacing(1)
-            pl.addWidget(lbl(k, 9.5, T.MUTED)); pl.addWidget(lbl(v, 11.5, col, True)); mrow.addWidget(pbox, 1)
+            pl.addWidget(lbl(k, 9.5, T.MUTED)); vl = lbl(v, 11.5, col, True); pl.addWidget(vl); mrow.addWidget(pbox, 1)
+            if k == "총 자산": roll_remembered(vl, ("board", self.m, self.s, "equity"), w["equity"])
         lay.addLayout(mrow); return box
     # ---- StrategyBoardUi
     def _board(self, scopes, insights, animate, rec=None, st=None):
@@ -329,7 +333,7 @@ class StrategyBoardPage(Page):
             ph.addWidget(lbl(name, 11, T.MUTED)); ph.addSpacing(6); ph.addWidget(lbl(M.signed_n(v) + "원" if M.finite(v) else "—", 13, tone_of(v, M.finite(v)), True)); ph.addStretch(1); pills.addWidget(pw, 1)
         l.addLayout(pills)
         if len(s.series) >= 2:
-            sp = Spark(125); tss = getattr(s, "timestamps", None); sp.set(s.series, animate=True, timestamps=tss); l.addWidget(sp)
+            sp = Spark(125); tss = getattr(s, "timestamps", None); mkey = f"{bid}|spark|{s.key}"; fresh = mkey not in self.memory; self.memory[mkey] = 1.0; sp.set(s.series, animate=fresh, timestamps=tss); l.addWidget(sp)
         else: n = lbl("체결이 쌓이면 곡선이 그려집니다", 12, T.MUTED, align=QtCore.Qt.AlignCenter); n.setFixedHeight(34); l.addWidget(n)
         return box
     def _count_cell(self, label_, value, page, color, index, bid):
@@ -354,8 +358,11 @@ class StrategyBoardPage(Page):
             t = QtWidgets.QVBoxLayout(); t.setSpacing(0); t.addWidget(lbl(hd, 10, T.MUTED)); dl = AutoLabel(detail, 13, 9, T.TEXT, True); dl.setFixedHeight(20); t.addWidget(dl); line.addLayout(t, 1); l.addLayout(line); box.setToolTip("")
         return box
     # ---- sub-tab renderers (APK parity: only the active tab is rendered)
+    def fold_all(self):
+        """Close every opened drawer of the active sub tab (buy reasons / split fills / fill details)."""
+        self.expanded.clear(); self.expanded_groups.clear(); self.expanded_evidence.clear(); self._fast_key = None; self._keep_scroll_refresh()
     def _render_positions(self, st):
-        accent = B.palette(self.m, self.s); self.col.addWidget(heading(f"보유 {len(st.positions)}건", accent))
+        accent = B.palette(self.m, self.s); self.col.addWidget(heading(f"보유 {len(st.positions)}건", accent, right=fold_all_button(self.fold_all) if st.positions else None))
         if st.positions:
             fl = Flow(430)
             fl.set_items([holding_card(p, self.m, self.s, B.trade_pnl(p), B.trade_return_pct(p, B.trade_pnl(p)), accent, True, self.sell_requested.emit, self.policy_requested.emit, lambda p_, m_, s_: self.detail_requested.emit(p_, m_, self.title, "position"), self.expanded, self.live_prices) for p in st.positions])
@@ -376,12 +383,12 @@ class StrategyBoardPage(Page):
         from .history_cards import trade_group_card
         from .history_widgets import PagerBar
         if self.executions_renderer:
-            self.col.addWidget(heading(f"체결 이력 · 포지션별 {len({M._exec_pos_key(r, i) for i, r in enumerate(st.executions) if isinstance(r, dict)})}거래", T.MUTED))
+            self.col.addWidget(heading(f"체결 이력 · 포지션별 {len({M._exec_pos_key(r, i) for i, r in enumerate(st.executions) if isinstance(r, dict)})}거래", T.MUTED, right=fold_all_button(self.fold_all)))
             self.col.addWidget(self.executions_renderer(rec, st)); return
         items = [H.HistoryRow(r, self.s, H.time_frame_of(r), H.row_timestamp(r), self.m) for r in st.executions if isinstance(r, dict)]
         groups = H.group_executions(items, items, self.m)
         total = len(groups)
-        self.col.addWidget(heading(f"체결 이력 · 포지션별 {total}거래", T.MUTED))
+        self.col.addWidget(heading(f"체결 이력 · 포지션별 {total}거래", T.MUTED, right=fold_all_button(self.fold_all) if groups else None))
         if not groups:
             self.col.addWidget(lbl("체결 이력이 없습니다.", 10.5, T.MUTED)); return
         first = H.pager_start(self.exec_offset, total); last = H.pager_end(first, total); self.exec_offset = first

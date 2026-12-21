@@ -3,10 +3,11 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
 from .motion import Tween, decelerate, SOFT
+from .rolling import RollLabel, zeros
 from .. import model as M
 
 def label(text="", pt=10.5, color=T.TEXT, bold=False, align=None, muted=False):
-    l = QtWidgets.QLabel(text); l.setFont(T.app_font(pt, bold)); l.setStyleSheet(f"color:{T.MUTED if muted else color};background:transparent;border:none;")
+    l = RollLabel(text); l.setFont(T.app_font(pt, bold)); l.setStyleSheet(f"color:{T.MUTED if muted else color};background:transparent;border:none;")
     if align: l.setAlignment(align)
     return l
 
@@ -31,20 +32,20 @@ class Pill(QtWidgets.QFrame):
         self.v.setStyleSheet(f"color:{col};background:transparent;border:none;")
         if not known: self.shown = None; self.v.setText("—"); return
         first_show = self.shown is None
-        a = (0.0 if first_show else self.shown) if animate else v
+        a = 0.0 if first_show else self.shown
         delta = v - a
         self.shown = v
-        if not animate or abs(delta) < .5: self.v.setText(M.signed_won(v)); return
-        dur = 650 if first_show else 460
-        self._tw.start(dur, decelerate(1.6), lambda p: self.v.setText(M.signed_won(a + delta * p)))
-        if not first_show:
+        text = M.signed_won(v)
+        if first_show and not animate: self.v.setText(text); return
+        self.v.roll_to(text, abs(v) >= abs(a), from_text=zeros(text) if first_show else None)
+        if not first_show and abs(delta) >= .5:
             fcol = T.PROFIT if delta > 0 else T.LOSS
             self._tw_flash.start(520, decelerate(1.4), lambda p: self._apply_pill_style(fcol if p < 0.7 else col, max(0.0, 1.0 - p)), lambda: self._apply_pill_style(col, 0.0))
 
-class GlideLabel(QtWidgets.QLabel):
-    """Big number that glides from 0 (first show) or last shown value to the new one with live direction pulse (HoldingsOverviewUi.glide)."""
+class GlideLabel(RollLabel):
+    """Big number whose digits roll from 0 (first show) or the last shown value to the new one, with a live direction pulse (HoldingsOverviewUi.glide)."""
     def __init__(self, pt=26, bold=True):
-        super().__init__("—"); self.setFont(T.app_font(pt, bold)); self.shown = None; self._tw = Tween(self); self._tw_pulse = Tween(self); self.val = float("nan")
+        super().__init__("—"); self.setFont(T.app_font(pt, bold)); self.shown = None; self._tw_pulse = Tween(self); self.val = float("nan")
     def _set_col(self, col, bg_alpha=0):
         if bg_alpha > 2:
             bg = T.qc(col, bg_alpha).name(QtGui.QColor.HexArgb)
@@ -63,16 +64,32 @@ class GlideLabel(QtWidgets.QLabel):
         a = 0.0 if first_show else self.shown
         delta = v - a
         self.shown = v
-        if abs(delta) < .5: self.setText(fmt(v)); return
-        dur = 700 if first_show else 460
-        self._tw.start(dur, decelerate(1.6), lambda p: self.setText(fmt(a + delta * p)))
-        if not first_show:
+        text = fmt(v)
+        self.roll_to(text, abs(v) >= abs(a), from_text=zeros(text) if first_show else None)
+        if not first_show and abs(delta) >= .5:
             pcol = T.PROFIT if delta > 0 else T.LOSS
             self._tw_pulse.start(520, decelerate(1.4), lambda p: self._set_col(col, int(44 * (1.0 - p))), lambda: self._set_col(col, 0))
 
 class PnlSplit(QtWidgets.QWidget):
     """Diverging 확정 / 보유 bars: losses left of the centre line, profits right, with visible minimum bar + exact won label."""
-    def __init__(self, rows=("확정", "보유")): super().__init__(); self.rows = [[r, float("nan"), 0.0] for r in rows]; self.scale = 1.0; self.setMinimumHeight(26 * len(rows)); self._tw = Tween(self)
+    VALUE_W = 96        # column of the amounts (0.3.42: the amount was drawn on the bar in the bar's own colour and could not be read)
+    def __init__(self, rows=("확정", "보유")):
+        super().__init__(); self.rows = [[r, float("nan"), 0.0] for r in rows]; self.scale = 1.0; self.setMinimumHeight(26 * len(rows)); self._tw = Tween(self)
+        fm = QtGui.QFontMetrics(T.app_font(8.5)); self.name_w = max([0] + [fm.horizontalAdvance(r) + 10 for r in rows if r])
+        self.amounts = []
+        for _ in rows:
+            a = label("", 8.6, color=T.TEXT, bold=True); a.setParent(self); a.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter); self.amounts.append(a)
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        for i, a in enumerate(self.amounts): a.setGeometry(self.width() - self.VALUE_W, i * 26 + 1, self.VALUE_W - 2, 20)
+    def _amounts(self, old_vals, animate):
+        for a, r, old in zip(self.amounts, self.rows, old_vals):
+            v = r[1]
+            if not M.finite(v): a.setText(""); continue
+            text = M.signed_won(v)
+            if M.finite(old) and a.text(): a.roll_to(text, abs(v) >= abs(old))
+            elif animate: a.roll_to(text, True, from_text=zeros(text))
+            else: a.setText(text)
     def set(self, values, scale, animate=True):
         old_vals = [r[1] for r in self.rows]; old = [r[2] for r in self.rows]; self.scale = max(scale, 1.0)
         for r, v in zip(self.rows, values): r[1] = v
@@ -80,6 +97,7 @@ class PnlSplit(QtWidgets.QWidget):
         same_t = all(abs(a - b) < 1e-4 for a, b in zip(old, tgt))
         same_v = all((not M.finite(a) and not M.finite(b)) or (M.finite(a) and M.finite(b) and abs(a - b) < 0.5) for a, b in zip(old_vals, values))
         if same_t and same_v: return
+        self._amounts(old_vals, animate)
         if not animate or same_t:
             [r.__setitem__(2, t) for r, t in zip(self.rows, tgt)]; self.update(); return
         def step(p):
@@ -87,23 +105,20 @@ class PnlSplit(QtWidgets.QWidget):
             self.update()
         self._tw.start(480, decelerate(1.7), step)
     def paintEvent(self, e):
-        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); w = self.width(); rh = 16; cx = w / 2
+        p = QtGui.QPainter(self); p.setRenderHint(QtGui.QPainter.Antialiasing); rh = 16
+        left = float(self.name_w); right = max(left + 20.0, float(self.width() - self.VALUE_W - 4)); w = right - left; cx = left + w / 2
         for i, (name, v, shown) in enumerate(self.rows):
-            top = 3 + i * 26; rect = QtCore.QRectF(0, top, w, rh); p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc((22, 28, 38))); p.drawRoundedRect(rect, rh / 2, rh / 2)
+            top = 3 + i * 26; rect = QtCore.QRectF(left, top, w, rh); p.setPen(QtCore.Qt.NoPen); p.setBrush(T.qc((22, 28, 38))); p.drawRoundedRect(rect, rh / 2, rh / 2)
             ln = abs(shown) * w / 2
             if M.finite(v) and abs(v) >= 1.0 and ln < 5.0:
                 ln = 5.0
             if ln > .5:
                 pos = (v >= 0) if M.finite(v) else (shown >= 0)
-                c = QtGui.QColor(T.PROFIT if pos else T.LOSS); x0, x1 = (cx, min(w, cx + ln)) if pos else (max(0.0, cx - ln), cx)
+                c = QtGui.QColor(T.PROFIT if pos else T.LOSS); x0, x1 = (cx, min(right, cx + ln)) if pos else (max(left, cx - ln), cx)
                 g = QtGui.QLinearGradient(x0, 0, x1, 0); a, b = (QtGui.QColor(c), QtGui.QColor(c)); a.setAlpha(0x77 if pos else 255); b.setAlpha(255 if pos else 0x77)
                 g.setColorAt(0, a); g.setColorAt(1, b); p.setBrush(g); p.drawRoundedRect(QtCore.QRectF(x0, top, max(2.0, x1 - x0), rh), rh / 2, rh / 2)
             p.setPen(QtGui.QPen(T.qc((70, 82, 100)), 2)); p.drawLine(QtCore.QPointF(cx, top + 1), QtCore.QPointF(cx, top + rh - 1))
-            p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5)); p.drawText(QtCore.QRectF(6, top - 1, 56, rh + 2), QtCore.Qt.AlignVCenter, name)
-            if M.finite(v):
-                p.setPen(QtGui.QColor(T.PROFIT if v > 0 else T.LOSS if v < 0 else T.MUTED))
-                p.setFont(T.app_font(8.2, True))
-                p.drawText(QtCore.QRectF(w - 110, top - 1, 104, rh + 2), QtCore.Qt.AlignVCenter | QtCore.Qt.AlignRight, M.signed_won(v))
+            if name: p.setPen(T.qc(T.MUTED)); p.setFont(T.app_font(8.5)); p.drawText(QtCore.QRectF(2, top - 1, left - 2, rh + 2), QtCore.Qt.AlignVCenter, name)
 
 class Donut(QtWidgets.QWidget):
     """Holdings per strategy; sweep grows 0 -> 360 deg in 880 ms (Decelerate 1.5), animated total in the middle."""
@@ -146,9 +161,19 @@ class Spark(QtWidgets.QWidget):
         self.values = vals; self.timestamps = tss if len(tss) == len(vals) else []
         if animate and len(vals) >= 2:
             self.progress = 0.0; self.update()
-            self._tw.start(900, decelerate(1.4), lambda p: (setattr(self, "progress", p), self.update()))
+            self._tw.start(1000, SOFT, lambda p: (setattr(self, "progress", p), self.update()), delay_ms=self.DRAW_DELAY_MS)
         else:
             self._tw.stop(); self.progress = 1.0; self.update()
+    DRAW_DELAY_MS = 320       # the card around the chart fades in first: drawing during that fade stuttered
+    @staticmethod
+    def tip_at(xs, ys, x):
+        """Point of the polyline at horizontal position x."""
+        if x <= xs[0]: return xs[0], ys[0]
+        for i in range(1, len(xs)):
+            if xs[i] >= x:
+                span = xs[i] - xs[i - 1]; t = (x - xs[i - 1]) / span if span > 1e-9 else 1.0
+                return x, ys[i - 1] + (ys[i] - ys[i - 1]) * t
+        return xs[-1], ys[-1]
     @staticmethod
     def _fmt_date(ts):
         import datetime as dt
@@ -204,12 +229,8 @@ class Spark(QtWidgets.QWidget):
             p.restore()
         # Glowing frontier tip while drawing
         if 0.02 < self.progress < 0.995:
-            tip_i = 0
-            for i in range(n):
-                if xs[i] <= reveal_x: tip_i = i
-                else: break
-            tx, ty = xs[tip_i], ys[tip_i]
-            tc = QtGui.QColor(T.PROFIT if self.values[tip_i] >= 0 else T.LOSS)
+            tx, ty = self.tip_at(xs, ys, reveal_x)
+            tc = QtGui.QColor(T.PROFIT if ty <= y0 else T.LOSS)
             halo = QtGui.QColor(tc); halo.setAlpha(90)
             p.setPen(QtCore.Qt.NoPen); p.setBrush(halo); p.drawEllipse(QtCore.QPointF(tx, ty), 7.0, 7.0)
             p.setBrush(tc); p.drawEllipse(QtCore.QPointF(tx, ty), 3.4, 3.4)

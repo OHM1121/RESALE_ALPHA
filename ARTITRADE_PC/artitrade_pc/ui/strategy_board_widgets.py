@@ -4,6 +4,7 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
 from .motion import Tween, decelerate, SOFT
+from .rolling import RollLabel, zeros
 from .. import model as M
 
 def pt(sp): return sp * 0.8
@@ -26,12 +27,12 @@ class Box(QtWidgets.QFrame):
         else: super().mousePressEvent(e)
 
 def lbl(text="", sp=12, color=T.TEXT, bold=False, align=None, single=True):
-    l = QtWidgets.QLabel(text); f = T.app_font(pt(sp), bold); l.setFont(f); l.setStyleSheet(f"color:{color};background:transparent;border:none;")
+    l = RollLabel(text); f = T.app_font(pt(sp), bold); l.setFont(f); l.setStyleSheet(f"color:{color};background:transparent;border:none;")
     if align is not None: l.setAlignment(align | QtCore.Qt.AlignVCenter)
     else: l.setAlignment(QtCore.Qt.AlignVCenter | QtCore.Qt.AlignLeft)
     l.setWordWrap(not single); return l
 
-class AutoLabel(QtWidgets.QLabel):
+class AutoLabel(RollLabel):
     """Single-line label that shrinks (setAutoSizeTextTypeUniformWithConfiguration) between max_sp and min_sp so its text always fits."""
     def __init__(self, text="", max_sp=14, min_sp=9, color=T.TEXT, bold=True, align=QtCore.Qt.AlignLeft):
         super().__init__(text); self.max_sp, self.min_sp, self.bold = max_sp, min_sp, bold; self.setAlignment(align | QtCore.Qt.AlignVCenter); self.set_color(color); self.setMinimumWidth(10); self._fit()
@@ -47,13 +48,14 @@ class AutoLabel(QtWidgets.QLabel):
         self.setFont(T.app_font(pt(sp), self.bold))
 
 class Glide(AutoLabel):
-    """Number that glides from the last remembered value to the new one (650 ms, Decelerate 1.6). `memory` is the per-visit dict of the page (key -> last value)."""
-    def __init__(self, memory, key, max_sp=14, min_sp=9, bold=True, align=QtCore.Qt.AlignLeft): super().__init__("—", max_sp, min_sp, T.MUTED, bold, align); self.memory, self.key = memory, key; self._tw = Tween(self)
+    """Number whose digits roll from the last remembered value to the new one. `memory` is the per-visit dict of the page (key -> last value).
+    `animate` only decides the roll-up on the very first appearance: a value that changed always rolls."""
+    def __init__(self, memory, key, max_sp=14, min_sp=9, bold=True, align=QtCore.Qt.AlignLeft): super().__init__("—", max_sp, min_sp, T.MUTED, bold, align); self.memory, self.key = memory, key
     def show_value(self, to, suffix="원", plain=False, color=None, animate=True):
-        fmt = (lambda v: f"{round(v)}") if plain else (lambda v: M.signed_n(v)); last = self.memory.get(self.key); frm = 0.0 if last is None else last; self.memory[self.key] = to
-        self.set_color(color or tone_of(to)); self.setText(fmt(to) + suffix)
-        if not animate or abs(frm - to) < 0.5: return
-        self._tw.start(650, decelerate(1.6), lambda p: self.setText(fmt(frm + (to - frm) * p) + suffix))
+        fmt = (lambda v: f"{round(v)}") if plain else (lambda v: M.signed_n(v)); last = self.memory.get(self.key); self.memory[self.key] = to
+        self.set_color(color or tone_of(to)); text = fmt(to) + suffix
+        if last is None and not animate: self.setText(text); return
+        self.roll_to(text, abs(to) >= abs(last or 0.0), from_text=zeros(text) if last is None else fmt(last) + suffix)
 
 class DivBar(QtWidgets.QWidget):
     """IntegratedBoardUi.Bar: diverging bar, loss to the left, profit to the right; glides from its last shown value to the target (720 ms, Decelerate 1.7)."""
@@ -75,7 +77,7 @@ def amount_line(memory, label, v, key, scale, animate=True, amount_px=78, sp=12,
     """label + diverging bar + the amount in won (the amount is written even when the bar is too short to see)."""
     w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(2)
     k = lbl(label, 10, T.MUTED); k.setFixedWidth(label_px); h.addWidget(k); bar = DivBar(6); known = v == v; target = bar_scale(v, scale) if known else 0.0
-    last = memory.get(key); bar.set(0.0 if last is None else last, target, animate); memory[key] = target; h.addWidget(bar, 1); h.addSpacing(4)
+    last = memory.get(key); bar.set(0.0 if last is None else last, target, animate or last is not None); memory[key] = target; h.addWidget(bar, 1); h.addSpacing(4)
     amt = Glide(memory, key + "|v", sp, 9, True, QtCore.Qt.AlignRight); amt.setFixedWidth(amount_px)
     if known: amt.show_value(v, "원", animate=animate)
     else: amt.setText("—"); amt.set_color(T.MUTED)
