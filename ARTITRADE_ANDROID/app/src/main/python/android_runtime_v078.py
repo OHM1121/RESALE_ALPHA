@@ -2527,6 +2527,7 @@ def _hub_records_v078(self,for_ui=False):
                 },
                 'restorations':snap.get('restorations') or [],
                 'last_scan':snap.get('last_scan'),
+                'scan_summary':snap.get('scan_summary'),
                 'last_error':snap.get('last_error')
             }
             research=gmo.research_dashboard() or {}
@@ -3294,6 +3295,16 @@ except Exception as _uw_exc:
         _core.__dict__.setdefault('_v153_universe_widen_error',repr(_uw_exc)[:200])
     except Exception:
         pass
+
+# 0.3.44 (GEM 20261223_001): close-betting judges its whole list inside the window (no cache rewrite per stock); supply-demand reject counts, state save retry. Failure-tolerant.
+for _name_v0344 in ('close_scan_speed_v0344','gmo_scan_report_v0344'):
+    try:
+        __import__(_name_v0344).install()
+    except Exception as _exc_v0344:
+        try:
+            _core.__dict__.setdefault('_%s_error'%_name_v0344,repr(_exc_v0344)[:200])
+        except Exception:
+            pass
 
 # 1.6.2 (owner 2026-12-13): ONE market that Upbit no longer lists (KRW-CPOOL, delisted 12-09) made every batched public request answer 404 -> no tick size for any coin -> no coin MA entry since 12-10 19:26.
 # A 404 now splits the batch until the missing market stands alone (skipped from then on); a market that Upbit does not list leaves the tracked list. Public read-only requests only.

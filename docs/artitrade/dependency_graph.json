@@ -329,7 +329,8 @@
         "ARTITRADE_ANDROID/app/src/main/python/feed_stability_v0333.py",
         "ARTITRADE_ANDROID/app/src/main/python/sqlite_autoclose_v0334.py",
         "ARTITRADE_ANDROID/app/src/main/python/news_runner_v0333.py",
-        "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py"
+        "ARTITRADE_ANDROID/app/src/main/python/news_gdoc_reader_v0338.py",
+        "ARTITRADE_ANDROID/app/src/main/python/gmo_scan_report_v0344.py"
       ],
       "depends_on": [],
       "issues": [
@@ -1904,7 +1905,8 @@
       "id": "CLOSE_FEED_COALESCE_V0270",
       "kind": "python-runtime",
       "files": [
-        "ARTITRADE_ANDROID/app/src/main/python/close_feed_coalesce_v0270.py"
+        "ARTITRADE_ANDROID/app/src/main/python/close_feed_coalesce_v0270.py",
+        "ARTITRADE_ANDROID/app/src/main/python/close_scan_speed_v0344.py"
       ],
       "depends_on": [
         "STOCK_CLOSE",

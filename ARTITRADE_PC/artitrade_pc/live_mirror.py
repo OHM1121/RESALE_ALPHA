@@ -99,6 +99,16 @@ def _news_summary(records):
     }
 
 
+def _gmo_scan_summary(records):
+    """0.3.44: why the scanned supply-demand stocks were refused (counts per step) for ledger_summary.json. None = the engine sent no counts."""
+    try:
+        led = records["stock"]["at"]["ledger"]["gmo"]
+        scan = led.get("scan_summary")
+    except (KeyError, TypeError, AttributeError):
+        return None
+    return dict(scan, last_scan=led.get("last_scan")) if isinstance(scan, dict) and scan else None
+
+
 def _atomic_replace_file(src: pathlib.Path, dst: pathlib.Path) -> bool:
     dst.parent.mkdir(parents=True, exist_ok=True)
     for i in range(6):
@@ -445,6 +455,9 @@ class LiveMirror:
                         "win_pct": round(st.win, 2) if M.finite(st.win) else None,
                         "wallet": {k: (round(v, 2) if isinstance(v, float) and M.finite(v) else (None if isinstance(v, float) else v)) for k, v in w.items()},
                     }
+            scan = _gmo_scan_summary(records)
+            if scan is not None and "stock/gmo" in summary["strategies"]:
+                summary["strategies"]["stock/gmo"].update(scan)
             news = _news_summary(records)
             if news is not None:
                 summary["strategies"]["stock/news"] = news

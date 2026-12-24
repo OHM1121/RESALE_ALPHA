@@ -1140,6 +1140,30 @@
     "test_v0343_ui_speed.py",
     "time a price tick on holdings and home before and after"
    ]
+  },
+  {
+   "id": "CLOSE_SCAN_BLOCKED_BY_FILE_WRITE",
+   "title": "A strategy misses its time window because its own thread writes a large file or repeats writes per stock",
+   "keywords": [
+    "close-betting",
+    "종가베팅",
+    "NO_FRESH_ORDERBOOK",
+    "15:20",
+    "cache save",
+    "스캔 지연",
+    "WinError 5"
+   ],
+   "history": [
+    "0.1.0 / 0.2.7 / 0.4.2 / 0.3.30: the same NO_FRESH_ORDERBOOK was treated as a subscription, queue, ledger-gate and quiet-stock problem.",
+    "0.3.44 (12-25): time per step measured from the ledger; the whole cache file was rewritten twice per stock (20-34 s each), so most stocks were judged after 15:20."
+   ],
+   "why_recurred": "Earlier fixes looked at the book feed; nobody measured where the seconds of one stock went. The 0.3.30 book check was tested with a stand-in client and never succeeded in the running program.",
+   "root_fix": "No file write on the scan thread; one background writer outside the window; the book check uses a client that allows the inquiry; the test runs the real runner on a virtual clock and requires every candidate to be judged in 15:15-15:20.",
+   "coverage": [
+    "close-betting scan",
+    "supply-demand state save"
+   ],
+   "check_first": []
   }
  ]
 }

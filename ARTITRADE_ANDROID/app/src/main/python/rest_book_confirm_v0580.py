@@ -398,8 +398,13 @@ def _loop(runner):
             rt = getattr(getattr(bridge, "_core", None), "_RUNTIME", None)
             close_runner = getattr(rt, "close_runner", None)
             if close_runner is not None:
-                __import__("missed_buy_audit_v0330").ensure_installed(close_runner, runner)   # 0.3.30: verify a quiet stock where the scan asks for it + skip / entry history
-                close_pass(close_runner, runner)
+                import close_scan_speed_v0344 as speed
+                source = speed.QuoteSource(close_runner, runner)      # 0.3.44: the stock runner's client refuses ka10004; the close-betting client allows it
+                __import__("missed_buy_audit_v0330").ensure_installed(close_runner, source)   # 0.3.30: verify a quiet stock where the scan asks for it + skip / entry history
+                if getattr(close_runner, "_missed_audit_installed", False):
+                    speed.ensure_book_check(close_runner, source)     # the scan asks per stock when it needs the book; a blind pass over 100 stocks would take its inquiry slots
+                else:
+                    close_pass(close_runner, source)
         except Exception:
             pass
         runner.stop_event.wait(0.5)

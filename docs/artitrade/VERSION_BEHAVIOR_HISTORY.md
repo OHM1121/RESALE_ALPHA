@@ -90,6 +90,7 @@ Findings (2026-11-28, #188): the entry code (`_entry_window`, `_prefetch`, `_con
 - PC screens (0.3.42): a holding result is ALWAYS after costs (stock buy fee 0.015 % + sell fee 0.015 % + tax 0.2 %; coin fees as the engine booked them). Use `model.pos_pnl` / `pos_cost`; never show (mark - entry) x qty. Screen holding totals are lower than 0.3.41 by the costs - that is correct, not a loss.
 - News trading v2 (0.3.43): normal states - a waiting buy shows `INDEX_NOT_READ` until both index proxy ETFs were read, `INDEX_SHOCK_BUY_HOLD` while one is at -2.0 % or worse; an open position that already took its first profit is sold when the price returns to the entry (`BREAKEVEN_AFTER_TP1`); no automatic directive read outside the nine windows.
 - PC screen speed (0.3.43): all animations share one frame clock; a price tick writes into the existing holding / wallet cards; a strategy board redraws a price-only change at most every 5 s; the error mirror scans unchanged input every 10 s.
+- Close-betting window (0.3.44, not built yet): the bar cache file is not written 14:50-15:21; an event `CW_WARM_UP_V0344` at 14:5x says how many stocks were read ahead; outside 14:50-15:20 the diagnostic shows about 20 requested codes and outside 08:55-15:30 `market_data_safe: false` - both are normal. A supply-demand scan leaves a `SCAN_REJECT_SUMMARY_V0344` row; a stock whose D-day flows are 0/0/0 stays INCOMPLETE for up to two more passes.
 
 ## 6. Device baseline (export 2026-11-28 22:06, app 0.6.8) - compare the next export with these
 | Metric | Baseline |

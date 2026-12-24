@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 290 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 292 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -326,7 +326,7 @@ flowchart LR
 | BUILD_PACKAGING | 2 | - | - | #112, #228 |
 | CANDIDATE_RESET_V0150 | 2 | HISTORY_RESET_V0140 | - | #124 |
 | CFG_SINGLE_PAPER_CLEANUP_V015 | 3 | ANTI_ROLLBACK, COIN_MA, EXECUTION, NL1118_PAPER_LEGACY_PURGE_V012 | - | #92, #98, #100 |
-| CLOSE_FEED_COALESCE_V0270 | 1 | STOCK_CLOSE, STOCK_SHARED_WS_OWNER | - | #142 |
+| CLOSE_FEED_COALESCE_V0270 | 2 | STOCK_CLOSE, STOCK_SHARED_WS_OWNER | - | #142 |
 | CLOSE_FOLLOWUP_ASOF | 1 | AI_RESEARCH, STOCK_CLOSE | - | #69, #75 |
 | COIN_FEED | 10 | - | COIN_GENERAL, COIN_MA, COIN_TARGET_RECOVERY_V0830, COIN_TREND, COIN_UNIVERSE_V0800, MARKET_REGIME_V0290, MARKET_SCORE, MA_CLOCK_ENTRY_V0790, MA_COIN_HELD_EXIT_PRIORITY_V018, NL1118_PAPER_RESTING_V011, NL1118_REV1_VERIFIED_LOW_STOP_V018, POST_EXIT, PRELOAD_VERIFIED_V016, PYTHON_RUNTIME, SERVICE, STRATEGY_PAUSE_V0730, WS_BOOK_COALESCE_V0230 | #191, #193, #194, #195 |
 | COIN_GENERAL | 5 | COIN_FEED, EXECUTION | AT_SURGE_FILTER_V0290, COIN_MARK_REFRESH_V097, COIN_UNIVERSE_V0800, ENTRY_CONTEXT_V0370, MARKET_REGIME_V0290, PYTHON_RUNTIME, RR_SIZE_AND_GEN_RTE_V0340, STRATEGY_PAUSE_V0730 | #98, #181, #188, #223 |
@@ -398,7 +398,7 @@ flowchart LR
 | STOCK_AT_PER_SYMBOL_CAP_V0183 | 1 | OPERATION_CONFIG, STOCK_AT | - | #115, #117 |
 | STOCK_AT_SIGNED_SCORE_ROOT_V013 | 4 | EXECUTION, MARKET_SCORE, STOCK_AT, STOCK_FEED | STOCK_PENDING_NATIVE_RETRY_V017 | #97, #104 |
 | STOCK_CLOSE | 2 | EXECUTION, STOCK_FEED, STOCK_SHARED_WS_OWNER | CLOSE_FEED_COALESCE_V0270, CLOSE_FOLLOWUP_ASOF, NIGHT_FUTURES_GATE_V0260, PYTHON_RUNTIME, STOCK_SUBSCRIPTION_PLANNER_V0200, STRATEGY_PAUSE_V0730 | #68, #69, #79, #80 |
-| STOCK_FEED | 30 | - | AT_HISTORY_RECOVERY, GMO_0D_RESTART_V009, GMO_AND_AT_NATIVE_CLOSECLOCK_V010, GMO_D1_PRICE_OR_PAPER_PROOF_V010, GMO_D1_RECOVERY_V008, KRX_PARENT_COVERAGE_V009, MARKET_SCORE, MA_TICK_QUEUE, NL1118_PAPER_RESTING_V011, NL1118_REV1_VERIFIED_LOW_STOP_V018, POST_EXIT, PRELOAD_STOCK_SYMBOLS_V017, PRELOAD_VERIFIED_V016, PYTHON_RUNTIME, SERVICE, STOCK_AT, STOCK_AT_SIGNED_SCORE_ROOT_V013, STOCK_CLOSE, STOCK_GMO, STOCK_HISTORY_REST_CIRCUIT_V009, STOCK_MA, STOCK_NEAR_SIGNAL_COVERAGE_V0260, STOCK_PENDING_NATIVE_RETRY_V017, STOCK_SHARED_WS_OWNER, STOCK_SUBSCRIPTION_PLANNER_V0200, STOCK_TREND, STOCK_TREND_AT_UNIVERSE_V0200 | #227, #228, #229, #264 |
+| STOCK_FEED | 31 | - | AT_HISTORY_RECOVERY, GMO_0D_RESTART_V009, GMO_AND_AT_NATIVE_CLOSECLOCK_V010, GMO_D1_PRICE_OR_PAPER_PROOF_V010, GMO_D1_RECOVERY_V008, KRX_PARENT_COVERAGE_V009, MARKET_SCORE, MA_TICK_QUEUE, NL1118_PAPER_RESTING_V011, NL1118_REV1_VERIFIED_LOW_STOP_V018, POST_EXIT, PRELOAD_STOCK_SYMBOLS_V017, PRELOAD_VERIFIED_V016, PYTHON_RUNTIME, SERVICE, STOCK_AT, STOCK_AT_SIGNED_SCORE_ROOT_V013, STOCK_CLOSE, STOCK_GMO, STOCK_HISTORY_REST_CIRCUIT_V009, STOCK_MA, STOCK_NEAR_SIGNAL_COVERAGE_V0260, STOCK_PENDING_NATIVE_RETRY_V017, STOCK_SHARED_WS_OWNER, STOCK_SUBSCRIPTION_PLANNER_V0200, STOCK_TREND, STOCK_TREND_AT_UNIVERSE_V0200 | #227, #228, #229, #264 |
 | STOCK_GATE_SPLIT_V116 | 1 | - | - | #240 |
 | STOCK_GMO | 13 | EXECUTION, STOCK_FEED, STOCK_SHARED_WS_OWNER, UI_RECORDS | DEPTH_NIGHT_HEARTBEAT_TREND4D_V0360, GMO_0D_RESTART_V009, GMO_AND_AT_NATIVE_CLOSECLOCK_V010, GMO_D1_PRICE_OR_PAPER_PROOF_V010, GMO_D1_RECOVERY_V008, GMO_D_UNIVERSE_V0320, GMO_RECONNECT_RECORD_HOOK_V010, NIGHT_FUTURES_GATE_V0260, PYTHON_RUNTIME, STOCK_HISTORY_REST_CIRCUIT_V009, STRATEGY_PAUSE_V0730 | #230, #275, #276, #278 |
 | STOCK_HISTORY_REST_CIRCUIT_V009 | 2 | EXECUTION, STOCK_AT, STOCK_FEED, STOCK_GMO, STOCK_MA | - | #58, #71, #87 |
@@ -449,7 +449,7 @@ flowchart LR
 | executions | blind_stage_fix_v0850.py, cfg_single_paper_cleanup_v015.py, coin_ledger_repair_v0840.py, ledger_reset_v0130.py, ledger_reset_v114.py, legacy_purge_v012.py, ma_v067_stock_runtime.py, market_trend_wallet_v043.py, market_trend_wallet_v054.py, short_ledger_v120.py, trend_partial_entry_v094.py | ai_approved_collect_v048.py, ai_trend_analysis_v047.py, android_manual_paper_sell_v085.py, android_runtime_v078.py, buy_indicators_v178.py, coin_partial_entry_v094.py, coin_target_recovery_v0830.py, ledger_import_v183.py, ma_v061_stock_runtime.py, ma_v067_coin_runtime.py, new_legacy_1118_resting.py, panic_account_v164.py, phone_buy_evidence_v035.py, position_uid_v015.py, reference_1118_runtime.py, short_hub_v115.py, stock_at_catchup_v086.py, stock_at_policy_reconcile_v091.py, stock_indicators_night_v180.py, stock_manual_v086.py, stock_remainder_guard_v104.py, trade_decision_basis_v095.py, ui_ledger_ro_v0460.py |
 | feature_snapshots | ai_market_data_v040.py, ai_research_v040.py | - |
 | gate_events | market_trend_runtime_v043.py | android_ai_evidence_export_v046.py |
-| gmo_scan | gmo_d_universe_v0320.py | entry_failure_audit_v075.py |
+| gmo_scan | gmo_d_universe_v0320.py | entry_failure_audit_v075.py, gmo_scan_report_v0344.py |
 | high_history | post_exit_high_v053.py, post_exit_store_v092.py | - |
 | indicator_observations | ai_market_data_v040.py | ai_research_v040.py, ai_trade_lifecycle_v042.py |
 | issues | blind_stage_fix_v0850.py, coin_ledger_repair_v0840.py, coin_target_recovery_v0830.py, ma_v061_coin_runtime.py, ma_v067_coin_runtime.py, reference_integrity_v059.py | entry_failure_audit_v075.py, offhours_weekend_v0590.py, ui_ledger_ro_v0460.py |
