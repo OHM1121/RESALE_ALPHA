@@ -958,7 +958,7 @@ def _exit_wallet_lock(self,symbol):
         lock.release()
 
 
-def _process_v067_exits(self,book,now):
+def _process_v067_exits(self,book,now,_retry=False):
     from d_upbit import dec,qty_floor,MIN_VIRTUAL_ORDER_KRW
     if not isinstance(book,dict):return
     symbol=str(book.get('market') or '')
@@ -991,9 +991,14 @@ def _process_v067_exits(self,book,now):
     stale_sold=[]
     began=time.monotonic()
     failed=[]
+    refresh=False
     from coin_book_gate_v0690 import nobody_holds        # 0.6.9: no write transaction for a market nobody holds
     if nobody_holds(self,symbol):return
     with _exit_wallet_lock(self,symbol),self.connect() as c:
+        # 0.3.44 (GEM 20261227 #002, KRW-MMT 15 / KRW-NEAR 8 blocks): the 2.5 s budget guards against a SLOW SQLITE step ageing the book,
+        # but it was started BEFORE the wallet lock, so every second spent waiting for the lock was charged to it and a contended lock
+        # blocked the exit for good. The budget now starts once the lock and connection are held.
+        began=time.monotonic()
         _table(c)
         rows=c.execute("""SELECT p.*,s.kind,s.state_json FROM positions p
             JOIN ma_v067_positions s ON s.position_id=p.id
@@ -1013,8 +1018,11 @@ def _process_v067_exits(self,book,now):
                 if depth<=0:
                     break
                 if time.monotonic()-began>2.5:
-                    failed.append(('NATIVE_BOOK_PROCESSING_TIMEOUT',
-                                   {'position_id':int(item['id'])}))
+                    if not _retry:
+                        refresh=True              # the book aged while we worked: answer with a fresh REST book below, not a block
+                    else:
+                        failed.append(('NATIVE_BOOK_PROCESSING_TIMEOUT',
+                                       {'position_id':int(item['id'])}))
                     break
                 # First stage uses the already-authoritative initial SQL
                 # row. Only after the first confirmed SELL do we re-read
@@ -1147,6 +1155,15 @@ def _process_v067_exits(self,book,now):
                 # Only a FULLY booked first stage may immediately arm second.
                 # Otherwise await a new authentic orderbook with enough depth.
                 if not first_reason or confirmed<first_goal:break
+    if refresh and not _retry:
+        # Lock released. One fresh official REST orderbook (cache bypassed), same exit rules, one retry only.
+        with _REST_BOOK_LOCK:
+            _REST_BOOK_CACHE.pop(symbol,None)
+        fresh=_fetch_upbit_rest_book(symbol,now)
+        if fresh is not None:
+            _process_v067_exits(self,fresh,now,_retry=True)
+        else:
+            failed.append(('NATIVE_BOOK_PROCESSING_TIMEOUT',{'rest_refresh':'UNAVAILABLE'}))
     # Emit after releasing the wallet transaction/SQLite lock.
     for blocked,details in failed:
         _v014_exit_block(self,symbol,now,blocked,details)
