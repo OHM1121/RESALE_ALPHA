@@ -262,7 +262,7 @@ def _record_times(ledger, ev):
             elif e.get("type") == "EXIT":
                 kind = e.get("kind")
                 t = RT.exit_time(kind, e["day"])
-                if t is None and kind == "TRAIL":
+                if t is None and kind in ("TRAIL", "STOP_20"):
                     level = float(e["price"]) / (1.0 - E.PANIC_SLIP)
                     t = RT.first_low_at_or_below(RT.upbit_5m(_get, e["market"], e["day"]), level, int(e["day"]))
                 if t:

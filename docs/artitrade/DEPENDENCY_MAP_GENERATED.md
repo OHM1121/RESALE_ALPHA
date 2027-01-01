@@ -1,6 +1,6 @@
 # ARTITRADE dependency map (GENERATED - do not edit; run tools/artitrade/render_dependency_map.py)
 
-Source: `dependency_graph.json` (curated, 112 nodes) + a static source scan of 292 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
+Source: `dependency_graph.json` (curated, 114 nodes) + a static source scan of 300 code files. Rule R20: before changing code run `tools/artitrade/impact_check.py`, review every consumer, record the verdicts in the version-issue entry (`impact_reviewed`).
 
 ## 1. Module graph (curated)
 
@@ -309,6 +309,9 @@ flowchart LR
   UI_RECORDS --> AI_RESEARCH
   UI_RECORDS --> EXECUTION
   UI_RECORDS --> HUB_DECORATORS
+  UNIFIED_RUNTIME_V042 --> STRATEGY_PAUSE_V0730
+  UNIFIED_RUNTIME_V042 --> SWAP_V133
+  UNIFIED_RUNTIME_V042 --> UNIFIED_ENGINE_V042
   WS_BOOK_COALESCE_V0230 --> COIN_FEED
 ```
 
@@ -412,11 +415,11 @@ flowchart LR
 | STOCK_TREND_AT_UNIVERSE_V0200 | 2 | STOCK_AT, STOCK_FEED, STOCK_TREND | - | #116, #117 |
 | STRATEGY_BOARD_V124 | 4 | INTEGRATED_BOARD_V118, SHORT_BOARD_V117 | - | #270, #271, #272, #273 |
 | STRATEGY_BRIDGE | 1 | PYTHON_RUNTIME | BROKER_SELL_READONLY_V008, SERVICE, SERVICE_MONITOR_LOOP_V0182 | #53, #60, #275 |
-| STRATEGY_PAUSE_V0730 | 12 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, EXECUTION, STOCK_AT, STOCK_CLOSE, STOCK_GMO, STOCK_MA, STOCK_TREND | MA_CLOCK_ENTRY_V0790 | #192, #196, #197, #263 |
+| STRATEGY_PAUSE_V0730 | 12 | COIN_FEED, COIN_GENERAL, COIN_MA, COIN_TREND, EXECUTION, STOCK_AT, STOCK_CLOSE, STOCK_GMO, STOCK_MA, STOCK_TREND | MA_CLOCK_ENTRY_V0790, UNIFIED_RUNTIME_V042 | #192, #196, #197, #263 |
 | SWAP_ENGINE_V133 | 1 | - | SWAP_LEDGER_V133, SWAP_V133 | #266, #267, #268, #269 |
 | SWAP_HUB_V133 | 1 | SWAP_LEDGER_V133 | - | #261, #265, #266, #268 |
 | SWAP_LEDGER_V133 | 1 | SWAP_ENGINE_V133 | SWAP_HUB_V133, SWAP_V133 | #261, #266, #268 |
-| SWAP_V133 | 1 | SWAP_ENGINE_V133, SWAP_LEDGER_V133 | - | #261, #265, #268, #269 |
+| SWAP_V133 | 1 | SWAP_ENGINE_V133, SWAP_LEDGER_V133 | UNIFIED_RUNTIME_V042 | #261, #265, #268, #269 |
 | TREND_COST_PROVENANCE_V016 | 2 | COIN_TREND, EXECUTION, POSITION_UID_V015, STOCK_TREND, UI_RECORDS | - | #103 |
 | TREND_ENTRY_RULE_1120 | 3 | COIN_TREND, STOCK_TREND | - | #114 |
 | TREND_PIXEL_ANGLE_V008 | 2 | COIN_TREND, STOCK_TREND | - | #78, #84 |
@@ -425,6 +428,8 @@ flowchart LR
 | UI_EXEC_WINDOW_V0210 | 3 | - | - | #134, #135 |
 | UI_RECORDS | 11 | AI_RESEARCH, EXECUTION, HUB_DECORATORS | ACTIVITY_UI, HOLDING_FRAME_BADGE_V012, POSITION_UID_V015, PRELOAD_VERIFIED_V016, SERVICE, STOCK_GMO, TREND_COST_PROVENANCE_V016 | #65, #96, #174, #175 |
 | UI_REDESIGN_V0160 | 4 | - | - | #125, #126 |
+| UNIFIED_ENGINE_V042 | 5 | - | UNIFIED_RUNTIME_V042 | #-29 |
+| UNIFIED_RUNTIME_V042 | 3 | STRATEGY_PAUSE_V0730, SWAP_V133, UNIFIED_ENGINE_V042 | - | #-29 |
 | WS_BOOK_COALESCE_V0230 | 2 | COIN_FEED | - | #137 |
 
 ## 2. Data coupling (SQL tables used by at least two modules, at least one writer)
@@ -474,6 +479,12 @@ flowchart LR
 | swap_positions | market_panic_ledger_v159.py, swap_ledger_v133.py | hub_manual_sell_v179.py, swap_hub_v133.py, trade_basis_hub_v174.py |
 | swap_state | swap_ledger_v133.py | market_panic_ledger_v159.py, panic_account_v164.py, swap_hub_v133.py |
 | trade_cases | ai_comprehensive_v052.py | trade_history_evidence_v057.py |
+| u_bars | unified_ledger_v042.py | unified_v042.py |
+| u_days | unified_ledger_v042.py | unified_hub_v042.py |
+| u_months | unified_ledger_v042.py | unified_hub_v042.py |
+| u_orders | unified_ledger_v042.py | unified_hub_v042.py |
+| u_positions | unified_ledger_v042.py | unified_hub_v042.py |
+| u_state | unified_ledger_v042.py | unified_hub_v042.py |
 | v19_accounts | android_operation_bridge.py, market_trend_wallet_v043.py | android_runtime_v078.py |
 | v19_orders | stock_limit_exclusion_v020.py, strategy_pause_hooks_v0730.py | android_runtime_v078.py, blocked_day_repair_v0610.py, reference_1118_runtime.py, stock_pending_recovery_v017.py, stock_priority_runtime_v093.py |
 | v19_seed_allocations | android_operation_bridge.py | android_runtime_v078.py |

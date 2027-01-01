@@ -56,6 +56,7 @@ class MAOriginalNativePaperSimulation(unittest.TestCase):
         # Original 5m range gate requires verifiable high/low as well;
         # synthetic OHLC must be complete rather than auto-accepted.
         details.update(high=120,low=100,open=115,close=115)
+        import old_entry_v042; stop_again=old_entry_v042.lift(self)     # 0.4.2: only the opening buy; the exits run with the stop in force
         accepted=self.wallet.record_candidate(record,"SIM_MA",ENTRY)
         with self.wallet.connect() as c:
             stored=[dict(r) for r in c.execute(
@@ -63,6 +64,7 @@ class MAOriginalNativePaperSimulation(unittest.TestCase):
         self.assertTrue(accepted,stored)
         self.wallet.process_book(genuine_book(114,115,ENTRY+dt.timedelta(seconds=1)),
                                  ENTRY+dt.timedelta(seconds=1))
+        stop_again()
         with self.wallet.connect() as c:
             self.position=c.execute("SELECT * FROM positions WHERE market=?",
                                     (SYMBOL,)).fetchone()

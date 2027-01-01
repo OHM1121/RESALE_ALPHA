@@ -18,13 +18,16 @@ def num(o, *keys):
 
 # strategyTable / dashboardList of the phone (discarded strategies and the coin shorts never appear)
 STOCK_STRATEGIES = [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")]
-COIN_STRATEGIES = [("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
+# 0.4.2 (owner 2027-01-01): 통합전략 took over the coin side; the three older ones only sell what they still hold (strategy_pause_v0730.WIND_DOWN)
+WIND_DOWN = {("coin", "swap"), ("coin", "panic"), ("coin", "ma")}
+def with_badge(m, s, title): return f"{title} · 청산 전용" if (m, s) in WIND_DOWN else title
+COIN_STRATEGIES = [("unified", "통합전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
 NEWS_STRATEGY = ("news", "뉴스매매")
 def _discarded(m, s): return (m == "coin" and s in ("general", "trend")) or (m == "stock" and s == "at")
 def _short(s): return s in ("sref", "sma")
 def dashboard_list(m, rec=None):
     t = STOCK_STRATEGIES if m == "stock" else COIN_STRATEGIES
-    out = [d for d in t if not _discarded(m, d[0]) and not _short(d[0])]
+    out = [(s, with_badge(m, s, n)) for s, n in t if not _discarded(m, s) and not _short(s)]
     if m == "stock" and rec is not None:                              # 0.3.33: 뉴스매매 only once the engine delivered its ledger (the four screens pass rec)
         from . import news_view as NV
         if NV.news_present(rec): out.append(NEWS_STRATEGY)
@@ -35,7 +38,7 @@ def strategy_list(m):
 
 def ledger(rec, m, s):
     if m == "stock" and s == "news": return (((rec.get("stock") or {}).get("news") or {}).get("ledger")) or {}
-    if s == "trend" or (m == "coin" and (_short(s) or s in ("swap", "panic"))):
+    if s == "trend" or (m == "coin" and (_short(s) or s in ("swap", "panic", "unified"))):
         return (((rec.get(m) or {}).get(s) or {}).get("ledger")) or {}
     if m == "coin": return (((rec.get("coin") or {}).get("ma" if s == "ma" else "general") or {}).get("ledger")) or {}
     if s == "close": return (((rec.get("stock") or {}).get("cw") or {}).get("ledger")) or {}
@@ -182,6 +185,21 @@ def swap_vault(rec):
     v = sw.get("withdrawn")
     return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else NAN
 
+def unified_of(rec):
+    """The account block of 통합전략 ({} before its first daily scan)."""
+    u = ledger(rec, "coin", "unified").get("unified")
+    return u if isinstance(u, dict) and u.get("ready") else {}
+
+def vault_of(rec, m, s):
+    """Savings of one strategy; NaN = it has none / not readable."""
+    if (m, s) == ("coin", "swap"): return swap_vault(rec)
+    if (m, s) == ("coin", "unified"): return num(unified_of(rec), "vault")
+    return NAN
+
+def vault_total(rec):
+    v = [x for x in (vault_of(rec, "coin", "unified"), swap_vault(rec)) if finite(x)]
+    return sum(v) if v else NAN
+
 # ---- formatting (WonFormat / signed) ----
 def won(v): return "—" if not finite(v) else f"{round(v):,}원"
 def signed_won(v): return "—" if not finite(v) else (("+" if v > 0 else "") + f"{round(v):,}원")
@@ -190,6 +208,16 @@ def price(v):
     if not finite(v): return "—"
     if 0 < v < 0.005: return "<0.01원"
     return (f"{v:,.0f}" if v == round(v) else f"{v:,.2f}") + "원"
+def is_usdt_row(r):
+    """A row priced on a USDT perpetual: the ledger says so (`currency`), else a virtual leg that is a short or has no Upbit code."""
+    if r.get("currency"): return str(r["currency"]).upper() == "USDT"
+    if not ("rule" in r and "leg_side" in r): return False
+    return str(r.get("leg_side")).upper() == "SHORT" or not str(r.get("code") or r.get("market") or "").upper().startswith("KRW-")
+def price_of(r, v):
+    """Price text in the currency of the row."""
+    if not (isinstance(r, dict) and is_usdt_row(r)): return price(v)
+    if not finite(v): return "—"
+    return (f"{v:,.2f}" if abs(v) >= 1000 else f"{v:,.4f}" if abs(v) >= 1 else f"{v:.6f}") + " USDT"
 def signed_pct(v): return "—" if not finite(v) else f"{v:+.2f}%"
 
 # ---- row helpers (nameOf / positionBuyPrice / positionMark / tradePnL / rowTimestamp / holdingFrameBadge) ----
@@ -291,6 +319,7 @@ def row_ts(r):
     return 0
 def kst_text(ms): return "미기록" if not ms else _dt.datetime.fromtimestamp(ms / 1000, KST).strftime("%m-%d %H:%M")
 def frame_badge(r, strategy):
+    if r.get("rule_title"): return str(r["rule_title"])            # 통합전략: the rule that bought it says more than "일봉"
     f = str(next((r[k] for k in ("tf", "timeframe", "frame", "account_frame", "strategy_tf") if r.get(k)), "")).lower()
     return {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉", "1d": "일봉"}.get(f) or {"gmo": "수급", "close": "종가"}.get(strategy, "—")
 def trade_side(r):
@@ -424,7 +453,7 @@ def weekday_add(buckets, rows):
         b = buckets[kst_day(p["first"]).weekday()]; b[0] += 1; b[1] += round(p["profit"]); b[2] += basis; n += 1
     return n
 
-COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap"), ("coin", "ma")}
+COMPOUND_STRATEGIES = {("stock", "gmo"), ("stock", "close"), ("coin", "swap"), ("coin", "ma"), ("coin", "unified")}
 
 def _pause_state_safe():
     try:
@@ -469,6 +498,11 @@ def wallet_summary(rec, m, s, st=None):
     strat_paused = _is_paused_frame(ps, m, s, "")
     seed = cash = invested = vault = 0.0; seed_known = cash_known = False; frame_unreal = 0.0; frame_cut = False
     sw = led.get("swap") if isinstance(led.get("swap"), dict) else None
+    if (m, s) == ("coin", "unified"):
+        u = unified_of(rec); seed, equity = num(u, "seed"), num(u, "active") + num(u, "in_transit"); vault = num(u, "vault"); acc = [a for a in u.get("accounts") or [] if isinstance(a, dict)]
+        cash = sum(num(a, "cash") for a in acc) + num(u, "in_transit") if acc else NAN
+        return {"seed": seed, "cash": cash, "invested": sum(num(a, "invested") for a in acc) if acc else 0.0, "equity": equity, "vault": vault if finite(vault) and vault > 0 else NAN,
+                "roi": (equity + vault - seed) / seed * 100.0 if finite(equity) and finite(vault) and finite(seed) and seed > 0 else NAN, "compound": True, "paused": strat_paused, "wind_down": False, "held": len(st.positions)}
     if sw and (m, s) == ("coin", "swap"):
         if not strat_paused:
             sv = num(sw, "seed"); cv = num(sw, "cash"); iv = num(sw, "invested"); pv = num(sw, "pool", "withdrawn")
@@ -513,6 +547,7 @@ def wallet_summary(rec, m, s, st=None):
         "roi": roi,
         "compound": (m, s) in COMPOUND_STRATEGIES,
         "paused": strat_paused,
+        "wind_down": (m, s) in WIND_DOWN,
         "held": len(st.positions),
     }
 

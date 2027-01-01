@@ -10,6 +10,7 @@ NAN = float("nan"); finite = M.finite; num = M.num
 # ------------------------------------------------------------------ names, frames, palette
 def strategy_name(m, s):
     if s == "trend": return "마켓트렌드"
+    if s == "unified": return "통합전략"
     if s == "swap": return "스와핑"
     if s == "panic": return "마켓패닉"
     if s == "sref": return "기준봉(S)"
@@ -30,16 +31,16 @@ def time_frame_of(row):
         if row.get(k) not in (None, ""): return norm_frame(str(row[k]))
     return ""
 _PALETTE = {"stock/at": "#70a6ff", "stock/ma": "#b096ff", "stock/close": "#ffaa6e", "stock/gmo": "#60d6e2", "stock/trend": "#f080c4",
-            "coin/general": "#4adea0", "coin/swap": "#62beff", "coin/panic": "#ffc45c", "coin/ma": "#e2ce54", "coin/trend": "#ff8478"}
+            "coin/general": "#4adea0", "coin/unified": "#2ee6c8", "coin/swap": "#62beff", "coin/panic": "#ffc45c", "coin/ma": "#e2ce54", "coin/trend": "#ff8478"}
 def palette(m, s): return _PALETTE.get(f"{m}/{s}", "#a0acbe")
-def show_frame_charts(s): return s not in ("close", "gmo", "swap", "panic")
+def show_frame_charts(s): return s not in ("close", "gmo", "swap", "panic", "unified")
 def frames_of(s): return ["30m", "60m", "day"] if s == "trend" else ["5m", "30m", "60m", "day"]
 def is_discarded(m, s): return (m == "coin" and s in ("general", "trend")) or (m == "stock" and s == "at")
 def is_short(s): return s in ("sref", "sma")
 
-def strategy_table(m): return [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")] if m == "stock" else [("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
+def strategy_table(m): return [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")] if m == "stock" else [("unified", "통합전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
 def strategy_list(m): return [d for d in strategy_table(m) if not is_discarded(m, d[0])]
-def dashboard_list(m): return [d for d in strategy_list(m) if not is_short(d[0])]
+def dashboard_list(m): return [(s, M.with_badge(m, s, t)) for s, t in strategy_list(m) if not is_short(s)]
 def strategy_list_held(rec, m, snapshot=None):
     """Holdings / waiting lists: a position or waiting order of a discarded strategy that is still open stays listed (an open position must never become invisible)."""
     out = []
@@ -496,7 +497,7 @@ AS_OF = "체결 이력으로 자동 갱신"
 _BTC = "BTC 장기 ▼ · 단기 ▲ 와의 관계 (12-07)"; _PATTERN = "수익 나는 날의 공통 패턴"; _IMPROVE = "개선 조건 추천"; _BTC_STOCK = "BTC 와의 관계"
 def btc_line(key):
     """The replaced coin MarketTrend (coin/trend) has no line: it is not a strategy of the screens any more (R37)."""
-    return {"coin/swap": "50일선 아래라 숏 + 급락 매수가 작동", "coin/panic": "BTC 급락 뒤 반등 + 상대 저평가 매수", "coin/ma": "보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%",
+    return {"coin/unified": "BTC 50·200일선으로 현물 90·60·40% 배분", "coin/swap": "50일선 아래라 숏 + 급락 매수가 작동", "coin/panic": "BTC 급락 뒤 반등 + 상대 저평가 매수", "coin/ma": "보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%",
             "stock/ma": "연동 규칙 없음, 관계는 미검증", "stock/close": "연동 규칙 없음, 관계는 미검증", "stock/gmo": "연동 규칙 없음, 관계는 미검증", "stock/trend": "연동 규칙 없음, 관계는 미검증"}.get(key)
 MIN_TRADES, MIN_BUCKET, CLUSTER_SIZE, CLUSTER_WIN, CLUSTER_GAP = 16, 6, 3, 70.0, 0.25
 MIN_FOR_SUGGESTION = A.MIN_N * 2
@@ -611,7 +612,7 @@ def feed_info(snapshot, market, now_ms=None, link=None):
     off = (feed or {}).get("offhours") if market == "stock" and feed else None
     off_line = (off or {}).get("label", "") if isinstance(off, dict) else ""
     return {"on": on, "line": line, "color": color, "badge": "LIVE" if on else "WAIT", "offhours": off_line, "offhours_paused": isinstance(off, dict) and off.get("phase") == "paused"}
-def feed_title(market, strategy): return "키움 · KOSPI/KOSDAQ" if market == "stock" else ("업비트 · KRW TOP50" if strategy == "trend" else "업비트 · KRW TOP35")
+def feed_title(market, strategy): return "키움 · KOSPI/KOSDAQ" if market == "stock" else ("업비트 · KRW TOP50" if strategy == "trend" else "업비트 KRW TOP100 · USDT 선물" if strategy == "unified" else "업비트 · KRW TOP35")
 
 # ------------------------------------------------------------------ board scopes
 @dataclass

@@ -86,8 +86,11 @@ class Fixture(unittest.TestCase):
                        ma_v067_bar_start="2026-11-18T09:25:00+09:00", ma_v067_submit_at=ENTRY.isoformat(), ma_v067_120_delta=detected["ma_120_delta"],
                        ma_v067_15s_fill_until=(ENTRY + dt.timedelta(seconds=15)).isoformat(), high=120, low=100, open=115, close=115)
         record_ = dict(frame="5m", market=SYMBOL, ref_at="2026-11-18T09:25:00+09:00", ref_end="2026-11-18T09:30:00+09:00", score=80, limit="115", target="119", features=details)
+        import old_entry_v042
+        stop_again = old_entry_v042.lift(self)                # 0.4.2: only the opening buy; the exits run with the stop in force
         self.assertTrue(self.wallet.record_candidate(record_, "SIM_MA", ENTRY))
         self.wallet.process_book(genuine_book(114, 115, ENTRY + dt.timedelta(seconds=1)), ENTRY + dt.timedelta(seconds=1))
+        stop_again()
         with self.wallet.connect() as c:
             row = c.execute("SELECT * FROM positions WHERE market=?", (SYMBOL,)).fetchone()
             self.pid = int(row["id"])

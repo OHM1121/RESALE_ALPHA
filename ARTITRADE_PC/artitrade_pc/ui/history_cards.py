@@ -8,7 +8,7 @@ from .widgets import label, card
 from .history_widgets import (MetricTile, TradeCycleView, TradeGeometryView, SymbolLabel, chip, css, qcol, UP, DOWN, TONE, BUY_BG, BUY_FG, SELL_BG, SELL_FG)
 
 PALETTE = {"stock/news": (245, 195, 108), "stock/at": (112, 166, 255), "stock/ma": (176, 150, 255), "stock/close": (255, 170, 110), "stock/gmo": (96, 214, 226), "stock/trend": (240, 128, 196), "coin/general": (74, 222, 160),
-           "coin/swap": (98, 190, 255), "coin/panic": (255, 196, 92), "coin/ma": (226, 206, 84), "coin/trend": (255, 132, 120)}
+           "coin/unified": (46, 230, 200), "coin/swap": (98, 190, 255), "coin/panic": (255, 196, 92), "coin/ma": (226, 206, 84), "coin/trend": (255, 132, 120)}
 def accent_of(market, strategy): return QtGui.QColor(*PALETTE.get(f"{market}/{strategy}", (160, 172, 190)))
 def small_button(text, slot, pt=9.5):
     b = QtWidgets.QPushButton(text); b.setFont(T.app_font(pt)); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;padding:5px 12px;}}QPushButton:hover{{background:#1c222c;}}QPushButton:disabled{{color:#5a6475;}}"); b.clicked.connect(lambda _=False: slot()); return b
@@ -46,8 +46,8 @@ def trade_group_card(page, g, market):
     top.addWidget(_tag_pill(strat_txt)); top.addStretch(1)
     pill_text = "진행" if s["state"] == 0 else H.signed_pct(s["rate"]) if M.finite(s["rate"]) else "—"; pill = label(pill_text, 11.5, color=css(tone), bold=True, align=QtCore.Qt.AlignCenter)
     pill.setStyleSheet(f"color:{css(tone)};background:{css(tone, 34)};border:1px solid {css(tone, 90)};border-radius:11px;padding:3px 12px;"); top.addWidget(pill); body.addLayout(top)
-    cycle = TradeCycleView(); cycle.set("기록 없음" if not s["buys"] else H.short_kst(s["buy_at"]), H.won_price(s["avg_buy"]) if M.finite(s["avg_buy"]) and s["avg_buy"] > 0 else "—",
-                                     "" if not s["sells"] else H.short_kst(s["last_sell"]), H.won_price(s["avg_sell"]) if M.finite(s["avg_sell"]) else "—", s["duration"], s["buy_at"], s["sell_ats"], s["state"], s["rate"]); body.addWidget(cycle)
+    cycle = TradeCycleView(); cycle.set("기록 없음" if not s["buys"] else H.short_kst(s["buy_at"]), M.price_of(lead.row, s["avg_buy"]) if M.finite(s["avg_buy"]) and s["avg_buy"] > 0 else "—",
+                                     "" if not s["sells"] else H.short_kst(s["last_sell"]), M.price_of(lead.row, s["avg_sell"]) if M.finite(s["avg_sell"]) else "—", s["duration"], s["buy_at"], s["sell_ats"], s["state"], s["rate"]); body.addWidget(cycle)
     row1 = QtWidgets.QHBoxLayout(); known = s["buy_known"] or s["sell_known"]
     row1.addWidget(stat_block("수량", H.number(s["shown_qty"]) if known else "—"), 8); row1.addWidget(stat_block("매수금액", M.won(s["buy_amount"]) if s["buy_known"] and s["amount_known"] and s["buy_amount"] > 0 else "—"), 10)
     row1.addWidget(stat_block("실현손익", "—" if s["state"] == 0 or not s["pnl_known"] else M.signed_won(s["pnl"]), css(tone)), 13); body.addLayout(row1)
@@ -62,7 +62,7 @@ def fill_line(page, fill, market):
     """addTradeFillLine: tag, 'MM.dd HH:mm · price × qty · result', and the explicit evidence detail toggle."""
     box = QtWidgets.QWidget(); lay = QtWidgets.QVBoxLayout(box); lay.setContentsMargins(0, 4, 0, 0); lay.setSpacing(2); sell = H.trade_side_of(fill.row) == "매도"; row = QtWidgets.QHBoxLayout()
     row.addWidget(chip("매도" if sell else "매수", SELL_BG if sell else BUY_BG, SELL_FG if sell else BUY_FG, 9.5, 50)); q, pr, pp = H.fill_qty(fill.row), H.fill_price(fill.row), H.trade_pnl(fill.row, "executions")
-    text = H.short_kst(fill.at) + "  ·  " + (H.won_price(pr) if M.finite(pr) and pr > 0 else "가격 미기록") + " × " + (H.number(q) if M.finite(q) else "—") + ("  ·  " + M.signed_won(pp) if sell and M.finite(pp) else "")
+    text = H.short_kst(fill.at) + "  ·  " + (M.price_of(fill.row, pr) if M.finite(pr) and pr > 0 else "가격 미기록") + " × " + (H.number(q) if M.finite(q) else "—") + ("  ·  " + M.signed_won(pp) if sell and M.finite(pp) else "")
     info = label(text, 9.5, color="#cddbec"); info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); row.addWidget(info, 1); lay.addLayout(row)
     key = H.trade_evidence_key(fill, market); opened = key in page.expanded_evidence
     lay.addWidget(small_button("상세 접기  ▴" if opened else "체결 상세  ▾", lambda _=False: page.toggle_evidence(fill), 9))

@@ -170,6 +170,7 @@ class EightRealPaperWallets(unittest.TestCase):
             ma_v067_15s_fill_until=(CT+dt.timedelta(seconds=15)).isoformat())
         rec=dict(frame='30m',market=code,ref_at='2026-11-18T09:00:00+09:00',
                  ref_end='2026-11-18T09:30:00+09:00',score=80,limit='115',target='119',features=features)
+        import old_entry_v042; stop_again=old_entry_v042.lift(self)     # 0.4.2: only the buy; the three sales run with the stop in force
         self.assertTrue(w.record_candidate(rec,'SIM_MA',CT))
         with w.connect() as c:
             self.assertEqual(c.execute('SELECT status FROM orders').fetchone()['status'],'PENDING')
@@ -178,6 +179,7 @@ class EightRealPaperWallets(unittest.TestCase):
             w.process_book(dict(market=code,bid=str(bid),ask=str(ask),
                    bid_size='10000000',ask_size='10000000',
                    timestamp=int(now.timestamp()*1000),sr_tick_size='0.01'),now)
+            if i==1:stop_again()
         with w.connect() as c:
             p=c.execute('SELECT * FROM positions WHERE market=?',(code,)).fetchone()
             rows=list(c.execute('SELECT side,qty,reason FROM executions WHERE position_id=? ORDER BY id',(p['id'],)))

@@ -151,7 +151,7 @@ class ResearchPage(Page):
         self.body.addLayout(summ); k = QtWidgets.QHBoxLayout()
         for t, v in (("전체 신호", tally.signals), ("실제", tally.actual_count), ("가상", tally.virtual_entered), ("미진입", tally.virtual_not_entered)): k.addWidget(_kpi(t, str(v)))
         self.body.addLayout(k); self.body.addWidget(label("시간봉 × 점수대  |  달성 확인 건수 / 진입종목 · 실제·가상 열 더블클릭", 11.5, color="#cfe2f7", bold=True))
-        frames = (["5m", "30m", "60m", "day", "gmo", "close"] if m == "stock" else ["5m", "30m", "60m", "day"]) if combined else ((["30m", "60m", "day"] if s == "trend" else ["5m", "30m", "60m", "day"]) if s not in ("close", "gmo", "swap", "panic") else [s]); mats = []
+        frames = (["5m", "30m", "60m", "day", "gmo", "close"] if m == "stock" else ["5m", "30m", "60m", "day"]) if combined else ((["30m", "60m", "day"] if s == "trend" else ["5m", "30m", "60m", "day"]) if s not in ("close", "gmo", "swap", "panic", "unified") else [s]); mats = []
         for tf in frames:
             if not combined and R.frame_norm(self.flt) and R.frame_norm(self.flt) != tf: continue
             mv = W.ScoreMatrix(); mv.set_grid(grid, tf, "수급매매" if tf == "gmo" else "종가베팅" if tf == "close" else R.tf_label(tf)); mv.band_double_tapped.connect(self._popup); mats.append(mv)

@@ -103,4 +103,7 @@ def perform(root, strategy, position_id, expected_qty):
         return sell_swap(root, position_id, None)
     if strategy == "panic":
         return sell_panic(root, position_id, None)
+    if strategy == "unified":
+        import unified_v042 as U
+        return U.manual_sell(root, position_id, upbit_bid)
     raise ValueError("STRATEGY_MANUAL_SELL_NOT_YET_SUPPORTED")

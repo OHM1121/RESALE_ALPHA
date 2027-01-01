@@ -174,6 +174,8 @@ class LedgerAndScan(unittest.TestCase):
             lg.close()
 
     def test_run_days_with_a_fake_source(self):
+        import old_entry_v042
+        old_entry_v042.lift(self)                            # 0.4.2: this test is about the old entry rule itself
         now = dt.datetime.fromtimestamp((DAY + 1) * 86400 + 600, RT.UTC)
 
         class Fake:
@@ -204,13 +206,13 @@ class LedgerAndScan(unittest.TestCase):
 
 
 class Retirement(unittest.TestCase):
-    def test_coin_trend_is_open_again_only_through_the_sleeve_gate_stock_trend_is_untouched(self):
-        # 1.6.1: 마켓패닉 has THREE sleeves; the coin MarketTrend buys again but only through mt_sleeve_gate_v161
-        self.assertFalse(SP.is_paused("coin", "trend"))
+    def test_coin_trend_stops_with_the_panic_account_it_pays_from_stock_trend_is_untouched(self):
+        # 0.4.2: 통합전략 replaces 마켓패닉; the coin MarketTrend bought with that account's money, so both take no new entry
+        self.assertTrue(SP.is_paused("coin", "trend"))
         self.assertFalse(SP.is_paused("stock", "trend"))
         self.assertTrue(SP.is_paused("coin", "reference"))
         self.assertTrue(SP.valid_scope("coin", "panic"))
-        self.assertFalse(SP.is_paused("coin", "panic"))
+        self.assertTrue(SP.is_paused("coin", "panic"))
 
 
 class Wiring(unittest.TestCase):

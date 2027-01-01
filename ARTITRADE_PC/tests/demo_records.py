@@ -19,6 +19,17 @@ def build(seed=7):
             ex.append({"code": c, "side": side, "price": pr, "net_profit": (rnd.uniform(-9000, 21000) if side == "SELL" else 0), "position_id": f"P{i//2}", "at": ts(2 + i * 5)})
         return led(pos, ex, [{"code": names[(n_pos + 1) % 8], "status": "지정가 대기", "at": ts(1.2), "reason": "BTC 대비 상대 저평가 대기"}], extra, tf)
     rec["coin"]["swap"] = coin_set(3, 36, {"swap": {"seed": 2000000, "equity": 2412300, "withdrawn": 61200, "months": [], "regime": None, "status": {}}})
+    uni = coin_set(3, 24, tf="day"); ul = uni["ledger"]
+    for p, (rule, acct) in zip(ul["positions"], (("BULL", "LONG"), ("FLUSH", "LONG"), ("LOW20", "SHORT"))):
+        perp = acct == "SHORT"; p.update({"rule": rule, "rule_title": {"BULL": "상승장 주도주", "FLUSH": "급락 반등", "LOW20": "20일 신저가 숏"}[rule], "leg_side": acct, "account": acct, "perp": perp, "short": perp, "currency": "USDT" if perp else "KRW", "net_pnl": p["unrealized_pnl"], "strategy": "day"})
+        if perp: p.update({"code": "KRW-SOL", "entry_price": 182.4, "last_price": 176.9, "qty": 400000 / 1400 / 182.4, "buy_amount": 400000, "funding_pct": 0.03, "unrealized_pnl": 11220, "net_pnl": 11220})
+    ul["unrealized_pnl"] = sum(p["unrealized_pnl"] for p in ul["positions"]); ul["total_pnl"] = ul["realized_pnl"] + ul["unrealized_pnl"]
+    active = 8000000 + ul["total_pnl"] - 90000; a_act = round(active * .68); b_act = round(active - a_act); inv_a = sum(p["buy_amount"] for p in ul["positions"][:2])
+    ul["unified"] = {"ready": True, "seed": 8000000, "total": round(active + 90000), "active": round(active), "vault": 90000, "in_transit": 0, "transfer_fees": 0, "regime": "TRANSITION", "regime_title": "전환기", "target_long_weight": .6, "long_weight": .68,
+                     "accounts": [{"id": "LONG", "title": "계좌 A · 업비트 현물", "active": a_act, "cash": round(a_act - inv_a), "invested": round(inv_a), "vault": 60000, "month_pnl": 1, "weight": .68},
+                                  {"id": "SHORT", "title": "계좌 B · USDT 선물", "active": b_act, "cash": b_act - 411220, "invested": 400000, "vault": 30000, "month_pnl": 1, "weight": .32}],
+                     "next_transfer_days": 12, "switches": [{"id": "VALUE_DCA", "title": "저평가 적립", "on": False}, {"id": "BEAR_CORE_TOP4", "title": "대형 코인 하락장 숏", "on": False}], "last_scan": {"skipped": [["LONG", "KRW-XRP", "자리 없음"]]}, "status": {}, "months": []}
+    rec["coin"]["unified"] = uni
     rec["coin"]["panic"] = coin_set(2, 12); rec["coin"]["ma"] = coin_set(4, 18, tf="30m"); rec["coin"]["shared"] = {}
     for s in ("sref", "sma", "general", "trend"): rec["coin"][s] = coin_set(0, 0)
     def stock_set(n_pos, n_ex):

@@ -29,6 +29,7 @@ FRAMES3 = ("30m", "60m", "day")
 # market -> strategy id -> (label, frames); frames () = the strategy has no time frame
 CATALOG = {
     "coin": {
+        "unified": ("통합전략", ()),
         "swap": ("스와핑", ()),
         "panic": ("마켓패닉", ()),
         "reference": ("기준봉", FRAMES4),
@@ -48,7 +49,12 @@ CATALOG = {
 # whatever the saved pause file says and whatever the screen asks; positions already held keep their exits (a stop is not a sale). The pause file also gets the entry on the first start, so the waiting orders are cancelled
 # through the listeners exactly as for a stop by hand.
 # 1.5.9 retired the coin MarketTrend; 1.6.1 (owner 2026-12-12: "마켓패닉은 3조각") lets it buy again, but ONLY through mt_sleeve_gate_v161 (BTC falling + deep pull-back + 72-hour fall, 30m / 60m)
-RETIRED = (("coin", "reference"), ("stock", "at"))
+# 0.3.46 (owner 2026-12-31): coin MA day frame is DISCARDED (4-year net backtest 2023-2026: only net-losing coin account, 186 trades, PF 0.79, -67.0만); existing held exits stay intact, no new day entries.
+# 0.4.2 (owner 2027-01-01, AG directive #137): 통합전략 replaces 스와핑, 마켓패닉 and coin MA. They take no new entry; what they hold keeps its exits and ledgers until nothing is left (WIND_DOWN = shown with that badge).
+# coin/trend is the third leg of the 마켓패닉 account (mt_sleeve_gate_v161): it buys with that account's money, so it stops with it.
+WIND_DOWN = (("coin", "swap"), ("coin", "panic"), ("coin", "ma"))
+RETIRED = (("coin", "reference"), ("stock", "at"), ("coin", "trend")) + WIND_DOWN
+RETIRED_FRAMES = (("coin", "ma", "day"),)
 
 _LOCK = threading.RLock()
 _STATE = {"root": None, "paused": {}, "loaded_from": None, "read_errors": 0, "write_errors": 0, "blocked": {}, "listeners": []}
@@ -134,6 +140,8 @@ def is_paused(market, strategy, frame=None):
     """True when the whole strategy or this time frame is stopped. Never raises."""
     if (market, strategy) in RETIRED:
         return True
+    if frame not in (None, ALL) and (market, strategy, frame) in RETIRED_FRAMES:
+        return True
     try:
         if _STATE["loaded_from"] is None:
             _auto_configure()
@@ -164,8 +172,8 @@ def set_paused(market, strategy, frame, paused, now=None):
     frame = frame or ALL
     if not valid_scope(market, strategy, frame):
         raise ValueError("unknown strategy scope")
-    if not paused and (market, strategy) in RETIRED:
-        return snapshot()                                   # a discarded strategy cannot be resumed
+    if not paused and ((market, strategy) in RETIRED or (frame not in (None, ALL) and (market, strategy, frame) in RETIRED_FRAMES)):
+        return snapshot()                                   # a discarded strategy or frame cannot be resumed
     with _LOCK:
         if _STATE["loaded_from"] is None:
             _auto_configure()
@@ -174,10 +182,11 @@ def set_paused(market, strategy, frame, paused, now=None):
             _STATE["paused"][key] = {"at": float(time.time() if now is None else now)}
         else:
             _STATE["paused"].pop(key, None)
-            # resuming the whole strategy also clears its single frames; resuming one frame of a stopped strategy is refused by the UI
+            # resuming the whole strategy also clears its single frames (except permanently retired frames); resuming one frame of a stopped strategy is refused by the UI
             if frame == ALL:
                 for f in CATALOG[market][strategy][1]:
-                    _STATE["paused"].pop(_key(market, strategy, f), None)
+                    if (market, strategy, f) not in RETIRED_FRAMES:
+                        _STATE["paused"].pop(_key(market, strategy, f), None)
         _write()
         listeners = list(_STATE["listeners"])
     if paused:
@@ -190,13 +199,20 @@ def set_paused(market, strategy, frame, paused, now=None):
 
 
 def retire_discarded(now=None):
-    """1.3.3: writes the stop of every RETIRED scope once (idempotent) so the listeners cancel their waiting orders; returns the scopes newly written."""
+    """1.3.3: writes the stop of every RETIRED scope (and 0.3.46 RETIRED_FRAMES) once (idempotent) so the listeners cancel their waiting orders; returns the scopes newly written."""
     done = []
     for market, strategy in RETIRED:
         try:
             if _key(market, strategy, ALL) not in _STATE["paused"]:
                 set_paused(market, strategy, ALL, True, now)
                 done.append("%s/%s" % (market, strategy))
+        except Exception:
+            pass
+    for market, strategy, frame in RETIRED_FRAMES:
+        try:
+            if _key(market, strategy, frame) not in _STATE["paused"]:
+                set_paused(market, strategy, frame, True, now)
+                done.append("%s/%s/%s" % (market, strategy, frame))
         except Exception:
             pass
     return done
@@ -225,11 +241,13 @@ def snapshot():
         for sid, (label, frames) in strategies.items():
             if (market, sid) in RETIRED:
                 continue                                      # 1.3.5: a discarded strategy is not shown (no row, no check box); the stop itself stays in force
+            visible = [f for f in frames if (market, sid, f) not in RETIRED_FRAMES]
             whole = _key(market, sid, ALL) in _STATE["paused"]
-            rows.append({"id": sid, "label": label, "frames": list(frames), "paused": whole,
-                         "paused_frames": [f for f in frames if _key(market, sid, f) in _STATE["paused"]]})
+            rows.append({"id": sid, "label": label, "frames": visible, "paused": whole,
+                         "paused_frames": [f for f in visible if _key(market, sid, f) in _STATE["paused"]]})
         markets[market] = rows
-    return {"version": VERSION, "markets": markets, "read_errors": _STATE["read_errors"], "write_errors": _STATE["write_errors"],
+    wind_down = [{"market": m, "id": s, "label": CATALOG[m][s][0]} for m, s in WIND_DOWN if (m, s) in RETIRED]
+    return {"version": VERSION, "markets": markets, "wind_down": wind_down, "read_errors": _STATE["read_errors"], "write_errors": _STATE["write_errors"],
             "blocked": dict(_STATE["blocked"])}
 
 

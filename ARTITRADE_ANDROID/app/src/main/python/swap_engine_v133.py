@@ -39,6 +39,7 @@ ENABLE_FLUSH = True               # candidate 6 (1.3.7); the replay tests of the
 FLUSH_RSI = 10.0
 FLUSH_LIMIT_PCT = 8.0
 FLUSH_MIN_BARS = 30
+FLUSH_D5_MIN = -0.30              # 0.3.46 (4y net-of-cost backtest 2023-2026): reject vertical freefall (5-day return < -30 %) in FLUSH; 23-24 OOS 0 % damage, 4y 5-slot +990.6만 -> +1,494.3만
 MIN_ORDER_KRW = 5000              # 1.4.0: an entry below the exchange's minimum order amount is not an order (paper follows the real process, R15)
 NO_DATA_EXTRA_DAYS = 2            # 1.4.0: a position whose coin has no daily bar for hold + 2 days (delisted / halted) is closed at its last close, it must never keep a slot forever
 THROUGH = 0.4
@@ -171,6 +172,9 @@ def flush_signal(rows, i, up, down_breadth):
     """Candidate 6 on the coin's bar i: returns (limit_price, rsi) or None. The regime must be known and NOT up."""
     if up is None or up or down_breadth < BREADTH or i < 1:
         return None
+    if FLUSH_D5_MIN is not None and i >= 5 and rows[i - 5][4] > 0:
+        if rows[i][4] / rows[i - 5][4] - 1.0 < FLUSH_D5_MIN - 1e-12:
+            return None
     r = rsi2([x[4] for x in rows[:i + 1]])[i]
     if r is None or not (r < FLUSH_RSI):
         return None

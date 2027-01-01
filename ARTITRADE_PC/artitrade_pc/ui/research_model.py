@@ -75,6 +75,7 @@ def strategy_tag(strategy, tf):
     if strategy == "gmo": return "수급매매"
     if strategy == "close": return "종가베팅"
     if strategy == "trend": return "마켓트렌드 · " + frame_label(tf)
+    if strategy == "unified": return "통합전략"
     if strategy == "swap": return "스와핑"
     if strategy == "panic": return "마켓패닉"
     if strategy == "sref": return "기준봉(S) · " + frame_label(tf)
@@ -168,7 +169,7 @@ def research_node(rec, m, s):
                 key = str(r.get("id") or "") or repr(sorted(r.items(), key=lambda kv: kv[0]))
                 if key not in seen: seen.add(key); merged.append(r)
         out = dict(tr); out.update(items=merged, signals=len(merged), loaded_items=len(merged), source_total=len(merged), load_status="OK"); return out
-    if m == "coin" and s in ("swap", "panic", "sref", "sma"): return {}
+    if m == "coin" and s in ("swap", "panic", "unified", "sref", "sma"): return {}
     if m == "coin": return _tree(rec, "coin", "ma" if s == "ma" else "general").get("research") or {}
     if s == "close": return _tree(rec, "stock", "cw").get("research") or {}
     at = _tree(rec, "stock", "at").get("research") or {}

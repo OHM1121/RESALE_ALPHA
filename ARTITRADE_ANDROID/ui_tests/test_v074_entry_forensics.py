@@ -86,6 +86,7 @@ class V074ForensicTests(unittest.TestCase):
             finally:co.stop()
 
     def test_20261116_seeker_hourly_candle_boundary_and_missing_history_reason(self):
+        import old_entry_v042;old_entry_v042.lift(self)   # 0.4.2: this test is about the old entry rule itself
         import ma_v067_coin_runtime as m
         at=dt.datetime(2026,11,16,9,59,55,tzinfo=KST)
         remaining,finish=m._bar_close(at,'60m')
@@ -117,11 +118,12 @@ class V074ForensicTests(unittest.TestCase):
             return 0
         book={'market':'KRW-SKR','timestamp':int(real.timestamp()*1000),
               'ask':15.6,'bid':15.5,'ask_size':100,'sr_tick_size':'.1'}
+        # 0.4.2: the coin MA takes no new entry, so only a HELD coin still wakes its wallet (for the exit)
         runner=SimpleNamespace(
             stop_event=stop,
             _lock=threading.RLock(),
             last_book={'KRW-SKR':book},
-            ma_ledger=SimpleNamespace(process_book=process),
+            ma_ledger=SimpleNamespace(process_book=process,_ma_v067_up_hold_symbols={'KRW-SKR'}),
             _ma_v074_tick_queue=queue.Queue())
         runner._ma_v074_tick_queue.put_nowait(('KRW-SKR',time.monotonic()))
         with patch.object(m,'_bar_close',side_effect=lambda now,tf:

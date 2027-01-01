@@ -97,7 +97,7 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
     res = QtWidgets.QHBoxLayout(); res.setContentsMargins(0, 6, 0, 0); pnl_value = hero_stat(res, "평가손익", M.signed_won(pnl) if M.finite(pnl) else "—", tone, 1.35); roll_remembered(pnl_value, who + ("pnl",), pnl)
     vshort = B.is_short_row(p); quote_label = "저장가" if (M.is_stock_code(p) and p.get("stock_quote_status") == "LAST_LEDGER") else "현재가"
     if vshort: quote_label = "현재가 · " + B.price_age(int(p.get("mark_at", 0) or 0))
-    now_text = (B.usdt(current) + " USDT" if vshort else M.price(current)) if M.finite(current) and current > 0 else "조회 중"
+    now_text = M.price_of(p, current) if M.finite(current) and current > 0 else "조회 중"
     now_value = hero_stat(res, quote_label, now_text, tone, 1.0, dot); body.addLayout(res); roll_remembered(now_value, who + ("now",), current)
     if live_prices is not None: live_prices.append({"position": p, "market": market, "strategy": strategy, "now_label": now_value, "dot": dot, "tone": tone})
     if not vshort:
@@ -109,7 +109,7 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
         stage_note = "1차 매도 완료" if stage == 1 else "1·2차 매도 완료" if all_sold else ""; known_t = M.finite(target) and target > 0
         target_open = "" if known_t else ("고점 추적" if all_sold else B.first_profit_target_text(p, market, strategy)); ladder.set_notes("미확인", target_open, stage_note, exit_note); body.addWidget(ladder)
     inv, il = info_panel("투입", "#70a6ff")
-    if vshort: panel_row(il, "숏 진입가" if p.get("leg_side") == "SHORT" else "롱 진입가", (B.usdt(entry) + " USDT") if M.finite(entry) and entry > 0 else "—", T.TEXT)
+    if vshort: panel_row(il, "숏 진입가" if p.get("leg_side") == "SHORT" else "롱 진입가", M.price_of(p, entry) if M.finite(entry) and entry > 0 else "—", T.TEXT)
     else: panel_row(il, "매수가", M.price(entry) if M.finite(entry) and entry > 0 else "—", T.TEXT)
     panel_row(il, "수량", fmt_qty(qty), T.TEXT); panel_row(il, "진입금액" if vshort else "매수금액", M.won(paid) if M.finite(paid) else "—", T.TEXT)
     is_short_leg = bool(p.get("short")) or str(p.get("leg_side") or "").upper() == "SHORT"
@@ -129,7 +129,7 @@ def holding_card(p, market, strategy, pnl, rate, accent, with_actions, on_sell=N
         ms = ((p.get("entry_ctx") or {}).get("market_score") or {}) if isinstance(p.get("entry_ctx"), dict) else {}; bs = M.num(ms, "score") if isinstance(ms, dict) else float("nan")
     panel_row(wl, "진입 시장점수" if vshort else "매수 시장점수", f"{bs:+.1f}" if M.finite(bs) else "기록 없음", T.MUTED if not M.finite(bs) else T.UP if bs > 0 else T.DOWN if bs < 0 else "#a8c1db")
     lower = QtWidgets.QHBoxLayout(); lower.setContentsMargins(0, 6, 0, 0); lower.setSpacing(6); lower.addWidget(inv, 115); lower.addWidget(when, 100); body.addLayout(lower)
-    if with_actions and (not vshort or strategy in ("swap", "panic")):
+    if with_actions and (not vshort or strategy in ("swap", "panic", "unified")):
         acts = QtWidgets.QHBoxLayout(); acts.setContentsMargins(0, 8, 0, 0); acts.setSpacing(6)
         def btn(text, slot): b = QtWidgets.QPushButton(text); b.setFixedHeight(35); b.setFont(T.app_font(pt(12))); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;color:{T.TEXT};}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot); return b
         acts.addWidget(btn("강제매도", lambda _=False: on_sell and on_sell(p, market, strategy)), 1); acts.addWidget(btn("정책이력", lambda _=False: on_policy and on_policy(p, market, strategy)), 1)
@@ -233,6 +233,9 @@ class StrategyBoardPage(Page):
             g = B.gmo_status(rec, st, self.m, self.s)
             if g: self.col.addWidget(lbl(g[0], 11, "#ff7785" if g[1] else T.MUTED))
             self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True))
+            if (self.m, self.s) in M.WIND_DOWN:
+                wd = lbl("보유분 청산 전용 · 새로 사지 않고, 남은 보유분의 매도 규칙과 원장만 끝까지 유지합니다", 11, "#f5c36c", True, single=False)
+                wd.setStyleSheet("color:#f5c36c;background:#261f10;border:1px solid #59471d;border-radius:9px;padding:5px 11px;"); self.col.addWidget(wd)
             self.col.addWidget(self._subtabs(st))
             if self.subtab == "dashboard":
                 self.col.addWidget(self._feed_card(feed)); self._board(scopes, insights, animate, rec, st)
@@ -276,7 +279,7 @@ class StrategyBoardPage(Page):
         box = Box(T.SURFACE, T.LINE, 14); lay = QtWidgets.QVBoxLayout(box); lay.setContentsMargins(14, 10, 14, 10); lay.setSpacing(7)
         top = QtWidgets.QHBoxLayout(); top.setSpacing(8)
         top.addWidget(lbl("전략 지갑 현황", 12.5, T.TEXT, True))
-        ctag = lbl("복리 운용" if w["compound"] else "고정 시드", 10, T.UP if w["compound"] else "#9ab3d4", True)
+        ctag = lbl("청산 전용" if w.get("wind_down") else "복리 운용" if w["compound"] else "고정 시드", 10, T.UP if w["compound"] else "#9ab3d4", True)
         ctag.setStyleSheet(f"color:{T.UP if w['compound'] else '#9ab3d4'};background:{'#0f261e' if w['compound'] else '#141e2e'};border:1px solid {'#1f5440' if w['compound'] else '#263854'};border-radius:8px;padding:1px 8px;")
         top.addWidget(ctag); top.addStretch(1)
         roi_col = tone_of(w["roi"], M.finite(w["roi"]))
@@ -311,6 +314,9 @@ class StrategyBoardPage(Page):
         h.addLayout(left, 36); hero_max = max(10000.0, abs(allsc.realized) if M.finite(allsc.realized) else 0.0, abs(allsc.unrealized) if M.finite(allsc.unrealized) else 0.0); right = QtWidgets.QVBoxLayout(); right.setSpacing(3)
         right.addWidget(amount_line(mem, "확정", allsc.realized, bid + "|realized", hero_max, animate, 80, 13)); right.addWidget(amount_line(mem, "보유", allsc.unrealized, bid + "|unrealized", hero_max, animate, 80, 13)); h.addLayout(right, 64)
         self.col.addWidget(hero); blocks.append(hero)
+        if rec is not None and (self.m, self.s) == ("coin", "unified"):
+            from .unified_card import unified_card
+            uc = unified_card(M.ledger(rec, "coin", "unified").get("unified") or {}); self.col.addWidget(uc); blocks.append(uc)
         cur = next((sc for sc in scopes if sc.key == self.sel), scopes[0]); detail = self._detail(cur, bid, animate); self.col.addWidget(detail); blocks.append(detail)
         strip = Box("#0b0f15", T.LINE, 15); sh = QtWidgets.QHBoxLayout(strip); sh.setContentsMargins(4, 0, 4, 0); sh.setSpacing(0); strip.setFixedHeight(30)
         for i, (label_, val, page, color) in enumerate((("보유", cur.holding, "positions", T.PROFIT), ("대기", cur.pending, "pending", T.WAIT), ("매수", cur.bought, "executions", accent), ("매도", cur.sold, "executions", "#b096ff"))):

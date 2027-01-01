@@ -109,7 +109,7 @@ def apply_price_overlay(records, snapshot, price_snap, now_ms=None):
             r.update(stock_quote_checked_v066=True, stock_quote_status=str(quote.get("status") or "LAST"), stock_quote_source=str(quote.get("source") or ""), stock_quote_venue=str(quote.get("venue") or ""),
                      stock_quote_exchange_at=str(quote.get("exchange_at") or ""), stock_quote_expires_ms=int(_num(quote, "expires_ms")) if _finite(_num(quote, "expires_ms")) else 0, stock_quote_display_price=price)
         else:
-            if r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT":
+            if r.get("perp") or r.get("short") or str(r.get("leg_side") or "").upper() == "SHORT":      # a perpetual is priced in USDT: an Upbit won price must never land on it
                 continue
             if "ledger_last_price" not in r: r["ledger_last_price"] = r.get("last_price")
             r["last_price"] = price                                  # display-only live mark; original ledger value kept in ledger_last_price
@@ -136,7 +136,8 @@ def coin_live_net(r, price, qty):
     The former (price - entry) x qty wiped the costs off the screen. Without an engine number: price x qty after the sell fee, minus the money paid including the buy fee."""
     base, mark = r.get("ledger_unrealized_pnl"), _num(r, "mark", "ledger_last_price")
     if isinstance(base, (int, float)) and _finite(base) and _finite(mark) and mark > 0:
-        return base + (price - mark) * qty * (1.0 - _SELL_COST.get(str(r.get("rule") or "").upper(), M.COIN_FEE_RATE))
+        cost = 0.0025 if r.get("account") else _SELL_COST.get(str(r.get("rule") or "").upper(), M.COIN_FEE_RATE)      # `account` = a 통합전략 row (0.25 % a side)
+        return base + (price - mark) * qty * (1.0 - cost)
     return M.coin_net_pnl(r, price)
 
 _FUNDING_CACHE = {}   # (symbol, entry_sec) -> (fetched_mono, pct_float_or_None)

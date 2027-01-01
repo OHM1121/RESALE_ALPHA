@@ -14,15 +14,15 @@ DB = {"swap": "coin/swap/swap_paper.sqlite3", "panic": "coin/panic/panic_paper.s
 KST = dt.timezone(dt.timedelta(hours=9))
 RULES = {
     "swap": {"LONG": ("롱", "후보4 · RSI(2) 10 미만, BTC 50일선 위, 같은 날 5% 이상 내린 코인 6개 이상", "지정가 신호 종가 4% 아래"),
-             "FLUSH": ("롱", "후보6 · RSI(2) 10 미만, BTC 50일선 아래, 같은 날 5% 이상 내린 코인 6개 이상", "지정가 신호 종가 8% 아래"),
+             "FLUSH": ("롱", "후보6 · RSI(2) 10 미만, BTC 50일선 아래, 5일 수익률 -30% 이상, 같은 날 5% 이상 내린 코인 6개 이상", "지정가 신호 종가 8% 아래"),
              "SHORT": ("숏", "후보1 · RSI(2) 95 초과, BTC 50일선 아래, 같은 날 5% 이상 오른 코인 6개 이상", "지정가 신호 종가 1% 위"),
-             "FILL": ("채움", "BTC 1시간 수익률 -2% 이하일 때 BTC보다 더 내린 코인", "시장가")},
-    "panic": {"PANIC": ("롱", "패닉 · 극단적 저평가 지표 3개 이상과 5일 수익률 -20% 이하", "지정가 다음 시가 5% 아래"),
+             "FILL": ("채움", "BTC 1시간 수익률 -2% 이하(급락 직전 BTC 60m RSI 65 이하)일 때 BTC보다 더 내린 코인", "시장가")},
+    "panic": {"PANIC": ("롱", "패닉 · 극단적 저평가 지표 3개 이상과 5일 수익률 -30%~-20%", "지정가 다음 시가 5% 아래"),
               "REL": ("롱", "상대 저평가 · BTC 대비 z -2 이하", "다음 시가 시장가"),
-              "FILL": ("채움", "BTC 1시간 수익률 -2% 이하일 때 BTC보다 더 내린 코인", "시장가")},
+              "FILL": ("채움", "BTC 1시간 수익률 -2% 이하(급락 직전 BTC 60m RSI 65 이하)일 때 BTC보다 더 내린 코인", "시장가")},
 }
 EXIT = {"MA5": "종가가 5일 평균 반대편", "TIME": "보유기간 종가", "NO_DATA": "시세 중단으로 마지막 종가 정리", "TP": "+3% 지정가 매도 체결",
-        "TIME_24H": "24시간 경과 시장가 정리", "TIME_14D": "14일째 종가", "MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "TIME_30D": "30일째 종가", "YIELD": "다른 전략 진입에 자리를 내줌", "TARGET": "목표 도달", "TRAIL": "고점 추적 매도", "CLOSE": "보유기간 종가"}
+        "TIME_24H": "24시간 경과 시장가 정리", "TIME_14D": "14일째 종가", "STOP_20": "-20% 손절", "MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "TIME_30D": "30일째 종가", "YIELD": "다른 전략 진입에 자리를 내줌", "TARGET": "목표 도달", "TRAIL": "고점 추적 매도", "CLOSE": "보유기간 종가"}
 
 
 def _f(v):
@@ -53,6 +53,9 @@ def _day(d):
 
 
 def from_hub(root, strategy, pid, side):
+    if strategy == "unified":
+        import unified_hub_v042
+        return unified_hub_v042.basis(root, pid, side)
     path = Path(root) / DB.get(strategy, "")
     if strategy not in DB or not path.is_file():
         return {}

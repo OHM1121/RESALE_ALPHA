@@ -223,7 +223,7 @@ def _build(cx, root=None):
         if p["status"] == "CLOSED":
             ex_rows.append(dict(base, id=2 * p["id"] + 1, event_key="SALE:%d" % p["id"], at=_iso_epoch(p["exit_at"]) if p.get("exit_at") else _exit_iso(p), side="SELL", side_real="SELL", qty="%.8g" % (_f(p["size"]) / entry),
                                 price="%.8g" % _f(p["exit_price"]), fees=0, tax=0, net_pnl=int(p["net_krw"] or 0), net_profit=int(p["net_krw"] or 0),
-                                reason={"MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
+                                reason={"MANUAL": "강제매도(사용자 확인, 가상계좌 시장가)", "TRAIL": "+20% 도달 뒤 고점 대비 2% 하락", "STOP_20": "-20% 손절", "TIME_14D": "14일째 종가", "TIME_30D": "30일째 종가", "TP": "+3% 지정가 매도 체결", "TIME_24H": "24시간 경과 시장가 정리",
                                     "YIELD": "패닉·상대 저평가·트렌드에 자리를 내주려고 시장가 정리"}.get(p["exit_kind"], p["exit_kind"])))
     for r in tb["rows"]:
         sell = str(r["side"]).upper() == "SELL"

@@ -2124,6 +2124,18 @@ def hub_records_ui_v104():
         except Exception:
             pass
     try:
+        # 0.4.2 (owner 2027-01-01): 통합전략 (paper, coin): one thread, own ledger coin/unified/unified_paper.sqlite3, in its own guarded block
+        import os as _os_un
+        if root is not None and _os_un.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+            import unified_v042 as _unified
+            _unified.start(root)
+    except Exception as _un_exc:
+        try:
+            import unified_v042 as _un_err
+            _un_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_un_exc).__name__+': '+str(_un_exc)[:120])
+        except Exception:
+            pass
+    try:
         # 1.5.9 (owner 2026-12-12): 마켓패닉 (paper, coin) takes the place of the coin MarketTrend entries: one daily scan thread, own ledger coin/panic/panic_paper.sqlite3, in ITS OWN guarded block
         import os as _os_mp
         if root is not None and _os_mp.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
@@ -2412,6 +2424,12 @@ def _hub_records_v078(self,for_ui=False):
             _swhub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('swap_hub_v133',exc)
+        # 0.4.2: the ledger of 통합전략 (coin) as a hub record (own read-only connection)
+        try:
+            import unified_hub_v042 as _unhub
+            _unhub.add_to_hub(out,self.root)
+        except Exception as exc:
+            self._err('unified_hub_v042',exc)
         # 1.5.9: the ledger of 마켓패닉 (coin) as a hub record (own read-only connection)
         try:
             import market_panic_ledger_v159 as _mphub

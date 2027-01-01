@@ -71,6 +71,8 @@ class LateOrderRuntime(unittest.TestCase):
         self.assertIsNone(S.partial_bar(hours, day + 1, late))
 
     def test_run_days_judges_a_late_order_on_the_hours_after_its_placement(self):
+        import old_entry_v042
+        old_entry_v042.lift(self)                            # 0.4.2: this test is about the old entry rule itself
         class Src:
             def __init__(self, hours):
                 self.hours = hours
@@ -261,6 +263,8 @@ class LiveDailyEqualsBatch(unittest.TestCase):
     """The program as it runs (one scan per day at 00:03 UTC through run_days, live open of the day from the ticker, ledger in SQLite) gives the same account as the research replay of the engine: no order waits for ever, none is lost."""
 
     def test_a_daily_run_through_the_runtime_equals_the_batch_replay(self):
+        import old_entry_v042
+        old_entry_v042.lift(self)                            # 0.4.2: this test is about the old entry rule itself
         import datetime as dt
         from test_v1330_swap_engine import ROWS, DAY0, LAST
 

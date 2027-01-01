@@ -2644,6 +2644,48 @@
       ]
     },
     {
+      "id": "UNIFIED_ENGINE_V042",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/unified_strategy_config_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_regime_allocator_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_long_engine_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_short_engine_v040.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_book_v042.py"
+      ],
+      "depends_on": [],
+      "issues": [
+        -29
+      ],
+      "contract": "0.4.2 (owner 2027-01-01, AG directive 20261231_137): the rules of 통합전략. AG wrote config / regime / long / short (pure functions, frozen numbers); unified_book_v042 is the two-account arithmetic: account A Upbit KRW spot, account B USDT perpetual (isolated), seed 8,000,000 won, target share of A 90 / 60 / 40 %, transfer of idle cash only (decided at an open, arrives at the next open, 0.15 %, 30 days cooldown, 15 %p band), 20 % month-end savings from realized profit, refill after a losing month. No I/O.",
+      "tests": [
+        "test_v0400_unified_strategies.py",
+        "test_v0420_unified_runtime.py"
+      ]
+    },
+    {
+      "id": "UNIFIED_RUNTIME_V042",
+      "kind": "python",
+      "files": [
+        "ARTITRADE_ANDROID/app/src/main/python/unified_ledger_v042.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_v042.py",
+        "ARTITRADE_ANDROID/app/src/main/python/unified_hub_v042.py"
+      ],
+      "depends_on": [
+        "UNIFIED_ENGINE_V042",
+        "SWAP_V133",
+        "STRATEGY_PAUSE_V0730"
+      ],
+      "issues": [
+        -29
+      ],
+      "contract": "0.4.2: one thread, own ledger coin/unified/unified_paper.sqlite3 (u_state, u_positions, u_orders, u_transfers, u_months, u_days, u_bars), daily scan 180 s after 00:00 UTC, limits and the 1 h crash rule on 5 min / 1 h candles, hub record out['coin']['unified']['ledger']. PAPER only. Days missed while off close positions and never buy; an unreadable warning list or a stop blocks entries only; a damaged account state raises instead of starting a new account.",
+      "tests": [
+        "test_v0420_unified_runtime.py",
+        "ARTITRADE_PC/tests/test_v042_unified_screen.py"
+      ]
+    },
+    {
       "id": "SWAP_HUB_V133",
       "kind": "python",
       "files": [

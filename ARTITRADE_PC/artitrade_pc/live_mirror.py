@@ -234,7 +234,7 @@ class LiveMirror:
 
     def _row_market(self, row: dict, vals: dict) -> str:
         blob = (str(row.get("market") or "") + " " + str(row.get("source") or "") + " " + str(vals.get("stage") or "") + " " + str(vals.get("reason") or "")).lower()
-        if any(k in blob for k in ("krw-", "upbit", "bybit", "coin", "swap", "panic", "업비트", "바이비트", "코인", "스와핑", "패닉")):
+        if any(k in blob for k in ("krw-", "upbit", "bybit", "coin", "swap", "panic", "unified", "통합전략", "업비트", "바이비트", "코인", "스와핑", "패닉")):
             return "coin"
         if any(k in blob for k in ("kiwoom", "stock", "gmo", "close", "nxt", "krx", "키움", "주식", "수급", "종가")):
             return "stock"

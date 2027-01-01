@@ -1022,3 +1022,10 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **Superseded:** news read times 07:30-08:10 and hourly -> on KRX trading days every 10 minutes in 07:00, 09:00, 10:00, 11:00, 12:00, 14:00, 15:00, 17:00, 19:30 (30-minute windows); the screen button reads at any time.
 - **New, cannot be weakened:** after the first target was touched, price <= entry sells everything; after it, a stop below the entry is refused.
 - **Unchanged:** PAPER only, stock only, priority 1 and 2 only, no time limit on a buy order, entries 09:10-15:20, schema 1 directives keep working.
+
+## 2027-01-01: one coin strategy, 통합전략; 스와핑 / 마켓패닉 / 코인 MA only sell what they hold (issue -29, 0.4.2; owner "check AG's newest directive, upgrade the trading strategy and make the EXE")
+- **기존 기준 설정일:** 2026-12-13 (스와핑, 마켓패닉 and coin MA each with its own account and entries); standing rule "running strategies are not stopped arbitrarily".
+- **기존 기준:** three coin strategies buy independently; the stop switch is the owner's.
+- **새 지시와 충돌하는 부분:** AG 20261231_137 (UNIFIED v0.4.2): new buys of swap / panic / ma (and of the coin MarketTrend entry that buys with the 마켓패닉 account) stop for good; their exits, forced sale, ledgers and follow-up highs stay until nothing is held. 통합전략 starts with its own 8,000,000원 in two accounts (Upbit spot 90 / 60 / 40 % by the BTC 50- and 200-day lines, the rest USDT perpetual).
+- **예상 결함:** the nine-year figures of the directive are AG's and UNVERIFIED by CC; stops are judged on the daily close, so one short can lose almost its whole slot in a day (seen once in the 2026 replay: -95 % of one slot); today's 100 coins are survivors; device behaviour UNVERIFIED.
+- **Decision:** explicit owner order (not an arbitrary stop); PAPER only (R28). No ledger or position is deleted or reset.

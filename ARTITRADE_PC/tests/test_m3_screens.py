@@ -7,7 +7,7 @@ from artitrade_pc import model as M
 class Model(unittest.TestCase):
     def setUp(self): self.rec = demo_records.build()
     def test_dashboard_list_hides_discarded_and_shorts(self):
-        self.assertEqual([s for s, _ in M.dashboard_list("coin")], ["swap", "panic", "ma"])
+        self.assertEqual([s for s, _ in M.dashboard_list("coin")], ["unified", "swap", "panic", "ma"])
         self.assertEqual([s for s, _ in M.dashboard_list("stock")], ["ma", "close", "gmo"] if False else [s for s, _ in M.dashboard_list("stock")])
         self.assertNotIn("at", [s for s, _ in M.dashboard_list("stock")]); self.assertNotIn("trend", [s for s, _ in M.dashboard_list("coin")])
     def test_stats_totals_match_ledger(self):

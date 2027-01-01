@@ -1164,6 +1164,33 @@
     "supply-demand state save"
    ],
    "check_first": []
-  }
- ]
+  },
+    {
+      "id": "SINGLE_COIN_STRATEGY_WIND_DOWN",
+      "title": "Old coin strategies stop buying while their holdings are still sold by their own rules",
+      "keywords": [
+        "통합전략",
+        "unified",
+        "청산 전용",
+        "wind down",
+        "스와핑",
+        "마켓패닉",
+        "코인 MA",
+        "신규 매수 없음"
+      ],
+      "history": [
+        "0.4.2 (2027-01-01): owner replaced the three coin strategies by 통합전략."
+      ],
+      "why_recurred": "Not a recurrence. Expect the question 'why does 스와핑 not buy any more'.",
+      "root_fix": "strategy_pause_v0730.WIND_DOWN: permanent entry stop, cannot be resumed from the screen; exits, ledgers and follow-up highs stay.",
+      "coverage": [
+        "strategy_pause_v0730.py",
+        "PC model.WIND_DOWN badge"
+      ],
+      "check_first": [
+        "test_v0420_unified_runtime.py",
+        "unified_status.json (last scan, error)"
+      ]
+    }
+  ]
 }

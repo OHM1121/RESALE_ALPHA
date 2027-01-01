@@ -454,6 +454,18 @@ def _hub_closed(root,strategy,relative,problems):
     return out
 
 
+def _unified_closed(root,problems):
+    """0.4.2: the closed Upbit trades of 통합전략. A perpetual trade is priced in USDT on another exchange: a later Upbit high says nothing about it, so it is not registered (same rule as the SHORT leg above)."""
+    try:
+        import unified_hub_v042
+        rows=unified_hub_v042.closed_rows(root)
+    except Exception as exc:
+        problems.append("unified:"+type(exc).__name__);return []
+    return [{"market":"coin","strategy":"unified","frame":"day","symbol":p["market"],"cohort":"ACTUAL_FILLED","entry_price":float(p["entry"]),
+             "exit_at":dt.datetime.fromtimestamp(int(p["exit_at"]),dt.timezone.utc).isoformat(),"source_ref":"unified:position:%d:%d"%(p["id"],p["exit_at"]),
+             "execution_mode":"PAPER","exit_evidence":"CONFIRMED"} for p in rows if not p["perp"]]
+
+
 def scan(root,now_epoch):
     """Return authenticated per-trade study windows; never mutate input files."""
     # MA V067 is the active portfolio; V062 remains an original historical
@@ -482,6 +494,7 @@ def scan(root,now_epoch):
             out.extend(_shadows(root,market,strategy,path,problems,now_epoch))
     out.extend(_hub_closed(root,"swap","coin/swap/swap_paper.sqlite3",problems))
     out.extend(_hub_closed(root,"panic","coin/panic/panic_paper.sqlite3",problems))
+    out.extend(_unified_closed(root,problems))
     out.extend(_gmo(root,problems,now_epoch))
     out.extend(_trend(root,problems,now_epoch))
     out.extend(_trend_v054(root,problems,now_epoch))

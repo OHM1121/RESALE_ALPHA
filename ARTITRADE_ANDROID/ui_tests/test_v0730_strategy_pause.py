@@ -31,13 +31,16 @@ class Base(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="artitrade-v0730-")
         self.root = Path(self.tmp.name)
         self._retired = pause.RETIRED
+        self._retired_frames = pause.RETIRED_FRAMES
         pause.RETIRED = ()                                   # 1.3.3: coin reference / stock at are discarded (always stopped); these tests check the GENERIC stop mechanism on them
+        pause.RETIRED_FRAMES = ()                            # 0.3.46: coin/ma/day is discarded; generic pause tests verify all frames
         pause.reset_for_test()
         pause.configure(self.root)
         pause.add_pause_listener(hooks._on_stop)
 
     def tearDown(self):
         pause.RETIRED = self._retired
+        pause.RETIRED_FRAMES = self._retired_frames
         pause.reset_for_test()
         self.tmp.cleanup()
 

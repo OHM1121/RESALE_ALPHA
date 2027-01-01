@@ -24,6 +24,7 @@ LIQ = 1_000_000_000.0
 # PANIC
 K_NEED = 3
 D5_MAX = -0.20
+D5_MIN = -0.30                    # 0.3.46 (4y net-of-cost backtest 2023-2026): skip vertical freefall (5-day return < -30 %)
 T3 = 0.70
 F1_MIN, F2_MAX, F4_MAX, F5V_MIN, F5R_MAX = 0.98, 0.65, 0.10, 4.0, 30.0
 LIMIT_BELOW = 0.05
@@ -31,6 +32,7 @@ THRU = 0.004
 PANIC_SLIP = 0.005
 T1 = 0.20
 TRAIL = 0.02
+PANIC_STOP = 0.20                 # 0.3.46: -20 % hard stop on PANIC sleeve to cap 14-day tail risk
 PANIC_DAYS = 14
 PANIC_NEWD = 10
 MIN_ROWS_PANIC = 400
@@ -50,6 +52,8 @@ FILL_N = 3
 FILL_TARGET = 0.03
 FILL_HOURS = 24
 FILL_SLIP = 0.001
+FILL_BTC_RSI_PERIOD = 14
+FILL_BTC_RSI_MAX = 65.0           # 0.3.46 (4y net-of-cost backtest 2023-2026): skip FILL when pre-crash completed BTC 60m Wilder RSI(14) > 65
 HISTORY_DAYS = 800                        # the daily candles the program keeps per coin (>= 750 for the volume profile)
 
 
@@ -120,7 +124,7 @@ def panic_signal(rows):
     f = panic_features(rows)
     if f is None:
         return False, None
-    return (panic_score(f) >= K_NEED and f["d5"] <= D5_MAX and f["val"] >= LIQ), f
+    return (panic_score(f) >= K_NEED and (D5_MIN is None or f["d5"] >= D5_MIN - 1e-12) and f["d5"] <= D5_MAX and f["val"] >= LIQ), f
 
 
 def rel_features(rows, btc):
@@ -179,8 +183,25 @@ def _open_position(state, sleeve, market, day, entry, cost, order_id, limit, ev,
     return pos
 
 
-def fill_signals(closes):
-    """closes: {market: {bar_start_ts: close}} of the CLOSED 5-minute bars; 'KRW-BTC' must be inside. Returns (btc_ret, [(ret, market)] the FILL_N deepest) for the newest closed BTC bar, or (None, [])."""
+def rsi_wilder(closes, period=FILL_BTC_RSI_PERIOD):
+    """Wilder's RSI(period) of the last value in ascending `closes`, or None when there are fewer than period + 1 closes."""
+    n = len(closes)
+    if n < period + 1:
+        return None
+    g = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, n)]
+    l = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, n)]
+    ag = sum(g[:period]) / period
+    al = sum(l[:period]) / period
+    for i in range(period, len(g)):
+        ag = (ag * (period - 1) + g[i]) / period
+        al = (al * (period - 1) + l[i]) / period
+    return 100.0 if al == 0 else 100.0 - 100.0 / (1.0 + ag / al)
+
+
+def fill_signals(closes, btc_60m_rsi=None):
+    """closes: {market: {bar_start_ts: close}} of the CLOSED 5-minute bars; 'KRW-BTC' must be inside.
+    btc_60m_rsi: optional Wilder RSI(14) of the completed BTC 60m bar strictly before the 1-hour drop window; when > FILL_BTC_RSI_MAX, returns no picks (overheated blowoff guard, 0.3.46).
+    Returns (btc_ret, [(ret, market)] the FILL_N deepest, bar_ts) for the newest closed BTC bar, or (None, [], ...)."""
     btc = closes.get("KRW-BTC") or {}
     if not btc:
         return None, [], None
@@ -190,6 +211,8 @@ def fill_signals(closes):
         return None, [], t
     bret = btc[t] / btc[t0] - 1.0
     if bret > FILL_BTC:
+        return bret, [], t
+    if btc_60m_rsi is not None and FILL_BTC_RSI_MAX is not None and btc_60m_rsi > FILL_BTC_RSI_MAX:
         return bret, [], t
     out = []
     for m, rows in closes.items():
@@ -251,10 +274,15 @@ def exit_bar(pos, bar):
             if l <= lvl:
                 return min(o, lvl) * (1.0 - PANIC_SLIP), "TRAIL"
             pos["peak"] = max(pos["peak"], h)
-        elif h >= pos["entry"] * (1.0 + T1):
-            pos["peak"] = h
-        elif pos["days"] >= PANIC_DAYS:
-            return c * (1.0 - PANIC_SLIP), "TIME_14D"
+        else:
+            if PANIC_STOP is not None and PANIC_STOP > 0:
+                stop_lvl = pos["entry"] * (1.0 - PANIC_STOP)
+                if l <= stop_lvl:
+                    return min(o, stop_lvl) * (1.0 - PANIC_SLIP), "STOP_20"
+            if h >= pos["entry"] * (1.0 + T1):
+                pos["peak"] = h
+            elif pos["days"] >= PANIC_DAYS:
+                return c * (1.0 - PANIC_SLIP), "TIME_14D"
         return None
     if pos["days"] >= REL_DAYS:
         return c * (1.0 - REL_SLIP), "TIME_30D"

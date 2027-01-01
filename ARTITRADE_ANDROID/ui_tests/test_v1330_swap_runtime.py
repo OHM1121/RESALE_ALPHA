@@ -181,7 +181,8 @@ class Retirement(unittest.TestCase):
             self.assertTrue(SP.is_paused(market, sid, "30m"))
             SP.set_paused(market, sid, "*", False)
             self.assertTrue(SP.is_paused(market, sid))
-        self.assertFalse(SP.is_paused("coin", "ma"))
+        self.assertTrue(SP.is_paused("coin", "ma"))           # 0.4.2: the old coin strategies take no new entry, their holdings are still sold
+        self.assertFalse(SP.is_paused("coin", "unified"))
         self.assertFalse(SP.is_paused("stock", "ma"))
 
     def test_swap_is_a_stoppable_strategy(self):
@@ -216,7 +217,8 @@ class Wiring(unittest.TestCase):
     def test_the_pause_dialog_has_no_row_of_a_discarded_strategy(self):
         rows = {r["id"] for r in SP.snapshot()["markets"]["coin"]}
         self.assertNotIn("reference", rows)
-        self.assertIn("swap", rows)
+        self.assertNotIn("swap", rows)                        # 0.4.2: wound down for good, so there is nothing to switch
+        self.assertIn("unified", rows)
         self.assertNotIn("at", {r["id"] for r in SP.snapshot()["markets"]["stock"]})
         self.assertTrue(SP.is_paused("coin", "reference"))
 

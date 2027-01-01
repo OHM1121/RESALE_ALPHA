@@ -79,6 +79,13 @@ def step(root, ledger, src, now_ts, paused=False, warned=()):
             c = {}
         if c:
             candles[m] = c
+    has_60m_src = hasattr(src, "btc_60m_candles")
+    btc_h60 = {}
+    if new_bar and has_60m_src and PE.FILL_BTC_RSI_MAX is not None and PF.btc_drop_triggered(candles):
+        try:
+            btc_h60 = src.btc_60m_candles(60, now_ts) or {}
+        except Exception:
+            btc_h60 = {}
     try:
         marks = {m: v for m, v in src.prices(set(markets)).items() if v}
     except Exception:
@@ -102,8 +109,19 @@ def step(root, ledger, src, now_ts, paused=False, warned=()):
         if new_bar and last_bar > int(state.get("fill_bar") or 0):
             state["fill_bar"] = last_bar
             closes = {m: {ts: b[3] for ts, b in rows.items()} for m, rows in candles.items() if m in (PF.BTC, *PF.COINS)}
-            bret, picks, t = PE.fill_signals(closes)
-            out["signal"] = {"btc_ret_1h": bret, "bar": t, "picks": [m for _r, m in picks]}
+            btc_rsi = PF.pre_crash_btc_rsi(btc_h60, last_bar) if has_60m_src else None
+            rsi_missing = has_60m_src and PE.FILL_BTC_RSI_MAX is not None and PF.btc_drop_triggered(candles) and btc_rsi is None
+            bret, picks, t = PE.fill_signals(closes, btc_60m_rsi=btc_rsi)
+            if rsi_missing:
+                picks = []
+            sig_info = {"btc_ret_1h": bret, "bar": t, "picks": [m for _r, m in picks]}
+            if btc_rsi is not None:
+                sig_info["btc_60m_rsi"] = round(btc_rsi, 2)
+                if PE.FILL_BTC_RSI_MAX is not None and btc_rsi > PE.FILL_BTC_RSI_MAX:
+                    sig_info["blocked_by_btc_rsi"] = True
+            elif rsi_missing:
+                sig_info["blocked_by_btc_rsi"] = "MISSING"
+            out["signal"] = sig_info
             fresh = t is not None and t == last_bar and (now_ts - (t + PF.BAR_S)) <= PF.MAX_SIGNAL_AGE_S
             if picks and fresh and not paused:
                 size = fixed_size(book)

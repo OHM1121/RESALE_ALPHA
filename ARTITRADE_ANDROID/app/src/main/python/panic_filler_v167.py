@@ -49,8 +49,8 @@ def _f(x, d=None):
         return d
 
 
-def parse_candles(rows, now_ts):
-    """Upbit 5-minute candles (newest first) -> {bar_start_epoch: (o, h, l, c)} of the CLOSED bars (start + 300 <= now)."""
+def parse_candles(rows, now_ts, bar_s=BAR_S):
+    """Upbit minute candles (newest first) -> {bar_start_epoch: (o, h, l, c)} of the CLOSED bars (start + bar_s <= now)."""
     out = {}
     for r in rows or []:
         try:
@@ -59,10 +59,31 @@ def parse_candles(rows, now_ts):
             o, h, l, c = (_f(r[k]) for k in ("opening_price", "high_price", "low_price", "trade_price"))
         except (KeyError, ValueError, TypeError):
             continue
-        if ts + BAR_S > now_ts or None in (o, h, l, c) or min(o, h, l, c) <= 0:
+        if ts + bar_s > now_ts or None in (o, h, l, c) or min(o, h, l, c) <= 0:
             continue
         out[ts] = (o, h, l, c)
     return out
+
+
+def pre_crash_btc_rsi(h60_bars, bar_start_ts):
+    """0.3.46: Wilder RSI(14) of completed BTC 60m bars that closed strictly at or before the start of the 1-hour crash window ending at bar_start_ts + BAR_S."""
+    if not h60_bars or bar_start_ts is None:
+        return None
+    cutoff_end = int(bar_start_ts) + BAR_S - 3600
+    closes = [b[3] for ts, b in sorted(h60_bars.items()) if int(ts) + 3600 <= cutoff_end]
+    return E.rsi_wilder(closes, E.FILL_BTC_RSI_PERIOD)
+
+
+def btc_drop_triggered(candles):
+    """True when the newest closed 5m BTC bar fell at least FILL_BTC over 1 hour (avoids fetching 60m candles on quiet bars)."""
+    btc = candles.get(BTC) or {}
+    if not btc:
+        return False
+    t = max(btc)
+    t0 = t - E.FILL_BARS * BAR_S
+    if t0 not in btc or btc[t0][3] <= 0:
+        return False
+    return (btc[t][3] / btc[t0][3] - 1.0) <= E.FILL_BTC
 
 
 class Source:
@@ -74,6 +95,12 @@ class Source:
         q = urllib.parse.urlencode({"market": market, "count": max(1, min(200, int(count)))})
         import market_panic_v159 as MP
         return parse_candles(MP._get(UPBIT + "/v1/candles/minutes/5?" + q), now_ts)
+
+    def btc_60m_candles(self, count, now_ts):
+        time.sleep(REQUEST_GAP)
+        q = urllib.parse.urlencode({"market": BTC, "count": max(20, min(200, int(count)))})
+        import market_panic_v159 as MP
+        return parse_candles(MP._get(UPBIT + "/v1/candles/minutes/60?" + q), now_ts, bar_s=3600)
 
     def prices(self, markets):
         import market_panic_v159 as MP
@@ -123,6 +150,13 @@ def step(root, ledger, src, now_ts, paused=False, warned=()):
             c = {}
         if c:
             candles[m] = c
+    has_60m_src = hasattr(src, "btc_60m_candles")
+    btc_h60 = {}
+    if new_bar and has_60m_src and E.FILL_BTC_RSI_MAX is not None and btc_drop_triggered(candles):
+        try:
+            btc_h60 = src.btc_60m_candles(60, now_ts) or {}
+        except Exception:
+            btc_h60 = {}
     marks = {}
     try:
         marks = {m: v for m, v in src.prices(set(m for m in markets)).items() if v}
@@ -143,8 +177,19 @@ def step(root, ledger, src, now_ts, paused=False, warned=()):
         if new_bar and last_bar > int(state.get("fill_bar") or 0):
             state["fill_bar"] = last_bar
             closes = {m: {ts: b[3] for ts, b in rows.items()} for m, rows in candles.items() if m in (BTC, *COINS)}
-            bret, picks, t = E.fill_signals(closes)
-            out["signal"] = {"btc_ret_1h": bret, "bar": t, "picks": [m for _r, m in picks]}
+            btc_rsi = pre_crash_btc_rsi(btc_h60, last_bar) if has_60m_src else None
+            rsi_missing = has_60m_src and E.FILL_BTC_RSI_MAX is not None and btc_drop_triggered(candles) and btc_rsi is None
+            bret, picks, t = E.fill_signals(closes, btc_60m_rsi=btc_rsi)
+            if rsi_missing:
+                picks = []
+            sig_info = {"btc_ret_1h": bret, "bar": t, "picks": [m for _r, m in picks]}
+            if btc_rsi is not None:
+                sig_info["btc_60m_rsi"] = round(btc_rsi, 2)
+                if E.FILL_BTC_RSI_MAX is not None and btc_rsi > E.FILL_BTC_RSI_MAX:
+                    sig_info["blocked_by_btc_rsi"] = True
+            elif rsi_missing:
+                sig_info["blocked_by_btc_rsi"] = "MISSING"
+            out["signal"] = sig_info
             fresh = t is not None and t == last_bar and (now_ts - (t + BAR_S)) <= MAX_SIGNAL_AGE_S
             if picks and fresh and not paused:
                 for r, m in picks:

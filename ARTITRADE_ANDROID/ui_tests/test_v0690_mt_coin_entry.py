@@ -68,6 +68,8 @@ class Helpers(unittest.TestCase):
 @unittest.skipUnless(RUNTIME, "needs the original engine on sys.path")
 class Entry(unittest.TestCase):
     def setUp(self):
+        import old_entry_v042
+        old_entry_v042.lift(self)                            # 0.4.2: this class tests the old entry rule itself
         fr._LAST["coin"] = fr._LAST["stock"] = 0.0
 
     def make(self, root, now, stamp):

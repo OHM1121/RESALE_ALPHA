@@ -24,6 +24,7 @@ def strategy_tag(strategy, tf):
     if strategy == "gmo": return "수급매매"
     if strategy == "close": return "종가베팅"
     if strategy == "trend": return "마켓트렌드 · " + frame_label(tf)
+    if strategy == "unified": return "통합전략"
     if strategy == "swap": return "스와핑"
     if strategy == "panic": return "마켓패닉"
     if strategy == "sref": return "기준봉(S) · " + frame_label(tf)
@@ -56,10 +57,10 @@ def pager_previous(offset, total): return pager_start(max(0, pager_start(offset,
 def history_key(market, strategy, kind, flt):
     if not flt or flt == "current": return f"{market}/{strategy}/{kind}/all"
     if flt == "all": return f"{market}/all/{kind}/all"
-    if flt in ("gmo", "close", "at", "ma", "general", "swap", "panic", "trend", "sref", "sma", "news"): return f"{market}/{flt}/{kind}/all"
+    if flt in ("gmo", "close", "at", "ma", "general", "unified", "swap", "panic", "trend", "sref", "sma", "news"): return f"{market}/{flt}/{kind}/all"
     if flt in NEWS_FILTERS: return f"stock/news/{kind}/{flt}"
     tf = sel_frame(flt); return f"{market}/{strategy}/{kind}/{tf if tf else 'all'}"
-def show_frame_charts(strategy): return strategy not in ("close", "gmo", "swap", "panic")
+def show_frame_charts(strategy): return strategy not in ("close", "gmo", "swap", "panic", "unified")
 def policy_symbol(raw):
     if raw is None: return ""
     c = str(raw).strip().upper(); return "" if c in ("NULL", "NONE") else c
@@ -245,7 +246,7 @@ def won_price(v): return M.price(v)
 def useful_number(r, *fields): return M.num(r, *fields)
 def fmt_number(r, *f): v = useful_number(r, *f); return number(v) if finite(v) else "미기록"
 def fmt_money(r, *f): v = useful_number(r, *f); return money(v) if finite(v) else "미기록"
-def fmt_price(r, *f): v = useful_number(r, *f); return won_price(v) if finite(v) else "미기록"
+def fmt_price(r, *f): v = useful_number(r, *f); return M.price_of(r, v) if finite(v) else "미기록"
 def evidence_value(e, key, suffix):
     return f"{e.get(key)}{suffix}" if e.get(key) is not None else "미기록"
 def evidence_percent3(source, key):
@@ -268,6 +269,7 @@ def btc_tag(r):
     t = str((r or {}).get("btc_follow") or "").strip(); return "" if not t else "  ·  " + t
 def strategy_name(m, s):
     if s == "trend": return "마켓트렌드"
+    if s == "unified": return "통합전략"
     if s == "swap": return "스와핑"
     if s == "panic": return "마켓패닉"
     if s == "sref": return "기준봉(S)"
@@ -413,7 +415,7 @@ def cell_value(r, kind, key, strategy=""):
     if kind == "positions":
         if key == "a": return "보유 " + number(useful_number(r, "qty", "quantity", "holding_qty"))
         if key == "b": return "매수가 " + fmt_price(r, "entry_price", "avg_buy_price", "buy_price")
-        if key == "c": last = position_mark(r); return "현재가 " + won_price(last) if finite(last) else "현재가 조회 중"
+        if key == "c": last = position_mark(r); return "현재가 " + M.price_of(r, last) if finite(last) else "현재가 조회 중"
         return "1차 수익목표 " + stock_at_first_target_display(r, strategy, "stock" if is_stock_position(r) else "coin")
     if kind == "pending":
         if key == "a": return "점수 " + fmt_number(r, "score", "signal_score")
@@ -452,7 +454,7 @@ def overlay_live_stock_quotes(snapshot, positions):
                     stock_quote_exchange_at=q.get("exchange_at") or "", stock_quote_received_at=q.get("received_at") or "", stock_quote_expires_ms=int(q.get("expires_ms") or 0), stock_quote_display_price=price)
 
 # ---------------------------------------------------------------- HistoryRow / prepareHistories / selectedHistory
-STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend", "news"], "coin": ["swap", "panic", "general", "sref", "ma", "sma", "trend"]}
+STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend", "news"], "coin": ["unified", "swap", "panic", "general", "sref", "ma", "sma", "trend"]}
 class HistoryRow:
     __slots__ = ("row", "source", "frame", "at", "market")
     def __init__(self, row, source, frame, at, market=""): self.row, self.source, self.frame, self.at, self.market = row, source, frame, at, market
@@ -531,7 +533,7 @@ def fill_price(r): return useful_number(r, "price", "fill_price")
 def summarize_group(g, now_ms):
     """Every figure of buildTradeGroupCard. state: 0 open, 1 partly closed, 2 closed. tone: 'wait' | 'unknown' | 'up' | 'down'."""
     lead = g.rows[0]
-    inverted_short = M.is_short(lead.source) or (bool(lead.row.get("short")) and lead.source not in ("swap", "panic"))
+    inverted_short = M.is_short(lead.source) or (bool(lead.row.get("short")) and lead.source not in ("swap", "panic", "unified"))
     if inverted_short:
         buys = [r for r in g.rows if trade_side_of(r.row) == "매도"]
         sells = [r for r in g.rows if trade_side_of(r.row) != "매도"]

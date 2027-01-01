@@ -125,6 +125,8 @@ class Pieces(unittest.TestCase):
 
 class ClockScan(unittest.TestCase):
     def setUp(self):
+        import old_entry_v042
+        old_entry_v042.lift(self)                            # 0.4.2: this class tests the old entry rule itself
         self.closes, self.price = aligned_case()
         self.now = at_close_minus(5)
         bars = [{"close": c, "start": self.now - dt.timedelta(minutes=30 * (len(self.closes) - i))} for i, c in enumerate(self.closes)]

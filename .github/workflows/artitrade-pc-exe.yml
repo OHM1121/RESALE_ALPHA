@@ -51,7 +51,7 @@ jobs:
         run: |
           $env:ARTITRADE_PC_HOME = "$PWD\shot_home"
           python tests/demo_records.py demo.json
-          foreach ($pg in "home","coin/swap","holdings") {
+          foreach ($pg in "home","coin/unified","holdings") {
             $n = $pg.Replace("/","_"); Start-Process -FilePath dist\ARTITRADE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_$n.png","--page",$pg -Wait
             if (-not (Test-Path "shot_$n.png")) { throw "no screenshot for $pg" }
           }

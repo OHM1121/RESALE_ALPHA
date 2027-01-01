@@ -160,5 +160,5 @@ class Screens(Home):
         self.assertEqual([w.nav_titles[k] for k in ("coin/sref", "coin/sma")], ["기준봉(S)", "MA(S)"]); self.assertNotIn("coin/trend_watch", w.pages)       # the retired coin 마켓트렌드 has no screen (R37)
         w.hub.last = d; w.on_data(d)
         # the shorts never enter any profit figure of the dashboard (owner 2026-12-06): the home total is unchanged by their ledgers
-        self.assertEqual([s for s, _ in M.dashboard_list("coin")], ["swap", "panic", "ma"])
+        self.assertEqual([s for s, _ in M.dashboard_list("coin")], ["unified", "swap", "panic", "ma"])
 if __name__ == "__main__": unittest.main()
