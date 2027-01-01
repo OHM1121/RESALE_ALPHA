@@ -428,10 +428,10 @@ class TestUnifiedShortEngine(unittest.TestCase):
         self.assertEqual(r_tp["action"], "FLAG_NEXT_OPEN")
         self.assertEqual(r_tp["reason"], "SHORT_TP_6_CLOSE")
 
-        # 5) Extreme +96% intraday spike -> LIQUIDATE!
+        # 5) Extreme +96% intraday spike -> bought back at +60% (0.4.3, AG #140), before the liquidation price is reached
         rows_liq = _make_bars([100.0, 150.0], highs=[101.0, 196.0])
         r_liq = USHORT.evaluate_short_exit(pos, rows_liq, 1)
-        self.assertEqual(r_liq["action"], "LIQUIDATE")
+        self.assertEqual((r_liq["action"], r_liq["reason"], r_liq["fill_price"]), ("EXIT_CLOSE", "SHORT_EMERGENCY_STOP_60", pos["entry_price"] * 1.60))
 
     def test_perp_flush_activates_only_when_spot_flush_off_and_breadth_ge_6(self):
         # Full bear BTC with slow bleed (d14 > -10%) -> Spot FLUSH is OFF, breadth >= 6 -> PERP_FLUSH MUST TURN ON!

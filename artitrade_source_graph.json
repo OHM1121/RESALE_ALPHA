@@ -5561,6 +5561,11 @@
       "to": "overlay:unified_strategy_config_v040"
     },
     {
+      "from": "overlay:unified_v042",
+      "kind": "import_or_dynamic_import",
+      "to": "overlay:upbit_dead_market_v162"
+    },
+    {
       "from": "overlay:universe_widen_v153",
       "kind": "import_or_dynamic_import",
       "to": "native:at_close_runner"
@@ -10300,7 +10305,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b0bdab54f8fafece3ff54eaa882713f5a6f85e5a07fc14597015cb2f9672f503"
+      "sha256": "a28eebb43bdc140e829dc92000556c864916ff2cb334548a9bdbed903c144b16"
     },
     {
       "defined_classes": [],
@@ -14119,7 +14124,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/unified_hub_v042.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "47bcf0972aad89e3f90fd1936b48aaf628d28ec855578dbfd87dbab73651c957"
+      "sha256": "b75d8497926f2849d68d8bc696c54d1d83f212a18b92c14b2afabc589daa4485"
     },
     {
       "defined_classes": [
@@ -14299,7 +14304,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/unified_short_engine_v040.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b8fafd82c01ebdc468e36ee1ffdba892620c694ed8de4ae299c35a607bb97555"
+      "sha256": "186de18c552dbd2767fb1f17c42cbc66fdd4bfdfb14552ce97a76408fc70c44b"
     },
     {
       "defined_classes": [],
@@ -14326,7 +14331,7 @@
       "name": "ARTITRADE_ANDROID/app/src/main/python/unified_strategy_config_v040.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "efabc545a4d0610764cee3239fa99555a6b6f9e9599d9d71b0facf31791bebd7"
+      "sha256": "6f7aa0891b8e91c4b094b994a4d7f7cbc9f35ef3362caaad353087d5771cdd74"
     },
     {
       "defined_classes": [
@@ -14353,6 +14358,7 @@
         "run_hour",
         "settle",
         "spot_days",
+        "spot_lows",
         "spot_marks",
         "spot_opens",
         "start",
@@ -14376,13 +14382,14 @@
         "unified_ledger_v042",
         "unified_regime_allocator_v040",
         "unified_strategy_config_v040",
+        "upbit_dead_market_v162",
         "urllib.parse"
       ],
       "monkeypatches": [],
       "name": "ARTITRADE_ANDROID/app/src/main/python/unified_v042.py",
       "origin": "overlay",
       "parse_status": "OK",
-      "sha256": "b8ed8f1b78ebd7623e653158e97b4776d44304f902ff728a3742f89d30c8fab4"
+      "sha256": "c3028bd44693633d22668ce815a8f272a2104b23ded6f4835cae91429573b52a"
     },
     {
       "defined_classes": [],

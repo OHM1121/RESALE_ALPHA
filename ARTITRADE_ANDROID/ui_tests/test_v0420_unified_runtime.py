@@ -96,6 +96,12 @@ class FakeSource:
         t = day * 86400
         return [(t, o, o, o, o), (t + 300, o, o, o, o), (t + 36000, o, h, o, h), (t + 50400, h, h, l, l), (t + 72000, l, c, l, c)]
 
+    def spot_lows(self, markets):
+        """The low of the day so far, as the price list of the exchange shows it."""
+        day = self.now // 86400
+        rows = {m: [b[3] for b in self.five_min(m, False, day) if b[0] < self.now] for m in markets}
+        return {m: min(v) for m, v in rows.items() if v}
+
     def hours(self, m, count):
         raise U.FetchError("not in this market")
 
@@ -313,6 +319,145 @@ class Pieces(Base):
         pos = led.load_state()["positions"]
         self.assertEqual([(p["id"], p["entry"]) for p in pos], [(1, 100.0)])     # R35: a limit fills AT the limit
         self.assertEqual(led.cx.execute("SELECT status FROM u_orders WHERE id=1").fetchone()[0], "FILLED")
+
+    def short(self, led, entry_at, sleeve="REJ"):
+        st, ev = self.state(), []
+        p = B.open_position(st, ev, "SHORT", sleeve, "KRW-C01", 100.0, 400000, D0 + 1, entry_at, D0, {"reason_ko": "x"}, side="SHORT")
+        led.apply(st, ev)
+        return p["id"]
+
+    def test_short_is_bought_back_within_the_day_at_sixty_percent_up(self):
+        t = (D0 + 1) * 86400
+
+        class S:
+            rows, asked, broken = [], [], False
+
+            def five_min(self, m, perp, day):
+                self.asked.append((m, perp, day))
+                if self.broken:
+                    raise U.FetchError("x")
+                return [b for b in self.rows if b[0] // 86400 == day]
+
+            def funding(self, m, a, b):
+                return -0.5
+
+        for sleeve in B.CORE_SHORTS:
+            led, src = self.ledger(sleeve), S()
+            self.short(led, t + 200, sleeve)
+            S.rows = [(t, 100, 300, 100, 100), (t + 300, 100, 159.9, 100, 150)]      # a high before the entry and one just under the line
+            U.settle(led, src, t + 900)
+            self.assertEqual(len(led.load_state()["positions"]), 1)
+            S.rows = [(t + 300, 100, 999, 100, 100), (t + 900, 150, 170, 150, 101)]  # the candle already looked at is not read twice; the spike is gone at the close
+            S.broken = True
+            U.settle(led, src, t + 1210)
+            self.assertEqual(led.load_state()["positions"][0]["seen_to"], t + 900)   # not read = not looked at
+            S.broken = False
+            U.settle(led, src, t + 1210)
+            row = led.cx.execute("SELECT exit_price, exit_kind, exit_at, net_pct FROM u_positions").fetchone()
+            self.assertAlmostEqual(row[0], 160.0)
+            self.assertEqual((row[1], row[2]), ("SHORT_EMERGENCY_STOP_60", t + 900))
+            self.assertAlmostEqual(row[3], -60.0 - 0.5 - C.PERP_RT_COST_PCT, places=6)
+            self.assertIn("비상", H.exit_text(row[1]))
+        led = self.ledger("gap")
+        self.short(led, t + 200)
+        S.rows = [(t + 600, 175, 180, 170, 175)]
+        U.settle(led, S(), t + 900)
+        self.assertAlmostEqual(led.cx.execute("SELECT exit_price FROM u_positions").fetchone()[0], 175.0)   # never better than the market
+
+    def test_sixty_percent_stop_waits_for_the_daily_exits_of_an_earlier_day_and_leaves_other_sleeves_alone(self):
+        t = (D0 + 1) * 86400
+
+        class S:
+            def five_min(self, m, perp, day):
+                return [(day * 86400 + 600, 100, 400 if day > D0 + 1 else 100, 100, 100)]
+
+        led = self.ledger()
+        self.short(led, t + 200)
+        U.settle(led, S(), t + 3 * 86400)                                        # back after three days: day one was not closed by the daily run yet
+        self.assertEqual(led.load_state()["positions"][0]["seen_to"], t + 86400)
+        st, ev = self.state(), []
+        B.open_position(st, ev, "SHORT", "PERP_FLUSH", "KRW-C01", 100.0, 400000, D0 + 1, t, D0, {})
+        B.open_position(st, ev, "SHORT", "BEAR_CORE_TOP4", "KRW-ETH", 100.0, 400000, D0 + 1, t, D0, {}, side="SHORT", lev=1.5)
+        led = self.ledger("b")
+        led.apply(st, ev)
+        S.five_min = lambda self, m, perp, day: [(day * 86400 + 600, 100, 400, 100, 100)]
+        U.settle(led, S(), t + 3000)
+        self.assertEqual(len(led.load_state()["positions"]), 2)
+
+    def test_daily_candle_is_the_second_net_of_the_sixty_percent_stop(self):
+        import unified_short_engine_v040 as US
+        pos = {"entry_price": 100.0, "days_held": 1, "hold_days": 7, "sleeve": "REJ"}
+        rows = lambda h: [(D0 + i, 100, 100, 100, 100) for i in range(30)] + [(D0 + 30, 100, h, 90, 99)]
+        self.assertNotIn("EMERGENCY", US.evaluate_short_exit(pos, rows(159.9), 30)["reason"])
+        for h in (160.0, 400.0):
+            d = US.evaluate_short_exit(pos, rows(h), 30)
+            self.assertEqual((d["action"], d["reason"], d["fill_price"]), ("EXIT_CLOSE", "SHORT_EMERGENCY_STOP_60", 160.0))
+
+    def test_only_limits_that_can_fill_are_asked_for_candles(self):
+        t = (D0 + 1) * 86400
+        mk = lambda i, m, **k: dict({"id": i, "acct": "LONG", "sleeve": "FLUSH", "market": m, "perp": False, "signal_day": D0, "valid_day": D0 + 1, "limit": 100.0, "through": 99.6, "slot_frac": 0.1, "value_krw": 9e9,
+                                     "research": {"reason_ko": "x"}, "placed_at": t, "checked_to": t}, **k)
+
+        class S:
+            asked, listed, low = [], [], {}
+
+            def five_min(self, m, perp, day):
+                self.asked.append(m)
+                return [(day * 86400 + 300, 100, 100, 99.0, 100)]
+
+            def spot_lows(self, ms):
+                self.listed.append(list(ms))
+                if self.low is None:
+                    raise U.FetchError("x")
+                return self.low
+
+            def spot_marks(self, ms):
+                return {}
+
+        def go(name, low, now, change=None):
+            S.asked, S.listed, S.low = [], [], low
+            led, st = self.ledger(name), self.state()
+            st["next_id"] = 50
+            st["orders"] = [mk(1, "KRW-A"), mk(2, "KRW-B"), mk(3, "KRW-P", acct="SHORT", sleeve="PERP_FLUSH", perp=True)]
+            ev = [dict(o, type="ORDER") for o in st["orders"]]
+            if change:
+                change(st, ev)
+            led.apply(st, ev)
+            U.settle(led, S(), now)
+            return led.load_state()
+
+        st = go("one", {"KRW-A": 99.0, "KRW-B": 99.7}, t + 900)
+        self.assertEqual((sorted(S.asked), S.listed), (["KRW-A", "KRW-P"], [["KRW-A", "KRW-B"]]))      # one question for the list, candles only of the touched one (and of the perpetual)
+        self.assertEqual(sorted(p["market"] for p in st["positions"]), ["KRW-A", "KRW-P"])
+        self.assertEqual([(o["market"], o["checked_to"]) for o in st["orders"]], [("KRW-B", t + 900)])
+        for name, low in (("none", {}), ("bad", None)):                          # no answer: everything is read as before
+            go(name, low, t + 900)
+            self.assertEqual(sorted(S.asked), ["KRW-A", "KRW-B", "KRW-P"])
+        go("yesterday", {"KRW-A": 500.0, "KRW-B": 500.0}, t + 86400 + 200)       # the low of the new day says nothing about the day before
+        self.assertEqual((sorted(set(S.asked)), S.listed), (["KRW-A", "KRW-B", "KRW-P"], []))
+
+        def slots(st, ev):
+            for i in range(C.LONG_SLOTS):
+                B.open_position(st, ev, "LONG", "REL", "KRW-Z%d" % i, 100.0, 10000, D0, t - 86400, D0 - 1, {})
+
+        def broke(st, ev):
+            st["accounts"]["LONG"]["cash"] = C.MIN_ORDER_KRW - 1
+
+        def broke_with_fill(st, ev):
+            B.open_position(st, ev, "LONG", "FILL", "KRW-F", 99.0, 1e6, D0 + 1, t, D0 + 1, {})
+            st["accounts"]["LONG"]["cash"] = 0.0
+
+        for name, change in (("slots", slots), ("broke", broke)):
+            st = go(name, {"KRW-A": 1.0, "KRW-B": 1.0}, t + 900, change)
+            self.assertEqual((S.asked, S.listed), (["KRW-P"], []))
+            self.assertEqual([(o["id"], o["checked_to"]) for o in st["orders"]], [(1, t + 900), (2, t + 900)])      # looked at: a later free slot never fills at a past touch
+        go("fill", {"KRW-A": 99.0, "KRW-B": 99.0}, t + 900, broke_with_fill)     # a FILL holding can give way: the limits are read
+        self.assertIn("KRW-A", S.asked)
+
+    def test_dollar_coins_are_not_in_the_list(self):
+        import market_panic_v159 as MP
+        names = ["KRW-" + x for x in ("USDGO", "USD1", "PYUSD", "USDG", "RLUSD", "USDS", "USDT", "XRP")]
+        self.assertEqual(MP.parse_universe([{"market": m} for m in names], [{"market": m, "acc_trade_price_24h": 1e9} for m in names]), ["KRW-XRP"])
 
     def test_costs(self):
         spot = {"perp": False, "side": "LONG", "entry": 100.0, "size": 1e6, "lev": 1.0}

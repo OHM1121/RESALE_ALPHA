@@ -33,7 +33,7 @@ LATE_MAX_S = 20 * 3600                                                          
 POLL_S = 30.0
 MARK_EVERY_S = 60.0
 REQUEST_GAP = 0.165
-NOT_TRADED_BASES = ("USDT", "USDC", "USDE", "DAI", "TUSD", "FDUSD")
+NOT_TRADED_BASES = ("USDT", "USDC", "USDE", "DAI", "TUSD", "FDUSD", "USDGO", "USD1", "PYUSD", "USDG", "RLUSD", "USDS")   # 0.4.3: every dollar coin listed on 2027-01-01
 _STATE = {"thread": None, "stop": False, "root": None}
 _LIVE = {}
 

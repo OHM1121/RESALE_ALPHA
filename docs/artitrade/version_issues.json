@@ -15504,6 +15504,64 @@
       "UI_RECORDS": "OK: a new ledger file of its own (coin/unified/) that no other module writes; the old coin ledgers, their exits, forced sale and follow-up highs keep their code paths; only NEW coin entries of swap / panic / MA / trend are refused through the existing stop switch; stock strategies untouched.",
       "UNIFIED_RUNTIME_V042": "OK: a new ledger file of its own (coin/unified/) that no other module writes; the old coin ledgers, their exits, forced sale and follow-up highs keep their code paths; only NEW coin entries of swap / panic / MA / trend are refused through the existing stop switch; stock strategies untouched."
     }
+  },
+  {
+    "id": "UNIFIED-STRATEGY-043-01",
+    "issue": -30,
+    "family": "SINGLE_COIN_STRATEGY_WIND_DOWN",
+    "found": "2027-01-01 owner: read AG's #140 and do the work (AG 20270101_140, review of 0.4.2)",
+    "category": "OWNER_POLICY_CHANGE",
+    "title": "통합전략 보강 3건: 숏 장중 +60% 비상 정리, 달러 코인 제외, 대기 지정가 시세 조회 줄이기",
+    "evidence": "AG #140: one short of the nine-year set lost 195 % of its entry price within a day (KRW-BERA 2026-02-11); the CC replay of 2026 showed the same single trade at -95.1 %. KRW-USDGO was 26th by turnover on 2027-01-01 and so inside the 100 traded coins. Upbit ticker low_price checked against the daily candle and the hourly candles of six coins: it counts from 00:00 UTC.",
+    "root": "Stops of the shorts were judged on the daily close only, by design. The list of dollar coins was a fixed list older than the newly listed ones. Every resting order asked for its own candle page every 5 minutes.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.4.3",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_ANDROID/app/src/main/python/market_panic_v159.py",
+      "ARTITRADE_ANDROID/app/src/main/python/unified_hub_v042.py",
+      "ARTITRADE_ANDROID/app/src/main/python/unified_short_engine_v040.py",
+      "ARTITRADE_ANDROID/app/src/main/python/unified_strategy_config_v040.py",
+      "ARTITRADE_ANDROID/app/src/main/python/unified_v042.py"
+    ],
+    "data_touch": [
+      "u_state (seen_to of core shorts)",
+      "u_positions (new exit_kind SHORT_EMERGENCY_STOP_60)"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "UNIFIED_ENGINE_V042",
+      "UNIFIED_RUNTIME_V042"
+    ],
+    "tests": [
+      "ARTITRADE_ANDROID/ui_tests/test_v0420_unified_runtime.py"
+    ],
+    "notes": "PAPER only. Differences from the text of #140: (1) the exit price is the worse of entry x 1.60 and the open of the candle that crossed it; (2) the early stop of the candle questions also needs 'no FILL holding' when the money is short, because a FILL holding gives its money back; (3) PYUSD, USDG, RLUSD and USDS are excluded too. The nine-year figures of AG were not reproduced by CC.",
+    "impact_reviewed": {
+      "ACTIVITY_UI": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "AI_RESEARCH": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "ANTI_ROLLBACK": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "AT_HISTORY_RECOVERY": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "BACKUP": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "BROKER_SELL_READONLY_V008": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "CANDIDATE_RESET_V0150": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "FRESH_EPOCH": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "GMO_D1_RECOVERY_V008": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "GMO_RECONNECT_RECORD_HOOK_V010": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "HISTORY_EXPORT_PART_LIMIT_V0100": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "HISTORY_RESET_V0140": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "HUB_DECORATORS": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "LEDGER_BACKUP_SPLIT_V0110": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "LEDGER_UNBLOCK_V0850": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "POSITION_UID_V015": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "POST_EXIT": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "PYTHON_RUNTIME": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "SQLITE_HEADER_GUARD_V095": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "STRATEGY_BRIDGE": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "UNIFIED_ENGINE_V042": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched.",
+      "UNIFIED_RUNTIME_V042": "OK: only the 통합전략 thread and its own ledger change behaviour (one more exit reason, fewer price questions); the shared constant NOT_TRADED_BASES only removes dollar coins from the list of markets and 마켓패닉 takes no new entry since 0.4.2; no file is created, no schema changes, stock strategies untouched."
+    }
   }
   ],
   "known_normal": [

@@ -3,7 +3,7 @@
 ONE low-priority daemon thread, ONE writer of `coin/unified/unified_paper.sqlite3`:
  * 180 s after 00:00 UTC (09:03 KST): every closed day not processed yet (unified_book_v042.run_day). A day missed while the program was off gets its exits only; a market entry needs a scan within 2 hours of the open;
    limits may be placed later and are judged only on the 5-minute candles that start after they were placed;
- * every 5 minutes: the resting limits and the +3 % sales of FILL on closed 5-minute candles; exits whose open price was missing;
+ * every 5 minutes: the resting limits, the +3 % sales of FILL and the +60 % circuit breaker of the shorts on closed 5-minute candles; exits whose open price was missing;
  * every hour (8 s after the close): the BTC crash rule of FILL, acted on only while the signal is at most 2 minutes old;
  * every minute: the last prices for the screen.
 An open price older than 10 minutes is not a price anybody can still get: a later scan uses the live price instead.
@@ -81,6 +81,12 @@ class Source:
 
     def spot_marks(self, markets):
         return {m: p for m, p in _ask(self.spot.marks, markets).items() if p}
+
+    def spot_lows(self, markets):
+        """{market: lowest price since 00:00 UTC}: one batched question instead of one candle question per resting order."""
+        import upbit_dead_market_v162 as dead
+        rows = _ask(dead.fetch_batched, MP._get, UPBIT + "/v1/ticker", list(markets), 100)
+        return {t["market"]: float(t["low_price"]) for t in rows if t.get("low_price")}
 
     def warned(self):
         return set(_ask(self.spot.warned_markets))
@@ -195,7 +201,9 @@ def gather(src, ledger, today, positions, orders):
 
 # ------------------------------------------------------------------ steps (each one: network first, then read-modify-write of the state under LOCK)
 def settle(ledger, src, now_ts):
-    """Resting limits and FILL sales on the closed 5-minute candles since the last look. Returns the number of events."""
+    """Resting limits, FILL sales and the +60 % stop of the shorts on the closed 5-minute candles since the last look. Returns the number of events.
+    0.4.3 (AG #140) asks fewer candles, with the same fills: a spot limit that could not be taken anyway (no slot or no money, and no FILL holding to give way) is not read,
+    and of today's spot limits only those whose low of the day went through the limit are read."""
     st = ledger.load_state()
     if st is None:
         return 0
@@ -213,10 +221,21 @@ def settle(ledger, src, now_ts):
         return out
 
     hits, seen, highs = [], {}, {}
+    fills = [p for p in st["positions"] if p["sleeve"] == "FILL"]
+    full = not fills and (len(B.tactical(st)) >= C.LONG_SLOTS or st["accounts"][B.LONG]["cash"] < C.MIN_ORDER_KRW)
+    today = now_ts // 86400
+    ask = [] if full else sorted({o["market"] for o in st["orders"] if not o["perp"] and int(o["checked_to"]) >= today * 86400})
+    try:
+        lows = src.spot_lows(ask) if ask else {}
+    except Exception:
+        lows = {}                                                # unknown: the candles are read as before
     for o in st["orders"]:
         stop = min(end, (o["valid_day"] + 1) * 86400)
         start = -(-int(o["checked_to"]) // 300) * 300            # only candles that START after the order was placed
         if start >= stop:
+            continue
+        if not o["perp"] and (full or (start >= today * 86400 and lows.get(o["market"], 0.0) > o["through"])):
+            seen[o["id"]] = stop
             continue
         try:
             rows = read(o["market"], o["perp"], start, stop)
@@ -226,7 +245,6 @@ def settle(ledger, src, now_ts):
         hit = next((b for b in rows if b[3] <= o["through"]), None)
         if hit:
             hits.append((hit[0], o["id"]))
-    fills = [p for p in st["positions"] if p["sleeve"] == "FILL"]
     for p in fills:
         start = -(-int(p["entry_at"]) // 300) * 300
         stop = min(end, p["entry_at"] + C.FILL_HOLD_HOURS * 3600)
@@ -234,16 +252,42 @@ def settle(ledger, src, now_ts):
             highs[p["id"]] = max((b[2] for b in read(p["market"], False, max(start, p.get("seen_to") or 0), stop)), default=0.0)
         except Exception:
             continue
+    stops, looked = [], {}
+    for p in st["positions"]:
+        if p["sleeve"] not in B.CORE_SHORTS or p.get("exit_next_open"):
+            continue
+        start = max(-(-int(p["entry_at"]) // 300) * 300, p.get("seen_to") or 0)
+        stop = min(end, (st["last_day"] + 2) * 86400)            # a later day first needs the daily exits of the day before it
+        if start >= stop:
+            continue
+        line = p["entry"] * C.SHORT_EMERGENCY_STOP_MULT
+        try:
+            hit = next((b for b in read(p["market"], True, start, stop) if b[2] >= line), None)
+        except Exception:
+            continue                                             # `seen_to` stays; the daily candle is the second net
+        looked[p["id"]] = stop
+        if hit:
+            try:
+                fund = src.funding(p["market"], p["funding_from"], hit[0])
+            except Exception:
+                fund = None
+            stops.append((hit[0], p["id"], max(line, hit[1]), fund or 0.0))      # a candle that opens above the line is bought back at its open
     waiting = [p for p in st["positions"] if p.get("exit_next_open")]
     spot = src.spot_marks(sorted({p["market"] for p in fills} | {p["market"] for p in waiting if not p["perp"]})) if fills or waiting else {}
     perp = src.perp_markets() if any(p["perp"] for p in waiting) else {}
-    if not (seen or highs or waiting or fills):
+    if not (seen or highs or waiting or fills or looked):
         return 0
     with LOCK:
         st = ledger.load_state()
         ev = []
-        for ts, oid in sorted(hits):
-            o = next((o for o in st["orders"] if o["id"] == oid), None)
+        for ts, xid, price, fund in sorted(stops + [(t, i, None, 0.0) for t, i in hits], key=lambda x: x[:2]):      # in the order of time: a stop gives its money back to the account
+            if price is not None:
+                p = next((p for p in st["positions"] if p["id"] == xid), None)
+                if p:
+                    p["funding"] += fund
+                    B.close_position(st, ev, p, price, ts // 86400, ts, "SHORT_EMERGENCY_STOP_60")
+                continue
+            o = next((o for o in st["orders"] if o["id"] == xid), None)
             if o:
                 B.fill_order(st, ev, o, o["limit"], o["valid_day"], ts, marks=spot)
         for o in st["orders"]:
@@ -251,8 +295,8 @@ def settle(ledger, src, now_ts):
                 o["checked_to"] = seen[o["id"]]
         B.fill_exits(st, ev, highs, spot, now_ts)
         for p in st["positions"]:
-            if p["id"] in highs:
-                p["seen_to"] = end
+            if p["id"] in highs or p["id"] in looked:
+                p["seen_to"] = looked.get(p["id"], end)
         B.retry_open_exits(st, ev, spot, perp, now_ts)
         ledger.apply(st, ev)
     return len(ev)

@@ -628,3 +628,4 @@ Older versions (0.0.x, 0.1.x) are in `version_issues.json` and `ISSUE_HISTORY.md
 - 1차 목표는 점수 구간에 따라 4/5/7%이고 이 종목은 4%라 5%에 닿기 전에 이미 체결됐다.
 - 시세 입력은 정상(feed_health 지연 p95 7~13ms, 최대 0.8초). `STALE_QUOTE_IGNORED`(3~35초 묵은 호가)는 거래가 드문 시각의 정상 폐기.
 - 잠재 결함(오늘 결과는 안 바뀜): 남은 3주의 `protected_peak`가 84,900원인데 실제 고가는 86,800원(09:02), 86,400원 체결(09:11)이 엔진에 전달되지 않았다(홀드 레인 19건 중 6건만 엔진 호출). 고점 -3% 기준이 낮게 잡힌다(참: 86,800원 기준 84,196원, 기록 기준 82,353원 → 실제는 진입가+2% 바닥 83,028원이 먼저).
+- 통합전략 (0.4.3): a 통합전략 limit order whose account has no free slot or money stays "대기" until 09:00 KST and then expires - normal (before: refused at the touch). "장중 +60% 급등으로 비상 정리" is a new exit reason of the three shorts.

@@ -252,6 +252,10 @@ def evaluate_short_exit(position, rows, bar_idx):
             "fill_price": o,
         }
 
+    # 0.4.3 (AG #140): +60% circuit breaker, before the liquidation guard. The 5-minute loop normally closes it first.
+    if h >= ep * CFG.SHORT_EMERGENCY_STOP_MULT:
+        return {"action": "EXIT_CLOSE", "reason": "SHORT_EMERGENCY_STOP_60", "fill_price": ep * CFG.SHORT_EMERGENCY_STOP_MULT}
+
     # Isolated 1x liquidation guard (+95% adverse move)
     if h >= ep * CFG.SHORT_LIQ_GUARD_MULT:
         return {"action": "LIQUIDATE", "reason": "SHORT_LIQ_GUARD_1X", "fill_price": ep * CFG.SHORT_LIQ_GUARD_MULT}

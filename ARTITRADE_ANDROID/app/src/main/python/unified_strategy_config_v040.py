@@ -165,6 +165,7 @@ SHORT_MIN_VALUE_KRW = 5_000_000_000.0  # >= 50억 KRW daily turnover
 SHORT_CLOSE_STOP_PCT = 0.12            # S2 upgrade: close-based +12% stop -> next open
 SHORT_MA20_EXIT = True                 # S2 upgrade: symmetric to BULL MA20 exit — coin close > MA20 flags next-open exit
 SHORT_CLOSE_TP_PCT = 0.06              # S2 upgrade: close-based +6% profit lock -> next open exit
+SHORT_EMERGENCY_STOP_MULT = 1.60       # 0.4.3 (AG #140): intraday +60% circuit breaker of LOW20 / BLEED / REJ
 SHORT_LIQ_GUARD_MULT = 1.95            # Isolated 1x worst-case liquidation guard
 SHORT_RSI2_EXIT_MAX = 10.0             # Exit next open when coin RSI(2) < 10
 

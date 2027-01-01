@@ -1029,3 +1029,10 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **새 지시와 충돌하는 부분:** AG 20261231_137 (UNIFIED v0.4.2): new buys of swap / panic / ma (and of the coin MarketTrend entry that buys with the 마켓패닉 account) stop for good; their exits, forced sale, ledgers and follow-up highs stay until nothing is held. 통합전략 starts with its own 8,000,000원 in two accounts (Upbit spot 90 / 60 / 40 % by the BTC 50- and 200-day lines, the rest USDT perpetual).
 - **예상 결함:** the nine-year figures of the directive are AG's and UNVERIFIED by CC; stops are judged on the daily close, so one short can lose almost its whole slot in a day (seen once in the 2026 replay: -95 % of one slot); today's 100 coins are survivors; device behaviour UNVERIFIED.
 - **Decision:** explicit owner order (not an arbitrary stop); PAPER only (R28). No ledger or position is deleted or reset.
+
+## 2027-01-01: 통합전략 shorts get an intraday stop at +60 % (issue -30, 0.4.3; owner "read AG's #140 and do the work")
+- **기존 기준 설정일:** 2027-01-01 (0.4.2).
+- **기존 기준:** LOW20 / BLEED / REJ are stopped on the daily close only (+12 %), plus the liquidation guard at +95 %.
+- **새 지시와 충돌하는 부분:** AG 20270101_140: a closed 5-minute candle of the contract at entry x 1.60 or more buys the short back at once; the daily rules stay. Dollar coins (USDGO, USD1, PYUSD, USDG, RLUSD, USDS) leave the traded list.
+- **예상 결함:** the line is judged on closed 5-minute candles, so a faster spike is booked at the worse of the line and the candle open, which can still be better than a real fill; AG's nine-year figures UNVERIFIED by CC.
+- **Decision:** explicit owner order; PAPER only (R28).
