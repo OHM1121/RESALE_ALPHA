@@ -28,6 +28,14 @@ def start(ledger, home, keys):
     return _T
 
 
+def new_keys(keys):
+    """Keys saved while the program runs are used at once (owner 2027-01-02: saving a key closed and reopened the program). The next reading of the account checks that it is the one our holdings are in."""
+    from .brokers import Bybit, Upbit
+    if _T is None: return None
+    k = lambda n: keys.get(n, "")
+    return _T.rekey({"coin": Upbit(k("upbit_access"), k("upbit_secret")), "perp": Bybit(k("bybit_key"), k("bybit_secret"))})
+
+
 def _follow_cash(wons):
     import android_operation_bridge as ops
     return ops.follow_cash(wons)

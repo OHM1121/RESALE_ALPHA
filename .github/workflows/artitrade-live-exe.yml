@@ -30,7 +30,7 @@ jobs:
         run: |
           $env:ARTITRADE_PC_HOME = "$PWD\selftest_home"
           $p = Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru; Get-Content selftest.json
-          $r = Get-Content selftest.json -Raw | ConvertFrom-Json; if ($p.ExitCode -ne 0 -or $r.version -ne "0.0.3") { throw "selftest" }
+          $r = Get-Content selftest.json -Raw | ConvertFrom-Json; if ($p.ExitCode -ne 0 -or $r.version -ne "0.0.4") { throw "selftest" }
           if (-not (Test-Path selftest_home\live_orders.sqlite3)) { throw "the real-order part did not start" }
           $env:ARTITRADE_PC_HOME = "$PWD\shot_home"; python tests/demo_records.py demo.json
           Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_home.png","--page","home" -Wait; if (-not (Test-Path shot_home.png)) { throw "no screen" }
@@ -42,11 +42,11 @@ jobs:
         with: {path: ARTITRADE_PC/sign, key: artitrade-pc-signer-v1}
       - name: Sign with the certificate of the paper program (when the cache has it) and package
         run: |
-          $n = "ARTITRADE_LIVE_0.0.3"
+          $n = "ARTITRADE_LIVE_0.0.4"
           if (Test-Path sign\artitrade_pc_sign.pfx) {
             $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
             & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE_LIVE.exe }
           New-Item out -ItemType Directory -Force | Out-Null; Copy-Item dist\ARTITRADE_LIVE.exe "out\$n.exe"
           (Get-FileHash "out\$n.exe" -Algorithm SHA256).Hash.ToLower() + "  $n.exe" | Set-Content "out\$n.exe.sha256"
       - uses: actions/upload-artifact@v4
-        with: {name: ARTITRADE_LIVE_0.0.3, path: ARTITRADE_PC/out/*}
+        with: {name: ARTITRADE_LIVE_0.0.4, path: ARTITRADE_PC/out/*}

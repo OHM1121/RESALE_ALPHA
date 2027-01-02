@@ -242,7 +242,20 @@ class MainWindow(QtWidgets.QMainWindow):
         dialogs.run_bg(lambda: self.bridge.gmo_immediate_buy(code), lambda r: (QtWidgets.QMessageBox.information(self, "즉시매수 결과", ("접수: " if r.get("ok") else "거절: ") + str({k: v for k, v in r.items() if k != "ok"})[:600]), self.hub.refresh_now()))
     def keys(self):
         if self.secrets is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 키를 저장할 수 없습니다."); return
-        dialogs.keys_dialog(self, self.secrets, lambda: self._run_action("restart"))
+        dialogs.keys_dialog(self, self.secrets, self._keys_saved)
+    def _keys_saved(self, new):
+        """실전: used at once, the program stays open. The paper program's engine reads its keys only at the start."""
+        if not edition.LIVE or any(k.startswith("kiwoom") for k in new): self._run_action("restart"); return
+        host = self.hub.host
+        def job():
+            if not getattr(host, "started", False): return {"ok": True}      # the engine reads the saved keys when it starts
+            if getattr(host, "_client", None) is not None: return host._client.call("live_keys", timeout=30.0)
+            from .. import live; res = live.new_keys(self.secrets.get()); return {"ok": res is not None, "links": res or {}}
+        def done(r):
+            self.hub.refresh_now(); bad = [f"{ {'coin': '업비트', 'perp': '바이비트'}.get(m, m)}: {why}" for m, why in (r.get("links") or {}).items() if why]
+            if not r.get("ok"): QtWidgets.QMessageBox.warning(self, "API 키", "키는 저장했지만 바로 적용하지 못했습니다. 프로그램을 다시 켜면 적용됩니다.")
+            elif bad: QtWidgets.QMessageBox.warning(self, "API 키", "키는 저장했지만 계좌를 읽지 못했습니다.\n" + "\n".join(bad))
+        dialogs.run_bg(job, done)
 
     def save_operation(self, settings):
         if not self._need_bridge(): return

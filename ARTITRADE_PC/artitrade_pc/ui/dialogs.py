@@ -185,7 +185,7 @@ def keys_dialog(parent, secrets, on_saved):
     if not new: return
     try: secrets.set(**new)
     except Exception as ex: QtWidgets.QMessageBox.warning(parent, "키 저장 실패", f"{type(ex).__name__}: {ex}"); return
-    on_saved()
+    on_saved(new)
 
 
 def trade_detail(parent, row, market, strategy_title, kind):

@@ -1051,6 +1051,12 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **예상 결함:** the whole backup of the 실전 ledger is made every six hours and when the program ends; the book of real orders follows within a minute, and only while the screen program runs.
 - **Decision:** explicit owner order. A ledger that existed and is gone still blocks the start; nothing is replaced silently.
 
+## 2027-01-02: 실전 connection lights and saved keys (owner 20:16 and 20:22, 실전 0.0.4)
+- A light in 실전 is green only when the owner's account was read with the saved key and quotes arrive. Public quotes alone never make it green: "키 없음", "꺼 둠" and "계좌 실패" are written on the light.
+- Saving an Upbit or Bybit key applies it to the running engine. The program does not close or restart. The account is read at once; a key that cannot read it is reported in a window.
+- A key of another account than the one our holdings are in trades nothing and the record of the holdings stays.
+- The paper program is unchanged.
+
 ## 2027-01-02: 실전 never reads the folders of older programs on the PC (issue -34 follow-up, 실전 0.0.3)
 - **기존 기준 설정일:** 2026-11 (the closing-bet store copied `%LOCALAPPDATA%/CW_STOCK_V1_0` into a ledger without a file of its own).
 - **기존 기준:** older holdings were carried over at the first start.

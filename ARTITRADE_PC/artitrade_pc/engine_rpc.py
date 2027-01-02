@@ -233,6 +233,10 @@ def run_worker(token: str, ppid: int = 0) -> int:
             try: host.recheck()
             finally: recheck_lock.release()
             return {"ok": True}
+        if method == "live_keys":      # read from the protected file here: keys never travel between the processes
+            from . import live
+            res = live.new_keys(Secrets().get()); _invalidate_records()
+            return {"ok": res is not None, "links": res or {}}
         if method == "snapshot":
             return _get_snapshot_cached()
         if method == "hub_records_ui":

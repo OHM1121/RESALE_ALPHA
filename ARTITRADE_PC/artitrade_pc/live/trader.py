@@ -109,6 +109,20 @@ class Trader(Resting, Audit):
         tmp.replace(self.copy_file)
         self.copied, self.copied_at = mark, self.now()
 
+    def rekey(self, brokers):
+        """Only a market whose key changed gets its new connection, and its account is read before anything else runs. Returns {market: "" or why it cannot be read}."""
+        out = {}
+        with self.lock:
+            for m, b in brokers.items():
+                old = self.brokers[m]
+                if (getattr(old, "key", ""), getattr(old, "secret", "")) == (b.key, b.secret): continue
+                self.brokers[m] = b
+                for x in (self.accounts, self.account_at, self.bad, self.links, self.compared): x.pop(m, None)
+                if b.ready():
+                    self.look(m); out[m] = self.links.get(m, (0, True, ""))[2]
+            self.view = self.snapshot()
+        return out
+
     # ---- small helpers
     def q(self, sql, *a):
         return self.cx.execute(sql, a).fetchall()
