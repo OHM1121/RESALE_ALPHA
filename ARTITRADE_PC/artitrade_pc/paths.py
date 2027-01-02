@@ -1,13 +1,14 @@
 """One place for every PC path (plan 3-3). Data root: %APPDATA%\\ARTITRADE (Windows), $XDG_DATA_HOME/ARTITRADE or ~/.local/share/ARTITRADE (else).
 ARTITRADE_PC_HOME overrides (tests). The ledger folder keeps the phone's name so ledger_import_v183 backups restore unchanged."""
 import os, pathlib, sys
+from . import edition
 
 LEDGER_DIR_NAME = "ARTITRADE_PHONE_MAIN_V070"      # same as StrategyRuntimeBridge.start
 CORE_DIR_NAME = "strategy_v070_core"               # same as StrategyRuntimeBridge.prepareCore
 
 def default_data_root() -> pathlib.Path:
-    if sys.platform == "win32": return pathlib.Path(os.environ.get("APPDATA") or pathlib.Path.home() / "AppData/Roaming") / "ARTITRADE"
-    return pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "ARTITRADE"
+    if sys.platform == "win32": return pathlib.Path(os.environ.get("APPDATA") or pathlib.Path.home() / "AppData/Roaming") / edition.FOLDER
+    return pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / edition.FOLDER
 
 def _custom_root_file() -> pathlib.Path: return default_data_root() / "data_root.txt"
 

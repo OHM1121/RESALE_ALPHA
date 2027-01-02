@@ -84,6 +84,7 @@ def install_actions(win, host, hub, actions, bridge=None, mirror=None, lock=None
         def job():
             import android_ledger_backup as lb
             path = lb.make_backup(str(paths.ledger_dir()), str(pathlib.Path(out) / f"ARTITRADE_LEDGER_BACKUP_{time.strftime('%Y%m%d_%H%M%S')}.zip"))
+            from . import system_backup; system_backup.copy_real_orders(out)
             return f"백업 완료: {path}"
         run_bg(job, "원장 백업 중…")
     def make_export(kind, scope, title):

@@ -2,7 +2,7 @@
 On a system without DPAPI the store refuses to save (no plain-text fallback); tests pass a memory backend."""
 import ctypes, json, os, sys, pathlib
 from . import paths
-FIELDS = ("kiwoom_key", "kiwoom_secret", "upbit_access", "upbit_secret")
+FIELDS = ("kiwoom_key", "kiwoom_secret", "upbit_access", "upbit_secret", "bybit_key", "bybit_secret")      # bybit: only the 실전 edition asks for it
 class SecretsUnavailable(Exception): pass
 
 class _Blob(ctypes.Structure): _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_char))]

@@ -46,10 +46,15 @@ def _text(value):
     result=str(value).strip()
     return "" if result.lower() in ("","none","null","nan","0") else result
 
+# These ledgers number their positions themselves (SWAP:5, PANIC:5, UNIFIED:5). Registered as coin/general, position 5 of each was one and the same trade.
+_OWN_NUMBERS=frozenset(("swap","panic","unified","sref","sma"))
+
 def _owner(path):
     if not path or path[0] not in ("stock","coin"):
         return None
     market=path[0]
+    if _OWN_NUMBERS.intersection(path[1:]):
+        return None
     original="at" if market=="stock" else "general"
     for part in path[1:]:
         key=_OWNER_ALIASES.get(part,part)

@@ -9,7 +9,7 @@ from .motion import Tween, decelerate
 from .widgets import label, card, Spark, GlideLabel, fade_in
 from .pages import Page, heading, Flow, table, clear_layout, fold_all_button
 from .rolling import zeros
-from .. import model as M
+from .. import edition, model as M
 
 TONE = {"profit": T.PROFIT, "loss": T.LOSS, "wait": T.WAIT, "muted": T.MUTED, "text": T.TEXT}
 _SEL = {}                                   # scope -> "rule|frame" (shortBoardSel): the open rule survives refreshes
@@ -278,7 +278,7 @@ class MaWaitPage(Page):
         if not obs: self.body.addWidget(label("해당 종목 없음", 10.5, muted=True)); return
         for r in obs:
             up = int(SM.jnum(r, "ma_up", 0)); f, lay = card(margins=(12, 10, 12, 10), spacing=4); top = QtWidgets.QHBoxLayout(); top.addWidget(_stage_chip("대기", "#443b22", "#ffd789"))
-            top.addWidget(label(f"{r.get('name') or r.get('code') or ''} · MA {SM.tf_label(str(r.get('tf') or ''))}", 12.5, bold=True), 1)
+            top.addWidget(label(f"{r.get('name') or r.get('code') or ''} · MA{'' if edition.LIVE else ' ' + SM.tf_label(str(r.get('tf') or ''))}", 12.5, bold=True), 1)
             lines = label(f"{up}/4", 14, color=T.UP if up >= 4 else "#ffc25b", bold=True, align=QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter); top.addWidget(lines); lay.addLayout(top)
             fig = QtWidgets.QHBoxLayout()
             for k, v in (("상승 MA", f"{up}/4"), ("매수대기", M.price(M.num(r, "limit_price", "price")) if M.finite(M.num(r, "limit_price", "price")) else "미기록"), ("목표가", M.price(M.num(r, "first_target", "target")) if M.finite(M.num(r, "first_target", "target")) else "미기록"), ("120선", "하락")):
@@ -335,8 +335,5 @@ class OperationShortsPage(Page):
 # ---------------------------------------------------------------- install
 def install(win):
     hook = getattr(win, "live_price", None)
-    for scope in ("sref", "sma"): win.add_page(f"coin/{scope}", SM.STRATEGY_TITLE[scope], ShortBoardPage(scope), "가상 숏 · 임박")
-    win.add_page("coin/ma_wait", "코인 MA 매수 임박", MaWaitPage("coin", hook), "가상 숏 · 임박")
-    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "가상 숏 · 임박")
-    win.add_page("shadow_short", "가상 숏 · Bybit", ShadowShortPage(), "가상 숏 · 임박")
-    win.add_page("operation_shorts", "가상 숏 설정", OperationShortsPage(), "가상 숏 · 임박")
+    # 0.4.4: the virtual shorts are not collected any more and coin MA buys nothing, so only the stock MA list keeps a screen
+    win.add_page("stock/ma_wait", "주식 MA 매수 임박", MaWaitPage("stock", hook), "분석 · 기록")

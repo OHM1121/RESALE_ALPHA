@@ -23,7 +23,7 @@ def _selftest(out):
             for f in sorted(d.glob("*.py")):
                 try: importlib.import_module(f.stem)
                 except Exception as e: bad[f.stem] = f"{type(e).__name__}: {str(e)[:100]}"
-        for fname in ("strategy_board", "research", "history", "shorts", "system"):
+        for fname in ("strategy_board", "market", "history", "shorts", "system"):
             try: importlib.import_module(f"artitrade_pc.ui.feature_{fname}")
             except Exception as e: bad[f"feature_{fname}"] = f"{type(e).__name__}: {str(e)[:100]}"
         res["modules_failed"] = bad; res["modules_checked"] = sum(1 for d in (paths.engine_python_dir(), paths.core_dir()) for _ in d.glob("*.py")) + 5

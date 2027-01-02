@@ -1,4 +1,4 @@
-"""0.4.2 (owner 2027-01-01): the ledger of 통합전략 - one SQLite file `coin/unified/unified_paper.sqlite3`, ONE writer (the thread of unified_v042, and the forced sale under the same lock), readers use a read-only connection.
+"""0.4.2 (owner 2027-01-01): the ledger of 유니파이드 전략 - one SQLite file `coin/unified/unified_paper.sqlite3`, ONE writer (the thread of unified_v042, and the forced sale under the same lock), readers use a read-only connection.
 
 `u_state` holds the account state of unified_book_v042 as one JSON row; `u_positions` / `u_orders` / `u_transfers` / `u_months` / `u_days` are the history. The events of one step and the new state are written in ONE transaction, so a crash
 never leaves a sale without its cash. `u_bars` caches the closed daily candles (spot `KRW-X`, perpetual `PERP:KRW-X`). `research` is AG's snapshot at the buy, kept with the row for ever. No other strategy's file is touched.
@@ -65,6 +65,13 @@ class Ledger:
         """None = a new ledger. A damaged state raises: starting over with a fresh seed on top of old positions would be a silent reset."""
         row = self.cx.execute("SELECT value FROM u_state WHERE key='account'").fetchone()
         return None if row is None else json.loads(row["value"])
+
+    def seed(self, default, new=None):
+        """The seed wished for a book that has not been opened yet (afterwards the state carries it)."""
+        if new is not None:
+            self.cx.execute("INSERT OR REPLACE INTO u_state(key, value) VALUES('seed', ?)", (_js(int(new)),))
+        row = self.cx.execute("SELECT value FROM u_state WHERE key='seed'").fetchone()
+        return int(default if row is None else json.loads(row["value"]))
 
     def apply(self, state, events, log=None):
         cx = self.cx

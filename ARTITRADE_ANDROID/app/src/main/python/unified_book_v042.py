@@ -1,4 +1,4 @@
-"""0.4.2 (owner 2027-01-01, AG directive #137): the ACCOUNT of 통합전략 (UNIFIED, coin, PAPER only) - pure rules, no network, no file.
+"""0.4.2 (owner 2027-01-01, AG directive #137): the ACCOUNT of 유니파이드 전략 (UNIFIED, coin, PAPER only) - pure rules, no network, no file.
 
 The signals and exits are AG's four certified modules (unified_strategy_config_v040 / regime_allocator / long_engine / short_engine), unchanged. This module owns what they leave to the program:
 two separated accounts (LONG = Upbit KRW spot, SHORT = USDT perpetuals, isolated), the idle-cash transfer that arrives one day later, the month-end savings of each account, fills, costs, sizes, slots.
@@ -37,11 +37,30 @@ def month_of(day):
     return "%04d-%02d" % (d.year, d.month)
 
 
-def new_state(long_weight=C.ALLOC_LONG_TRANSITION):
-    a = round(SEED * float(long_weight), 2)
-    return {"version": VERSION, "seed": SEED, "next_id": 1, "last_day": None, "fill_hour": 0, "last_bull_rebal_day": -999999, "last_transfer_day": None, "last_dca_month": None,
-            "accounts": {LONG: {"cash": a, "vault": 0.0, "month_pnl": 0.0}, SHORT: {"cash": SEED - a, "vault": 0.0, "month_pnl": 0.0}},
+def new_state(long_weight=C.ALLOC_LONG_TRANSITION, seed=SEED):
+    a = round(seed * float(long_weight), 2)
+    return {"version": VERSION, "seed": seed, "next_id": 1, "last_day": None, "fill_hour": 0, "last_bull_rebal_day": -999999, "last_transfer_day": None, "last_dca_month": None,
+            "accounts": {LONG: {"cash": a, "vault": 0.0, "month_pnl": 0.0}, SHORT: {"cash": seed - a, "vault": 0.0, "month_pnl": 0.0}},
             "positions": [], "orders": [], "in_transit": [], "transfer_fees": 0.0, "realized": 0.0, "regime": None}
+
+
+def change_seed(state, seed):
+    """0.4.4: the owner's seed in 계좌 설정. Like the other wallets: only idle cash moves (by the target weight of the two accounts); holdings and results stay. Too little idle cash refuses the change."""
+    delta = float(seed) - float(state.get("seed", SEED))
+    acc, w = state["accounts"], float((state.get("regime") or {}).get("target_long_weight") or C.ALLOC_LONG_TRANSITION)
+    part = {LONG: round(delta * w, 2)}
+    part[SHORT] = delta - part[LONG]
+    for a, b in ((LONG, SHORT), (SHORT, LONG)):
+        short = -(acc[a]["cash"] + part[a])
+        if short > 0:
+            part[a] += short
+            part[b] -= short
+    if min(acc[a]["cash"] + part[a] for a in part) < -0.01:
+        raise ValueError("유니파이드 전략 잔여현금 부족: 시드 감소 불가")
+    for a in part:
+        acc[a]["cash"] = max(0.0, acc[a]["cash"] + part[a])
+    state["seed"] = int(seed)
+    return delta
 
 
 # ------------------------------------------------------------------ valuation
@@ -96,6 +115,8 @@ def open_position(state, ev, acct, sleeve, market, price, size, day, at, signal_
     research = dict(research or {})
     if perp:
         research["exchange"] = PERP_VENUE
+        if state.get("usdkrw"):
+            research["usdkrw"] = state["usdkrw"]             # the size is in won, the price in USDT: without the rate nobody can say how many coins it was
     pos = {"id": pid, "acct": acct, "sleeve": sleeve, "side": side, "market": market, "perp": perp, "lev": float(lev), "entry": float(price), "size": float(size), "entry_day": int(day), "signal_day": int(signal_day),
            "entry_at": int(at), "limit": float(limit), "tranche": int(extra.pop("tranche", 1)), "research": research, "mark": float(price), "max_gain_frac": 0.0,
            "funding": 0.0, "funding_from": int(at)}
@@ -275,6 +296,9 @@ def run_day(state, dk, krw, perp, opens, perp_opens, market_entries=True, limit_
     day1 = dk + 1
     at = int(at or day1 * 86400)
     marks = dict(opens if marks is None else marks)
+    rates = sorted(opens[m] / p for m, p in (perp_opens or {}).items() if p and opens.get(m))
+    if len(rates) >= 3:
+        state["usdkrw"] = round(rates[len(rates) // 2], 2)   # median of won price / USDT price over the same coins at the same open
     acc = state["accounts"]
     # 1. arrivals
     for t in [t for t in state["in_transit"] if t["arrive_day"] <= day1]:

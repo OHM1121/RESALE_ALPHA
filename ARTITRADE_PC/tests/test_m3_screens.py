@@ -59,7 +59,7 @@ class Reasons(unittest.TestCase):
     def test_reason_table_matches_phone_rules(self):
         self.assertEqual(M.short_reason("MA_SECOND_3PCT_HALF_REMAINING", "매도"), "2차 매도 · 1차 매도가보다 3% 상승, 잔량 절반")
         self.assertEqual(M.short_reason("FIRST_TARGET_40PCT", "매도"), "1차 목표가 도달 · 40% 분할"); self.assertEqual(M.short_reason("", "매수"), "원장에 매수 사유가 기록되지 않음")
-        self.assertEqual(M.short_reason("알수없음XYZ", "매도"), "원본 판단코드 확인 필요 · 연구자료에 원문 보존")
+        self.assertEqual(M.short_reason("알수없음XYZ", "매도"), "원본 판단코드 확인 필요"); self.assertEqual(M.short_reason("BTC 50일선 아래, 반등한 코인이 음봉으로 꺾임", "매수"), "BTC 50일선 아래, 반등한 코인이 음봉으로 꺾임")
     def test_bare_buy_signal_never_explains_a_sell(self):
         row = {"reason": "ENTRY_SIGNAL", "exit_reason": "STOP_LOSS"}; self.assertEqual(M.trade_reason(row, "매도"), "손절 기준 도달")
         self.assertEqual(M.trade_reason({"reason": "ENTRY_SIGNAL"}, "매도"), "원장에 매도 사유가 기록되지 않음")

@@ -3,7 +3,7 @@ showKiwoomFeedDiagnosis / requestBrokerSellReceiptsV008 / brokerSellReceiptStatu
 Credential check only: Kiwoom = OAuth token request, Upbit = GET /v1/accounts with a signed JWT. Raw credentials and tokens are NEVER returned, stored or logged.
 `http` is any object with post()/get() like `requests` (injected in tests). PAPER only: nothing here places or arms an order."""
 import base64, hashlib, hmac, json, time, uuid
-from . import guard
+from . import edition, guard
 
 PROBE_PREF = "broker_probe_v1"; SELLS_PREF = "artitrade_broker_sells_v008"; PROBE_EVERY_MS = 6 * 3600 * 1000
 
@@ -84,6 +84,18 @@ def probe_line(which, one):
     title, msg = probe_message(which, one)
     return title.split(" ")[0] + " · " + " · ".join(str(msg).splitlines())
 
+def live_links_text(rec, now=None):
+    """실전: what the order handler saw when it last read each real account. Asking Kiwoom for a token here would end the one the orders and quotes use."""
+    links, now, out = (rec or {}).get("live_links"), now or time.time(), []
+    if not isinstance(links, dict): return "엔진이 켜진 뒤 표시됩니다"
+    for name, x in links.items():
+        if name.startswith("키움") and not edition.LIVE_STOCK: out.append(name + " · 꺼 둠")
+        elif not x.get("key"): out.append(name + " · 키 미저장")
+        elif not x.get("at"): out.append(name + " · 첫 확인 대기")
+        elif not x.get("ok"): out.append(f"{name} · 실패: {x.get('why')}")
+        else: out.append(f"{name} · 계좌 읽기 정상 · 주문 가능 {x.get('cash') or 0:,.{2 if x.get('unit') == 'USDT' else 0}f}{x.get('unit')} · {max(0, int(now - x['at']))}초 전")
+    return "\n".join(out)
+
 # ---- credential storage status (BrokerSecretStore.status) and the one-line broker status (brokerStatusText)
 def _masked(v): return "" if not v else ("****" if len(v) <= 4 else "••••" + v[-4:])
 def storage_status(secrets):
@@ -116,7 +128,7 @@ def feed_diagnosis_text(snapshot, probe, storage, now_ms=None):
            f"\nWebSocket: {(transport or {}).get('state', '정보 없음') if isinstance(transport, dict) else '정보 없음'}" + ((" · " + str(transport.get("reason", ""))) if isinstance(transport, dict) else "") +
            f"\n구독 요청: {g('subscribed')}종목\n마지막 확인 체결: {age}\nWS 세션: {'구독 확인' if f.get('ws_session_confirmed') else '미확인'}"
            f"\n0B 처리 대기: {g('receive_queue_depth')}개 / 최대 {g('receive_queue_high_water')}개\n수신 처리: {g('receive_packets_processed')}건 · 만료/폐기 {g('receive_frames_discarded')}건"
-           f"\n큐 초과: {g('receive_queue_overflows')}회 · 최대 처리 지연 {g('receive_max_lag_ms')}ms\n실주문 모드(주식): {order_mode}")
+           f"\n큐 초과: {g('receive_queue_overflows')}회 · 최대 처리 지연 {g('receive_max_lag_ms')}ms" + ("" if edition.LIVE else f"\n실주문 모드(주식): {order_mode}"))
     if isinstance(stages, dict): msg += f"\n사전 로딩: {stages.get('stage', '')}" + (" · 실패" if stages.get("failed") else "") + f" · {stages.get('detail', '')}"
     return msg
 
@@ -134,6 +146,10 @@ def stored_sells():
     except ValueError: return {}
 
 def sell_receipt_status_text(data):
+    if edition.LIVE:
+        if not data: return "키움 미체결 매도를 아직 조회하지 않았습니다."
+        if not data.get("ok"): return "키움 미체결 매도 조회 실패: " + str(data.get("error") or "조회 미실행")
+        return f"키움 미체결 매도 {len(data.get('orders') or [])}건" + (" 이상" if data.get("has_more") else "") + f" · 조회 {data.get('verified_at', '')}"
     if not data: return "1·2차 실제 브로커 사전매도: 앱 PAPER 전용 · 등록 확인 불가\n키움 실제 계좌 미체결 조회 이력 없음"
     if not data.get("ok"): return "1·2차 실제 브로커 사전매도: 등록 확인 불가\n조회 상태: " + str(data.get("error") or "조회 미실행")
     n = len(data.get("orders") or []); suffix = " · 연속조회 미완료" if data.get("has_more") else ""

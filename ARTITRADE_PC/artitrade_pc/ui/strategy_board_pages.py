@@ -152,7 +152,7 @@ class _NullStore:
 PRICE_REBUILD_S = 5.0      # 0.3.43: a board is rebuilt as a whole; price-only changes wait this long
 
 class StrategyBoardPage(Page):
-    sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str); policy_requested = QtCore.Signal(object, str, str); navigate = QtCore.Signal(str)
+    sell_requested = QtCore.Signal(object, str, str); buy_now_requested = QtCore.Signal(str); detail_requested = QtCore.Signal(object, str, str, str); policy_requested = QtCore.Signal(object, str, str)
     def __init__(self, market, strategy, title):
         super().__init__(); self.m, self.s, self.title = market, strategy, title; self.memory = {}; self.sel = "all"; self.subtab = "dashboard"; self.exec_offset = 0
         self._sig = None; self._fast_key = None; self._shape = None; self._built_at = 0.0; self.expanded = set(); self.expanded_groups = set(); self.expanded_evidence = set(); self.live_prices = []; self.entered = False
@@ -208,7 +208,7 @@ class StrategyBoardPage(Page):
         ikey = (self.m, self.s, id(rec))
         insights = _insights_cache.get(ikey)
         if insights is None:
-            trades = A.trades(st.executions); insights = B.insights_of(self.m, self.s, trades); _insights_cache[ikey] = insights
+            trades = A.trades(M.finished(st.executions, st.positions)); insights = B.insights_of(self.m, self.s, trades); _insights_cache[ikey] = insights
         sig = (ledger_block_reason(), self.subtab, self.sel, self.exec_offset,
                tuple((sc.key, round(sc.total) if M.finite(sc.total) else None, round(sc.realized) if M.finite(sc.realized) else None, round(sc.unrealized) if M.finite(sc.unrealized) else None, sc.holding, sc.pending, sc.bought, sc.sold, len(sc.series)) for sc in scopes),
                tuple(insights), feed["line"], feed["badge"],
@@ -227,14 +227,13 @@ class StrategyBoardPage(Page):
         try:
             clear_layout(self.col); self.live_prices = []; self.sections = {}
             if ledger_block_reason(): self.col.addWidget(blocked_widget()); self.col.addStretch(1); return
-            self.col.addWidget(self._tabs())
             note = B.cw_error_note(rec, self.m, self.s)
             if note: self.col.addWidget(lbl(note, 11, T.LOSS, single=False))
             g = B.gmo_status(rec, st, self.m, self.s)
             if g: self.col.addWidget(lbl(g[0], 11, "#ff7785" if g[1] else T.MUTED))
             self.col.addWidget(lbl(B.strategy_name(self.m, self.s), 20, T.TEXT, True))
             if (self.m, self.s) in M.WIND_DOWN:
-                wd = lbl("보유분 청산 전용 · 새로 사지 않고, 남은 보유분의 매도 규칙과 원장만 끝까지 유지합니다", 11, "#f5c36c", True, single=False)
+                wd = lbl("보유분 청산 전용", 11, "#f5c36c", True, single=False)
                 wd.setStyleSheet("color:#f5c36c;background:#261f10;border:1px solid #59471d;border-radius:9px;padding:5px 11px;"); self.col.addWidget(wd)
             self.col.addWidget(self._subtabs(st))
             if self.subtab == "dashboard":
@@ -257,14 +256,6 @@ class StrategyBoardPage(Page):
             active = key == self.subtab; b = QtWidgets.QPushButton(text); b.setFixedHeight(32); b.setCursor(QtCore.Qt.PointingHandCursor); b.setFont(T.app_font(pt(12.5), active))
             b.setStyleSheet(f"QPushButton{{background:{'#192a3d' if active else T.SURFACE};border:1.5px solid {accent if active else T.LINE};border-radius:10px;color:{T.TEXT if active else T.MUTED};padding:0 14px;}}QPushButton:hover{{border-color:{accent};color:{T.TEXT};}}")
             b.clicked.connect(lambda _=False, k=key: self._set_subtab(k)); h.addWidget(b)
-        h.addStretch(1); return w
-    # ---- strategy bar / tabs (buildStrategyBar)
-    def _tabs(self):
-        w = QtWidgets.QWidget(); h = QtWidgets.QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(4)
-        for s, t in B.dashboard_list(self.m):
-            active = s == self.s; b = QtWidgets.QPushButton(t); b.setFixedHeight(26); b.setCursor(QtCore.Qt.PointingHandCursor); b.setFont(T.app_font(pt(12), active))
-            b.setStyleSheet(f"QPushButton{{color:{T.TEXT if active else T.MUTED};background:{'#1a2230' if active else 'transparent'};border:1px solid {B.palette(self.m, s) if active else T.LINE};border-radius:9px;padding:0 12px;}}QPushButton:hover{{background:#141a24;}}")
-            b.clicked.connect(lambda _=False, key=f"{self.m}/{s}": self.navigate.emit(key)); h.addWidget(b)
         h.addStretch(1); return w
     # ---- feedCard
     def _feed_card(self, feed):
@@ -315,7 +306,8 @@ class StrategyBoardPage(Page):
         right.addWidget(amount_line(mem, "확정", allsc.realized, bid + "|realized", hero_max, animate, 80, 13)); right.addWidget(amount_line(mem, "보유", allsc.unrealized, bid + "|unrealized", hero_max, animate, 80, 13)); h.addLayout(right, 64)
         self.col.addWidget(hero); blocks.append(hero)
         if rec is not None and (self.m, self.s) == ("coin", "unified"):
-            from .unified_card import unified_card
+            from .unified_card import unified_card, rule_cards
+            rc = rule_cards(B.unif_cards(st)); self.col.addWidget(rc); blocks.append(rc)
             uc = unified_card(M.ledger(rec, "coin", "unified").get("unified") or {}); self.col.addWidget(uc); blocks.append(uc)
         cur = next((sc for sc in scopes if sc.key == self.sel), scopes[0]); detail = self._detail(cur, bid, animate); self.col.addWidget(detail); blocks.append(detail)
         strip = Box("#0b0f15", T.LINE, 15); sh = QtWidgets.QHBoxLayout(strip); sh.setContentsMargins(4, 0, 4, 0); sh.setSpacing(0); strip.setFixedHeight(30)
@@ -346,7 +338,7 @@ class StrategyBoardPage(Page):
         l.addLayout(pills)
         if len(s.series) >= 2:
             sp = Spark(125); tss = getattr(s, "timestamps", None); mkey = f"{bid}|spark|{s.key}"; fresh = mkey not in self.memory; self.memory[mkey] = 1.0; sp.set(s.series, animate=fresh, timestamps=tss); l.addWidget(sp)
-        else: n = lbl("체결이 쌓이면 곡선이 그려집니다", 12, T.MUTED, align=QtCore.Qt.AlignCenter); n.setFixedHeight(34); l.addWidget(n)
+        else: n = lbl("체결 없음", 12, T.MUTED, align=QtCore.Qt.AlignCenter); n.setFixedHeight(34); l.addWidget(n)
         return box
     def _count_cell(self, label_, value, page, color, index, bid):
         cell = QtWidgets.QWidget(); cell.setCursor(QtCore.Qt.PointingHandCursor); h = QtWidgets.QHBoxLayout(cell); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(4); h.addStretch(1); h.addWidget(CountGlyph(index, color)); h.addWidget(lbl(label_, 10, T.MUTED))
@@ -364,7 +356,7 @@ class StrategyBoardPage(Page):
         self.sel = key; self._sig = None; self.entered = True; d = getattr(self, "_last", None)
         if d is not None: self.update_data(d)
     def _insights(self, items, animate):
-        box = Box(T.SURFACE, T.LINE, 14); l = QtWidgets.QVBoxLayout(box); l.setContentsMargins(12, 8, 12, 6); l.setSpacing(0); head = QtWidgets.QHBoxLayout(); head.addWidget(lbl("패턴", 13, T.TEXT, True), 1); head.addWidget(lbl(B.AS_OF, 10, T.MUTED)); l.addLayout(head)
+        box = Box(T.SURFACE, T.LINE, 14); l = QtWidgets.QVBoxLayout(box); l.setContentsMargins(12, 8, 12, 6); l.setSpacing(0); head = QtWidgets.QHBoxLayout(); head.addWidget(lbl("패턴", 13, T.TEXT, True), 1); l.addLayout(head)
         for kind, hd, detail in items:
             rule = QtWidgets.QFrame(); rule.setFixedHeight(1); rule.setStyleSheet(f"background:{T.LINE};"); l.addSpacing(5); l.addWidget(rule); line = QtWidgets.QHBoxLayout(); line.setContentsMargins(0, 6, 0, 6); line.addWidget(InsightGlyph(kind)); line.addSpacing(10)
             t = QtWidgets.QVBoxLayout(); t.setSpacing(0); t.addWidget(lbl(hd, 10, T.MUTED)); dl = AutoLabel(detail, 13, 9, T.TEXT, True); dl.setFixedHeight(20); t.addWidget(dl); line.addLayout(t, 1); l.addLayout(line); box.setToolTip("")
@@ -389,7 +381,7 @@ class StrategyBoardPage(Page):
             fl = Flow(420)
             cards = [pending_card(self, H.HistoryRow(c, self.s, H.time_frame_of(c), H.row_timestamp(c), self.m), self.m, self.buy_now_requested) for c in st.pending[:120]]
             fl.set_items(cards); self.col.addWidget(fl)
-        else: self.col.addWidget(lbl("대기 중인 주문이 없습니다. (조건이 충족되면 여기에 사유와 함께 표시됩니다)", 10.5, T.MUTED))
+        else: self.col.addWidget(lbl("대기 중인 주문이 없습니다.", 10.5, T.MUTED))
     def _render_executions(self, rec, st):
         from . import history_core as H
         from .history_cards import trade_group_card

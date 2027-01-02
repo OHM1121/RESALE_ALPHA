@@ -25,7 +25,9 @@ CLOSED_2027={
 }
 CLOSED={2026:CLOSED_2026,2027:CLOSED_2027}
 # 2026 national college admission exam trading hours formally announced.
-SPECIAL_SESSIONS={"2026-11-19":(10*60,16*60+30)}
+# 2027-01-04, the first trading day of the year: opens at 10:00, closes at 15:30 as usual; NXT has no pre-market (announced 2026-12-30).
+SPECIAL_SESSIONS={"2026-11-19":(10*60,16*60+30),"2027-01-04":(10*60,15*60+30)}
+NO_NXT_PRE=("2026-11-19","2027-01-04")
 START=9*60
 END=15*60+30
 CLOSING_AUCTION_MINUTES=10     # KRX closing single-price auction 15:20-15:30 (owner 2026-11-27): orders are accepted, the quote is frozen, nothing is matched until the single price at 15:30
@@ -93,7 +95,7 @@ def after_hours_status(at=None):
     if day=="2026-11-19":
         return False,"NXT 휴장"
     minute=stamp.hour*60+stamp.minute
-    if PRE_START<=minute<PRE_END:
+    if PRE_START<=minute<PRE_END and day not in NO_NXT_PRE:
         return True,"NXT 프리마켓"
     if AFTER_HOURS_START<=minute<AFTER_HOURS_END:
         return True,"시간외"
@@ -113,7 +115,7 @@ def venue_bounds(at=None,venue="KRX"):
     if venue=="KRX":
         return SPECIAL_SESSIONS.get(now.date().isoformat(),(START,END))
     if venue=="NXT":
-        if now.date().isoformat()=="2026-11-19":return None
+        if now.date().isoformat() in NO_NXT_PRE:return None
         return (8*60,8*60+30)
     return None
 

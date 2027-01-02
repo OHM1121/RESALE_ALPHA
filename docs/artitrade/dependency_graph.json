@@ -773,6 +773,7 @@
         "ARTITRADE_ANDROID/app/src/main/python/legacy_purge_v012.py",
         "ARTITRADE_ANDROID/app/src/main/python/android_live_position_guard_v049.py",
         "ARTITRADE_ANDROID/app/src/main/python/android_manual_paper_sell_v085.py",
+        "ARTITRADE_ANDROID/app/src/main/python/real_fill_v0440.py",
         "ARTITRADE_ANDROID/app/src/main/python/buy_execution_recovery_v082.py",
         "ARTITRADE_ANDROID/app/src/main/python/kiwoom_fill_reconcile_v082.py",
         "ARTITRADE_ANDROID/app/src/main/python/entry_failure_audit_v075.py",
@@ -1857,6 +1858,7 @@
       "kind": "python-runtime",
       "files": [
         "ARTITRADE_ANDROID/app/src/main/python/stock_ma_trend_coverage_v0260.py",
+        "ARTITRADE_ANDROID/app/src/main/python/held_stock_pins_v0440.py",
         "ARTITRADE_ANDROID/app/src/main/python/stock_priority_runtime_v093.py"
       ],
       "depends_on": [

@@ -65,7 +65,12 @@ def commit_local(market, date, epoch, zip_path, plan_sha, plan_bytes):
         raise RuntimeError("DAILY_BACKUP_COPY_SHA_OR_SIZE_MISMATCH")
     os.replace(part, target)
     meta = {"schema": SCHEMA, "market": market, "date": date, "epoch_id": epoch, "bytes": n, "sha256": plan_sha, "file": target.name, "committed": True, "created_at_ms": int(time.time() * 1000), "committed_at_ms": int(time.time() * 1000)}
-    _write_json(folder / "meta.json", meta); return meta
+    _write_json(folder / "meta.json", meta); copy_real_orders(folder); return meta
+
+def copy_real_orders(folder):
+    """실전: the book of real orders (live/trader.py keeps a consistent copy) goes into every backup."""
+    f = paths.data_root() / "live_orders_backup.sqlite3"
+    if f.is_file(): shutil.copy2(f, pathlib.Path(folder) / f"ARTITRADE_LIVE_ORDERS_{time.strftime('%Y%m%d_%H%M%S')}.sqlite3")
 
 class _Engine:
     """The phone's Python modules, looked up lazily (injectable for tests)."""

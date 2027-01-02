@@ -18,7 +18,7 @@ import pathlib
 import threading
 import time
 
-from . import PC_HOST_VERSION, guard, paths, system_errors, system_faults
+from . import PC_HOST_VERSION, edition, guard, paths, system_errors, system_faults
 
 KST = _dt.timezone(_dt.timedelta(hours=9))
 PREF = "artitrade_live_mirror_v034"
@@ -42,7 +42,7 @@ def _now_kst(ts: float | None = None) -> str:
 
 
 def default_folder() -> pathlib.Path:
-    if os.environ.get("ARTITRADE_PC_HOME"):
+    if os.environ.get("ARTITRADE_PC_HOME") or edition.LIVE:      # 실전 never writes into the paper program's shared folder
         return paths.data_root() / "live_share"
     if paths.has_custom_data_root():
         return paths.data_root() / "ARTITRADE_LIVE"
@@ -234,7 +234,7 @@ class LiveMirror:
 
     def _row_market(self, row: dict, vals: dict) -> str:
         blob = (str(row.get("market") or "") + " " + str(row.get("source") or "") + " " + str(vals.get("stage") or "") + " " + str(vals.get("reason") or "")).lower()
-        if any(k in blob for k in ("krw-", "upbit", "bybit", "coin", "swap", "panic", "unified", "통합전략", "업비트", "바이비트", "코인", "스와핑", "패닉")):
+        if any(k in blob for k in ("krw-", "upbit", "bybit", "coin", "swap", "panic", "unified", "통합전략", "유니파이드", "업비트", "바이비트", "코인", "스와핑", "패닉")):
             return "coin"
         if any(k in blob for k in ("kiwoom", "stock", "gmo", "close", "nxt", "krx", "키움", "주식", "수급", "종가")):
             return "stock"

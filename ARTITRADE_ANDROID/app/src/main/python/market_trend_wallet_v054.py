@@ -13,6 +13,7 @@ import threading
 from pathlib import Path
 from decimal import Decimal
 
+import strategy_pause_v0730 as pause
 from market_trend_v043 import FRAMES, TrendPosition, KST, _as_kst, _AutoClosingSqlite
 from market_trend_wallet_v043 import (STOCK_FEE, STOCK_SELL_TAX, COIN_FEE,
     MIN_COIN_KRW, _money, _coin_qty, UnsafeFill)
@@ -83,12 +84,28 @@ class TrendWalletV054:
             for tf in FRAMES:
                 c.execute('INSERT OR IGNORE INTO accounts(tf,seed,cash,max_positions,realized) VALUES(?,?,?,?,0)',
                           (tf,DEFAULT_SEED,DEFAULT_SEED,DEFAULT_MAX))
+            if market=='stock' and pause.LIVE:
+                # 실전: the signals are one strategy with one wallet. Every writer of this file changes the row of its own signal; the others follow in the same transaction.
+                one="','".join(self._together(market,'day'))
+                c.execute(f"""CREATE TRIGGER IF NOT EXISTS one_wallet AFTER UPDATE OF seed,cash,max_positions ON accounts WHEN NEW.tf IN ('{one}')
+                  BEGIN UPDATE accounts SET seed=NEW.seed,cash=NEW.cash,max_positions=NEW.max_positions WHERE tf IN ('{one}') AND tf<>NEW.tf; END""")
+
+    @staticmethod
+    def _together(market,frame):
+        """The frames whose positions count against the same wallet: one each, in 실전 all signals of the strategy."""
+        on=pause.SIGNALS['trend']
+        return on if pause.LIVE and market=='stock' and frame in on else (frame,)
+
+    def _held(self,c,market,frame,sold_out_too=False):
+        on=self._together(market,frame)
+        return int(c.execute("SELECT COUNT(*) FROM positions WHERE status='TREND_OPEN'"+('' if sold_out_too else ' AND qty>0')+
+                             " AND tf IN (%s)"%','.join('?'*len(on)),on).fetchone()[0])
 
     def allocation(self,market,frame):
         if frame not in FRAMES:raise ValueError('bad frame')
         with self._connect(market) as c:
             r=c.execute('SELECT * FROM accounts WHERE tf=?',(frame,)).fetchone()
-            held=c.execute("SELECT COUNT(*) FROM positions WHERE tf=? AND status='TREND_OPEN' AND qty>0",(frame,)).fetchone()[0]
+            held=self._held(c,market,frame)
             if r is None:raise UnsafeFill('MISSING_TREND_FRAME')
             return {**dict(r),'positions':int(held)}
 
@@ -220,8 +237,7 @@ class TrendWalletV054:
                     if c.execute('SELECT 1 FROM executions WHERE event_key=? LIMIT 1',
                                  (key,)).fetchone():
                         return None,'ENTRY_ALREADY_PROCESSED_BAR'
-                    held=c.execute("SELECT COUNT(*) FROM positions WHERE tf=? AND status='TREND_OPEN'",
-                                   (frame,)).fetchone()[0]
+                    held=self._held(c,market,frame,True)
                     if int(held)>=int(r['max_positions']):return None,'FRAME_MAX_POSITIONS'
                     if int(r['cash'])<=0:return None,'NO_WALLET_CASH'
                     import market_score_size_v0200 as size

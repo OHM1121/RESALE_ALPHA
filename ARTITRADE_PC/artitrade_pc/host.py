@@ -1,6 +1,6 @@
 """Headless PAPER engine host. `python -m artitrade_pc.host [--seconds N]`. Live orders stay disarmed (R28): live flags are always False."""
 import argparse, json, os, signal, sys, threading, time, pathlib
-from . import paths, core, shims, guard, PC_HOST_VERSION
+from . import paths, core, shims, guard, edition, PC_HOST_VERSION
 class FreshStartRequired(Exception): """No committed PAPER epoch and no witness: a new install. The user chooses between the engine's mandatory first reset and importing a ledger."""
 
 def _ensure_utf8():
@@ -71,6 +71,8 @@ class EngineHost:
                 try: on_stage(p, t)
                 except Exception: pass
         _st(10, "1/4 단계: 엔진 코어 무결성 확인 중…")
+        if edition.LIVE: os.environ["ARTITRADE_EDITION"] = "LIVE"      # the engine modules ask this too
+        if edition.LIVE and not edition.LIVE_STOCK: os.environ["ARTITRADE_DISABLE_NEWS_RUNNER"] = "1"      # 뉴스매매 is a stock strategy: the paper program reads the directives
         shims.install()
         src = core.prepare_core()
         for p in (str(src), str(paths.engine_python_dir())): 
@@ -83,7 +85,10 @@ class EngineHost:
         if guard.mandatory_fresh_start_pending(): raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
         guard.verify()          # raises GuardBlocked when the ledger cannot be proven monotonic: no engine, no orders
         _st(62, "3/4 단계: 주식·코인 자동매매 엔진 기동 중…")
+        if edition.LIVE:
+            from . import live; live.prepare()
         k = self.secrets.get() if self.secrets else {}
+        if edition.LIVE and not edition.LIVE_STOCK: k = dict(k, kiwoom_key="", kiwoom_secret="")      # no connection to Kiwoom at all: a second program on the same key would end the token of the paper one
         reply = json.loads(self.mod.start(str(root), k.get("kiwoom_key", ""), k.get("kiwoom_secret", ""), k.get("upbit_access", ""), k.get("upbit_secret", ""), False, False))   # live flags always off (R28)
         live = reply.get("live_enabled") or {}
         if not (reply.get("ok") and reply.get("started")) or live.get("stock", True) or live.get("coin", True):
@@ -91,6 +96,8 @@ class EngineHost:
         self.started = True
         try: self.ops.apply_saved()
         except Exception as e: print("apply_saved failed:", type(e).__name__, e, file=sys.stderr)
+        if edition.LIVE:                                       # 실전: the engine itself stays disarmed; its fills are made again on the real accounts (live/trader.py)
+            from . import live; live.start(root, paths.data_root(), k)
         _st(86, "4/4 단계: 원장·전략별 화면 데이터 로딩 중…")
         return reply
     def snapshot(self) -> dict: return json.loads(self.mod.snapshot())
@@ -100,6 +107,8 @@ class EngineHost:
         except Exception as e:
             guard.block(e); self.stop(); raise
     def stop(self):
+        if edition.LIVE:
+            from . import live; live.stop()
         if self.started: self.mod.stop(); self.started = False
 
 def main(argv=None):

@@ -1,7 +1,7 @@
 """Cards of the history lists: trade group card (one card per trade with its buys and sells), evidence strip of one fill, flat pending card, extra block under a holding."""
 import time
 from PySide6 import QtCore, QtGui, QtWidgets
-from .. import model as M
+from .. import edition, model as M
 from .. import news_view as NV
 from . import theme as T, history_core as H
 from .widgets import label, card
@@ -41,7 +41,7 @@ def trade_group_card(page, g, market):
     top.addWidget(chip(chip_text, QtGui.QColor(tone.red(), tone.green(), tone.blue(), 40), tone, 10, 78))
     sym = SymbolLabel(H.name_of(lead.row, market), lead.row, market, 11.5); top.addWidget(sym)
     btc = str((lead.row or {}).get("btc_follow") or "").strip()
-    strat_txt = btc if btc else H.strategy_tag(lead.source, lead.frame)
+    strat_txt = btc if btc else H.tag_of(lead)
     if H.is_trend_row(lead.row): strat_txt += " · 트렌드"
     top.addWidget(_tag_pill(strat_txt)); top.addStretch(1)
     pill_text = "진행" if s["state"] == 0 else H.signed_pct(s["rate"]) if M.finite(s["rate"]) else "—"; pill = label(pill_text, 11.5, color=css(tone), bold=True, align=QtCore.Qt.AlignCenter)
@@ -77,10 +77,10 @@ def pending_card(page, item, market, buy_now_signal):
     stripe = QtWidgets.QFrame(); stripe.setFixedWidth(4); stripe.setStyleSheet(f"background:{css(accent)};border-radius:2px;"); outer.addWidget(stripe)
     lay = QtWidgets.QVBoxLayout(); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(7); outer.addLayout(lay, 1)
     top = QtWidgets.QHBoxLayout(); top.setSpacing(7)
-    top.addWidget(chip("가상체결" if virtual else "매수대기", qcol(68, 59, 34), qcol(255, 215, 137), 9.5, 68))
+    top.addWidget(chip("가상체결" if virtual and not edition.LIVE else "매수대기", qcol(68, 59, 34), qcol(255, 215, 137), 9.5, 68))
     top.addWidget(SymbolLabel(H.name_of(r, market), r, market, 12.0))
     btc = str(r.get("btc_follow") or "").strip()
-    strat_txt = btc if btc else (NV.tag_of(r) or H.strategy_tag(source, item.frame))
+    strat_txt = btc if btc else (NV.tag_of(r) or H.tag_of(item))
     if H.is_trend_row(r): strat_txt += " · 트렌드"
     is_short_tag = "숏" in strat_txt or str(r.get("leg_side") or "").upper() == "SHORT"
     top.addWidget(_tag_pill(strat_txt, bg="#281620" if is_short_tag else "#142033", fg="#ff9db0" if is_short_tag else "#8fb8ff", bd="#54283c" if is_short_tag else "#263c5e"))

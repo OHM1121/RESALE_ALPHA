@@ -12,16 +12,28 @@ Account structure follows the latest extracted EXEs exactly:
 - coin MA: 5m / 30m / 60m / day independent wallets
 """
 from __future__ import annotations
-import json, os
+import json, os, threading
 from datetime import datetime, timezone, timedelta
 from dataclasses import replace
 from pathlib import Path
 
 import android_live_bridge as core
+import strategy_pause_v0730 as pause
 
 FRAMES=('5m','30m','60m','day')
 DEFAULT_SEED=2_000_000
 DEFAULT_MAX=4
+# 0.4.4: 유니파이드 전략 (slots fixed by its rules: spot 8 + perpetual 6) and 뉴스매매 have a seed of their own in 계좌 설정
+UNIFIED_DEFAULT={'seed':8_000_000,'max_positions':14}
+NEWS_DEFAULT={'seed':2_000_000,'max_positions':5}
+# 실전 (owner 2027-01-02) '계좌 내 모든 시드 활용': a strategy marked all_cash runs with the cash of the real account instead of its typed seed.
+# The typed seed stays in the settings file and counts again when the mark is taken off; what it runs with now is kept in CASH_FILE.
+CASH_FILE='LIVE_CASH_SEEDS.json'
+CASH_KEYS={'ma':'stock','trend':'stock','close':'stock','gmo':'stock','news':'stock','unified':'coin'}
+# 실전: MA and 마켓트렌드 have one seed and one number of positions like every other strategy, no time frames (strategy_pause_v0730.SIGNALS). The first values are the sums of what the owner ran in the paper program.
+LIVE=pause.LIVE
+LIVE_DEFAULT={'ma':{'seed':2_000_000,'max_positions':10},'trend':{'seed':6_000_000,'max_positions':19}}
+SETTINGS_LOCK=threading.RLock()
 
 
 def _now_kst():
@@ -36,12 +48,14 @@ def _defaults():
     return {
       'stock':{
         'at':{'frames':_frame_defaults()},
-        'ma':{'frames':_frame_defaults()},
+        'ma':dict(LIVE_DEFAULT['ma']) if LIVE else {'frames':_frame_defaults()},
         'close':{'seed':DEFAULT_SEED,'max_positions':DEFAULT_MAX},
         'gmo':{'seed':DEFAULT_SEED,'max_positions':DEFAULT_MAX},
-        'trend':{'frames':_frame_defaults()},
+        'trend':dict(LIVE_DEFAULT['trend']) if LIVE else {'frames':_frame_defaults()},
+        'news':dict(NEWS_DEFAULT),
       },
       'coin':{
+        'unified':dict(UNIFIED_DEFAULT),
         'general':{'frames':_frame_defaults()},
         'ma':{'frames':_frame_defaults()},
         'trend':{'frames':_frame_defaults()},
@@ -79,24 +93,40 @@ def _frames(raw, where):
     return {tf:_read_pair(raw_frames.get(tf,{}),where+'/'+tf) for tf in FRAMES}
 
 
+def _signals_pair(stock,sid):
+    raw=stock.get(sid) or (LIVE_DEFAULT[sid] if LIVE else {})
+    return _read_pair(raw,'stock/'+sid) if LIVE else {'frames':_frames(raw,'stock/'+sid)}
+
+
+def _each(cfg):
+    """One seed of 실전 in the shape the wallets want: the same numbers in every row (the rows of 마켓트렌드 are one wallet, MA buys with one of them)."""
+    return cfg if 'frames' in cfg else {'frames':{tf:{'seed':cfg['seed'],'max_positions':cfg['max_positions']} for tf in FRAMES}}
+
+
 def _validate(data):
     if not isinstance(data,dict):data={}
     stock=data.get('stock',{}) if isinstance(data.get('stock',{}),dict) else {}
     coin=data.get('coin',{}) if isinstance(data.get('coin',{}),dict) else {}
-    return {
+    out={
       'stock':{
         'at':{'frames':_frames(stock.get('at',{}),'stock/at')},
-        'ma':{'frames':_frames(stock.get('ma',{}),'stock/ma')},
+        'ma':_signals_pair(stock,'ma'),
         'close':_read_pair(stock.get('close',{}),'stock/close'),
         'gmo':_read_pair(stock.get('gmo',{}),'stock/gmo'),
-        'trend':{'frames':_frames(stock.get('trend',{}),'stock/trend')},
+        'trend':_signals_pair(stock,'trend'),
+        'news':_read_pair(stock.get('news') or NEWS_DEFAULT,'stock/news'),
       },
       'coin':{
+        'unified':dict(_read_pair(coin.get('unified') or UNIFIED_DEFAULT,'coin/unified'),max_positions=UNIFIED_DEFAULT['max_positions']),
         'general':{'frames':_frames(coin.get('general',{}),'coin/general')},
         'ma':{'frames':_frames(coin.get('ma',{}),'coin/ma')},
         'trend':{'frames':_frames(coin.get('trend',{}),'coin/trend')},
       },
     }
+    for sid,market in CASH_KEYS.items():
+        raw=(stock if market=='stock' else coin).get(sid)
+        if isinstance(raw,dict) and raw.get('all_cash') is True:out[market][sid]['all_cash']=True
+    return out
 
 
 def _load(rt=None):
@@ -273,19 +303,106 @@ def _apply_coin(ledger,cfg):
     return {'applied':True,'frames':frames}
 
 
-def _apply_runtime(rt,data):
+def _cash_won(rt):
+    try:raw=json.loads((_path(rt).parent/CASH_FILE).read_text(encoding='utf-8'))
+    except (OSError,ValueError):return {}
+    return {k:int(v) for k,v in raw.items() if k in CASH_KEYS and isinstance(v,int)} if isinstance(raw,dict) else {}
+
+
+def _keep_cash_won(rt,wons):
+    p=_path(rt).parent/CASH_FILE;tmp=p.with_suffix('.tmp')
+    tmp.write_text(json.dumps(wons),encoding='utf-8');os.replace(tmp,p)
+
+
+def _wallet(rt,sid):
+    """(seed, idle cash, realized) of one 실전 wallet as the engine holds it now."""
+    if sid=='ma':
+        w=rt.stock_runner.ma.snapshot()['wallets'][pause.SIGNALS['ma'][0]];return int(w['seed']),int(w['cash']),int(w['realized'] or 0)
+    if sid=='trend':
+        with rt.market_trend.standalone_wallet._connect('stock') as c:
+            rows=[r for r in c.execute('SELECT tf,seed,cash,realized FROM accounts').fetchall() if r['tf'] in pause.SIGNALS['trend']]
+            return int(rows[0]['seed']),int(rows[0]['cash']),sum(int(r['realized']) for r in rows)
+    if sid=='close':
+        w=rt.close_store.wallets()['CLOSE'];return int(w['seed']),int(w['cash']),int(w['realized'] or 0)
+    if sid=='gmo':
+        import wallet_compound_v151 as wc
+        eng=rt.stock_runner.gmo.engine
+        return wc.base_of(_compound_root(rt),'stock.gmo',eng.cfg.seed),int(eng.cash),int(getattr(eng,'realized',0) or 0)
+    return 0,0,0
+
+
+def _with_cash(rt,data,wons):
+    """The settings the engine runs with, {strategy: the won its order sizes are made from}, [strategies back at their typed seed].
+    wons: {strategy: cash in the real account + what it has at work}. No wallet goes below what is invested in it, so a strategy whose mark was taken off returns to its typed seed as it sells."""
+    out,base,back=json.loads(json.dumps(data)),{},[]
+    fit=lambda v:max(10_000,min(2_000_000_000,int(v)))
+    for sid,won in wons.items():
+        market=CASH_KEYS[sid];node=out[market][sid];marked=bool(node.get('all_cash'))
+        if sid=='unified':
+            if marked:node['money'],base[sid]=fit(won),fit(won)
+            else:
+                import unified_v042 as unified
+                least=unified.least_seed(rt.root);node['seed']=max(node['seed'],least)
+                if node['seed']==data[market][sid]['seed']:back.append(sid)
+            continue
+        seed,cash,real=_wallet(rt,sid)
+        if marked:node['seed']=won+max(0,-real) if sid in pause.SIGNALS else won-real      # what was earned or lost is in the wallet's cash already; MA and 마켓트렌드 size from the seed alone
+        node['seed']=fit(max(node['seed'],seed-cash))
+        if marked:base[sid]=node['seed']+(0 if sid in pause.SIGNALS else max(0,real))
+        elif node['seed']==data[market][sid]['seed']:back.append(sid)
+    return out,base,back
+
+
+def follow_cash(wons):
+    """Called by the real-order part about once a minute with {strategy: won} for the marked strategies. Small changes are left alone. Returns {strategy: {'won': size basis}}."""
+    rt=getattr(core,'_RUNTIME',None)
+    if rt is None:return {}
+    with SETTINGS_LOCK:
+        data,old=_load(rt),_cash_won(rt);new=dict(old)
+        for sid,won in wons.items():
+            if sid in CASH_KEYS and (sid not in old or abs(won-old[sid])>=max(10_000,old[sid]//100)):new[sid]=int(won)
+        if not new:return {}
+        run,base,back=_with_cash(rt,data,new)
+        todo=[sid for sid in new if new[sid]!=old.get(sid) or not data[CASH_KEYS[sid]][sid].get('all_cash')]
+        out=_apply_runtime(rt,run,{CASH_KEYS[sid]+'.'+sid for sid in todo}) if todo else {'strategies':{}}
+        bad={name.split('.')[1]:r.get('error') for name,r in out['strategies'].items() if not r.get('applied')}
+        keep={sid:won for sid,won in new.items() if sid not in back and (sid not in bad or sid in old)}
+        for sid in bad:
+            if sid in old:keep[sid]=old[sid]
+        if keep!=old:_keep_cash_won(rt,keep)
+        return {sid:{'won':b,**({'error':bad[sid]} if sid in bad else {})} for sid,b in base.items()}
+
+
+def _apply_unified(rt,cfg):
+    import unified_v042 as unified
+    root=getattr(rt,'root',None)
+    if root is None:return {'applied':True,'wallet':'no_root'}
+    if cfg.get('money'):return dict(unified.set_seed(root,int(cfg['money']),whole=True),applied=True)
+    return dict(unified.set_seed(root,int(cfg['seed'])),applied=True)
+
+
+def _apply_news(rt,cfg):
+    import news_risk_guard as guard          # read at every order; positions already held are never touched
+    guard.SEED_KRW,guard.MAX_SLOTS=int(cfg['seed']),int(cfg['max_positions'])
+    return {'applied':True,'seed':guard.SEED_KRW,'max_positions':guard.MAX_SLOTS}
+
+
+def _apply_runtime(rt,data,only=None):
     result={'ok':True,'strategies':{}}
     jobs=[
       ('stock.at',lambda:_apply_at(rt,data['stock']['at'])),
-      ('stock.ma',lambda:_apply_stock_ma(rt,data['stock']['ma'])),
+      ('stock.ma',lambda:_apply_stock_ma(rt,_each(data['stock']['ma']))),
       ('stock.close',lambda:_apply_close(rt,data['stock']['close'])),
       ('stock.gmo',lambda:_apply_gmo(rt,data['stock']['gmo'])),
+      ('stock.news',lambda:_apply_news(rt,data['stock']['news'])),
+      ('coin.unified',lambda:_apply_unified(rt,data['coin']['unified'])),
       ('coin.general',lambda:_apply_coin(rt.coin_ledger,data['coin']['general'])),
       ('coin.ma',lambda:_apply_coin(rt.coin_ma_ledger,data['coin']['ma'])),
-      ('stock.trend',lambda:rt.market_trend.standalone_wallet.apply_settings('stock',data['stock']['trend']['frames'])),
+      ('stock.trend',lambda:rt.market_trend.standalone_wallet.apply_settings('stock',_each(data['stock']['trend'])['frames'])),
       ('coin.trend',lambda:rt.market_trend.standalone_wallet.apply_settings('coin',data['coin']['trend']['frames'])),
     ]
     for name,fn in jobs:
+        if only is not None and name not in only:continue
         try:result['strategies'][name]=fn()
         except Exception as exc:
             result['ok']=False
@@ -316,7 +433,7 @@ def apply_saved():
     except (ValueError,OSError) as error:
         return json.dumps({'ok':False,'error':'OPERATION_SETTINGS_INVALID_PRESERVED',
                            'message':str(error)},ensure_ascii=False)
-    out=_apply_runtime(rt,data)
+    with SETTINGS_LOCK:out=_apply_runtime(rt,_with_cash(rt,data,_cash_won(rt))[0])
     start_compounding(rt)
     if out['ok']:
         # Normalize an older valid format only after all six wallets accept it.
@@ -327,6 +444,15 @@ def apply_saved():
     return json.dumps(out,ensure_ascii=False,default=str)
 
 
+def _unmark(rt,data):
+    """Taking the all-cash mark off means less money at risk: it counts even when another wallet refused its new seed."""
+    try:saved=_load(rt)
+    except (ValueError,OSError):return
+    gone=[(m,sid) for sid,m in CASH_KEYS.items() if saved[m][sid].get('all_cash') and not data[m][sid].get('all_cash')]
+    for m,sid in gone:saved[m][sid].pop('all_cash')
+    if gone:_save(rt,saved)
+
+
 def apply(raw):
     rt=getattr(core,'_RUNTIME',None)
     if rt is None:return json.dumps({'ok':False,'error':'RUNTIME_NOT_STARTED'},ensure_ascii=False)
@@ -335,11 +461,14 @@ def apply(raw):
     except (ValueError,TypeError) as error:
         return json.dumps({'ok':False,'error':'OPERATION_INPUT_INVALID',
                            'message':str(error)},ensure_ascii=False)
-    out=_apply_runtime(rt,data)
-    if out['ok']:
-        # A failed wallet update must not become a persistent request.
-        _save(rt,data)
-    else:
+    with SETTINGS_LOCK:
+        out=_apply_runtime(rt,_with_cash(rt,data,_cash_won(rt))[0])
+        if out['ok']:
+            # A failed wallet update must not become a persistent request.
+            _save(rt,data)
+        else:
+            _unmark(rt,data)
+    if not out['ok']:
         out['error']='OPERATION_PARTIAL_APPLY_NOT_PERSISTED'
     out['settings']=data
     return json.dumps(out,ensure_ascii=False,default=str)

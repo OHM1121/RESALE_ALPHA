@@ -455,7 +455,7 @@ def _hub_closed(root,strategy,relative,problems):
 
 
 def _unified_closed(root,problems):
-    """0.4.2: the closed Upbit trades of 통합전략. A perpetual trade is priced in USDT on another exchange: a later Upbit high says nothing about it, so it is not registered (same rule as the SHORT leg above)."""
+    """0.4.2: the closed Upbit trades of 유니파이드 전략. A perpetual trade is priced in USDT on another exchange: a later Upbit high says nothing about it, so it is not registered (same rule as the SHORT leg above)."""
     try:
         import unified_hub_v042
         rows=unified_hub_v042.closed_rows(root)

@@ -62,8 +62,8 @@ def armed_rows(coordinator, market, now=None):
             "expires_at": expires.isoformat(),
             "price": price, "price_age_sec": age,
             "limit_price": round(line, 4) if line is not None else None,
-            "reason": ("RSI20 %.1f로 30 이하 감시 중 · %s봉이 마감할 때 종가가 직전 19봉 평균%s 위면 매수 (실제 주문 아님)"
-                       % (float(watch.get("rsi20") or 0), frame, (" " + format(line, ",.0f") + "원") if line else "")),
+            "reason": ("RSI20 %.1f로 30 이하 감시 중 · %s봉이 마감할 때 종가가 직전 19봉 평균%s 위면 매수"
+                       % (float(watch.get("rsi20") or 0), {"30m": "30분", "60m": "60분", "day": "일"}.get(frame, frame), (" " + format(line, ",.0f") + "원") if line else "")),
             "ledger_is_virtual_only": False, "external_order_pending": False,
         })
     rows.sort(key=lambda r: (float(r["rsi20_live"] or 99), r["code"], r["frame"]))

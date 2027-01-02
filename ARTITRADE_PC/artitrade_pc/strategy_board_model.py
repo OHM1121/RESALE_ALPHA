@@ -3,14 +3,14 @@ tradePnL, RealizedTrend (cumulative, anchored), DashboardCountPolicyV0570 / V098
 Everything is pure Python (no Qt) so it is unit-tested directly. A missing / unreadable source stays NaN, never a fake 0 (same rule as the phone)."""
 import datetime as dt, json, math, pathlib, re
 from dataclasses import dataclass, field
-from . import model as M, analysis as A, paths
+from . import model as M, analysis as A, edition, paths
 
 NAN = float("nan"); finite = M.finite; num = M.num
 
 # ------------------------------------------------------------------ names, frames, palette
 def strategy_name(m, s):
     if s == "trend": return "마켓트렌드"
-    if s == "unified": return "통합전략"
+    if s == "unified": return "유니파이드 전략"
     if s == "swap": return "스와핑"
     if s == "panic": return "마켓패닉"
     if s == "sref": return "기준봉(S)"
@@ -27,19 +27,20 @@ def norm_frame(raw):
     if x in ("day", "1d", "d", "daily", "일봉"): return "day"
     return ""
 def time_frame_of(row):
+    if edition.LIVE: return ""
     for k in ("tf", "timeframe", "frame", "account_frame", "strategy_tf"):
         if row.get(k) not in (None, ""): return norm_frame(str(row[k]))
     return ""
 _PALETTE = {"stock/at": "#70a6ff", "stock/ma": "#b096ff", "stock/close": "#ffaa6e", "stock/gmo": "#60d6e2", "stock/trend": "#f080c4",
             "coin/general": "#4adea0", "coin/unified": "#2ee6c8", "coin/swap": "#62beff", "coin/panic": "#ffc45c", "coin/ma": "#e2ce54", "coin/trend": "#ff8478"}
 def palette(m, s): return _PALETTE.get(f"{m}/{s}", "#a0acbe")
-def show_frame_charts(s): return s not in ("close", "gmo", "swap", "panic", "unified")
+def show_frame_charts(s): return not edition.LIVE and s not in ("close", "gmo", "swap", "panic", "unified")
 def frames_of(s): return ["30m", "60m", "day"] if s == "trend" else ["5m", "30m", "60m", "day"]
 def is_discarded(m, s): return (m == "coin" and s in ("general", "trend")) or (m == "stock" and s == "at")
 def is_short(s): return s in ("sref", "sma")
 
-def strategy_table(m): return [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")] if m == "stock" else [("unified", "통합전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
-def strategy_list(m): return [d for d in strategy_table(m) if not is_discarded(m, d[0])]
+def strategy_table(m): return [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")] if m == "stock" else [("unified", "유니파이드 전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
+def strategy_list(m): return [d for d in strategy_table(m) if not is_discarded(m, d[0]) and not is_short(d[0]) and not M._gone(m, d[0])]
 def dashboard_list(m): return [(s, M.with_badge(m, s, t)) for s, t in strategy_list(m) if not is_short(s)]
 def strategy_list_held(rec, m, snapshot=None):
     """Holdings / waiting lists: a position or waiting order of a discarded strategy that is still open stays listed (an open position must never become invisible)."""
@@ -239,18 +240,15 @@ def calc_ext(rec, m, s, snapshot=None):
     if not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
     if m == "stock": _reconcile_stock_holding(st, m)
-    buy_pids, sell_pids = set(), set(); known = wins = 0
+    buy_pids, sell_pids = set(), set()
     for idx, r in enumerate(st.executions):
         side = side_of(r); pk = M._exec_pos_key(r, idx)
         if "BUY" in side or "매수" in side: buy_pids.add(pk)
         if "SELL" in side or "매도" in side:
-            sell_pids.add(pk); p = sell_pnl(r)
-            if finite(p): known += 1; wins += p > 0
-    buy, sell = len(buy_pids), len(sell_pids)
+            sell_pids.add(pk)
+    buy, sell = len(buy_pids), len(sell_pids - {M._exec_pos_key(p, -1 - i) for i, p in enumerate(st.positions)})
     st.closed = sell
-    if known > 0: st.win = wins * 100.0 / known
-    pw = position_win_rate(st.executions)
-    if finite(pw): st.win = pw
+    st.win = position_win_rate(M.finished(st.executions, st.positions))
     rw = num(l, "win_rate", "win_rate_pct")
     if finite(rw): st.win = rw
     st.flow_pending, st.flow_holding, st.flow_bought, st.flow_sold = len(st.pending), len(st.positions), buy, sell
@@ -493,12 +491,7 @@ def scope_title(rec, m, s, snapshot=None):
 
 # ------------------------------------------------------------------ StrategyInsights / StrategyPattern
 GOOD, RISK, WATCH, INFO = 0, 1, 2, 3
-AS_OF = "체결 이력으로 자동 갱신"
-_BTC = "BTC 장기 ▼ · 단기 ▲ 와의 관계 (12-07)"; _PATTERN = "수익 나는 날의 공통 패턴"; _IMPROVE = "개선 조건 추천"; _BTC_STOCK = "BTC 와의 관계"
-def btc_line(key):
-    """The replaced coin MarketTrend (coin/trend) has no line: it is not a strategy of the screens any more (R37)."""
-    return {"coin/unified": "BTC 50·200일선으로 현물 90·60·40% 배분", "coin/swap": "50일선 아래라 숏 + 급락 매수가 작동", "coin/panic": "BTC 급락 뒤 반등 + 상대 저평가 매수", "coin/ma": "보유 중 BTC 1%↑ 땐 승률 85%, 1%↓ 땐 15%",
-            "stock/ma": "연동 규칙 없음, 관계는 미검증", "stock/close": "연동 규칙 없음, 관계는 미검증", "stock/gmo": "연동 규칙 없음, 관계는 미검증", "stock/trend": "연동 규칙 없음, 관계는 미검증"}.get(key)
+_PATTERN = "수익 나는 날의 공통 패턴"; _IMPROVE = "개선 조건 추천"
 MIN_TRADES, MIN_BUCKET, CLUSTER_SIZE, CLUSTER_WIN, CLUSTER_GAP = 16, 6, 3, 70.0, 0.25
 MIN_FOR_SUGGESTION = A.MIN_N * 2
 _KINDS = ("FRAME", "HOUR", "WEEKDAY", "SCORE", "BTC")
@@ -560,12 +553,9 @@ def improvement(trades):
     won = f"{best.gain:,}"
     return (True, f"{best.bucket} 손절 시 최대 +{won}원 ({best.n}건)") if best.kind == "STOP" else (True, f"{describe(best.kind, best.bucket)} 제외 시 +{won}원 ({best.n}건)")
 def insights_of(market, strategy, trades):
-    """Exactly three items per dashboard strategy: the BTC line (static, dated) + the two lines COMPUTED from the strategy's own fills on every drawing."""
-    first = btc_line(f"{market}/{strategy}")
-    if first is None: return []
-    out = [(INFO if market == "stock" else WATCH, _BTC_STOCK if market == "stock" else _BTC, first)]
+    """What the strategy's own fills show, computed on every drawing; a line with nothing to say is not shown (owner 2027-01-02: no footnotes)."""
     p, i = pattern(trades), improvement(trades)
-    out.append((GOOD if p[0] else INFO, _PATTERN, p[1])); out.append((INFO, _IMPROVE, i[1])); return out
+    return [(GOOD, _PATTERN, p[1])] * p[0] + [(INFO, _IMPROVE, i[1])] * i[0]
 
 # ------------------------------------------------------------------ recovery caption / feed / diagnostics
 RECOVERY_CAPTIONS = {"LIVE_VERIFIED": "정상 실시간 평가", "RESTART_CATCH_UP": "연결 복구 · 원본 매도단계 재평가", "CANDLE_GAP_EXIT_FIRST": "기준봉/1분봉 복구 · 보유종목 매도 우선", "BROKER_FEED_DOWN": "실시간 연결 복구 대기",
@@ -613,6 +603,23 @@ def feed_info(snapshot, market, now_ms=None, link=None):
     off_line = (off or {}).get("label", "") if isinstance(off, dict) else ""
     return {"on": on, "line": line, "color": color, "badge": "LIVE" if on else "WAIT", "offhours": off_line, "offhours_paused": isinstance(off, dict) and off.get("phase") == "paused"}
 def feed_title(market, strategy): return "키움 · KOSPI/KOSDAQ" if market == "stock" else ("업비트 · KRW TOP50" if strategy == "trend" else "업비트 KRW TOP100 · USDT 선물" if strategy == "unified" else "업비트 · KRW TOP35")
+
+# ------------------------------------------------------------------ 유니파이드 전략: one card per strategy inside it
+def unif_cards(st):
+    """[{rule, title, side, pnl, trades, held, win}] in the fixed order of UNIF_RULES. One trade = one position id, however many parts it was bought or sold in; its win or loss is the sum of its sales, known when nothing of it is left."""
+    out = {k: {"rule": k, "title": t, "side": "숏" if k in M.UNIF_SHORTS else "롱", "pnl": 0.0, "ids": set(), "open": set(), "sold": {}} for k, t in M.UNIF_RULES.items()}
+    for i, r in enumerate(st.executions):
+        c = out.get(str(r.get("rule") or ""))
+        if c is None: continue
+        key = M._exec_pos_key(r, i); c["ids"].add(key)
+        v = M.exec_profit(r)
+        if is_sell(r) and finite(v): c["pnl"] += v; c["sold"][key] = c["sold"].get(key, 0.0) + v
+    for i, p in enumerate(st.positions):
+        c = out.get(str(p.get("rule") or ""))
+        if c is not None: key = M._exec_pos_key(p, i); c["ids"].add(key); c["open"].add(key)
+    for c in out.values(): c["sold"] = {k: v for k, v in c["sold"].items() if k not in c["open"]}
+    return [{"rule": c["rule"], "title": c["title"], "side": c["side"], "pnl": c["pnl"], "trades": len(c["ids"]), "held": len(c["open"]),
+             "win": 100.0 * sum(1 for v in c["sold"].values() if v > 0) / len(c["sold"]) if c["sold"] else NAN} for c in out.values()]
 
 # ------------------------------------------------------------------ board scopes
 @dataclass

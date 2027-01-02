@@ -6,10 +6,12 @@ from . import theme as T
 from .widgets import label, card
 from .pages import Page, table, heading, clear_layout
 from .dialogs import run_bg
-from .. import model as M, paths, system_errors as E, system_faults as F, system_price as P, system_boot as BO, system_probe as PR, system_backup as BK, system_service as SV
+from .. import edition, model as M, paths, system_errors as E, system_faults as F, system_price as P, system_boot as BO, system_probe as PR, system_backup as BK, system_service as SV
 
 def _btn(text, slot):
     b = QtWidgets.QPushButton(text); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:6px 14px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(slot); return b
+
+TRAY = "ARTITRADE 실전" if edition.LIVE else "ARTITRADE · PAPER"
 
 class ErrorsPage(Page):
     """renderErrors: market switch, visual KPI pills (전체 / 인증 / 시세 / 주문), live Google Drive folder sync (no ZIP extraction)."""
@@ -42,9 +44,9 @@ class ErrorsPage(Page):
             cfg = LM.LiveMirror().get_config()
             on = bool(cfg.get("enabled", True)); folder = str(cfg.get("folder") or "")
             self.sync_badge.setText("● 실시간 자동 저장 중" if on else "○ 실시간 저장 꺼짐")
-            self.sync_path.setText(f"{folder}  (통합·코인·주식 오류 파일 자동 반영 · ZIP 추출 불필요)")
+            self.sync_path.setText(folder)
         except Exception:
-            self.sync_path.setText("설정 → 실시간 로컬 저장에서 구글 드라이브 폴더를 지정할 수 있습니다.")
+            self.sync_path.setText("저장 폴더 미지정")
     def _open_live_dir(self):
         try:
             from .. import live_mirror as LM
@@ -81,11 +83,11 @@ class Tray(QtCore.QObject):
         self.icon = QtGui.QIcon(pm); self.tray = QtWidgets.QSystemTrayIcon(self.icon, win) if QtWidgets.QSystemTrayIcon.isSystemTrayAvailable() else None; self.quitting = False
         win.setWindowIcon(self.icon)
         if self.tray:
-            m = QtWidgets.QMenu(); m.addAction("열기", self.show_window); m.addAction("종료", self.quit); self.tray.setContextMenu(m); self.tray.activated.connect(lambda r: self.show_window() if r == QtWidgets.QSystemTrayIcon.Trigger else None); self.tray.setToolTip("ARTITRADE · PAPER"); self.tray.show(); self._menu = m
+            m = QtWidgets.QMenu(); m.addAction("열기", self.show_window); m.addAction("종료", self.quit); self.tray.setContextMenu(m); self.tray.activated.connect(lambda r: self.show_window() if r == QtWidgets.QSystemTrayIcon.Trigger else None); self.tray.setToolTip(TRAY); self.tray.show(); self._menu = m
     def show_window(self): self.win.showNormal(); self.win.raise_(); self.win.activateWindow()
     def quit(self): self.quitting = True; QtWidgets.QApplication.quit()
     def status(self, text):
-        if self.tray: self.tray.setToolTip("ARTITRADE · PAPER\n" + str(text)[:200])
+        if self.tray: self.tray.setToolTip(TRAY + "\n" + str(text)[:200])
     def toast(self, title, text):
         if self.tray and self.tray.supportsMessages(): self.tray.showMessage(title, text, QtWidgets.QSystemTrayIcon.Information, 8000)
     def close_to_tray(self, event):
@@ -98,7 +100,9 @@ class SystemCard(QtWidgets.QFrame):
         super().__init__(); self.setObjectName("card"); self.win, self.backup, self.autostart, self.sleep_guard, self.tray = win, backup, autostart, sleep_guard, tray
         lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(18, 14, 18, 14); lay.setSpacing(8); lay.addWidget(label("연결 · 백업 · 실행 옵션", 13, bold=True))
         self.probe_txt = label("", 10, muted=True); self.probe_txt.setWordWrap(True); self.probe_txt.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-        r = QtWidgets.QHBoxLayout(); r.addWidget(_btn("키움 연결 확인", lambda _=False: self.probe("kiwoom"))); r.addWidget(_btn("업비트 연결 확인", lambda _=False: self.probe("upbit"))); r.addWidget(_btn("키움 미체결 매도 조회(읽기 전용)", self.sells)); r.addStretch(1); lay.addLayout(r); lay.addWidget(self.probe_txt)
+        r = QtWidgets.QHBoxLayout()
+        for t, k in ((("키움 · 업비트 · 바이비트 연결 확인", "live"),) if edition.LIVE else (("키움 연결 확인", "kiwoom"), ("업비트 연결 확인", "upbit"))): r.addWidget(_btn(t, lambda _=False, k=k: self.probe(k)))
+        r.addWidget(_btn("키움 미체결 매도 조회(읽기 전용)", self.sells)); r.addStretch(1); lay.addLayout(r); lay.addWidget(self.probe_txt)
         self.bk_txt = label("", 10, muted=True); self.bk_txt.setWordWrap(True); lay.addWidget(self.bk_txt); r2 = QtWidgets.QHBoxLayout()
         r2.addWidget(_btn("지금 주식 백업", lambda _=False: self.run_backup("stock"))); r2.addWidget(_btn("지금 코인 백업", lambda _=False: self.run_backup("coin"))); r2.addWidget(_btn("최근 백업 검증(격리 폴더)", self.verify_backup)); r2.addWidget(_btn("백업 폴더 열기", lambda _=False: QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(BK.backup_root()))))); r2.addStretch(1); lay.addLayout(r2)
         self.chk_auto = QtWidgets.QCheckBox("Windows 로그인 때 자동 시작"); self.chk_sleep = QtWidgets.QCheckBox("실행 중 절전 방지"); self.chk_tray = QtWidgets.QCheckBox("창을 닫으면 트레이에서 계속 실행")
@@ -112,11 +116,13 @@ class SystemCard(QtWidgets.QFrame):
     def refresh(self):
         try: self.bk_txt.setText("\n".join(self.backup.status_lines()))
         except Exception as e: self.bk_txt.setText(f"백업 상태 읽기 실패: {type(e).__name__}")
+        if edition.LIVE: return self.probe_txt.setText(PR.live_links_text(self.win.hub.last))
         stored = PR.stored_result()
         try:
             if stored: self.probe_txt.setText("  |  ".join(PR.probe_line(k, stored.get(k) or {}) for k in ("kiwoom", "upbit") if stored.get(k)))
         except Exception as e: self.probe_txt.setText(f"인증 검사 결과 읽기 실패: {type(e).__name__}")
     def probe(self, which):
+        if edition.LIVE: self.refresh(); return self.note("확인 완료")
         if not self.win.secrets: return self.note("키 저장소를 쓸 수 없습니다.")
         self.note("연결 확인 중…"); run_bg(lambda: PR.run_probe(which, self.win.secrets), lambda r: (self.refresh(), self.note("확인 완료")))
     def sells(self):
@@ -294,7 +300,7 @@ def install(win):
             if not is_cached and id(rec) != last_exec["rec_id"]:
                 last_exec["rec_id"] = id(rec)
                 n = sum(len(M._first_list(M.ledger(rec, m, s), "executions", "fills", "transactions", "trades")) for m in ("stock", "coin") for s, _ in M.dashboard_list(m))
-                if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건 (PAPER)")
+                if last_exec["n"] is not None and n > last_exec["n"]: tray.toast("체결 기록", f"새 체결 {n - last_exec['n']}건" + ("" if edition.LIVE else " (PAPER)"))
                 last_exec["n"] = n
             if win.current == "settings": card_.refresh()
         except Exception as e: F.add_fault("system_screen_update", e)
@@ -323,5 +329,5 @@ def install(win):
     mon = SV.Monitor(bridge, lambda: bool(host and host.started), on_status=tray.status, backup=backup, health=health, sleep_guard_on=lambda: bool(sleep_guard.active), manual_sell=lambda: bridge.sell_outstanding, anti_rollback_ready=lambda: bool(host and host.started))
     sup = SV.HangSupervisor(bridge, lambda: bool(host and host.started)); mon.start(); sup.start()
     app = QtWidgets.QApplication.instance(); app.aboutToQuit.connect(lambda: (mon.stop(), sup.stop(), sleep_guard.disable(), health.mark_clean_exit()))
-    if PR.auto_probe_due(win.secrets) if win.secrets else False: QtCore.QTimer.singleShot(8000, lambda: card_.probe("kiwoom") if win.secrets.has_kiwoom() else None)
+    if PR.auto_probe_due(win.secrets) if win.secrets and not edition.LIVE else False: QtCore.QTimer.singleShot(8000, lambda: card_.probe("kiwoom") if win.secrets.has_kiwoom() else None)
 

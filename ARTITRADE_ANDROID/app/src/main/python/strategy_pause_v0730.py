@@ -29,7 +29,7 @@ FRAMES3 = ("30m", "60m", "day")
 # market -> strategy id -> (label, frames); frames () = the strategy has no time frame
 CATALOG = {
     "coin": {
-        "unified": ("통합전략", ()),
+        "unified": ("유니파이드 전략", ()),
         "swap": ("스와핑", ()),
         "panic": ("마켓패닉", ()),
         "reference": ("기준봉", FRAMES4),
@@ -50,11 +50,17 @@ CATALOG = {
 # through the listeners exactly as for a stop by hand.
 # 1.5.9 retired the coin MarketTrend; 1.6.1 (owner 2026-12-12: "마켓패닉은 3조각") lets it buy again, but ONLY through mt_sleeve_gate_v161 (BTC falling + deep pull-back + 72-hour fall, 30m / 60m)
 # 0.3.46 (owner 2026-12-31): coin MA day frame is DISCARDED (4-year net backtest 2023-2026: only net-losing coin account, 186 trades, PF 0.79, -67.0만); existing held exits stay intact, no new day entries.
-# 0.4.2 (owner 2027-01-01, AG directive #137): 통합전략 replaces 스와핑, 마켓패닉 and coin MA. They take no new entry; what they hold keeps its exits and ledgers until nothing is left (WIND_DOWN = shown with that badge).
+# 0.4.2 (owner 2027-01-01, AG directive #137): 유니파이드 전략 replaces 스와핑, 마켓패닉 and coin MA. They take no new entry; what they hold keeps its exits and ledgers until nothing is left (WIND_DOWN = shown with that badge).
 # coin/trend is the third leg of the 마켓패닉 account (mt_sleeve_gate_v161): it buys with that account's money, so it stops with it.
 WIND_DOWN = (("coin", "swap"), ("coin", "panic"), ("coin", "ma"))
 RETIRED = (("coin", "reference"), ("stock", "at"), ("coin", "trend")) + WIND_DOWN
 RETIRED_FRAMES = (("coin", "ma", "day"),)
+# 실전 (owner 2027-01-02: "실제에서는 시간봉이라는 개념을 없애"): a strategy has no time frames to choose from. These are its buy signals, those that ran in the paper program that day;
+# the signals of one strategy share one wallet (one seed, one cash, one number of positions). All others never buy and nothing on a screen can switch them on.
+LIVE = os.environ.get("ARTITRADE_EDITION") == "LIVE"
+SIGNALS = {"ma": ("30m",), "trend": ("30m", "60m", "day")}
+if LIVE:
+    RETIRED_FRAMES += tuple(("stock", s, f) for s, on in SIGNALS.items() for f in CATALOG["stock"][s][1] if f not in on)
 
 _LOCK = threading.RLock()
 _STATE = {"root": None, "paused": {}, "loaded_from": None, "read_errors": 0, "write_errors": 0, "blocked": {}, "listeners": []}
@@ -241,7 +247,7 @@ def snapshot():
         for sid, (label, frames) in strategies.items():
             if (market, sid) in RETIRED:
                 continue                                      # 1.3.5: a discarded strategy is not shown (no row, no check box); the stop itself stays in force
-            visible = [f for f in frames if (market, sid, f) not in RETIRED_FRAMES]
+            visible = [] if LIVE else [f for f in frames if (market, sid, f) not in RETIRED_FRAMES]
             whole = _key(market, sid, ALL) in _STATE["paused"]
             rows.append({"id": sid, "label": label, "frames": visible, "paused": whole,
                          "paused_frames": [f for f in visible if _key(market, sid, f) in _STATE["paused"]]})

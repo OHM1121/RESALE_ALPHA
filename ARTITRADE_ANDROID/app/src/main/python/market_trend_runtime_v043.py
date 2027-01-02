@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import market_trend_v043 as mt
+from held_stock_pins_v0440 import held_stock_pins
 from market_trend_wallet_v043 import TrendWallet, UnsafeFill
 from market_trend_wallet_v054 import TrendWalletV054
 from market_trend_watch_v054 import WatchBook
@@ -1782,28 +1783,8 @@ def install(core):
     # before low-priority ranked symbols so it keeps 0B/0D exit coverage.
     original_pinned=d_live.LivePaperRunner._pinned_stocks
     def trend_pinned(self):
-        result=dict(original_pinned(self))
         rt=getattr(core,"_RUNTIME",None)
-        co=getattr(rt,"market_trend",None) if rt else None
-        if co is not None:
-            with co.lock:
-                current=tuple(co._positions.values())
-            for p in current:
-                if p.market!="stock" or p.qty<=0:continue
-                identity=(self.market_map or {}).get(p.symbol)
-                if identity is None:
-                    market_id=p.__dict__.get("market_id","")
-                    name=p.__dict__.get("company_name",p.symbol)
-                    if market_id in ("KOSPI","KOSDAQ"):
-                        identity=(market_id,name)
-                if identity and identity[0] in ("KOSPI","KOSDAQ"):
-                    if len(result)<200 or p.symbol in result:
-                        result.setdefault(p.symbol,identity)
-                    else:
-                        co._last_fetch_error["stock"]="STOCK_SUBSCRIPTION_LIMIT_FOR_HELD"
-                else:
-                    co._last_fetch_error["stock"]="HELD_MARKET_IDENTITY_MISSING"
-        return result
+        return held_stock_pins(self,dict(original_pinned(self)),getattr(rt,"market_trend",None) if rt else None)
     d_live.LivePaperRunner._pinned_stocks=trend_pinned
 
     # Upbit's original WS builds ticker subscriptions from 'tracked', and

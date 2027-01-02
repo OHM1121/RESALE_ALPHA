@@ -2,7 +2,8 @@
 HoldSessions.elapsed/parseMillis, the MA waiting list (MaWaitBridgeV0770 JSON) and strategyStopped. Phone sources: ShortBoardUi.java, ShortControl.java,
 ShadowShortSummary.java, UnifiedVisualActivity.renderShortBoard/renderShadowShort/renderMaEntryObservations/strategyStopped."""
 import datetime as _dt, json, math, os, pathlib, time
-from .. import model as M, paths
+from .. import edition, model as M, paths
+from ..live import signals as S
 
 KST = M.KST
 # ---------------------------------------------------------------- ShortBoardUi constants
@@ -298,6 +299,7 @@ def strategy_stopped(market, ui, frame, pause_result=None):
     return False
 def ma_observations(market, now_ms=None, pause_result=None):
     """renderMaEntryObservations part 2: the symbols that wait for the MA entry (120 line down, >= 3 of the 4 short lines up), stopped strategies / frames left out."""
+    if edition.LIVE: return [r for r in ma_wait_rows(market, now_ms) if str(r.get("tf") or "") in S.SIGNALS["ma"] and not strategy_stopped(market, "ma", "", pause_result)]
     return [r for r in ma_wait_rows(market, now_ms) if not strategy_stopped(market, "ma", str(r.get("tf") or ""), pause_result)]
 def wait_status_text(records):
     """The coin MA's 'why no buy-wait / holding' line (hub coin.ma.wait_status.text, ma_wait_status_v180)."""

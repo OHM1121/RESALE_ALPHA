@@ -156,8 +156,10 @@ class Screens(Home):
             class boot: connect = staticmethod(lambda f: None)
             refresh_now = staticmethod(lambda: None)
         w = MainWindow(H, demo=True); w.resize(1280, 800); w.show(); self.assertNotIn("shorts", features.FAILED)
-        for k in ("coin/sref", "coin/sma", "coin/ma_wait", "stock/ma_wait", "shadow_short", "operation_shorts"): self.assertIn(k, w.pages); w.go(k); self.app.processEvents()
-        self.assertEqual([w.nav_titles[k] for k in ("coin/sref", "coin/sma")], ["기준봉(S)", "MA(S)"]); self.assertNotIn("coin/trend_watch", w.pages)       # the retired coin 마켓트렌드 has no screen (R37)
+        self.assertIn("stock/ma_wait", w.pages); w.go("stock/ma_wait"); self.app.processEvents()
+        for k in ("coin/sref", "coin/sma", "coin/ma_wait", "shadow_short", "operation_shorts"): self.assertNotIn(k, w.pages)       # 0.4.4 (owner 2027-01-02): the virtual-short research ended
+        for m in ("stock", "coin"): self.assertFalse({"sref", "sma"} & {s for s, _ in M.strategy_list(m)})
+        self.assertNotIn("coin/trend_watch", w.pages)       # the retired coin 마켓트렌드 has no screen (R37)
         w.hub.last = d; w.on_data(d)
         # the shorts never enter any profit figure of the dashboard (owner 2026-12-06): the home total is unchanged by their ledgers
         self.assertEqual([s for s, _ in M.dashboard_list("coin")], ["unified", "swap", "panic", "ma"])

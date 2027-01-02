@@ -3,7 +3,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import theme as T
 from .motion import Tween, decelerate
 from .widgets import label, card, Pill, GlideLabel, PnlSplit, Donut, Spark, PriceLadder, fade_in
-from .. import model as M
+from .. import model as M, edition
 from .. import news_view as NV
 from .news_tier_bar import TierFilterBar
 from .rolling import roll_remembered
@@ -131,19 +131,19 @@ class HomePage(Page):
         super().__init__(); hero, hl = card(margins=(18, 12, 18, 12), spacing=8); self.col.addWidget(hero)
         hrow = QtWidgets.QHBoxLayout(); hrow.setSpacing(16)
         tbox = QtWidgets.QVBoxLayout(); tbox.setSpacing(2)
-        tbox.addWidget(label("총 손익 · 확정 + 보유 합산 (전체 기간)", 8.8, muted=True))
+        tbox.addWidget(label("총 손익", 8.8, muted=True))
         self.total = GlideLabel(28); tbox.addWidget(self.total)
         self.note = label("", 9, muted=True); tbox.addWidget(self.note)
         hrow.addLayout(tbox, 4)
         pills = QtWidgets.QHBoxLayout(); pills.setSpacing(8); self.p_real, self.p_hold, self.p_vault = Pill("확정"), Pill("보유"), Pill("금고")
         for p in (self.p_real, self.p_hold, self.p_vault): pills.addWidget(p, 1)
         hrow.addLayout(pills, 6); hl.addLayout(hrow)
-        tc, tl = card(margins=(14, 8, 14, 8)); tl.addWidget(label("전 전략 실현손익 추세 · 주식 + 코인 합산", 9.5, muted=True)); self.spark = Spark(140); tl.addWidget(self.spark); self.col.addWidget(tc)
+        tc, tl = card(margins=(14, 8, 14, 8)); tl.addWidget(label("실현손익 추세", 9.5, muted=True)); self.spark = Spark(140); tl.addWidget(self.spark); self.col.addWidget(tc)
         self.groups = {}; self._folded = {"stock": False, "coin": False}; self._fold_btns = {}; self._summary_cards = {}
         tools = QtWidgets.QHBoxLayout(); tools.setContentsMargins(4, 0, 4, 0); tools.addStretch(1)
         self.all_btn = fold_all_button(self._toggle_all); tools.addWidget(self.all_btn); self.col.addLayout(tools)
         split_row = QtWidgets.QHBoxLayout(); split_row.setSpacing(14); split_row.setContentsMargins(0, 0, 0, 0)
-        for m, title, acc in (("stock", "주식", T.STOCK), ("coin", "코인 · 업비트", T.COIN)):
+        for m, title, acc in (("stock", "주식", T.STOCK), ("coin", "코인", T.COIN)):
             mcol = QtWidgets.QVBoxLayout(); mcol.setSpacing(8); mcol.setContentsMargins(0, 0, 0, 0)
             fb = QtWidgets.QPushButton("접기  ▴"); fb.setCursor(QtCore.Qt.PointingHandCursor); fb.setFixedHeight(26)
             fb.setStyleSheet(f"QPushButton{{color:#080c12;background:{acc};border:1px solid {acc};border-radius:12px;padding:0 12px;font-weight:bold;font-size:11px;}}")
@@ -262,7 +262,7 @@ class HomePage(Page):
                 t.set(st, scale, M.vault_of(rec, t.m, t.s))
                 if M.finite(st.realized): m_real += st.realized; m_kr += 1
                 if M.finite(st.unrealized): m_unreal += st.unrealized; m_ku += 1
-                m_held += st.held; m_closed += st.closed; m_pending += len(st.pending or []); m_exec += [dict(r, position_id=f"{t.s}:{r.get('position_id') or r.get('position_uid') or r.get('pid') or id(r)}") for r in st.executions if isinstance(r, dict)]
+                m_held += st.held; m_closed += st.closed; m_pending += len(st.pending or []); m_exec += [dict(r, position_id=f"{t.s}:{M.trade_key(r) or r.get('position_id') or r.get('position_uid') or r.get('pid') or id(r)}") for r in M.finished(st.executions, st.positions)]
             _, s_tot, s_split, s_strip = self._summary_cards[m]
             m_tot = (m_real + m_unreal) if (m_kr and m_ku) else (m_real if m_kr else float("nan"))
             m_real_disp = (m_real - vault) if (m == "coin" and M.finite(vault) and m_kr) else (m_real if m_kr else float("nan"))
@@ -413,7 +413,7 @@ class HoldingsPage(Page):
         kpi_col = QtWidgets.QVBoxLayout(); kpi_col.setSpacing(8)
         k_top = QtWidgets.QHBoxLayout(); k_top.setSpacing(12)
         pbox = QtWidgets.QVBoxLayout(); pbox.setSpacing(1)
-        pbox.addWidget(label("총 보유 평가손익 (지금 팔면 · 수수료·세금 반영)", 8.5, muted=True))
+        pbox.addWidget(label("총 보유 평가손익", 8.5, muted=True))
         self.tot_pnl = GlideLabel(20); pbox.addWidget(self.tot_pnl); k_top.addLayout(pbox, 1)
         ibox = QtWidgets.QVBoxLayout(); ibox.setSpacing(1)
         ibox.addWidget(label("총 투입금액", 8.5, muted=True))
@@ -694,7 +694,7 @@ class DailyPage(Page):
         nav.addWidget(self.prev); nav.addWidget(self.mt, 1); nav.addWidget(self.nextb); nav.addWidget(self.mode_btn); self.col.addLayout(nav)
         sc, scl = card(QtWidgets.QHBoxLayout, margins=(16, 10, 16, 10), spacing=18)
         sleft = QtWidgets.QVBoxLayout(); sleft.setSpacing(2)
-        sleft.addWidget(label("선택 기간 확정 손익 (매도 완료분 · 보유 평가손익 제외)", 8.5, muted=True))
+        sleft.addWidget(label("선택 기간 확정 손익", 8.5, muted=True))
         self.sum_total = label("월 확정 손익  0원", 17, bold=True); sleft.addWidget(self.sum_total)
         self.summary = label("", 9.2, muted=True); sleft.addWidget(self.summary)
         scl.addLayout(sleft, 5)
@@ -705,7 +705,7 @@ class DailyPage(Page):
         scl.addLayout(sright, 5)
         self.col.addWidget(sc)
         c, cl = card(margins=(10, 10, 10, 10), spacing=6); self.cal = CalendarGrid(); cl.addWidget(self.cal)
-        self.day_note = label("날짜를 클릭하면 그날 매도한 종목이 아래에 나옵니다.", 9.2, muted=True); cl.addWidget(self.day_note); self.col.addWidget(c)
+        self.day_note = label("", 9.2, muted=True); cl.addWidget(self.day_note); self.col.addWidget(c)
         self.cal.day_clicked.connect(self._on_day_click); self.cal.month_clicked.connect(self._on_month_click)
         self.sel_day = None; self.sales = {}; self.drawer = SlideDrawer(); self.col.addWidget(self.drawer)
         tc, tl = card(margins=(14, 8, 14, 8), spacing=4); self.spark_lbl = label("선택 기간 누적 실현손익 추세", 9.5, muted=True); tl.addWidget(self.spark_lbl); self.spark = Spark(90); tl.addWidget(self.spark); self.col.addWidget(tc)
@@ -759,7 +759,7 @@ class DailyPage(Page):
             self.day_note.setStyleSheet(f"color:{T.tone(v[0])};background:transparent;font-weight:bold;")
     def _close_day(self):
         self.sel_day = None; self.cal.selected = None; self.cal.update(); self.drawer.close_drawer()
-        self.day_note.setText("날짜를 클릭하면 그날 매도한 종목이 아래에 나옵니다."); self.day_note.setStyleSheet(f"color:{T.MUTED};background:transparent;")
+        self.day_note.setText(""); self.day_note.setStyleSheet(f"color:{T.MUTED};background:transparent;")
     def _day_panel(self, d_obj):
         """거래이력 of one day: what was sold, realized result and return, one line per position."""
         rows = day_sales_lines(self.sales.get(d_obj, []))
@@ -843,7 +843,7 @@ class DailyPage(Page):
         self._paint()
         if self.sel_day and self.drawer.opened: self.drawer.set_content(self._day_panel(self.sel_day))
         clear_layout(self.body)
-        self.body.addWidget(heading("요일별 수익 분포 (매수한 요일 기준)", T.STOCK))
+        self.body.addWidget(heading("매수 요일별 수익 분포", T.STOCK))
         wc, wl = card(margins=(14, 12, 14, 12), spacing=8)
         tot = [sum(b[0] for b in wk), sum(b[1] for b in wk), sum(b[2] for b in wk)]
         max_abs = max([1.0] + [abs(b[1]) for b in wk])
@@ -888,10 +888,10 @@ class SettingsPage(Page):
         row.addStretch(1); cl.addLayout(row); row2 = QtWidgets.QHBoxLayout()
         b_open_err = QtWidgets.QPushButton("실시간 오류 폴더 열기 (구글 드라이브)"); b_open_err.setStyleSheet(f"QPushButton{{background:#142820;border:1px solid {T.PROFIT};border-radius:9px;padding:8px 16px;font-weight:bold;}}QPushButton:hover{{background:#1b382d;}}"); b_open_err.clicked.connect(self.mirror_open_requested); row2.addWidget(b_open_err)
         b_res = QtWidgets.QPushButton("연구 자료 ZIP"); b_res.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:8px 16px;}}QPushButton:hover{{background:#1c222c;}}"); b_res.clicked.connect(lambda _=False: self.export_requested.emit("export_research")); row2.addWidget(b_res)
-        row2.addStretch(1); cl.addLayout(row2); self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); cl.addWidget(self.result)
+        row2.addStretch(1); cl.addLayout(row2); self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); self.result.hide(); cl.addWidget(self.result)
         mc, ml = card(margins=(18, 12, 18, 12), spacing=8); self.col.addWidget(mc)
-        ml.addWidget(label("구글 드라이브 실시간 저장 (ZIP 추출 없이 바로 분석)", 12, bold=True))
-        self.mirror_info = label("통합·코인·주식 오류 이력은 ZIP 추출 없이 지정 폴더(구글 드라이브)에 실시간 자동 반영됩니다.", 9.8, muted=True); self.mirror_info.setWordWrap(True); self.mirror_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); ml.addWidget(self.mirror_info)
+        ml.addWidget(label("구글 드라이브 실시간 저장", 12, bold=True))
+        self.mirror_info = label("", 9.8, muted=True); self.mirror_info.setWordWrap(True); self.mirror_info.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); self.mirror_info.hide(); ml.addWidget(self.mirror_info)
         mrow = QtWidgets.QHBoxLayout()
         self.mirror_chk = QtWidgets.QCheckBox("자동 저장 켜기"); self.mirror_chk.setChecked(True); self.mirror_chk.toggled.connect(self.mirror_toggle_requested); mrow.addWidget(self.mirror_chk)
         mrow.addWidget(label("원장 주기:", 9.5, muted=True))
@@ -900,9 +900,8 @@ class SettingsPage(Page):
         for txt, sig in (("저장 폴더 변경…", self.mirror_folder_requested), ("지금 갱신", self.mirror_now_requested), ("저장 폴더 열기", self.mirror_open_requested)):
             b = QtWidgets.QPushButton(txt); b.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:9px;padding:6px 14px;}}QPushButton:hover{{background:#1c222c;}}"); b.clicked.connect(sig); mrow.addWidget(b)
         mrow.addStretch(1); ml.addLayout(mrow)
-        n, nl = card(margins=(18, 12, 18, 12)); nl.addWidget(label("안전 상태", 12, bold=True)); nl.addWidget(label("PAPER(모의) 전용입니다. 실주문은 꺼져 있고 이 프로그램은 실주문을 보내지 않습니다. 증권사·거래소 API 키는 폰과 마찬가지로 이전하지 않고 다시 입력합니다.", 10, muted=True)); self.col.addWidget(n); self.col.addStretch(1)
     def set_info(self, text): self.info.setText(text)
-    def set_result(self, text): self.result.setText(text)
+    def set_result(self, text): self.result.setText(text); self.result.setVisible(bool(text))
     def set_mirror_status(self, st):
         if not isinstance(st, dict): return
         self.mirror_chk.blockSignals(True); self.mirror_chk.setChecked(bool(st.get("enabled", True))); self.mirror_chk.blockSignals(False)
@@ -911,7 +910,7 @@ class SettingsPage(Page):
         snap_txt = "아직 없음" if not st.get("last_snapshot_kst") else f"{st['last_snapshot_kst']} ({int(st.get('last_snapshot_bytes', 0)) // 1024:,} KB)"
         if st.get("last_snapshot_ok") is False and st.get("last_snapshot_error"): snap_txt += f" · 최근 실패: {st['last_snapshot_error']}"
         err_txt = f"{int(st.get('error_total', 0))}건" + (f" (최근 {st['last_error_kst']})" if st.get("last_error_kst") else "")
-        self.mirror_info.setText(f"상태: {'켜짐' if st.get('enabled') else '꺼짐'} · 폴더: {st.get('folder', '')}\n오류 이력(errors_live.jsonl): {err_txt} · 최신 원장(latest_ledger.zip): {snap_txt}")
+        self.mirror_info.setText(f"상태: {'켜짐' if st.get('enabled') else '꺼짐'} · 폴더: {st.get('folder', '')}\n오류 이력(errors_live.jsonl): {err_txt} · 최신 원장(latest_ledger.zip): {snap_txt}"); self.mirror_info.show()
     def update_data(self, d): pass
 
 
@@ -1098,7 +1097,7 @@ class OperationPage(Page):
     """계좌 설정: per strategy / time frame seed (원) and max positions (renderOperation, saveOperationAll)."""
     save_requested = QtCore.Signal(dict)
     FRAMES = ["5m", "30m", "60m", "day"]; FR_KO = {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉"}
-    ROWS = {"stock": [("ma", "MA"), ("trend", "마켓트렌드"), ("close", "종가베팅"), ("gmo", "수급매매")], "coin": [("ma", "MA")]}
+    ROWS = {"stock": [("ma", "MA"), ("trend", "마켓트렌드"), ("close", "종가베팅"), ("gmo", "수급매매"), ("news", "뉴스매매")], "coin": [("unified", "유니파이드 전략 · 현물 + 선물")]}
     def __init__(self):
         super().__init__(); self.settings = {}; self.edits = {}; self.body = QtWidgets.QVBoxLayout(); self.col.addLayout(self.body); self.col.addStretch(1); self._loaded = False; self.bridge = None; self._wait_shown = False
     def reload_settings(self):
@@ -1118,40 +1117,56 @@ class OperationPage(Page):
         self._loaded = True; self.settings = s; self._build()
     def _build(self):
         clear_layout(self.body)
-        self.edits = {}
+        self.edits = {}; self.cash_boxes = {}
         info_c, info_l = card(QtWidgets.QHBoxLayout, margins=(14, 10, 14, 10), spacing=10)
-        b1 = label("복리 운용: 수급매매 · 종가베팅 · 통합전략(코인)", 9.5, color=T.PROFIT, bold=True)
+        b1 = label("복리 운용: 수급매매 · 종가베팅 · 유니파이드 전략(코인)", 9.5, color=T.PROFIT, bold=True)
         b1.setStyleSheet("color:#2ee6a8;background:#0e241d;border:1px solid #1d4d3c;border-radius:8px;padding:4px 10px;")
-        b2 = label("고정 시드: 주식 MA · 마켓트렌드", 9.5, color="#9ab3d4", bold=True)
+        b2 = label("고정 시드: 주식 MA · 마켓트렌드 · 뉴스매매", 9.5, color="#9ab3d4", bold=True)
         b2.setStyleSheet("color:#9ab3d4;background:#131d2d;border:1px solid #263854;border-radius:8px;padding:4px 10px;")
         info_l.addWidget(b1); info_l.addWidget(b2); info_l.addStretch(1)
         rb = QtWidgets.QPushButton("새로고침"); rb.setCursor(QtCore.Qt.PointingHandCursor); rb.clicked.connect(self.reload_settings)
         rb.setStyleSheet(f"QPushButton{{background:{T.SURFACE_HIGH};border:1px solid {T.LINE};border-radius:8px;padding:4px 12px;}}QPushButton:hover{{border-color:{T.PROFIT};}}")
         info_l.addWidget(rb); self.body.addWidget(info_c)
-        for m, mt in (("stock", "주식"), ("coin", "코인 · 업비트")):
+        for m, mt in (("stock", "주식"), ("coin", "코인 · 업비트 현물 + 바이비트 선물")):
             self.body.addWidget(heading(mt + " 계좌", T.STOCK if m == "stock" else T.COIN)); c, cl = card(margins=(14, 10, 14, 10)); g = QtWidgets.QGridLayout(); g.setHorizontalSpacing(10); g.setVerticalSpacing(6); cl.addLayout(g)
-            for j, h in enumerate(("전략 / 시간봉", "시드 (원)", "최대 보유 (건)")): g.addWidget(label(h, 9.5, muted=True), 0, j)
+            for j, h in enumerate(("전략" if edition.LIVE else "전략 / 시간봉", "시드 (원)", "최대 보유 (건)", *(("계좌 현금",) if edition.LIVE else ()))): g.addWidget(label(h, 9.5, muted=True), 0, j)
             r = 1
             for sid, title in self.ROWS[m]:
                 node = (self.settings.get(m) or {}).get(sid)
                 if not isinstance(node, dict): continue
-                if "frames" in node: items = [(f"{title} · {self.FR_KO[f]}", ("frames", f), node["frames"][f]) for f in self.FRAMES if isinstance(node["frames"].get(f), dict)]
+                if "frames" in node: items = [(f"{title} · {self.FR_KO[f]}", ("frames", f), node["frames"][f]) for f in self.FRAMES if isinstance(node["frames"].get(f), dict) and (sid, f) != ("trend", "5m")]      # 마켓트렌드 5분 buys nothing any more
                 else: items = [(title, None, node)]
+                first = r
                 for text, sub, vals in items:
                     g.addWidget(label(text, 10.5, bold=True), r, 0); es = []
                     for j, key in enumerate(("seed", "max_positions")):
+                        if sid == "unified" and j:                         # the slots belong to the rules of this strategy
+                            g.addWidget(label("현물 8 · 선물 6 (고정)", 10, muted=True), r, 2, QtCore.Qt.AlignRight); continue
                         e = QtWidgets.QLineEdit(str(vals.get(key, ""))); e.setAlignment(QtCore.Qt.AlignRight); e.setValidator(QtGui.QIntValidator(0, 2_000_000_000)); e.setFixedWidth(160); g.addWidget(e, r, 1 + j); es.append(e)
                     self.edits[(m, sid, sub[1] if sub else None)] = es; r += 1
-            g.setColumnStretch(0, 1); self.body.addWidget(c)
+                if edition.LIVE and items: g.addWidget(self._all_cash(m, sid, title, node), first, 3, r - first, 1, QtCore.Qt.AlignVCenter)
+            g.setColumnStretch(0, 1)
+            self.body.addWidget(c)
         row = QtWidgets.QHBoxLayout(); b = QtWidgets.QPushButton("계좌 설정 저장"); b.setCursor(QtCore.Qt.PointingHandCursor); b.setStyleSheet(f"QPushButton{{background:#1a3d33;border:1px solid {T.PROFIT};border-radius:9px;padding:9px 22px;font-weight:bold;}}QPushButton:hover{{background:#21503f;}}"); b.clicked.connect(self._save); row.addStretch(1); row.addWidget(b); self.body.addLayout(row)
         self.result = label("", 10, color=T.WAIT); self.result.setWordWrap(True); self.body.addWidget(self.result)
+    def _all_cash(self, m, sid, title, node):
+        """실전 (owner 2027-01-02): the strategy uses all the cash in the account; its typed seed is kept and counts again when the mark is taken off."""
+        b = QtWidgets.QCheckBox("계좌 내 모든 시드 활용"); b.setCursor(QtCore.Qt.PointingHandCursor); b.setAccessibleName(f"{title} 계좌 내 모든 시드 활용"); b.setToolTip("이 계좌의 현금 전부로 매매합니다. 원래 갖고 계신 종목은 팔지도, 더 사지도 않습니다."); b.setChecked(node.get("all_cash") is True); self.cash_boxes[(m, sid)] = b
+        def show(on):
+            for (mm, ss, _), es in self.edits.items():
+                if (mm, ss) == (m, sid): es[0].setEnabled(not on); es[0].setStyleSheet("color:#46536a;" if on else "")      # kept, not used while the box is on
+        def changed(on): show(on); self.result.setText("아래 '계좌 설정 저장'을 눌러야 적용됩니다.")
+        show(b.isChecked()); b.toggled.connect(changed); return b
     def _save(self):
         import copy
         s = copy.deepcopy(self.settings)
+        for (m, sid), b in self.cash_boxes.items():
+            node = s.setdefault(m, {}).setdefault(sid, {}); node.pop("all_cash", None)
+            if b.isChecked(): node["all_cash"] = True
         try:
-            for (m, sid, fr), (se, mp) in self.edits.items():
+            for (m, sid, fr), es in self.edits.items():
                 node = s.setdefault(m, {}).setdefault(sid, {}); tgt = node.setdefault("frames", {}).setdefault(fr, {}) if fr else node
-                tgt["seed"], tgt["max_positions"] = int(se.text().replace(",", "").strip()), int(mp.text().replace(",", "").strip())
+                for key, e in zip(("seed", "max_positions"), es): tgt[key] = int(e.text().replace(",", "").strip())
         except ValueError: self.result.setText("시드와 최대 보유에는 정수를 입력하세요."); return
         self.save_requested.emit(s)
     def show_result(self, res, settings):
@@ -1183,32 +1198,30 @@ class AnalysisPage(Page):
         for m in ("stock", "coin"):
             if self.scope not in ("all", m): continue
             for s, title in M.dashboard_list(m):
-                ts = A.trades(M.calc_stats(rec, m, s).executions); per.append((("주식 " if m == "stock" else "코인 ") + title, ts)); allt += ts
+                st = M.calc_stats(rec, m, s); ts = A.trades(M.finished(st.executions, st.positions)); per.append((("주식 " if m == "stock" else "코인 ") + title, ts)); allt += ts
         sig = (self.scope, sum(len(t) for _, t in per), round(sum(t.pnl for t in allt)))
         if sig == self._sig: return
         self._sig = sig
         clear_layout(self.body)
         tot = A.analyse(allt); sum_all = sum(t.pnl for t in allt); c, cl = card(margins=(14, 8, 14, 8))
         cl.addWidget(label("끝난 거래 없음" if not tot.trades else f"끝난 거래 {tot.trades}건 · 승률 {tot.win_rate:.0f}% · 손익 {M.signed_won(sum_all)}", 12.5, bold=True))
-        note = label("아래 금액은 \"그 변경이 과거에 있었다면 같은 거래의 손익이 얼마 달라졌나\"입니다. 같은 자료에서 찾은 규칙이라 앞으로의 성과를 보장하지 않습니다.", 9, muted=True); note.setWordWrap(True); cl.addWidget(note); self.body.addWidget(c)
+        self.body.addWidget(c)
         for name, ts in per:
             c, cl = card(margins=(12, 7, 12, 7), spacing=3); w = sum(t.win() for t in ts); sm = sum(t.pnl for t in ts)
             cl.addWidget(label(f"{name} · " + ("거래 없음" if not ts else f"{len(ts)}건 · 승률 {w * 100.0 / len(ts):.0f}% · 손익 {M.signed_won(sm)}"), 11, bold=True)); sg = A.suggestions(ts)
-            if not sg: cl.addWidget(label(f"거래가 {A.MIN_N * 2}건 미만이라 세팅 변경을 제안할 수 없음" if len(ts) < A.MIN_N * 2 else "세팅을 바꿀 만큼 뚜렷하고 일관된 근거가 없음", 10, muted=True))
+            if not sg: cl.addWidget(label("제안 없음", 10, muted=True))
             for g in sg:
-                if g.kind == "FRAME": what, how = self.TF.get(g.bucket, g.bucket) + " 매수 정지", "‘전략 운영’에서 이 시간봉 정지"
-                elif g.kind == "HOUR": what, how = g.bucket + " 신규매수 제한", "앱에 시간대 제한 기능이 아직 없음(만들어야 함)"
-                elif g.kind == "WEEKDAY": what, how = g.bucket + "요일 신규매수 제한", "앱에 요일 제한 기능이 아직 없음(만들어야 함)"
-                elif g.kind == "SCORE": what, how = f"매수 시점 시장점수 {g.bucket} 구간 신규매수 제한", "앱에 시장점수 구간 제한 기능이 아직 없음(만들어야 함) · 점수는 매수 순간의 값입니다"
-                elif g.kind == "BTC": what, how = g.bucket + " 코인 신규매수 제한", "앱에 BTC 연동 제한 기능이 아직 없음(만들어야 함)"
-                else: what, how = f"손절을 {g.bucket}에 설정", "상한 추정: 중간에 -3%를 찍고 이익으로 끝난 거래는 체결 기록에 없어 실제 효과는 더 작을 수 있음"
+                if g.kind == "FRAME": what = self.TF.get(g.bucket, g.bucket) + " 매수 정지"
+                elif g.kind == "HOUR": what = g.bucket + " 신규매수 제한"
+                elif g.kind == "WEEKDAY": what = g.bucket + "요일 신규매수 제한"
+                elif g.kind == "SCORE": what = f"매수 시점 시장점수 {g.bucket} 구간 신규매수 제한"
+                elif g.kind == "BTC": what = g.bucket + " 코인 신규매수 제한"
+                else: what = f"손절을 {g.bucket}에 설정"
                 ln = label(f"▶ {what}  →  과거 손익 {M.signed_won(g.gain)}", 11, bold=True, color=T.PROFIT if g.consistent or g.kind == "STOP" else T.TEXT); cl.addWidget(ln)
-                why = ("-3% 이하로 끝난 " if g.kind == "STOP" else "해당 ") + f"{g.n}건 합계 {M.signed_won(g.pnl_of_those)}" + ("" if g.kind == "STOP" else f" (승률 {g.win_rate:.0f}%)" + (" · 전반·후반 모두 손실" if g.consistent else " · 전반·후반 중 한쪽은 손실 아님(참고만)"))
-                dl = label(why + "\n" + how, 9.5, muted=True); dl.setWordWrap(True); cl.addWidget(dl)
+                why = ("-3% 이하로 끝난 " if g.kind == "STOP" else "해당 ") + f"{g.n}건 합계 {M.signed_won(g.pnl_of_those)}" + ("" if g.kind == "STOP" else f" (승률 {g.win_rate:.0f}%)" + (" · 전반·후반 모두 손실" if g.consistent else ""))
+                dl = label(why, 9.5, muted=True); dl.setWordWrap(True); cl.addWidget(dl)
             self.body.addWidget(c)
         def tbl(title, buckets):
             self.body.addWidget(heading(title, T.MUTED)); rows = [(b.label, f"{b.n}건", f"{b.win_rate():.0f}%" if b.n else "—", f"{b.avg_pct():+.2f}%" if b.pct_n else "—", f"{b.big_losses}건") for b in buckets.values()]
             self.body.addWidget(table(["구분", "거래", "승률", "평균 수익률", "-3% 이하 손실"], rows, ["l", "r", "r", "r", "r"]))
-        tbl("근거 · 매수 시간대별 (한국시간)", tot.by_hour); tbl("근거 · 시간봉별", tot.by_frame); tbl("근거 · 매수 시점 시장점수 구간별 (매수 순간의 점수 기준)", tot.by_buy_score); tbl("근거 · BTC 연동별 (코인)", tot.by_btc)
-        cover = f"시장점수 기록: 매수 시점 {tot.with_buy_score}/{tot.trades}건 · 매도 시점 {tot.with_sell_score}건" + ("" if not M.finite(tot.avg_sell_minus_buy) else f" · 매수→매도 평균 점수 변화 {tot.avg_sell_minus_buy:+.1f}") + " · 기록이 없는 거래(점수 기록 1시간 이상 공백·장외)는 이 표에서 빠집니다. BTC 연동은 0.10.0 이후 기록된 코인만 들어갑니다."
-        cv = label(cover, 9, muted=True); cv.setWordWrap(True); self.body.addWidget(cv)
+        tbl("근거 · 매수 시간대별", tot.by_hour); None if edition.LIVE else tbl("근거 · 시간봉별", tot.by_frame); tbl("근거 · 매수 시점 시장점수 구간별", tot.by_buy_score); tbl("근거 · BTC 연동별", tot.by_btc)

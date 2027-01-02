@@ -1,4 +1,4 @@
-"""0.4.2 (owner 2027-01-01, AG directive #137): the runtime of 통합전략 (UNIFIED, coin, PAPER only: it reads public Upbit / Bybit prices and sends no order anywhere).
+"""0.4.2 (owner 2027-01-01, AG directive #137): the runtime of 유니파이드 전략 (UNIFIED, coin, PAPER only: it reads public Upbit / Bybit prices and sends no order anywhere).
 
 ONE low-priority daemon thread, ONE writer of `coin/unified/unified_paper.sqlite3`:
  * 180 s after 00:00 UTC (09:03 KST): every closed day not processed yet (unified_book_v042.run_day). A day missed while the program was off gets its exits only; a market entry needs a scan within 2 hours of the open;
@@ -339,7 +339,7 @@ def run_daily(ledger, src, now_ts, paused=False):
             r = UA.evaluate_macro_regime(spot[BTC], today - 1)
             if r is None:
                 raise FetchError("regime not computable")
-            st = B.new_state(r["target_long_weight"])
+            st = B.new_state(r["target_long_weight"], ledger.seed(B.SEED))
         for dk in range(first, today):
             newest = dk == today - 1
             k = {m: [r for r in rows if r[0] <= dk] for m, rows in spot.items()}
@@ -407,6 +407,44 @@ def refresh_marks(ledger, src, now_ts):
     marks = {k: v for k, v in marks.items() if v}
     ledger.update_marks(marks, now_ts)
     return len(marks)
+
+
+def _least(st):
+    """The lowest seed the book can take now: what is invested cannot be taken back."""
+    return int(st.get("seed", B.SEED) - sum(max(0.0, a["cash"]) for a in st["accounts"].values())) + 1
+
+
+def least_seed(root):
+    if not LG.path_for(root).exists():
+        return 0
+    ledger = LG.Ledger(root)
+    try:
+        st = ledger.load_state()
+        return 0 if st is None else _least(st)
+    finally:
+        ledger.close()
+
+
+def set_seed(root, won, whole=False):
+    """계좌 설정 → the book (0.4.4). Returns the seed and how much idle cash moved. `whole`: `won` is all the money the two accounts should work with now (idle cash + what was paid for the holdings), not the seed."""
+    if int(won) == B.SEED and not whole and not LG.path_for(root).exists():
+        return {"seed": B.SEED, "moved": 0}
+    ledger = LG.Ledger(root)
+    try:
+        with LOCK:
+            st = ledger.load_state()
+            if st is None:
+                return {"seed": ledger.seed(B.SEED, won), "moved": 0}
+            moved = 0.0
+            if whole:
+                now = sum(a["cash"] for a in st["accounts"].values()) + sum(p["size"] for p in st["positions"]) + sum(t["net"] for t in st["in_transit"])
+                won = max(_least(st), round(st.get("seed", B.SEED) + won - now))
+            if int(st.get("seed", B.SEED)) != int(won):
+                moved = B.change_seed(st, int(won))
+                ledger.apply(st, [])
+        return {"seed": int(won), "moved": round(moved)}
+    finally:
+        ledger.close()
 
 
 def manual_sell(root, position_id, bid_of, now=None, src=None):

@@ -174,9 +174,9 @@ class JavaWiring(unittest.TestCase):
         self.assertIn('if(withActions&&(!virtualShort||"swap".equals(sourceStrategy)||"panic".equals(sourceStrategy))){', s)   # 1.8.0: swap / panic can be sold by hand, the virtual shorts cannot
         self.assertIn('usdt(entry)+" USDT"', s)
 
-    def test_hub_hook_is_in_the_runtime(self):
+    def test_the_runtime_no_longer_collects_or_shows_them(self):      # 0.4.4 (owner 2027-01-02)
         rt = (Path(__file__).resolve().parents[1] / "app/src/main/python/android_runtime_v078.py").read_text("utf8")
-        self.assertIn("short_hub_v115", rt)
+        self.assertNotIn("import short_hub_v115", rt); self.assertNotIn("import short_shadow_v108", rt)
 
 
 if __name__ == "__main__":

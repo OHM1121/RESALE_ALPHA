@@ -1036,3 +1036,10 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **새 지시와 충돌하는 부분:** AG 20270101_140: a closed 5-minute candle of the contract at entry x 1.60 or more buys the short back at once; the daily rules stay. Dollar coins (USDGO, USD1, PYUSD, USDG, RLUSD, USDS) leave the traded list.
 - **예상 결함:** the line is judged on closed 5-minute candles, so a faster spike is booked at the worse of the line and the candle open, which can still be better than a real fill; AG's nine-year figures UNVERIFIED by CC.
 - **Decision:** explicit owner order; PAPER only (R28).
+
+## 2027-01-02: 실전 0.0.1 trades coins only; stocks stay in the paper program (issue -33, 0.4.4)
+- **기존 기준 설정일:** 2026-11 (PAPER only, R28).
+- **기존 기준:** one program, paper fills only.
+- **새 지시와 충돌하는 부분:** owner 2027-01-02: a second program (실전, same source) makes the coin strategy's fills on the real Upbit and Bybit accounts. Its stock half (Kiwoom connection and buying) is built in but switched off (`edition.LIVE_STOCK`); stocks are tested on in the paper program.
+- **예상 결함:** tested against fake exchanges only; a real order was never sent. Spot sales need the program running (Upbit's public API has no stop order).
+- **Decision:** explicit owner order. The owner's own holdings are never sold or added to. No ledger of the paper program is touched.

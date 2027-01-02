@@ -2061,6 +2061,19 @@ def _serialize_hub_v104(payload,for_ui=False):
 
 
 def hub_records_ui_v104():
+    """The screen records. 0.4.4: Korean stock / coin names are put on the FINISHED tree, after every later ledger was attached (display only)."""
+    raw=_hub_records_ui_tree_v104()
+    try:
+        import display_names_v170 as _dn
+        runtime=getattr(_core,'_RUNTIME',None)
+        root=getattr(runtime,'root',None)
+        if root is None:return raw
+        return _dn.finish(raw,root,getattr(getattr(runtime,'stock_runner',None),'api',None))
+    except Exception:
+        return raw
+
+
+def _hub_records_ui_tree_v104():
     runtime=getattr(_core,'_RUNTIME',None)
     if runtime is None or not getattr(runtime,'started',False):
         return '{}'
@@ -2106,11 +2119,12 @@ def hub_records_ui_v104():
                     _mau_err._write(root, {'at': int(__import__('time').time()), 'error': 'START_FAILED ' + type(_mau_exc).__name__})
                 except Exception:
                     pass
-            import swap_v133 as _swap
-            _swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
+            import swap_v133 as _swap, os as _os_lv
+            _wind_down=_os_lv.environ.get('ARTITRADE_EDITION')!='LIVE'   # 실전 never held 스와핑 / 마켓패닉: nothing to sell, nothing to record
+            if _wind_down:_swap.start(root)   # 1.3.3: the 스와핑 strategy (paper): one daily scan thread, own ledger coin/swap/swap_paper.sqlite3
             try:
                 import swap_filler_v168 as _sfill
-                _sfill.start(root)   # 1.6.8: the idle-seed filler (채움) of the 스와핑 account: its own thread, the same account
+                if _wind_down:_sfill.start(root)   # 1.6.8: the idle-seed filler (채움) of the 스와핑 account: its own thread, the same account
             except Exception as _sf_exc:
                 try:
                     import swap_filler_v168 as _sf_err
@@ -2124,7 +2138,7 @@ def hub_records_ui_v104():
         except Exception:
             pass
     try:
-        # 0.4.2 (owner 2027-01-01): 통합전략 (paper, coin): one thread, own ledger coin/unified/unified_paper.sqlite3, in its own guarded block
+        # 0.4.2 (owner 2027-01-01): 유니파이드 전략 (paper, coin): one thread, own ledger coin/unified/unified_paper.sqlite3, in its own guarded block
         import os as _os_un
         if root is not None and _os_un.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
             import unified_v042 as _unified
@@ -2138,7 +2152,7 @@ def hub_records_ui_v104():
     try:
         # 1.5.9 (owner 2026-12-12): 마켓패닉 (paper, coin) takes the place of the coin MarketTrend entries: one daily scan thread, own ledger coin/panic/panic_paper.sqlite3, in ITS OWN guarded block
         import os as _os_mp
-        if root is not None and _os_mp.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
+        if root is not None and _os_mp.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1' and _os_mp.environ.get('ARTITRADE_EDITION')!='LIVE':
             import market_panic_v159 as _mpanic
             _mpanic.start(root)
             try:
@@ -2161,18 +2175,7 @@ def hub_records_ui_v104():
             _mp_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_mp_exc).__name__+': '+str(_mp_exc)[:120])
         except Exception:
             pass
-    try:
-        # 1.5.9 (owner 2026-12-12): RECORD-ONLY log of what participants see around a market low (order-book depth, taker flow, funding, open interest, long/short ratio, Fear & Greed, breadth); own thread, own file coin/bottom/bottom_record.sqlite3, read by no trading decision
-        import os as _os_bt
-        if root is not None and _os_bt.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':
-            import bottom_record_v159 as _bottom
-            _bottom.start(root)
-    except Exception as _bt_exc:
-        try:
-            import bottom_record_v159 as _bt_err
-            _bt_err._status(root,ok=False,alive=False,error='START_FAILED '+type(_bt_exc).__name__+': '+str(_bt_exc)[:120])
-        except Exception:
-            pass
+    # 0.4.4 (owner 2027-01-02): the record-only log around market lows (bottom_record_v159: Bybit / Upbit depth, funding, long-short ratio; read by no trading decision) is not collected any more; its old file stays
     try:
         # 0.9.5 (#218): header check of every SQLite file at most every 2 minutes (100 bytes per file), repaired in place
         import sqlite_header_guard_v095 as _hg
@@ -2190,8 +2193,7 @@ def hub_records_ui_v104():
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_rdg.start(root)   # 1.0.4: gate-holder stacks, per-thread CPU, heap census -> stock/runtime_diag_v104.jsonl
         import trade_score_v104 as _tsc
         if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_tsc.flush(root)   # 1.0.4: stored once per 30 s, old holding cohort discarded once
-        import short_shadow_v108 as _sshadow
-        if root is not None and _os.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_sshadow.start(root)   # 1.0.8: virtual short of the coin reference / MA entries on the Bybit top-50 (paper, public data, own thread and files)
+        # 0.4.4 (owner 2027-01-02 "연구용으로 만든 매매 … 이제 데이터 축적 안해도 돼"): the virtual shorts 기준봉(S) / MA(S) (short_shadow_v108) are not started any more; their old files stay as they are
     except Exception:
         pass
     try:
@@ -2412,19 +2414,13 @@ def _hub_records_v078(self,for_ui=False):
                     out.setdefault('coin',{}).setdefault('ma',{})['ledger']=_coin_full(self.coin_runner.ma_ledger)
             except Exception as exc:
                 self._err('coin_ma_history_v078',exc)
-        # 1.1.5 (#239): the ledgers of the virtual-short strategies 기준봉(S) / MA(S) as hub records (own read-only connection, no lock of any trading code)
-        try:
-            import short_hub_v115 as _shub
-            _shub.add_to_hub(out,self.root)
-        except Exception as exc:
-            self._err('short_hub_v115',exc)
         # 1.3.3: the ledger of the 스와핑 strategy as a hub record (own read-only connection)
         try:
             import swap_hub_v133 as _swhub
             _swhub.add_to_hub(out,self.root)
         except Exception as exc:
             self._err('swap_hub_v133',exc)
-        # 0.4.2: the ledger of 통합전략 (coin) as a hub record (own read-only connection)
+        # 0.4.2: the ledger of 유니파이드 전략 (coin) as a hub record (own read-only connection)
         try:
             import unified_hub_v042 as _unhub
             _unhub.add_to_hub(out,self.root)
@@ -3418,9 +3414,9 @@ except Exception as _srg_exc:
 try:
     import os as _os_v106
     import gmo_ladder_repair_v105 as _gmo_ladder_repair_v105
-    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_gmo_ladder_repair_v105.start()
+    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1' and _os_v106.environ.get('ARTITRADE_EDITION')!='LIVE':_gmo_ladder_repair_v105.start()
     import gmo_ledger_fix_v146 as _gmo_ledger_fix_v146      # 1.4.7 (owner 12-08): HD건설기계 position set to 4 shares, once
-    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1':_gmo_ledger_fix_v146.start()
+    if _os_v106.environ.get('ARTITRADE_DISABLE_BREADCRUMB')!='1' and _os_v106.environ.get('ARTITRADE_EDITION')!='LIVE':_gmo_ledger_fix_v146.start()
 except Exception as _glr_exc:
     try:
         _core.__dict__.setdefault('_v106_ladder_repair_error',repr(_glr_exc)[:200])
@@ -3454,6 +3450,7 @@ stop = _core.stop
 snapshot = _core.snapshot
 hub_records = _core.hub_records
 hub_records_ui = hub_records_ui_v104
+
 # This APK has ONLY real-quote simulated fills and shadow/PAPER research.
 # Its original LIVE switch is a broker-order adapter, never the user-facing
 # "실거래" simulated-wallet label. A future real-account APK is separate.
@@ -3626,3 +3623,12 @@ import gmo_immediate_buy_v145 as _gmo_immediate_buy_v145
 def gmo_immediate_buy_v145(request):
     """Android service entry: JSON {"code": "006140"} -> JSON {"ok","reason","message",...}."""
     return _gmo_immediate_buy_v145.request(request)
+# 0.0.1 실전 (owner 2027-01-02): real orders need no proof of a paper fill. Last, so that it replaces what the modules above installed; the paper program skips it.
+try:
+    import real_fill_v0440 as _real_fill_v0440
+    _real_fill_v0440.install()
+except Exception as _real_fill_exc:
+    try:
+        _core.__dict__.setdefault('_v0440_real_fill_error',repr(_real_fill_exc)[:200])
+    except Exception:
+        pass

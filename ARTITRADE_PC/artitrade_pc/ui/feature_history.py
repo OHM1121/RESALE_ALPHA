@@ -11,7 +11,7 @@ from .history_widgets import PagerBar, TablePrefs, SortableTable, table_options_
 from .history_cards import trade_group_card, pending_card, holding_extra, small_button, accent_of
 
 NAV_PREF = "artitrade_ui_navigation_v1"
-FILTERS = {"stock": ["current", "all", "5m", "30m", "60m", "day", "gmo", "close"], "coin": ["current", "all", "5m", "30m", "60m", "day"]}
+FILTERS = H.FILTERS
 LIST_COLUMNS = ("name", "strategy", "side", "when", "buy", "current", "price", "qty", "pnl", "reason", "score", "status")
 KIND_TITLE = {"positions": "보유 종목", "pending": "매수 대기", "executions": "체결 이력"}
 
@@ -55,8 +55,8 @@ class _Base(Page):
 class HistoryListPage(_Base):
     """renderList for one kind. Controls: market, strategy, list filter (목록 ▾), 정렬·필터, (과거 MA), (정책이력)."""
     def __init__(self, win, store, buckets, kind):
-        super().__init__(win, store, buckets); self.kind = kind; self.strategy = "swap"; self.show_legacy_ma = False; prefs = guard.Prefs(NAV_PREF); self.filters = {"stock": prefs.get("stock_filter_v2", "current"), "coin": prefs.get("coin_filter_v2", "current")}
-        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda _=False: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
+        super().__init__(win, store, buckets); self.kind = kind; self.strategy = "unified"; self.show_legacy_ma = False; prefs = guard.Prefs(NAV_PREF); self.filters = {"stock": prefs.get("stock_filter_v2", "current"), "coin": prefs.get("coin_filter_v2", "current")}
+        self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인", "주식"]); self.scombo = QtWidgets.QComboBox(); self.filter_btn = small_button("", lambda _=False: None); self.title = label("", 13, bold=True); self.arrange = small_button("정렬·필터", self.open_options)
         self.legacy_btn = small_button("과거 MA", self.toggle_legacy); self.policy_btn = small_button("정책이력", lambda _=False: win.open_policy_all(self.market)); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset)
         for w in (self.mcombo, self.scombo, self.filter_btn): self.control_row.addWidget(w)
         self.control_row.addWidget(self.title, 1)
@@ -165,7 +165,7 @@ def H_ledger(data, market, strategy): return M.ledger((data or {}).get("records"
 class PolicyPage(_Base):
     """renderPolicyHistory: every REAL fill with its reason, time, evidence and post-sale facts; scoped to one holding's market / strategy / symbol (exact match), or all of a market."""
     def __init__(self, win, store, buckets):
-        super().__init__(win, store, buckets); self.target = ("", "", ""); self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인 · 업비트", "주식"]); self.title = label("", 13, bold=True); self.prefs_btn = small_button("열 · 필터", self.open_options); self.all_btn = small_button("전체", self.clear_target)
+        super().__init__(win, store, buckets); self.target = ("", "", ""); self.mcombo = QtWidgets.QComboBox(); self.mcombo.addItems(["코인", "주식"]); self.title = label("", 13, bold=True); self.prefs_btn = small_button("열 · 필터", self.open_options); self.all_btn = small_button("전체", self.clear_target)
         self.control_row.addWidget(self.title, 1); self.control_row.addWidget(self.mcombo); self.control_row.addWidget(self.prefs_btn); self.control_row.addWidget(self.all_btn); self.pager = PagerBar(); self.pager.changed.connect(self.set_offset); self.table = None
         self.mcombo.currentIndexChanged.connect(self._market_changed); self.query = TablePrefs.query(self.table_id(), *H.POLICY_COLUMNS)
     def scoped(self): return bool(self.target[2]) and self.market == self.target[0]
@@ -207,9 +207,9 @@ class _Store(EvidenceStore, QtCore.QObject):
 def install(win):
     store = _Store(report=lambda stage, err: None); buckets = Buckets()
     trades = HistoryListPage(win, store, buckets, "executions"); win.replace_page("trades", trades)
-    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "분석 · 리서치", show_in_nav=False)
-    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "분석 · 리서치", show_in_nav=False)
-    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "분석 · 리서치")
+    positions = win.add_page("history_positions", "보유 종목 · 상세", HistoryListPage(win, store, buckets, "positions"), "분석 · 기록", show_in_nav=False)
+    pending = win.add_page("history_pending", "매수 대기 · 상세", HistoryListPage(win, store, buckets, "pending"), "분석 · 기록", show_in_nav=False)
+    policy = win.add_page("policy", "정책이력", PolicyPage(win, store, buckets), "분석 · 기록")
     def open_policy_for_position(position, market, source):
         selected = H.policy_symbol(position.get("code") or position.get("market") or "")
         if not selected:

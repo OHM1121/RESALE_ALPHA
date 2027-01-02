@@ -1,0 +1,44 @@
+name: artitrade-live-exe
+# 실전 edition of the same PC program (artitrade_pc/edition.py). The paper exe is built by artitrade-pc-exe.yml.
+on:
+  push:
+    branches: [claude/exe-m0-spike]
+    paths: ['ARTITRADE_PC/artitrade_pc/live/**', 'ARTITRADE_PC/artitrade_pc/edition.py', '.github/workflows/artitrade-live-exe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults: {run: {shell: pwsh, working-directory: ARTITRADE_PC}}
+    env: {ARTITRADE_DISABLE_BREADCRUMB: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install requests==2.32.5 websockets==15.0.1 holidays certifi PySide6-Essentials pyinstaller
+      - name: Tests of the real-order part (fake exchange, no keys, no network)
+        run: python -X utf8 -m unittest -v tests.test_live_edition tests.test_live_rest tests.test_live_wire tests.test_live_link tests.test_live_gaps tests.test_live_money tests.test_live_storm tests.test_live_storm_coin
+      - run: python pcbuild/prepare.py
+      - run: python -m PyInstaller --noconfirm --distpath dist --workpath build_out ARTITRADE.spec
+        env: {ARTITRADE_EDITION: LIVE}
+      - name: The frozen exe must know it is the 실전 edition, start its engine and draw the usual screen (no keys here, so no order is possible)
+        run: |
+          $env:ARTITRADE_PC_HOME = "$PWD\selftest_home"
+          $p = Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru; Get-Content selftest.json
+          $r = Get-Content selftest.json -Raw | ConvertFrom-Json; if ($p.ExitCode -ne 0 -or $r.version -ne "0.0.1") { throw "selftest" }
+          if (-not (Test-Path selftest_home\live_orders.sqlite3)) { throw "the real-order part did not start" }
+          $env:ARTITRADE_PC_HOME = "$PWD\shot_home"; python tests/demo_records.py demo.json
+          Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_home.png","--page","home" -Wait; if (-not (Test-Path shot_home.png)) { throw "no screen" }
+      - uses: actions/cache@v4
+        with: {path: ARTITRADE_PC/sign, key: artitrade-pc-signer-v1}
+      - name: Sign with the certificate of the paper program (when the cache has it) and package
+        run: |
+          $n = "ARTITRADE_LIVE_0.0.1"
+          if (Test-Path sign\artitrade_pc_sign.pfx) {
+            $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+            & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE_LIVE.exe }
+          New-Item out -ItemType Directory -Force | Out-Null; Copy-Item dist\ARTITRADE_LIVE.exe "out\$n.exe"
+          (Get-FileHash "out\$n.exe" -Algorithm SHA256).Hash.ToLower() + "  $n.exe" | Set-Content "out\$n.exe.sha256"
+      - uses: actions/upload-artifact@v4
+        with: {name: ARTITRADE_LIVE_0.0.1, path: ARTITRADE_PC/out/*}

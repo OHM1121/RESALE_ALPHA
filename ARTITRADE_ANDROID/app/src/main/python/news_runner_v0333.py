@@ -431,7 +431,7 @@ def run_once(bridge, runner, feeder, now, mono):
 
 def _loop(runner, root):
     import news_execution_bridge as nb
-    bridge = nb.NewsBridge(nb.db_path(root))
+    bridge = _STATE["bridge"] = nb.NewsBridge(nb.db_path(root))
 
     def post(api_id, path, body, cont_yn="N", next_key=""):
         current = getattr(runner, "api", None)

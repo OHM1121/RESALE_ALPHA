@@ -1,6 +1,7 @@
 """Display model: port of UnifiedVisualActivity.ledger()/calculateStats()/dashboardList()/swapVault() for the PC screens.
 Input is the engine's hub_records_ui() tree (`local_records` on the phone). Missing / unreadable source stays NaN, never a fake 0 (same rule as the phone)."""
 import math, re
+from . import edition
 from dataclasses import dataclass, field
 
 NAN = float("nan")
@@ -18,23 +19,24 @@ def num(o, *keys):
 
 # strategyTable / dashboardList of the phone (discarded strategies and the coin shorts never appear)
 STOCK_STRATEGIES = [("at", "기준봉"), ("ma", "MA"), ("close", "종가베팅"), ("gmo", "수급매매"), ("trend", "마켓트렌드")]
-# 0.4.2 (owner 2027-01-01): 통합전략 took over the coin side; the three older ones only sell what they still hold (strategy_pause_v0730.WIND_DOWN)
+# 0.4.2 (owner 2027-01-01): 유니파이드 전략 took over the coin side; the three older ones only sell what they still hold (strategy_pause_v0730.WIND_DOWN)
 WIND_DOWN = {("coin", "swap"), ("coin", "panic"), ("coin", "ma")}
 def with_badge(m, s, title): return f"{title} · 청산 전용" if (m, s) in WIND_DOWN else title
-COIN_STRATEGIES = [("unified", "통합전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
+COIN_STRATEGIES = [("unified", "유니파이드 전략"), ("swap", "스와핑"), ("panic", "마켓패닉"), ("general", "기준봉"), ("sref", "기준봉(S)"), ("ma", "MA"), ("sma", "MA(S)"), ("trend", "마켓트렌드")]
 NEWS_STRATEGY = ("news", "뉴스매매")
 def _discarded(m, s): return (m == "coin" and s in ("general", "trend")) or (m == "stock" and s == "at")
 def _short(s): return s in ("sref", "sma")
+def _gone(m, s): return edition.LIVE and (m, s) in WIND_DOWN      # 실전 never held them
 def dashboard_list(m, rec=None):
     t = STOCK_STRATEGIES if m == "stock" else COIN_STRATEGIES
-    out = [(s, with_badge(m, s, n)) for s, n in t if not _discarded(m, s) and not _short(s)]
+    out = [(s, with_badge(m, s, n)) for s, n in t if not _discarded(m, s) and not _short(s) and not _gone(m, s)]
     if m == "stock" and rec is not None:                              # 0.3.33: 뉴스매매 only once the engine delivered its ledger (the four screens pass rec)
         from . import news_view as NV
         if NV.news_present(rec): out.append(NEWS_STRATEGY)
     return out
 def strategy_list(m):
     t = STOCK_STRATEGIES if m == "stock" else COIN_STRATEGIES
-    return [d for d in t if not _discarded(m, d[0])]
+    return [d for d in t if not _discarded(m, d[0]) and not _short(d[0]) and not _gone(m, d[0])]
 
 def ledger(rec, m, s):
     if m == "stock" and s == "news": return (((rec.get("stock") or {}).get("news") or {}).get("ledger")) or {}
@@ -72,12 +74,16 @@ def _sum(rows, sells_only):
         if finite(v): t += v; known = True
     return t if known else NAN
 
+def trade_key(r):
+    """유니파이드 전략 keeps a part it sold as a row of its own (own position_id); the trade is the position it came from. "" for every other strategy."""
+    uid = str(r.get("position_uid") or "")
+    return uid if uid.startswith("UNIFIED:") else ""
 def position_win_rate(executions):
     """Win rate per closed position (a SELL row is not a position); falls back to NaN when nothing is closed."""
     sells = [r for r in executions if isinstance(r, dict) and any(x in str(r.get("side", r.get("type", ""))).upper() for x in ("SELL", "매도"))]
     pos = {}
     for r in sells:
-        key = r.get("position_id") or r.get("position_uid") or r.get("pid") or id(r)
+        key = trade_key(r) or r.get("position_id") or r.get("position_uid") or r.get("pid") or id(r)
         v = num(r, "net_profit", "net_realized", "net_pnl", "pnl", "profit")
         if finite(v): pos[key] = pos.get(key, 0.0) + v
     return (100.0 * sum(1 for v in pos.values() if v > 0) / len(pos)) if pos else NAN
@@ -118,6 +124,11 @@ def _exec_pos_key(r, idx):
     if pid not in (None, ""): return f"p:{tf}|{code}|{pid}"
     return f"r:{idx}"
 
+def finished(executions, positions):
+    """The fills of the trades that are over. One trade = one position id; a position sold in parts is over when nothing of it is left (owner 2027-01-02)."""
+    held = {_exec_pos_key(p, -1 - i) for i, p in enumerate(positions or []) if isinstance(p, dict)}
+    return [r for i, r in enumerate(executions or []) if isinstance(r, dict) and _exec_pos_key(r, i) not in held]
+
 def calc_stats(rec, m, s, snapshot=None, price_rev="") -> Stats:
     global _STATS_CACHE_REC_ID
     rid = id(rec)
@@ -149,14 +160,14 @@ def calc_stats(rec, m, s, snapshot=None, price_rev="") -> Stats:
     if finite(pos_sum): st.unrealized = pos_sum
     elif not finite(st.unrealized): st.unrealized = _sum(st.positions, False)
     st.total = st.realized + st.unrealized if finite(st.realized) and finite(st.unrealized) else num(l, "total_pnl", "net_pnl", "profit", "total_profit")
-    buy_pids, sell_pids = set(), set()
+    buy_pids, sell_pids, held = set(), set(), {_exec_pos_key(p, -1 - i) for i, p in enumerate(st.positions)}
     for idx, r in enumerate(st.executions):
         side = str(r.get("side", r.get("type", ""))).upper()
         pk = _exec_pos_key(r, idx)
         if "BUY" in side or "매수" in side: buy_pids.add(pk)
         if "SELL" in side or "매도" in side: sell_pids.add(pk)
-    st.bought, st.closed, st.held = len(buy_pids), len(sell_pids), len(st.positions)
-    w = position_win_rate(st.executions); st.win = w if finite(w) else NAN
+    st.bought, st.closed, st.held = len(buy_pids), len(sell_pids - held), len(st.positions)
+    w = position_win_rate(finished(st.executions, st.positions)); st.win = w if finite(w) else NAN
     rw = num(l, "win_rate", "win_rate_pct")
     if finite(rw): st.win = rw
     # a verified empty wallet has zero P&L (normalizeFreshZeroPnl); an unreadable source stays unknown
@@ -177,8 +188,8 @@ def news_filtered(st, flt):
     unreal = sum(v for v in (pos_pnl(p) for p in pos) if finite(v)) if pos else 0.0
     sells = [r for r in ex if trade_side(r) == "매도"]
     realized = sum(v for v in (exec_profit(r) for r in sells) if finite(v)) if sells else 0.0
-    closed = len({r.get("position_id") for r in sells})
-    return dataclasses.replace(st, positions=pos, pending=pend, executions=ex, unrealized=unreal, realized=realized, total=realized + unreal, held=len(pos), closed=closed, win=position_win_rate(ex))
+    done = finished(ex, pos); closed = len({r.get("position_id") for r in done if trade_side(r) == "매도"})
+    return dataclasses.replace(st, positions=pos, pending=pend, executions=ex, unrealized=unreal, realized=realized, total=realized + unreal, held=len(pos), closed=closed, win=position_win_rate(done))
 
 def swap_vault(rec):
     sw = ledger(rec, "coin", "swap").get("swap") or {}
@@ -186,7 +197,7 @@ def swap_vault(rec):
     return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else NAN
 
 def unified_of(rec):
-    """The account block of 통합전략 ({} before its first daily scan)."""
+    """The account block of 유니파이드 전략 ({} before its first daily scan)."""
     u = ledger(rec, "coin", "unified").get("unified")
     return u if isinstance(u, dict) and u.get("ready") else {}
 
@@ -318,8 +329,18 @@ def row_ts(r):
             if t: return t
     return 0
 def kst_text(ms): return "미기록" if not ms else _dt.datetime.fromtimestamp(ms / 1000, KST).strftime("%m-%d %H:%M")
+# 유니파이드 전략: what it bought with, short enough to stand beside a name (the long titles are RULES of unified_hub_v042)
+UNIF_RULES = {"BULL": "주도주", "LONG": "눌림목", "FLUSH": "급락반등", "REL": "저평가", "FILL": "1시간급락", "VALUE_DCA": "적립", "LOW20": "신저가", "BLEED": "추세이탈", "REJ": "반등실패", "PERP_FLUSH": "선물급락반등", "BEAR_CORE_TOP4": "대형코인"}
+UNIF_SHORTS = ("LOW20", "BLEED", "REJ", "BEAR_CORE_TOP4")
+def unif_tag(r):
+    """UNIF(반등실패,숏)"""
+    rule = str(r.get("rule") or "")
+    if not rule: return "UNIF"
+    return f"UNIF({UNIF_RULES.get(rule, rule)},{'숏' if rule in UNIF_SHORTS or str(r.get('leg_side') or '').upper() == 'SHORT' else '롱'})"
 def frame_badge(r, strategy):
-    if r.get("rule_title"): return str(r["rule_title"])            # 통합전략: the rule that bought it says more than "일봉"
+    if strategy == "unified": return unif_tag(r)
+    if r.get("rule_title"): return str(r["rule_title"])            # the rule that bought it says more than "일봉"
+    if edition.LIVE: return {"ma": "MA", "trend": "트렌드", "gmo": "수급", "close": "종가"}.get(strategy, "—")      # 실전 knows strategies, no time frames (owner 2027-01-02)
     f = str(next((r[k] for k in ("tf", "timeframe", "frame", "account_frame", "strategy_tf") if r.get(k)), "")).lower()
     return {"5m": "5분", "30m": "30분", "60m": "60분", "day": "일봉", "1d": "일봉"}.get(f) or {"gmo": "수급", "close": "종가"}.get(strategy, "—")
 def trade_side(r):
@@ -436,7 +457,7 @@ def weekday_add(buckets, rows):
         if buy:
             at = _first_ts(r, ("filled_at", "executed_at", "fill_time", "trade_time", "ts", "time", "at", "timestamp", "created_at"))
             q, pr, am = _first_num(r, ("qty", "filled_qty", "quantity")), _first_num(r, ("price", "fill_price", "avg_price")), _first_num(r, ("buy_amount", "gross", "amount"))
-            cost = q * pr if finite(q) and finite(pr) else am
+            cost = am if finite(am) and str(r.get("currency") or "").upper() == "USDT" else q * pr if finite(q) and finite(pr) else am      # a perpetual is priced in USDT, its cost is in won
             if at > 0 and (p["first"] is None or at < p["first"]): p["first"] = at
             if finite(cost) and cost > 0:
                 p["bc"] += cost

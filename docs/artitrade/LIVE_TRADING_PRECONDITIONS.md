@@ -19,3 +19,4 @@ Status today: 스와핑 is a PAPER strategy (swap_v133.py: "The strategy opens N
 * A live-trading request is NOT a code change request first: answer with this checklist, list what is missing, and propose the smallest safe step (paper with the live order-count rule, then tiny size).
 * Every item gets a verdict (DONE / NOT DONE / NOT APPLICABLE + evidence) in the version issue; the owner decides each open item.
 * Never claim broker or device verification from CI (AGENTS.md).
+* Verdicts of 2027-01-02 and the list of missing parts: `LIVE_TRADING_INVENTORY.md`.

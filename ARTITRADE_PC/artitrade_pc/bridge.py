@@ -1,6 +1,7 @@
 """PC replacement of StrategyRuntimeBridge / UnifiedTradingService action handlers (plan M2). Same names, same JSON in / out; every call is serialised
 by a lock like Java's `synchronized`. Never raises into the GUI: failures come back as {"ok": false, "error": ...}. PAPER only: setLive(True) is refused (R28)."""
 import json, threading, time, traceback
+from . import edition
 
 def _err(code, e=None):
     return {"ok": False, "error": code, "detail": (f"{type(e).__name__}: {e}" if e else "")}
@@ -23,13 +24,18 @@ class Bridge:
         if isinstance(r, dict) and "started" not in r:
             r["started"] = bool(self.host and self.host.started)
         return r
-    def hub_records_ui(self): return self._call("hub_records_ui", lock=self.ui_lock)
+    def _engine_records(self): return self._call("hub_records_ui", lock=self.ui_lock)
+    def hub_records_ui(self):
+        r = self._engine_records()
+        if edition.LIVE:
+            from . import live; r = live.show(r)
+        return r
     def price_snapshot(self): return self._call("price_snapshot_v089", lock=self.ui_lock)
     def score_snapshot(self): return self._call("score_snapshot_v005", lock=self.ui_lock)
     # --- actions ---
     def _fresh_qty(self, market, strategy, code, pid):
         try:
-            rec = self.hub_records_ui()
+            rec = self._engine_records()
             from . import model as M
             for p in M.calc_stats(rec, market, strategy).positions:
                 p_code = str(p.get("code") or p.get("symbol") or p.get("market") or "").strip()
@@ -54,6 +60,9 @@ class Bridge:
         elif self._mod() is None: res = _err("PAPER_STRATEGY_NOT_RUNNING")
         else:
             began = time.time(); self.sell_outstanding += 1
+            if edition.LIVE:                                   # the screen shows the real quantity; the engine checks its own
+                own = self._fresh_qty(request.get("market"), request.get("strategy"), str(request.get("code") or ""), int(request.get("position_id", -1)))
+                if own: request = dict(request, expected_qty=own)
             try:
                 res = self._call("manual_paper_sell", json.dumps(request, ensure_ascii=False))
                 if not res.get("ok") and str(res.get("error") or "").endswith("QTY_CHANGED_RECONFIRM"):
@@ -63,6 +72,9 @@ class Bridge:
                         res = self._call("manual_paper_sell", json.dumps(retry_req, ensure_ascii=False))
                 if not res.get("ok") and "NOT_OPEN" in str(res.get("error") or ""):
                     res["detail"] = "이미 청산된 포지션입니다. 화면을 새로고침해 확인하세요. (" + str(res.get("error") or "") + ")"
+                if edition.LIVE and not res.get("ok"):         # the real holding does not wait for the strategy's book
+                    from . import live
+                    if live.force(request): res = {"ok": True, "status": "FILLED"}
             finally: self.sell_outstanding -= 1
             if "ok" not in res: res = _err("MANUAL_SELL_RESULT_INVALID")
             res["elapsed_ms"] = int((time.time() - began) * 1000)
@@ -85,9 +97,13 @@ class Bridge:
     def operation_settings(self):
         f = self._op_file()
         try:
-            if f.is_file(): return json.loads(f.read_text(encoding="utf-8"))
+            if f.is_file():
+                d = json.loads(f.read_text(encoding="utf-8"))         # 0.4.4: a file saved before 유니파이드 전략 / 뉴스매매 had a seed gets their rows
+                d.setdefault("coin", {}).setdefault("unified", {"seed": 8_000_000, "max_positions": 14}); d.setdefault("stock", {}).setdefault("news", {"seed": 2_000_000, "max_positions": 5})
+                return d
         except Exception: pass
-        snap = self.operation_snapshot(); return snap.get("settings") or {}
+        snap = self.operation_snapshot(); s = snap.get("settings") or {}
+        return s
     def apply_operation(self, settings: dict):
         """Validate (positive whole seed, max_positions >= 1), keep the saved copy, then hand the same JSON string to android_operation_bridge.apply."""
         def walk(d, path=""):

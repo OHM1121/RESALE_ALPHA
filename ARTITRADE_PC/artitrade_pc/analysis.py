@@ -1,6 +1,6 @@
 """Port of AnalysisV0990 (the 분석 tab): trades = all SELL rows of one position; buckets by hour / frame / weekday / market score at the BUY / BTC follow; suggestions only where the evidence is large."""
 import math
-from . import model as M
+from . import edition, model as M
 MIN_N, GAP_PP, BIG_LOSS_PCT, STOP_PCT = 12, 12.0, -3.0, 3.0
 HOURS = ["00~04시", "04~08시", "08~12시", "12~16시", "16~20시", "20~24시"]; SCORE_BANDS = ["-100~-81", "-80~-61", "-60~-41", "-40~-21", "-20~-1", "0~19", "20~39", "40~59", "60~79", "80~100"]; BTC_WORDS = ["BTC추종", "BTC무관", "BTC반대"]
 class Trade:
@@ -40,7 +40,7 @@ def trades(executions):
         if M.finite(cost) and cost > 0: t.cost += cost
         if t.entry_at == 0 and r.get("entry_at") not in (None, ""): t.entry_at = M.to_ms(r["entry_at"])
         at = M._first_ts(r, M._D_TS); t.exit_at = max(t.exit_at, at); fr = str(r.get("tf") or r.get("frame") or "")
-        if fr: t.frame = fr
+        if fr and not edition.LIVE: t.frame = fr
         if not M.finite(t.buy_score) and r.get("buy_score") is not None: t.buy_score = M.num(r, "buy_score")
         if r.get("sell_score") is not None and at >= t.exit_at: t.sell_score = M.num(r, "sell_score")
         if not t.btc: t.btc = btc_word(str(r.get("btc_follow") or ""))

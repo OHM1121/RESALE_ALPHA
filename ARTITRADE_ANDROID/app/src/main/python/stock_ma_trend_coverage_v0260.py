@@ -43,6 +43,7 @@ FRAME_SECS = {"5m": 300, "30m": 1800, "60m": 3600}
 
 _LOCK = threading.Lock()
 _NEAR = {"ma": [], "trend": [], "at": None, "counts": {}}
+_AWAITED = {"pairs": frozenset()}   # 0.4.4: (code, frame) whose just-closed candle a waiting MarketTrend stock still lacks
 _WORKER = None
 _INSTALLED = False
 
@@ -189,6 +190,27 @@ def near_codes():
         return list(_NEAR["ma"]), list(_NEAR["trend"])
 
 
+def awaited():
+    return _AWAITED["pairs"]
+
+
+def ask_for_closed_bars(co, code_frames, begins):
+    """0.4.4: the missing just-closed candle of a waiting stock goes to the front of the official-candle queue."""
+    runner = getattr(getattr(co, "rt", None), "stock_runner", None)
+    missing = []
+    for code, frame in code_frames:
+        with co.lock:
+            have = co._history.get(("stock", code, frame), ())
+            late = not have or have[-1]["end"] < begins[frame]
+        if late:
+            missing.append((str(code), frame))
+    _AWAITED["pairs"] = frozenset(missing)
+    if runner is not None and hasattr(runner, "_queue_frame_repair"):
+        for code, frame in missing:
+            if (code, frame) not in runner._frame_repair_retry:       # a try that is already booked keeps its own time
+                runner._queue_frame_repair(code, frame)
+
+
 def snapshot():
     with _LOCK:
         return {"ma": len(_NEAR["ma"]), "trend": len(_NEAR["trend"]),
@@ -333,8 +355,10 @@ def refresh_near_closed_bars(co, market, now):
     from krx_session_v041 import SPECIAL_SESSIONS, START
     opening = SPECIAL_SESSIONS.get(now.date().isoformat(), (START, 0))[0]
     first = now.replace(hour=opening // 60, minute=opening % 60, second=0, microsecond=0)
+    wait, closed = [], {}
+    watches = getattr(co, "_nl1118_watches", {}) or {}
     for frame in TREND_FRAMES:
-        if frame == "day":
+        if frame == "day" or __import__("strategy_pause_v0730").is_paused("stock", "trend", frame):
             continue
         if _end_clock(now, market, frame) is None:
             continue
@@ -343,10 +367,15 @@ def refresh_near_closed_bars(co, market, now):
         if elapsed < width:
             continue
         begins = first + dt.timedelta(seconds=int(elapsed // width) * width)
-        if (now - begins).total_seconds() > 120:
-            continue  # only right after a bar boundary
+        closed[frame] = begins
+        recent = (now - begins).total_seconds() <= 120
         for code in near_trend:
-            co._refresh_due_closed_local_v108(market, code, frame, begins)
+            watching = (watches.get((market, code, frame)) or {}).get("status") == "WATCHING"
+            if recent or watching:         # 0.4.4: a waiting stock is read until its candle is there
+                co._refresh_due_closed_local_v108(market, code, frame, begins)
+            if watching:
+                wait.append((code, frame))
+    ask_for_closed_bars(co, wait, closed)
 
 
 def install(core=None):

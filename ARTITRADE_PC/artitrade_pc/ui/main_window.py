@@ -4,14 +4,13 @@ from . import theme as T
 from .widgets import label, fade_in
 from .pages import HomePage, StrategyPage, HoldingsPage, TradesPage, DailyPage, ErrorsPage, SettingsPage, WaitingPage, MarketPage, LinkPage, OperationPage, AnalysisPage
 from . import dialogs
-from .. import paths, PC_HOST_VERSION, model as M
+from .. import paths, edition, PC_HOST_VERSION, model as M
 
 NAV = [("home", "홈", None), ("holdings", "통합 보유종목", None), ("daily", "일별수익", None),
        ("sep", "주식", None), ("stock/gmo", "수급매매", None), ("stock/close", "종가베팅", None), ("stock/news", "뉴스매매", None), ("stock/ma", "주식 MA", None), ("stock/trend", "마켓트렌드", None),
-       ("sep", "코인", None), ("coin/unified", "통합전략", None),
-       ("sep", "코인 · 청산 전용", "collapsed"), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None),
-       ("sep", "분석 · 리서치", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
-       ("sep", "가상 숏 · 임박", "collapsed"),
+       ("sep", "코인", None), ("coin/unified", "유니파이드 전략", None),
+       *(() if edition.LIVE else (("sep", "코인 · 청산 전용", "collapsed"), ("coin/swap", "스와핑", None), ("coin/panic", "마켓패닉", None), ("coin/ma", "코인 MA", None))),
+       ("sep", "분석 · 기록", "collapsed"), ("market", "시장 점수", None), ("analysis", "분석", None), ("trades", "통합 체결이력", None),
        ("sep", "관리", None), ("operation", "계좌 설정", None), ("link", "연결·시세", None), ("errors", "오류 기록", None)]
 
 # Feature modules (ui/feature_*.py) add pages / nav entries / top-bar buttons without touching this file: FEATURES lists them, each has install(win).
@@ -19,12 +18,12 @@ from . import features
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, hub, demo=False, actions=None, bridge=None, secrets=None):
-        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle(f"ARTITRADE {PC_HOST_VERSION}" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
+        super().__init__(); self.hub, self.demo, self.actions, self.bridge, self.secrets = hub, demo, ({} if actions is None else actions), bridge, secrets; self.setWindowTitle(f"{edition.NAME} {PC_HOST_VERSION}" + (" — DEMO 데이터" if demo else "")); self.resize(1280, 760); self.setMinimumSize(900, 560)
         root = QtWidgets.QWidget(); root.setObjectName("root"); self.setCentralWidget(root); h = QtWidgets.QHBoxLayout(root); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
         nav = QtWidgets.QFrame(); nav.setObjectName("nav"); nav.setMinimumWidth(0); nav.setMaximumWidth(216); self._nav_frame = nav; self._nav_open = True; self._nav_anim = None
         outer = QtWidgets.QVBoxLayout(nav); outer.setContentsMargins(0, 0, 0, 0); navscroll = QtWidgets.QScrollArea(); navscroll.setWidgetResizable(True); navscroll.setFrameShape(QtWidgets.QFrame.NoFrame); navscroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff); navscroll.setStyleSheet("background:transparent;"); navbody = QtWidgets.QWidget(); navbody.setStyleSheet("background:transparent;"); navscroll.setWidget(navbody); outer.addWidget(navscroll); nl = QtWidgets.QVBoxLayout(navbody); nl.setContentsMargins(10, 14, 10, 14); nl.setSpacing(3)
         brand_row = QtWidgets.QHBoxLayout(); brand_row.setContentsMargins(2, 0, 2, 0); brand_row.setSpacing(6)
-        brand_row.addWidget(label("ARTITRADE", 14, bold=True))
+        brand_row.addWidget(label(edition.NAME, 12 if edition.LIVE else 14, bold=True))
         ver_lbl = label(PC_HOST_VERSION, 8.2, color="#8fb8ff", bold=True)
         ver_lbl.setStyleSheet("color:#8fb8ff;background:#132033;border:1px solid #243b5c;border-radius:7px;padding:1px 6px;")
         brand_row.addWidget(ver_lbl); brand_row.addStretch(1); nl.addLayout(brand_row)
@@ -110,10 +109,10 @@ class MainWindow(QtWidgets.QMainWindow):
         """Register a screen (called by feature modules). section = nav group name; show_in_nav=False keeps page accessible by code without cluttering sidebar."""
         self.pages[key] = page; self.stack.addWidget(page); self.nav_titles[key] = title
         if show_in_nav:
-            sec = section or "분석 · 리서치"
-            if sec == "기록": sec = "분석 · 리서치"
+            sec = section or "분석 · 기록"
+            if sec == "기록": sec = "분석 · 기록"
             elif sec == "코인 · 업비트": sec = "코인"
-            lay = self.nav_sections.get(sec) or self.nav_sections.get("분석 · 리서치") or self._nav_layout
+            lay = self.nav_sections.get(sec) or self.nav_sections.get("분석 · 기록") or self._nav_layout
             self._add_nav_button(lay, key, title, section=sec)
         if hasattr(page, "sell_requested"): page.sell_requested.connect(self.sell)
         if hasattr(page, "buy_now_requested"): page.buy_now_requested.connect(self.buy_now)
@@ -235,7 +234,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._need_bridge(): dialogs.pause_dialog(self, self.bridge)
     def buy_now(self, code):
         if not self._need_bridge() or not code: return
-        if QtWidgets.QMessageBox.question(self, "즉시매수", f"{code} 종목을 가상계좌(PAPER)로 지금 매수 시도합니다. 실주문은 나가지 않습니다. 계속할까요?") != QtWidgets.QMessageBox.Yes: return
+        if QtWidgets.QMessageBox.question(self, "즉시매수", (f"{code} 종목을 지금 실제 계좌의 돈으로 삽니다. 계속할까요?" if edition.LIVE else f"{code} 종목을 가상계좌(PAPER)로 지금 매수 시도합니다. 실주문은 나가지 않습니다. 계속할까요?")) != QtWidgets.QMessageBox.Yes: return
         dialogs.run_bg(lambda: self.bridge.gmo_immediate_buy(code), lambda r: (QtWidgets.QMessageBox.information(self, "즉시매수 결과", ("접수: " if r.get("ok") else "거절: ") + str({k: v for k, v in r.items() if k != "ok"})[:600]), self.hub.refresh_now()))
     def keys(self):
         if self.secrets is None or self.demo: QtWidgets.QMessageBox.information(self, "ARTITRADE", "데모 화면에서는 키를 저장할 수 없습니다."); return
@@ -265,7 +264,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.banner.setText("엔진 시작 실패 · 원장 보호장치 거절이 아닙니다: " + detail + "\n프로그램을 다시 실행하세요. 같은 표시가 반복되면 오류 ZIP을 만들어 확인하세요."); self.banner.show(); return
         if state == "blocked":
             self.banner.setText("엔진 시작 차단 · 원장 보호장치가 거절했습니다: " + detail + "\n기존 데이터는 자동으로 고치거나 덮어쓰지 않습니다. 폰에서 받은 정상 백업을 '설정 → 원장 가져오기'로 가져오거나 오류 ZIP을 만들어 확인하세요."); self.banner.show(); return
-        box = QtWidgets.QMessageBox(self); box.setWindowTitle("새 설치 · 신규 PAPER 원장"); box.setText("이 PC에는 아직 원장이 없습니다.\n\n· 폰의 '전체 원장 백업'이 있으면 [원장 가져오기]를 고르세요(폰의 기록 이어서 사용).\n· 없으면 [새 원장으로 시작]: 모든 전략이 0건에서 시작하는 새 PAPER 원장을 만듭니다.")
+        box = QtWidgets.QMessageBox(self); box.setWindowTitle("새 설치 · 신규 원장"); box.setText("이 PC에는 아직 원장이 없습니다.\n\n· 폰의 '전체 원장 백업'이 있으면 [원장 가져오기]를 고르세요(폰의 기록 이어서 사용).\n· 없으면 [새 원장으로 시작]: 모든 전략이 0건에서 시작하는 새 원장을 만듭니다.")
         imp = box.addButton("원장 가져오기…", QtWidgets.QMessageBox.AcceptRole); fresh = box.addButton("새 원장으로 시작", QtWidgets.QMessageBox.DestructiveRole); box.addButton("나중에", QtWidgets.QMessageBox.RejectRole); box.exec(); clicked = box.clickedButton()
         if clicked is imp: self.go("settings"); self._run_action("import")
         elif clicked is fresh:

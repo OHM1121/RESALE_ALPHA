@@ -180,6 +180,16 @@ def _native_pending_priorities(runner):
         return pairs
 
 
+def _awaited(code, tf):
+    """0.4.4: a MarketTrend stock that waits for this very candle to buy (25 purchases 12-08..12-30: bought a median of 457 s after
+    the candle closed, because its official candle stood in line behind the whole universe)."""
+    try:
+        from stock_ma_trend_coverage_v0260 import awaited
+        return (str(code), str(tf)) in awaited()
+    except Exception:
+        return False
+
+
 def _prioritized_queue(self, code, tf):
     """Allow genuine PENDING frames before generic universe scans.
 
@@ -189,7 +199,7 @@ def _prioritized_queue(self, code, tf):
     if tf not in _ALLOWED:
         return _ORIGINAL_QUEUE(self, code, tf)
     code = str(code)
-    if (code, tf) not in _native_pending_priorities(self):
+    if (code, tf) not in _native_pending_priorities(self) and not _awaited(code, tf):
         return _ORIGINAL_QUEUE(self, code, tf)
     key = (code, tf)
     with self._frame_repair_lock:
@@ -292,7 +302,7 @@ def _reliable_original_frame_loop(self):
             if self.api is None or code not in self.market_map:
                 _retry(self,key,30.0)
                 continue
-            if not self._minute_repair_queue.empty():
+            if not self._minute_repair_queue.empty() and not _awaited(code, tf):
                 _retry(self,key,3.0)
                 continue
             if self._tick_queue.qsize() >= 24:

@@ -136,7 +136,7 @@ def coin_live_net(r, price, qty):
     The former (price - entry) x qty wiped the costs off the screen. Without an engine number: price x qty after the sell fee, minus the money paid including the buy fee."""
     base, mark = r.get("ledger_unrealized_pnl"), _num(r, "mark", "ledger_last_price")
     if isinstance(base, (int, float)) and _finite(base) and _finite(mark) and mark > 0:
-        cost = 0.0025 if r.get("account") else _SELL_COST.get(str(r.get("rule") or "").upper(), M.COIN_FEE_RATE)      # `account` = a 통합전략 row (0.25 % a side)
+        cost = 0.0025 if r.get("account") else _SELL_COST.get(str(r.get("rule") or "").upper(), M.COIN_FEE_RATE)      # `account` = a 유니파이드 전략 row (0.25 % a side)
         return base + (price - mark) * qty * (1.0 - cost)
     return M.coin_net_pnl(r, price)
 

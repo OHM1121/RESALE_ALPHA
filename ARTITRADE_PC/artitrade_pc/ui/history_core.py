@@ -2,7 +2,7 @@
 HoldSessions, MarketResearchScoreLookup, TradeExplanation.kst/side, RealizedTrend.time, and the UnifiedVisualActivity helpers behind renderList /
 buildTradeGroupCard / renderExecutionEvidenceStrip / renderPolicyHistory (rows, keys, grouping, formatting). Source of every rule: the APK Java."""
 import datetime as dt, json, math, re, sqlite3
-from .. import model as M
+from .. import edition, model as M
 
 KST = dt.timezone(dt.timedelta(hours=9))
 NAN = float("nan")
@@ -19,22 +19,28 @@ def sel_frame(raw):
 def frame_label(frame): return {"5m": "5분봉", "30m": "30분봉", "60m": "1시간봉", "day": "일봉"}.get(sel_frame(frame), "시간봉 미분류")
 _NEWS_TIER_KO = {"DAILY": "데일리", "WEEKLY": "주간", "MONTHLY": "월간"}
 NEWS_FILTERS = ("news", "DAILY", "WEEKLY", "MONTHLY")
+# the lists a screen offers; 실전 has no time frames to choose
+FILTERS = {"stock": ["current", "all", "ma", "trend", "gmo", "close"], "coin": ["current", "all"]} if edition.LIVE else {"stock": ["current", "all", "5m", "30m", "60m", "day", "gmo", "close"], "coin": ["current", "all", "5m", "30m", "60m", "day"]}
 def strategy_tag(strategy, tf):
+    if edition.LIVE and strategy in ("ma", "trend"): return {"ma": "MA", "trend": "마켓트렌드"}[strategy]
     if strategy == "news": return "뉴스매매 > " + _NEWS_TIER_KO[str(tf).upper()] if str(tf).upper() in _NEWS_TIER_KO else "뉴스매매"      # 0.3.33: the "frame" of a news row is its tier
     if strategy == "gmo": return "수급매매"
     if strategy == "close": return "종가베팅"
     if strategy == "trend": return "마켓트렌드 · " + frame_label(tf)
-    if strategy == "unified": return "통합전략"
+    if strategy == "unified": return "유니파이드 전략"
     if strategy == "swap": return "스와핑"
     if strategy == "panic": return "마켓패닉"
     if strategy == "sref": return "기준봉(S) · " + frame_label(tf)
     if strategy == "sma": return "MA(S) · " + frame_label(tf)
     return ("MA · " if strategy == "ma" else "기준봉 · ") + frame_label(tf)
+def tag_of(item):
+    """The strategy beside a name; 유니파이드 전략 says which of its own strategies it was."""
+    return M.unif_tag(item.row) if item.source == "unified" else strategy_tag(item.source, item.frame)
 def filter_label(f):
-    return {"current": "현재 전략", "all": "전체", "gmo": "수급매매", "close": "종가베팅", "news": "뉴스매매 전체", "DAILY": "뉴스매매 > 데일리", "WEEKLY": "뉴스매매 > 주간", "MONTHLY": "뉴스매매 > 월간"}.get(f) or frame_label(f)
+    return {"ma": "MA", "trend": "마켓트렌드", "current": "현재 전략", "all": "전체", "gmo": "수급매매", "close": "종가베팅", "news": "뉴스매매 전체", "DAILY": "뉴스매매 > 데일리", "WEEKLY": "뉴스매매 > 주간", "MONTHLY": "뉴스매매 > 월간"}.get(f) or frame_label(f)
 def sel_matches(strategy, tf, flt):
     if flt is None or flt == "all": return True
-    if flt in ("gmo", "close"): return flt == strategy
+    if flt in ("gmo", "close", "ma", "trend"): return flt == strategy
     if strategy in ("gmo", "close"): return False
     return flt == sel_frame(tf)
 def semantic(message):
@@ -60,7 +66,7 @@ def history_key(market, strategy, kind, flt):
     if flt in ("gmo", "close", "at", "ma", "general", "unified", "swap", "panic", "trend", "sref", "sma", "news"): return f"{market}/{flt}/{kind}/all"
     if flt in NEWS_FILTERS: return f"stock/news/{kind}/{flt}"
     tf = sel_frame(flt); return f"{market}/{strategy}/{kind}/{tf if tf else 'all'}"
-def show_frame_charts(strategy): return strategy not in ("close", "gmo", "swap", "panic", "unified")
+def show_frame_charts(strategy): return not edition.LIVE and strategy not in ("close", "gmo", "swap", "panic", "unified")
 def policy_symbol(raw):
     if raw is None: return ""
     c = str(raw).strip().upper(); return "" if c in ("NULL", "NONE") else c
@@ -134,7 +140,7 @@ def _cmp_key(get):
     import functools
     return functools.cmp_to_key(lambda a, b: cq_compare(get(a), get(b)))
 def human_column_name(key):
-    return {"identity": "종목명 / 전략", "name": "종목명", "strategy": "전략·시간봉", "when": "날짜·시간", "buy": "매수가", "sell": "매도가 / 목표관측", "goal": "목표 달성 여부",
+    return {"identity": "종목명 / 전략", "name": "종목명", "strategy": "전략" if edition.LIVE else "전략·시간봉", "when": "날짜·시간", "buy": "매수가", "sell": "매도가 / 목표관측", "goal": "목표 달성 여부",
             "reason": "매수·매도 판단근거", "side": "매수·매도 여부", "price": "체결가", "current": "현재가", "qty": "수량", "pnl": "손익금액", "score": "점수", "status": "상태", "tf": "시간봉", "outcome": "목표도달 판정"}.get(key, key)
 
 # ---------------------------------------------------------------- time (TradeExplanation.kst, RealizedTrend.time, formatKst, shortKst, holdDuration)
@@ -202,6 +208,7 @@ def first_value(row, *fields):
 _TS_KEYS = ("filled_at", "executed_at", "fill_time", "trade_time", "exit_at", "sold_at", "closed_at", "ts", "time", "at", "timestamp", "created_at", "buy_at", "entry_at", "entry_ts", "ref_ts", "ref_at", "reference_ts", "event_date", "gmo_event_date", "event_day")
 def row_timestamp(row): return realized_time(first_value(row, *_TS_KEYS))
 def time_frame_of(row):
+    if edition.LIVE: return ""                                # 실전 knows strategies, no time frames (owner 2027-01-02)
     raw = first_value(row, "tf", "timeframe", "frame", "account_frame", "strategy_tf"); return sel_frame("" if raw is None else str(raw))
 def short_kst(ms):
     return "시각 미기록" if ms <= 0 else dt.datetime.fromtimestamp(ms / 1000, KST).strftime("%m.%d %H:%M")
@@ -235,7 +242,7 @@ def rsi_candle_end_is_future(raw_value, now=None):
 # ---------------------------------------------------------------- number formatting (number / money / pct / WonFormat / formatMaybe*)
 def number(v):
     if not finite(v): return "—"
-    d = 0 if abs(v) >= 100 else 2
+    d = 0 if abs(v) >= 100 else 2 if abs(v) >= 1 else 4
     s = f"{v:,.{d}f}"
     if d: s = s.rstrip("0").rstrip(".")
     return s
@@ -269,7 +276,7 @@ def btc_tag(r):
     t = str((r or {}).get("btc_follow") or "").strip(); return "" if not t else "  ·  " + t
 def strategy_name(m, s):
     if s == "trend": return "마켓트렌드"
-    if s == "unified": return "통합전략"
+    if s == "unified": return "유니파이드 전략"
     if s == "swap": return "스와핑"
     if s == "panic": return "마켓패닉"
     if s == "sref": return "기준봉(S)"
@@ -454,7 +461,7 @@ def overlay_live_stock_quotes(snapshot, positions):
                     stock_quote_exchange_at=q.get("exchange_at") or "", stock_quote_received_at=q.get("received_at") or "", stock_quote_expires_ms=int(q.get("expires_ms") or 0), stock_quote_display_price=price)
 
 # ---------------------------------------------------------------- HistoryRow / prepareHistories / selectedHistory
-STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend", "news"], "coin": ["unified", "swap", "panic", "general", "sref", "ma", "sma", "trend"]}
+STRATEGIES = {"stock": ["at", "ma", "close", "gmo", "trend", "news"], "coin": ["unified", "swap", "panic", "general", "ma", "trend"]}      # 0.4.4: without the virtual shorts
 class HistoryRow:
     __slots__ = ("row", "source", "frame", "at", "market")
     def __init__(self, row, source, frame, at, market=""): self.row, self.source, self.frame, self.at, self.market = row, source, frame, at, market
@@ -487,7 +494,7 @@ def prepare_histories(rec, snapshot=None):
     return buckets
 def history_column_values(item, kind, market=None):
     r = item.row; m = market or item.market
-    return {"name": name_of(r, m), "strategy": strategy_tag(item.source, item.frame), "side": trade_side_of(r), "when": fill_time_of(r, kind, item.source),
+    return {"name": name_of(r, m), "strategy": tag_of(item), "side": trade_side_of(r), "when": fill_time_of(r, kind, item.source),
             "buy": _dbl(position_buy_price(r)), "current": _dbl(position_mark(r)),
             "price": _dbl(M.num(r, "price", "fill_price", "limit_price")), "qty": _dbl(useful_number(r, "qty", "quantity", "holding_qty")), "pnl": _dbl(trade_pnl(r, kind)),
             "reason": trade_reason_of(r, trade_side_of(r) if kind == "executions" else "매수"), "score": _dbl(M.num(r, "score", "signal_score", "gmo_score")), "status": str(r.get("status") or r.get("state") or "")}
@@ -566,7 +573,10 @@ def summarize_group(g, now_ms):
     if pnl_known and eff_cost > 0:
         rate = pnl / eff_cost * 100.0
     state = 0 if not sells else (1 if buy_known and sell_known and sell_qty < buy_qty * 0.999 else 2)
-    if buy_known and amount_known and buy_qty > 0: avg_buy = buy_amount / buy_qty
+    usdt = any(str(b.row.get("currency") or "").upper() == "USDT" for b in buys)          # paid in won, priced in USDT: the amount over the quantity is not the price
+    parts = [(fill_qty(b.row), fill_price(b.row)) for b in buys] if usdt else []; parts = [(q, p) for q, p in parts if finite(q) and q > 0 and finite(p) and p > 0]
+    if usdt: avg_buy = sum(q * p for q, p in parts) / sum(q for q, _ in parts) if parts else fill_price(buys[0].row)
+    elif buy_known and amount_known and buy_qty > 0: avg_buy = buy_amount / buy_qty
     else: avg_buy = useful_number(sells[0].row, "buy_price", "entry_price") if not buys else fill_price(buys[0].row)
     avg_sell = sell_amount / sell_qty if sell_known and sell_amount > 0 else NAN
     buy_at = buys[0].at if buys else 0; last_sell = max(sell_ats) if sell_ats else 0
@@ -613,7 +623,7 @@ def news_evidence(r, evidence):
 def evidence_cells(item, evidence, loading, market):
     """The horizontal evidence strip of one fill: [(title, value, width_px)] plus the long text lines under it."""
     r = item.row; e = news_evidence(r, evidence); sell = trade_side_of(r) == "매도"; cells = []
-    cells.append(("매매전략", strategy_tag(item.source, item.frame), 112))
+    cells.append(("매매전략", tag_of(item), 150 if item.source == "unified" else 112))
     if "ma_v061_kind_label" in r: cells.append(("MA 신호유형", str(r.get("ma_v061_kind_label") or ""), 143))
     cells += [("체결시각", fill_time_of(r, "executions", item.source), 148), ("체결구분", trade_side_of(r), 78), ("체결가", fmt_price(r, "price", "fill_price"), 116), ("체결수량", fmt_number(r, "qty", "fill_qty"), 106)]
     if is_trend_row(r):
@@ -657,7 +667,7 @@ def policy_column_weight(key): return {"identity": 1.5, "side": 0.85, "reason": 
 def policy_values(item, evidence, market, score_lookup=None):
     record = item.row; side = trade_side_of(record); pnl = trade_pnl(record, "executions"); rec = score_lookup(item.at) if score_lookup else None
     evidence = news_evidence(record, evidence)
-    return {"identity": name_of(record, market) + "\n" + strategy_tag(item.source, item.frame), "side": side, "reason": trade_reason_of(record, side), "when": fill_time_of(record, "executions", item.source),
+    return {"identity": name_of(record, market) + "\n" + tag_of(item), "side": side, "reason": trade_reason_of(record, side), "when": fill_time_of(record, "executions", item.source),
             "reference": reference_timeline_of(record, item.source), "score": "미기록" if rec is None else f"{rec:+.1f}", "price": fmt_money(record, "price", "fill_price"), "qty": fmt_number(record, "qty", "fill_qty"),
             "pnl": money(pnl) if finite(pnl) else "미기록", "position_id": str(record.get("position_id") or "미기록"), "ai_sources": evidence_value(evidence, "ai_source_count", "개"),
             "ai_factors": evidence_value(evidence, "ai_factor_count", "개"), "post_sale_peak": money(M.num(evidence, "post_sale_peak")) if evidence.get("post_sale_peak") is not None else "미기록",

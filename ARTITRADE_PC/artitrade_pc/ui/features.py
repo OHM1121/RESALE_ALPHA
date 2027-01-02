@@ -2,16 +2,16 @@
 import traceback
 from . import (
     feature_strategy_board,
-    feature_research,
+    feature_market,
     feature_history,
     feature_shorts,
     feature_system,
 )
 
-FEATURES = ["history", "strategy_board", "research", "shorts", "system"]
+FEATURES = ["history", "strategy_board", "market", "shorts", "system"]
 _MODULES = {
     "strategy_board": feature_strategy_board,
-    "research": feature_research,
+    "market": feature_market,
     "history": feature_history,
     "shorts": feature_shorts,
     "system": feature_system,

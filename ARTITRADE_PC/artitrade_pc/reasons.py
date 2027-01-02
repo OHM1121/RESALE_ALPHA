@@ -55,4 +55,7 @@ def short_reason(original, event):
             return text
     if any(w in raw for w in ("도달", "이탈", "돌파", "선정", "조건", "하락", "상승", "매수", "매도")):
         import re; s = re.sub(r"\s+", " ", raw.replace("_", " ")); return s if len(s) <= 76 else s[:73] + "…"
-    return "원본 판단코드 확인 필요 · 연구자료에 원문 보존"
+    import re
+    if len(re.findall("[가-힣]", raw)) >= 6:                       # a sentence somebody wrote for the reader is the reason itself, not a code
+        s = re.sub(r"\s+", " ", raw); return s if len(s) <= 108 else s[:105] + "…"
+    return "원본 판단코드 확인 필요"

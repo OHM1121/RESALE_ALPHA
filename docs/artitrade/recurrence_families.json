@@ -967,13 +967,13 @@
    ],
    "history": [
     "0.0.14 coin_held_depth: held symbols first in the watch list",
-    "1.5.3 #284 stale-book exit with a live trade"
+    "1.5.3 #284 stale-book exit with a live trade", "0.0.1 실전 (2027-01-02): stock MA, MarketTrend, 종가베팅, 수급매매 and 강제매도 still needed a fresh book and its displayed size; 종가베팅 put sales off 141 times between 11-30 and 12-30."
    ],
    "why_it_came_back": "The book stream lags under load (CPU / GIL) while tickers keep arriving; the fresh rule has no way to exit on live prices.",
    "root_fix": "ma_v067_coin_runtime._process_v067_exits: stale book + live trade -> price min(stale bid, live trade). Stock MA / Trend / 수급매매 held exits have their own paths and are NOT changed.",
    "coverage": {
     "coin MA": "fixed 1.5.3",
-    "coin trend / reference, stock MA, GMO held exit": "NOT covered"
+    "coin trend / reference, stock MA, GMO held exit": "NOT covered", "stock MA, stock MarketTrend, 종가베팅, 수급매매, 강제매도": "실전 0.0.1 only: real_fill_v0440 (the trade just printed stands in for a missing or old book); the paper program keeps the gate, its fills need the evidence"
    }
   },
   {
@@ -1191,6 +1191,61 @@
         "test_v0420_unified_runtime.py",
         "unified_status.json (last scan, error)"
       ]
-    }
-  ]
+    },
+  {
+   "id": "HELD_STOCK_WITHOUT_QUOTES",
+   "title": "A held stock drops out of the price feed and is never sold",
+   "keywords": [
+    "두산밥캣",
+    "크라우드웍스",
+    "안 팔림",
+    "손절 안 됨",
+    "기한 지남",
+    "구독",
+    "held",
+    "subscription",
+    "pinned"
+   ],
+   "history": [
+    "0.4.3 (found 2027-01-02): MarketTrend positions 10 and 11, past their time limit and stop, no quote since 12-15.",
+    "Related: BLIND_TIME_TARGET (no prices at all), SCAN_UNIVERSE."
+   ],
+   "why_recurred": "Each strategy looked up the market of its holding in today's ranking or in memory; both are empty for a stock that left the ranking before a restart, and the miss was silent.",
+   "root_fix": "held_stock_pins_v0440.held_stock_pins: every holding is pinned, market from ranking -> memory -> stocks table -> KOSPI.",
+   "coverage": [
+    "stock MarketTrend",
+    "수급매매",
+    "MA (candidates table) and 종가베팅 (stocks table) were not affected"
+   ],
+   "check_first": [
+    "test_v0440_held_always_quoted.py",
+    "open positions whose last quote is older than one trading day"
+   ]
+  },
+  {
+   "id": "AWAITED_CANDLE_LATE",
+   "title": "A MarketTrend purchase comes minutes after the candle that triggered it",
+   "keywords": [
+    "늦은 매수",
+    "봉 마감",
+    "완료봉",
+    "FIX14_REST_QUEUE_FULL",
+    "FIX5_FRAME_UNVERIFIED",
+    "late entry"
+   ],
+   "history": [
+    "12-08..12-30: 25 purchases on 30m / 60m candles, median 457 s after the candle closed, bought 0.33 % dearer on average; in 12 of them no quote arrived in the first minute either."
+   ],
+   "why_recurred": "The official candle of a waiting stock stood in the same REST queue as the whole universe (full on every hour), and the fast local read stopped 120 s after the close.",
+   "root_fix": "stock_ma_trend_coverage_v0260.ask_for_closed_bars + stock_pending_recovery_v017._awaited: front of the queue, read until it is there. No entry rule changed.",
+   "coverage": [
+    "stock MarketTrend 30m / 60m",
+    "NOT covered: day candles, stock MA"
+   ],
+   "check_first": [
+    "test_v0440_awaited_candle_first.py",
+    "entry_at minus the close of the trigger candle in market_trend_wallet_v054"
+   ]
+  }
+]
 }

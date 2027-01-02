@@ -207,7 +207,7 @@ class LedgerAndScan(unittest.TestCase):
 
 class Retirement(unittest.TestCase):
     def test_coin_trend_stops_with_the_panic_account_it_pays_from_stock_trend_is_untouched(self):
-        # 0.4.2: 통합전략 replaces 마켓패닉; the coin MarketTrend bought with that account's money, so both take no new entry
+        # 0.4.2: 유니파이드 전략 replaces 마켓패닉; the coin MarketTrend bought with that account's money, so both take no new entry
         self.assertTrue(SP.is_paused("coin", "trend"))
         self.assertFalse(SP.is_paused("stock", "trend"))
         self.assertTrue(SP.is_paused("coin", "reference"))
@@ -221,7 +221,7 @@ class Wiring(unittest.TestCase):
         java = Path(__file__).resolve().parents[1] / "app" / "src" / "main" / "java" / "com" / "artitrade" / "mobile"
         rt = (py / "android_runtime_v078.py").read_text("utf8")
         self.assertIn("_mpanic.start(root)", rt)
-        self.assertIn("_bottom.start(root)", rt)
+        self.assertNotIn("_bottom.start(root)", rt)      # 0.4.4 (owner 2027-01-02): the record-only log is not collected any more
         self.assertIn("market_panic_ledger_v159", rt)
         ui = (java / "UnifiedVisualActivity.java").read_text("utf8")
         self.assertIn('{"panic","마켓패닉"}', ui)

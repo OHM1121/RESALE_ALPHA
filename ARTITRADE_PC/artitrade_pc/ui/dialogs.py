@@ -2,7 +2,7 @@
 import threading, uuid
 from PySide6 import QtCore, QtWidgets
 from . import theme as T
-from .. import model as M
+from .. import model as M, edition
 
 class _Bg(QtCore.QObject):
     done = QtCore.Signal(object)
@@ -47,8 +47,8 @@ def manual_sell_fields(position, market, owner):
 
 def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: None):
     whole_only = owner in ("swap", "panic", "unified")
-    d = QtWidgets.QDialog(parent); d.setWindowTitle(f"{M.name_of(position, market)} · 가상계좌 강제매도"); lay = QtWidgets.QVBoxLayout(d)
-    note = QtWidgets.QLabel("실제 수신 시세·호가로만 처리하며 원장에 기록합니다. 실계좌 주문은 실행하지 않습니다."); note.setWordWrap(True); lay.addWidget(note)
+    d = QtWidgets.QDialog(parent); d.setWindowTitle(f"{M.name_of(position, market)} · {'실계좌' if edition.LIVE else '가상계좌'} 강제매도"); lay = QtWidgets.QVBoxLayout(d)
+    note = QtWidgets.QLabel("실제 계좌에서 시장가로 팝니다. 장 전후에는 지정가로 팝니다." if edition.LIVE else "실제 수신 시세·호가로만 처리하며 원장에 기록합니다. 실계좌 주문은 실행하지 않습니다."); note.setWordWrap(True); lay.addWidget(note)
     opts = [("전량 (100%)", 100)] if whole_only else [("전량 (100%)", 100), ("절반 (50%)", 50), ("25%", 25)]; grp = QtWidgets.QButtonGroup(d); rbs = []
     for i, (t, pct) in enumerate(opts):
         rb = QtWidgets.QRadioButton(t); rb.setChecked(i == 0); grp.addButton(rb); lay.addWidget(rb); rbs.append((rb, pct))
@@ -66,6 +66,7 @@ def manual_sell(parent, bridge, position, market, owner, on_finished=lambda: Non
         elif awaiting: msg = f"매도 의도만 접수되었습니다. 체결 근거가 아직 기록되지 않아 실현손익에 반영하지 않습니다.\n주문 ID: {res.get('order_id', '미기록')}\n요청 ID: {rid}"
         elif partial: msg = f"가상계좌 원장에 확인된 수량만 부분매도 기록되었습니다.\n체결수량: {res.get('qty', '조회 필요')}\n체결가격: {res.get('price', '조회 필요')}\n미체결 수량은 원장과 대조 후 확인하십시오. 이 요청 ID로 자동 재주문하지 않습니다.\n요청 ID: {rid}"
         else: msg = f"가상계좌 원장에 매도 체결이 기록되었습니다.\n체결수량: {res.get('qty', '조회 필요')}\n체결가격: {res.get('price', '조회 필요')}\n요청 ID: {rid}"
+        if ok and edition.LIVE: title, msg = "강제매도 접수", "실제 계좌에 매도 주문을 냅니다. 체결은 체결이력에 표시됩니다.\n지금 팔 수 없는 시간이면 다음 장이 열릴 때 팝니다."
         QtWidgets.QMessageBox.information(parent, title, msg); on_finished()
     run_bg(lambda: bridge.manual_paper_sell(req), done)
 
@@ -89,8 +90,8 @@ def _initial_pause_state(bridge):
             if isinstance(raw, dict) and isinstance(raw.get("paused"), dict):
                 paused = raw["paused"]
         catalog = {
-            "coin": [("unified", "통합전략", ())],
-            "stock": [("ma", "MA", ("5m", "30m", "60m", "day")), ("trend", "마켓트렌드", ("30m", "60m", "day")), ("gmo", "수급매매", ()), ("close", "종가베팅", ())],
+            "coin": [("unified", "유니파이드 전략", ())],
+            "stock": [("ma", "MA", () if edition.LIVE else ("5m", "30m", "60m", "day")), ("trend", "마켓트렌드", () if edition.LIVE else ("30m", "60m", "day")), ("gmo", "수급매매", ()), ("close", "종가베팅", ())],
         }
         markets = {}
         for m, items in catalog.items():
@@ -107,7 +108,7 @@ def _initial_pause_state(bridge):
 
 def pause_dialog(parent, bridge):
     d = QtWidgets.QDialog(parent); d.setWindowTitle("전략 운영 (정지 · 재개)"); d.resize(520, 620); lay = QtWidgets.QVBoxLayout(d)
-    note = QtWidgets.QLabel("체크 = 운영 중. 체크를 끄면 그 전략(또는 시간봉)은 새 매수대기·신규매수를 하지 않고, 이미 매수대기 중인 주문은 취소됩니다. 보유 종목의 매도는 계속 유지됩니다. 스와핑 · 마켓패닉 · 코인 MA는 청산 전용이라 목록에 없습니다(신규 매수 없음, 보유분 매도만). 한 시간봉만 끄면 같은 전략의 다른 시간봉은 그 종목을 정상적으로 매수합니다."); note.setWordWrap(True); lay.addWidget(note)
+    note = QtWidgets.QLabel("체크 = 운영 중 · 끄면 새로 사지 않습니다."); note.setWordWrap(True); lay.addWidget(note)
     area = QtWidgets.QScrollArea(); area.setWidgetResizable(True); host = QtWidgets.QWidget(); body = QtWidgets.QVBoxLayout(host); area.setWidget(host); lay.addWidget(area, 1); boxes = {}; syncing = [False]; built = [False]; alive = [True]; status = QtWidgets.QLabel(""); lay.addWidget(status)
     d.finished.connect(lambda _=0: alive.__setitem__(0, False))
     def sync(state):
@@ -136,7 +137,7 @@ def pause_dialog(parent, bridge):
     def build(state):
         if built[0] or not alive[0]: return
         built[0] = True
-        for market, title in (("coin", "코인 · 업비트"), ("stock", "주식")):
+        for market, title in (("coin", "코인 · 업비트 현물 + 바이비트 선물"), ("stock", "주식")):
             h = QtWidgets.QLabel(title); h.setStyleSheet("font-weight:bold;font-size:13pt;padding-top:10px;color:#8fb8ff;"); body.addWidget(h)
             for row in (state.get("markets") or {}).get(market, []):
                 sid = str(row.get("id") or "")
@@ -173,10 +174,11 @@ def pause_dialog(parent, bridge):
 
 def keys_dialog(parent, secrets, on_saved):
     d = QtWidgets.QDialog(parent); d.setWindowTitle("증권사 · 거래소 API 키"); d.resize(480, 0); lay = QtWidgets.QVBoxLayout(d)
-    n = QtWidgets.QLabel("키는 이 PC의 Windows 계정에 암호화(DPAPI)되어 저장되며 평문 파일로 저장하지 않습니다. 폰의 키는 옮겨지지 않으므로 다시 입력합니다. 이 프로그램은 PAPER(모의) 전용이며 실주문을 보내지 않습니다. 저장하면 엔진을 다시 시작합니다."); n.setWordWrap(True); lay.addWidget(n)
+    if edition.LIVE: lay.addWidget(QtWidgets.QLabel("저장하면 실제 계좌로 매매합니다. 출금 권한은 켜지 마세요."))
     form = QtWidgets.QFormLayout(); cur = secrets.get(); edits = {}
-    for k, title in (("kiwoom_key", "키움 앱키"), ("kiwoom_secret", "키움 시크릿키"), ("upbit_access", "업비트 Access Key"), ("upbit_secret", "업비트 Secret Key")):
+    for k, title in (("kiwoom_key", "키움 앱키"), ("kiwoom_secret", "키움 시크릿키"), ("upbit_access", "업비트 Access Key"), ("upbit_secret", "업비트 Secret Key")) + ((("bybit_key", "바이비트(선물) API Key"), ("bybit_secret", "바이비트(선물) API Secret")) if edition.LIVE else ()):
         e = QtWidgets.QLineEdit(); e.setEchoMode(QtWidgets.QLineEdit.Password); e.setPlaceholderText("저장됨 (바꾸려면 새로 입력)" if cur.get(k) else "미입력"); form.addRow(title, e); edits[k] = e
+        if edition.LIVE and not edition.LIVE_STOCK and k.startswith("kiwoom"): e.setEnabled(False); e.setPlaceholderText("꺼 둠")
     lay.addLayout(form); bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Save | QtWidgets.QDialogButtonBox.Cancel); lay.addWidget(bb); bb.accepted.connect(d.accept); bb.rejected.connect(d.reject)
     if d.exec() != QtWidgets.QDialog.Accepted: return
     new = {k: e.text().strip() for k, e in edits.items() if e.text().strip()}
@@ -188,6 +190,7 @@ def keys_dialog(parent, secrets, on_saved):
 
 def trade_detail(parent, row, market, strategy_title, kind):
     """거래 상세: when, price, quantity, result and WHY (explained reason + the original code kept verbatim). kind: 'position' | 'execution' | 'pending'."""
+    if str(row.get("position_uid") or "").startswith("UNIFIED:") or strategy_title.startswith("유니파이드"): strategy_title = M.unif_tag(row)
     side = {"position": "매수", "pending": "매수"}.get(kind) or M.trade_side(row); d = QtWidgets.QDialog(parent); d.setWindowTitle(f"{M.name_of(row, market)} · {strategy_title} · {side}"); d.resize(560, 560); lay = QtWidgets.QVBoxLayout(d)
     rows = [("시각", M.kst_full(next((row[k] for k in M._TS_KEYS if row.get(k) not in (None, "")), None))), ("구분", side)]
     price = M.num(row, "price", "fill_price", "avg_price", "entry_price", "buy_price")

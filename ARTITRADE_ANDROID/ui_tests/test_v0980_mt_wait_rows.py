@@ -42,7 +42,7 @@ class Rows(unittest.TestCase):
         closes = [b["close"] for b in bars()][-19:]
         self.assertAlmostEqual(r["limit_price"], round(sum(closes) / 19.0, 4))
         self.assertEqual((r["name"], r["frame"], r["status"]), ("삼성전자", "30m", "WATCH_PENDING"))
-        self.assertIn("실제 주문 아님", r["reason"])
+        self.assertIn("종가가 직전 19봉 평균", r["reason"])
         self.assertFalse(r["external_order_pending"])
 
     def test_the_line_is_the_bollinger_middle_threshold(self):

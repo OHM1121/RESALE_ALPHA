@@ -2,7 +2,7 @@
 heartbeat + monitor loop (network report, status text), frozen-engine supervisor (dump -> guarded restart), previous-abnormal-exit diagnosis, memory pressure faults,
 auto-start at Windows login, sleep prevention. Windows / Qt calls are injectable so the logic is tested on Linux. No trading input, no order, no ledger write."""
 import ctypes, json, os, subprocess, sys, threading, time
-from . import paths, guard
+from . import paths, guard, edition
 from .system_faults import faults, add_fault
 
 # ------------------------------------------------------------------ EngineHangPolicy (pure; same constants and rules as the phone)
@@ -290,7 +290,7 @@ def settings():
 def set_setting(key, value):
     if key in ("autostart", "prevent_sleep", "close_to_tray"): guard.Prefs(SETTINGS).put(**{key: bool(value)})
 
-RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"; RUN_NAME = "ARTITRADE"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"; RUN_NAME = edition.FOLDER
 def autostart_command():
     exe = sys.executable
     return f'"{exe}" --tray' if getattr(sys, "frozen", False) else f'"{exe}" -X utf8 -m artitrade_pc.app --tray'

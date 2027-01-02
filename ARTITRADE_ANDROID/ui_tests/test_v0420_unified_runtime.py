@@ -1,4 +1,4 @@
-"""0.4.2: 통합전략 end to end - the real runtime, ledger, account and hub record on a made-up market (no network)."""
+"""0.4.2: 유니파이드 전략 end to end - the real runtime, ledger, account and hub record on a made-up market (no network)."""
 import json
 import math
 import pathlib
