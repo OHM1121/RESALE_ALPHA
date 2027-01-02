@@ -45,6 +45,10 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, pos TEXT NOT NULL, row 
 CREATE TABLE IF NOT EXISTS log(at REAL NOT NULL, market TEXT NOT NULL, text TEXT NOT NULL);
 """
 OPEN = "('SENDING','SENT','UNCLEAR')"
+BUSY = ("429", "too_many", "HTTP 403", "10006", "10002", "접속 안 됨", "못 읽음", "설정 실패")      # refusals that pass by themselves: too many requests, a clock to be set again, a question before the order that got no answer
+# why a purchase is not made although nothing is wrong (owner 2027-01-02: an account without money is no error): shown at the waiting line, never in 오류 기록
+NORMAL = ("모자람", "모자라거나", "시드를 이미 다 씀", "최소 주문보다 작음", "시드가 얼마 안 남아", "반대 방향", "사지 않은 같은 종목", "이미 판 종목", "API 키가 없음")
+REST = 7000             # won of a coin that must stay after a sale of a part (owner 2027-01-02: never leave what cannot be sold): a stop at -15 % and as much again overnight still leave Upbit's 5,000
 CODE = re.compile(r"[0-9][0-9A-Z]{5}(?=[ :])")
 
 
@@ -65,7 +69,7 @@ class Trader(Resting, Audit):
         self.notices, self.hit, self.rest_at, self.over, self.pulled, self.hands_off, self.facts, self.by_owner, self.stood = notices, set(), 0.0, {}, {}, {}, {}, set(), {}
         self.met, self.plans, self.under, self.compared = {}, {}, {}, {}
         self.drop, self.idle, self.idle_at, self.marks = drop, {}, 0.0, S.Marks(ledger)
-        self.opened = {}
+        self.opened, self.quiet = {}, {}
         self.q("UPDATE orders SET state='UNCLEAR',note='보내는 중에 프로그램이 꺼짐' WHERE state='SENDING'")
         if rescued:
             self.say("stock", "실주문 기록 파일이 깨졌거나 없어져 마지막 사본으로 되살림")
@@ -471,7 +475,7 @@ class Trader(Resting, Audit):
 
     def note(self, e, verdict, why):
         self.q("INSERT OR IGNORE INTO seen VALUES(?,?,?,?,?,?,?,?,?)", e.key, self.now(), e.strat, e.side, e.symbol, e.name, e.price, verdict, why)
-        if verdict == "SKIP":
+        if verdict == "SKIP" and not any(x in why for x in NORMAL):
             self.say(e.market, "%s %s 실매수 안 함: %s" % (S.NAMES[e.strat], e.name, why))
 
     def buy(self, e):
@@ -491,6 +495,8 @@ class Trader(Resting, Audit):
         cash, held, room = *self.accounts[m], self.budget(e.strat)
         if room <= 0:
             return self.note(e, "SKIP", "계좌 설정의 시드를 이미 다 씀")
+        if m != "stock" and cash * self.rate(m) < 5000:
+            return self.note(e, "SKIP", self.too_little(m, cash, room))
         if held.get(e.symbol, (0,))[0] > self.ours(m, e.symbol) * (1 + 1e-6) + 1e-9:
             return self.note(e, "SKIP", "이 프로그램이 사지 않은 같은 종목이 계좌에 있어 섞이지 않게 건너뜀")
         if m == "perp" and self.against(e.symbol, e.short):
@@ -503,10 +509,13 @@ class Trader(Resting, Audit):
         except Exception as x:
             return None if self.later(e) else self.note(e, "SKIP", "시세나 주문 단위를 읽지 못함 " + (str(x)[:80] or type(x).__name__))
         if not qty:
-            return self.note(e, "SKIP", "실계좌에 돈이 모자람" if room >= e.won else "계좌 설정의 시드가 얼마 안 남아 한 번 살 돈이 안 됨")
+            return self.note(e, "SKIP", self.too_little(m, cash, room) if room >= e.won else "계좌 설정의 시드가 얼마 안 남아 한 번 살 돈이 안 됨")
         self.position(pid, e.strat, e.symbol, e.name, m, e.short, e.lev)
         self.note(e, "ORDER", "")
-        self.send(pid, None, e.row, m, self.route(e.symbol, "B") if venue == "KRX" else venue, e.symbol, "BUY", float(qty), float(limit), e.price, e.reason)
+        if not self.send(pid, None, e.row, m, self.route(e.symbol, "B") if venue == "KRX" else venue, e.symbol, "BUY", float(qty), float(limit), e.price, e.reason) and m != "stock":
+            no = self.q("SELECT state,note FROM orders WHERE pos=? ORDER BY id DESC LIMIT 1", pid)[0]
+            if no["state"] == "REFUSED" and any(x in no["note"] for x in BUSY) and self.later(e, 15):      # surely not in the market, and the reason passes: asked again while the signal is young
+                self.q("DELETE FROM seen WHERE key=?", e.key)
 
     def later(self, e, wait=5):
         """A coin is bought once a day at the open: one unanswered question must not cost the whole day. The same signal is tried again on the next passes, as long as it is young enough.
@@ -558,23 +567,28 @@ class Trader(Resting, Audit):
             b, why = self.brokers[m], self.held_back(m)
             if why or not self.look(m):
                 if why:
-                    self.say(m, "유니파이드 전략 %s 지정가를 걸지 못함: %s" % (name, why))
+                    self.not_waiting(pid, m, name, why)
                 continue
             if m == "perp" and self.against(symbol, False):
-                self.say(m, "유니파이드 전략 %s 지정가를 걸지 못함: 같은 코인을 반대 방향으로 갖고 있음" % name)
+                self.not_waiting(pid, m, name, "같은 코인을 반대 방향으로 갖고 있음")
                 continue
             cash, held = self.accounts[m]
+            if cash * self.rate(m) < 5000:                   # no money there: nothing else has to be asked. The next look that finds some places the order
+                self.not_waiting(pid, m, name, self.too_little(m, cash, 1.0))
+                continue
             try:
                 px = b.price(symbol, limit)
                 qty = self.size(m, symbol, self.sized("unified", won), px, px, cash, 1.0, self.budget("unified")) if held.get(symbol, (0,))[0] <= self.ours(m, symbol) * (1 + 1e-6) + 1e-9 else 0
             except Exception as x:
-                self.say(m, "유니파이드 전략 %s 지정가를 걸지 못함: %s" % (name, str(x)[:80] or type(x).__name__))
+                self.not_waiting(pid, m, name, str(x)[:80] or type(x).__name__)
                 continue
             if not qty:
-                self.say(m, "유니파이드 전략 %s 지정가를 걸지 못함: 실계좌의 돈이나 시드가 모자라거나 같은 종목이 이미 있음" % name)
+                self.not_waiting(pid, m, name, "이 프로그램이 사지 않은 같은 종목이 계좌에 있음" if held.get(symbol, (0,))[0] > self.ours(m, symbol) * (1 + 1e-6) + 1e-9 else self.too_little(m, cash, self.budget("unified")))
                 continue
             self.position(pid, "unified", symbol, name, m, False, 1.0)
-            self.send(pid, None, str(2 * int(oid)), m, "ALWAYS", symbol, "BUY", float(qty), float(px), limit, sleeve, rest=1)
+            self.quiet.pop(pid, None)
+            if not self.send(pid, None, str(2 * int(oid)), m, "ALWAYS", symbol, "BUY", float(qty), float(px), limit, sleeve, rest=1):
+                self.quiet[pid] = "주문 거절: " + self.q("SELECT note FROM orders WHERE pos=? ORDER BY id DESC LIMIT 1", pid)[0][0]
         for pid, o in mine.items():
             oid = pid.split(":")[1]
             if oid in waiting:
@@ -591,6 +605,20 @@ class Trader(Resting, Audit):
                 self.q("UPDATE orders SET note='CANCELLED' WHERE id=?", o["id"])
             elif o["state"] not in ("SENDING", "SENT", "UNCLEAR") and not entered and not leaving and since > 60 and self.q("SELECT 1 FROM positions WHERE id=? AND qty>0", pid):
                 self.q("INSERT INTO tasks(pos,row,frac,engine_price,at,why) VALUES(?,?,1,?,?,?)", pid, str(2 * int(oid) + 1), o["engine_price"], self.now(), "전략이 취소한 주문의 체결분 정리")
+
+    def not_waiting(self, pid, m, name, why):
+        """Said once for each waiting order and reason: it is offered again every minute, and the same line every ten minutes hid the others."""
+        if self.quiet.get(pid) != why:
+            self.quiet[pid] = why
+            if not any(x in why for x in NORMAL):
+                self.say(m, "유니파이드 전략 %s 지정가를 걸지 못함: %s" % (name, why))
+
+    def too_little(self, m, cash, room):
+        if room <= 0:
+            return "계좌 설정의 시드를 이미 다 씀"
+        won = cash * self.rate(m)
+        where = {"stock": "키움", "coin": "업비트", "perp": "바이비트"}[m]
+        return "%s 계좌에 쓸 수 있는 돈이 모자람(%s원)" % (where, format(int(won), ",")) if won < 20000 else "한 번 살 금액이 거래소 최소 주문보다 작음"
 
     def sell_signal(self, e):
         pid = e.strat + ":" + e.pos
@@ -782,7 +810,7 @@ class Trader(Resting, Audit):
             b = self.brokers[t["market"]]
             if not b.ready():
                 self.say(t["market"], "%s: 매도 신호가 났지만 API 키가 없어 팔지 못함" % t["name"])
-            elif self.venue(t["market"], "SELL") and self.now() - self.opened.get(t["market"], 0) > 300:
+            elif self.quiet.get(t["pos"]) != "MIN" and self.venue(t["market"], "SELL") and self.now() - self.opened.get(t["market"], 0) > 300:
                 self.say(t["market"], "%s: 매도 신호 뒤 5분이 넘도록 다 팔지 못함. 계좌에서 확인 필요" % t["name"])
         low = {}
         if self.venue("stock", "SELL") == "KRX" and "stock" in self.accounts:
@@ -865,6 +893,10 @@ class Trader(Resting, Audit):
                 want = float(b.amount(t["symbol"], want + 1e-9)) if t["frac"] < 0.999 or m == "stock" else want
             except Refused:
                 return                                 # the order unit cannot be read now: next pass
+            if m == "coin" and t["frac"] < 0.999:
+                if not self.look(m):
+                    return                             # decided with the price of now, not with an old one
+                want = self.whole_or_enough(t, want, b.MIN)
             self.q("UPDATE tasks SET want=? WHERE id=?", want, t["id"])
         left, venue = min(want - t["done"], t["held"]), self.venue(m, "SELL")
         if left <= 1e-9:
@@ -881,15 +913,26 @@ class Trader(Resting, Audit):
         if left <= 0:
             self.q("UPDATE tasks SET next_try=? WHERE id=?", self.now() + 60, t["id"])
             return
-        if m == "coin" and 0 < left * (price or t["engine_price"]) < b.MIN:
-            self.q("UPDATE tasks SET state='DONE' WHERE id=?", t["id"])
-            return self.say(m, "%s: 남은 수량이 최소 주문금액 %s원보다 작아 팔 수 없음" % (t["name"], text(D(b.MIN))))
+        if m == "coin" and 0 < left * (price or t["engine_price"]) < b.MIN:      # the price fell: it is sold as soon as it is worth enough again
+            self.q("UPDATE tasks SET next_try=? WHERE id=?", self.now() + 20, t["id"])
+            if self.quiet.get(t["pos"]) != "MIN":
+                self.quiet[t["pos"]] = "MIN"
+                self.say(m, "%s: 값이 내려 업비트 최소 주문금액 %s원보다 작음. 다시 넘으면 바로 팖" % (t["name"], format(b.MIN, ",")))
+            return
         tries = self.q("SELECT COUNT(*) FROM orders WHERE task=? AND venue='NXT'", t["id"])[0][0]      # outside the regular session only limit orders are taken: each one goes lower, at most 5 % below
         low = min(x for x in (price, t["engine_price"]) if x) if price or t["engine_price"] else 0
         limit = float(self.allowed(t["symbol"], b.price(t["symbol"], D(str(low)) * (1 - D(min(tries + 1, 5)) / 100)), price)) if venue == "NXT" else 0.0
         ok = self.send(t["pos"], t["id"], t["row"], m, self.route(t["symbol"], "S") if venue == "KRX" else venue, t["symbol"], "SELL", left, limit, t["engine_price"], t["why"])
         fails = t["fails"] + (0 if ok else 1)
         self.q("UPDATE tasks SET next_try=?,fails=? WHERE id=?", self.now() + (20 if ok else 30 if fails < 10 else 60), fails, t["id"])
+
+    def whole_or_enough(self, t, want, least):
+        """A sale of a part at Upbit: the part itself must be sellable, and what stays must be sellable later; otherwise everything goes at once."""
+        price = (self.accounts.get(t["market"]) or (0, {}))[1].get(t["symbol"], (0, 0, 0))[2] or t["engine_price"] or 0
+        if not price:
+            return want
+        want = max(want, float(self.brokers[t["market"]].amount(t["symbol"], least * 1.01 / price)))      # the price may move a little before the order arrives
+        return t["held"] if (t["held"] - want) * price < REST else want
 
     def copy(self):
         for e in self.events():
@@ -918,6 +961,7 @@ class Trader(Resting, Audit):
         rows = lambda sql: [dict(r) for r in self.q(sql)]
         prices = {s: v[2] for m in self.accounts for s, v in self.accounts[m][1].items() if v[2]}
         return {"at": self.now(), "keys": {m: b.ready() for m, b in self.brokers.items()}, "links": dict(self.links), "rate": self.usdt, "cash": {m: v[0] for m, v in self.accounts.items()}, "all_cash": {k: {"free": self.free_cash(k)} for k in S.all_cash(self.ledger)}, "positions": [{**p, "now": prices.get(p["symbol"], 0)} for p in rows("SELECT * FROM positions WHERE qty>0")], "orders": rows("SELECT o.*,p.strat,p.name,p.short,p.lev FROM orders o JOIN positions p ON p.id=o.pos WHERE o.filled>0 ORDER BY o.id"),
+                "waiting": {**{k.split(":")[1]: v for k, v in self.quiet.items()}, **{r["pos"].split(":")[1]: "" for r in rows("SELECT pos FROM orders WHERE rest=1 AND side='BUY' AND state='SENT'")}},
                 "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 200")}
 
     def start(self):

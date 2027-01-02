@@ -55,7 +55,7 @@ class Said(Base):
 class Opposite(Coin_ and type("C", (Base,), Coin_)):
     def test_the_other_direction_of_the_same_contract_is_not_bought(self):
         self.p.px["XRPUSDT"] = .7; self.up(1, "LOW20", "KRW-XRP", .7, 700000, 1, "SHORT"); self.go(2, 2); n = len(self.p.sent); self.up(2, "PERP_FLUSH", "KRW-XRP", .7, 700000, 1, "LONG"); self.go(2, 3); self.assertEqual((len(self.p.sent), list(self.held())), (n, ["unified:1"]))
-        self.assertIn("반대 방향", self.x.q("SELECT text FROM log ORDER BY rowid DESC")[0][0])
+        self.assertIn("반대 방향", self.x.q("SELECT note FROM seen WHERE verdict='SKIP'")[0][0])
 
 
 

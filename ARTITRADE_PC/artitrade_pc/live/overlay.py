@@ -1,7 +1,11 @@
 """The screens stay the same; only the numbers are the real account's. Engine rows give the texts (reasons, targets, scores), live_orders.sqlite3 gives quantity, price and profit. An engine fill without a real one is not shown."""
 from . import signals as S
+from .trader import NORMAL
 
 ID = {"trend": "id", "ma": "id", "close": "id", "news": "execution_id", "unified": "id"}
+
+
+WAITS = (("바이비트 계좌에 쓸 수 있는 돈", "바이비트 잔액 부족"), ("업비트 계좌에 쓸 수 있는 돈", "업비트 잔액 부족"), ("시드를 이미 다 씀", "시드 다 씀"), ("반대 방향", "반대 방향 보유 중"), ("사지 않은 같은 종목", "직접 산 코인 있음"), ("최소 주문보다 작음", "최소 주문 미달"), ("API 키가 없음", "API 키 없음"))
 
 
 def _places(rec):
@@ -89,6 +93,11 @@ def _patch(k, led, view):
             r.update(buy_qty=num(n), buy_price=avg)
         rows.append(r)
         frames.setdefault(str(r.get("tf") or ""), []).append((side, pos, gain)); ids[pos] = str(r.get("tf") or "")
+    for r in led.get("pending") or [] if k == "unified" else []:      # a waiting line says whether the order really stands at the exchange
+        why = (view.get("waiting") or {}).get(str(r.get("id")))
+        if why is not None:
+            r["status_label"] = "거래소에 걸림" if not why else next((t for x, t in WAITS if x in why), "주문 못 검")
+            r["reason"] = str(r.get("reason") or "") + (" · " + why if why else "")
     led["executions"] = sorted(rows, key=lambda r: r["at"], reverse=True)
     out, unreal, used = [], {}, {}
     for r in led.get("positions") or []:
@@ -180,7 +189,7 @@ def apply(rec, trader):
         _patch(k, led, view)
     for m in ("stock", "coin"):
         e = rec.setdefault(m, {}).setdefault("shared", {}).setdefault("errors", {})
-        e["items"] = [{"at": _iso(x["at"]), "code": "실주문", "message": x["text"], "severity": "WARN"} for x in view["log"] if ("coin" if x["market"] == "perp" else x["market"]) == m] + list(e.get("items") or [])
+        e["items"] = [{"at": _iso(x["at"]), "code": "실주문", "message": x["text"], "severity": "WARN"} for x in view["log"] if ("coin" if x["market"] == "perp" else x["market"]) == m and not (("걸지 못함: " in x["text"] or "실매수 안 함: " in x["text"]) and any(n in x["text"] for n in NORMAL))] + list(e.get("items") or [])
     rec["live_links"] = {name: {"key": view["keys"].get(m, False), "at": view["links"].get(m, (0,))[0], "ok": view["links"].get(m, (0, False))[1], "why": view["links"].get(m, (0, False, ""))[2], "cash": view["cash"].get(m), "unit": "USDT" if m == "perp" else "원"}
                          for m, name in (("stock", "키움"), ("coin", "업비트"), ("perp", "바이비트"))}
     return rec

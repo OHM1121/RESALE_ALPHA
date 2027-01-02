@@ -242,7 +242,7 @@ def _ends(name, at):
 
 
 class Upbit:
-    HOST, FEE, TAX, TABLE, MIN = "https://api.upbit.com", 0.0005, 0.0, COIN, 5000
+    HOST, FEE, TAX, TABLE, MIN = "https://api.upbit.com", 0.0005, 0.0, COIN, 5000      # min_total of bid and ask, in won (https://docs.upbit.com/kr/reference/available-order-information)
 
     def __init__(self, access, secret, session=None):
         self.key, self.secret = access, secret

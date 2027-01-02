@@ -88,7 +88,7 @@ class Copy(Base):
     def test_sale_waits_for_an_open_market(self):
         self.fill("BUY", 20, 60000); self.go(); self.go(); self.t = T0 + 13 * 3600; self.fill("SELL", 20, 60000); self.go(); self.assertEqual(len(self.k.sent), 1); self.t = T0 + 23 * 3600 + 5; self.go(); self.assertEqual(self.k.sent[1][0], "SELL")
     def test_an_empty_account_buys_nothing(self):
-        self.k.cash = 0; self.fill("BUY", 20, 60000); self.go(); self.assertEqual((self.k.sent, self.verdicts()), ([], ["SKIP"])); self.assertIn("돈이 모자람", self.x.view["log"][0]["text"])
+        self.k.cash = 0; self.fill("BUY", 20, 60000); self.go(); self.assertEqual((self.k.sent, self.verdicts()), ([], ["SKIP"])); self.assertIn("돈이 모자람", self.x.q("SELECT note FROM seen")[0][0]); self.assertEqual(self.x.view["log"], [])      # no error (owner 2027-01-02)
 
 
 class Coin(Base):
@@ -144,7 +144,7 @@ class Trouble(Base):
     def test_a_strategy_never_uses_more_than_its_seed(self):
         (self.root / S.OPERATION).write_text(json.dumps({"stock": {"trend": {"seed": 1500000, "max_positions": 19}}}), encoding="utf-8"); self.k.cash = 1e7
         for i in range(1, 6): self.fill("BUY", 10, 60000, pos=i, code="00000%d" % i); self.go(); self.go()
-        cost = self.x.q("SELECT SUM(cost) FROM positions")[0][0]; self.assertLessEqual(cost, 1500000); self.assertGreater(cost, 1400000); self.assertIn("시드", self.x.view["log"][0]["text"]); self.assertEqual(self.x.q("SELECT count(*) FROM positions WHERE qty>0")[0][0], 3)
+        cost = self.x.q("SELECT SUM(cost) FROM positions")[0][0]; self.assertLessEqual(cost, 1500000); self.assertGreater(cost, 1400000); self.assertIn("시드", self.x.q("SELECT note FROM seen WHERE verdict='SKIP'")[0][0]); self.assertEqual(self.x.q("SELECT count(*) FROM positions WHERE qty>0")[0][0], 3)
         self.fill("SELL", 10, 30000, pos=1, code="000001"); self.go(); self.go(); self.assertAlmostEqual(self.x.budget("trend"), 1500000 + self.x.q("SELECT SUM(realized) FROM positions")[0][0] - self.x.q("SELECT SUM(cost) FROM positions")[0][0], places=2)
     def test_what_the_owner_sold_by_hand_leaves_the_book_and_buying_goes_on(self):
         self.fill("BUY", 20, 60000); self.go(); self.go(); self.k.held["005930"] = 5; self.go(61); self.assertIn("적음", self.x.held_back("stock")); self.assertEqual(self.held(), {"trend:1": 20.0}); self.go(61, 4); self.assertEqual((self.held(), self.x.held_back("stock")), ({"trend:1": 5.0}, ""))
@@ -159,8 +159,8 @@ class Trouble(Base):
         self.fill("BUY", 20, 60000); self.go(); self.go(); self.x.buy = lambda e: 1 / 0; self.fill("BUY", 1, 60000, pos=2, code="000660"); self.fill("SELL", 20, 60000); self.go(); self.go(); self.assertEqual(self.held(), {}); self.assertTrue(any("ZeroDivision" in r["text"] for r in self.x.view["log"]))
     def test_a_refused_sale_goes_out_again_at_once_when_the_next_session_opens(self):
         self.t = T0 - 3600 - 1200; self.fill("BUY", 20, 60000); self.go(); self.go(20); self.go(8); self.k.mode = "REFUSE"; self.fill("SELL", 20, 60000); self.go(); self.go(40, 6); n = len(self.k.sent); self.k.mode = "OK"; self.t = T0 - 3600 + 1; self.go(); self.assertEqual((len(self.k.sent), self.k.venues[-1]), (n + 1, "KRX"))
-    def test_coin_dust_ends_the_sale(self):
-        u = self.led["unified"]; self.u.px["KRW-BTC"] = 1e8; u.execute(Coin.INS, (1, None, "BULL", "KRW-BTC", self.t, 1e8, 320000, 1e8, 0, "LONG", 1, 0)); self.go(); self.go(); self.u.held["KRW-BTC"] = 0.00002; u.execute("UPDATE u_positions SET exit_at=?,exit_price=1e8,exit_kind='TP'", (self.t,)); self.go(); self.go(70, 3); self.assertEqual(len(self.u.sent), 1); self.assertEqual(self.x.q("SELECT state FROM tasks")[0][0], "DONE")
+    def test_coin_dust_waits_until_it_is_worth_enough(self):
+        u = self.led["unified"]; self.u.px["KRW-BTC"] = 1e8; u.execute(Coin.INS, (1, None, "BULL", "KRW-BTC", self.t, 1e8, 320000, 1e8, 0, "LONG", 1, 0)); self.go(); self.go(); self.u.held["KRW-BTC"] = 0.00002; u.execute("UPDATE u_positions SET exit_at=?,exit_price=1e8,exit_kind='TP'", (self.t,)); self.go(); self.go(70, 3); self.assertEqual(len(self.u.sent), 1); self.u.px["KRW-BTC"] = 3e8; self.go(70, 3); self.assertEqual(len(self.u.sent), 2); self.assertEqual(self.held(), {})
 
 
 class AllCash(Base):
