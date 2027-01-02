@@ -16,6 +16,15 @@ class Money(Before):
             with self.subTest(why): self.setUp(); self.refuse(why, 2); self.go(3, 20); self.go(2, 20); self.assertEqual(len(self.u.sent), 1); self.assertEqual(list(self.held()), ["unified:1"]); self.go(5, 20); self.assertEqual(len(self.u.sent), 1)
     def test_a_real_no_is_final(self):
         self.refuse("insufficient_funds_bid no money", 1); self.go(6, 20); self.assertEqual(self.u.sent, []); self.assertEqual(self.verdicts().count("ORDER"), 1)
+    def test_an_unreadable_exchange_rate_does_not_lose_the_purchase(self):
+        real, left = self.x.rate, [3]
+        def rate(m):
+            if m == "perp" and left[0] > 0: left[0] -= 1; raise B.Unclear("HTTP 502")
+            return real(m)
+        self.p.px["XRPUSDT"] = .7; self.x.rate = rate; self.up(1, "REJ", "KRW-XRP", .7, 300000, 1, "SHORT"); self.go(8, 20); self.assertEqual(list(self.held()), ["unified:1"]); self.assertEqual(len(self.p.sent), 1)
+        left[0] = 10 ** 6; self.up(2, "REJ", "KRW-SOL", 100.0, 300000, 1, "SHORT"); self.p.px["SOLUSDT"] = 100.0; self.go(60, 20); self.assertEqual(len(self.p.sent), 1); self.assertEqual(len(self.x.q("SELECT 1 FROM seen WHERE key LIKE 'unified:2:B:%'")), 1)
+    def test_closed_between_reading_and_buying(self):
+        self.u.px["KRW-BTC"] = 1e8; self.go(); self.up(1, "BULL", "KRW-BTC", 1e8, 320000); self.assertEqual(len(self.x.events()), 1); self.x.cx.close(); self.x = self.make(); self.go(2, 5); self.assertEqual(list(self.held()), ["unified:1"]); self.go(5, 20); self.assertEqual(len(self.u.sent), 1)
     def test_it_ends_after_the_opening(self):
         self.refuse("HTTP 429"); self.go(60, 20); n = len(self.x.q("SELECT id FROM orders")); self.assertLess(n, 62); self.go(20, 20); self.assertEqual(len(self.x.q("SELECT id FROM orders")), n); self.assertEqual(self.verdicts().count("SKIP") + self.verdicts().count("ORDER"), 1)
     def line(self, oid=7):

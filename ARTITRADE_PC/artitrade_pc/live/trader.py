@@ -454,7 +454,8 @@ class Trader(Resting, Audit):
         for k in S.NAMES:
             try:
                 if k == "unified":
-                    sizes = self.get("sizes", {})
+                    told = {r[0].split(":")[1] for r in self.q("SELECT key FROM seen WHERE strat='unified' AND key LIKE 'unified:%:B:%'")}
+                    sizes = {p: v for p, v in self.get("sizes", {}).items() if p in told or not self.get("base:unified")}      # a purchase without a verdict (the program was closed or failed in that moment) is shown again
                     ev = S.unified_events(self.ledger, sizes, fresh, self.now())
                 else:
                     sizes, ev = None, S.stock_events(self.ledger, k)
@@ -938,7 +939,11 @@ class Trader(Resting, Audit):
         for e in self.events():
             try:
                 self.buy(e) if e.side == "BUY" else self.sell_signal(e)
-            except Exception as x:
+            except Exception as x:                           # e.g. the exchange rate could not be read: the ledger shows a purchase once, so without this it was lost without a word
+                if e.side == "BUY" and not self.q("SELECT 1 FROM orders WHERE pos=? AND side='BUY'", e.strat + ":" + e.pos):
+                    if self.later(e, 15):
+                        continue
+                    self.note(e, "SKIP", "처리 오류 " + type(x).__name__)
                 self.say(e.market, "%s %s 처리 오류: %s %s" % (S.NAMES[e.strat], e.name, type(x).__name__, str(x)[:120]))
 
     def check_accounts(self):
