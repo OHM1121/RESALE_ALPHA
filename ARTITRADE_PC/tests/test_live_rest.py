@@ -217,6 +217,7 @@ class Plans(Base):
             self.gmo.update(buy_fills=[{"time": self.iso(), "code": "039030", "qty": 10, "price": 10000}], positions={"039030": {"qty": 10, "total_qty": 10, "entry_price": 10000.0, "first_profit_target": .04, "stage": stage, "protected_peak": peak}}); self.save_gmo()
             (k, v), = S.exits(self.root).items(); self.assertEqual((k, [(round(a, 6), round(b, 6)) for a, b in v["targets"]], v["stop"]), ("gmo:039030@" + self.iso(), *want))
     def test_the_same_numbers_as_the_engine(self):
+        from artitrade_pc import core; c = str(core.prepare_core()); sys.path[:0] = [c] if c not in sys.path else []      # the engine's own files, unpacked
         import at_close_engine as C, new_legacy_1118_policy as P; from projectgmo.engine import Settings
         p, c = C.POLICY["CLOSE"], Settings(); self.assertEqual((p["first"], p["stop"], p["sessions"]), (1.2, 2.0, 2)); self.assertEqual((c.first_sell_fraction, c.second_sell_fraction, c.second_target_up, c.entry_profit_floor, c.peak_trail, c.third_trail), (.2, .4, .03, .02, .03, .05)); self.assertEqual((P.FIRST_SHARE, P.SECOND_SHARE), (.30, .35))
 
