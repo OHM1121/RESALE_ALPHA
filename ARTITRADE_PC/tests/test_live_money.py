@@ -121,7 +121,7 @@ class StockOff(unittest.TestCase):
         from artitrade_pc import edition, host as H, live as L
         seen = {}; eng = mock.Mock(); eng.start.side_effect = lambda root, *k: seen.update(engine=k) or json.dumps({"ok": True, "started": True, "live_enabled": {"stock": False, "coin": False}})
         keys = {"kiwoom_key": "K", "kiwoom_secret": "KS", "upbit_access": "U", "upbit_secret": "US", "bybit_key": "B", "bybit_secret": "BS"}; h = H.EngineHost(mock.Mock(get=lambda: dict(keys)))
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict("os.environ", {"ARTITRADE_PC_HOME": d}), mock.patch.object(edition, "LIVE", live), mock.patch.object(edition, "LIVE_STOCK", stock), mock.patch.object(H.core, "prepare_core", lambda: d), mock.patch.object(H.shims, "install"), \
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict("os.environ", {"ARTITRADE_PC_HOME": d}), mock.patch.dict("sys.modules", {"at_close_store": mock.Mock()}), mock.patch.object(edition, "LIVE", live), mock.patch.object(edition, "LIVE_STOCK", stock), mock.patch.object(H.core, "prepare_core", lambda: d), mock.patch.object(H.shims, "install"), \
                 mock.patch.object(H.guard, "verify"), mock.patch.object(H.guard, "mandatory_fresh_start_pending", lambda: False), mock.patch("importlib.import_module", lambda n: eng), mock.patch("artitrade_pc.importer.apply_pending"), mock.patch.object(L, "prepare"), mock.patch.object(L, "start", lambda a, b, k: seen.update(orders=dict(k))):
             os.environ.pop("ARTITRADE_DISABLE_NEWS_RUNNER", None); h.start(); seen["news"] = os.environ.get("ARTITRADE_DISABLE_NEWS_RUNNER") != "1"
         return seen
