@@ -94,6 +94,25 @@ class Wires(unittest.TestCase):
         u = B.Upbit("a", "b", self.net((200, [{"error": 1}, {"market": "KRW-BTC", "trade_price": 5}]))); self.assertEqual(u.prices(["KRW-BTC"]), {"KRW-BTC": 5.0})
 
 
+class Shares(Base):
+    """Who keeps what when the account and the book differ, and that a half sale of a coin comes to an end."""
+    def have(self, *rows, market="coin", symbol="XRP"):
+        for i, (qty, cost) in enumerate(rows, 1): self.x.position("unified:%d" % i, "unified", symbol, symbol, market, False, 1.0); self.x.q("UPDATE positions SET qty=?,cost=?,entry=?,opened=? WHERE id=?", qty, cost, cost / qty, self.t + i, "unified:%d" % i)
+    def test_what_is_missing_is_taken_from_the_oldest_and_then_the_next(self):
+        self.have((10, 1000), (10, 3000)); self.x.settle("coin", "XRP", 6.0); self.assertEqual(self.held(), {"unified:2": 6.0}); self.assertEqual([r["cost"] for r in self.x.q("SELECT cost FROM positions ORDER BY id")], [0, 1800])
+        self.x.settle("coin", "XRP", 5.0); self.assertEqual(self.held(), {"unified:2": 5.0})
+    def test_a_report_of_more_than_was_ordered_is_not_booked(self):
+        self.x.position("unified:1", "unified", "XRP", "XRP", "coin", False, 1.0); self.x.send("unified:1", None, "2", "coin", "ALWAYS", "XRP", "BUY", 10.0, 700.0, 700.0, "")
+        self.x.fill(self.x.q("SELECT * FROM orders")[0], 12.0, 700.0); self.assertEqual(self.held(), {"unified:1": 10.0})
+    def test_half_of_an_odd_coin_amount_is_sold_once_and_done(self):
+        self.have((0.12345679, 9000)); self.u.held["XRP"], self.u.px["XRP"] = 0.12345679, 200000.0; self.assertTrue(self.x.force("unified", "1", "XRP", 50)); self.go(30, 6)
+        self.assertEqual(([s[:3] for s in self.u.sent], [r["state"] for r in self.x.q("SELECT state FROM tasks")]), ([("SELL", "XRP", 0.06172839)], ["DONE"]))
+    def test_a_good_book_is_never_replaced_by_its_older_copy(self):
+        self.x.keep_copy(); self.have((10, 1000)); self.x.cx.close(); self.x = self.make(); self.assertEqual(self.held(), {"unified:1": 10.0}); self.assertEqual(list(self.home.glob("**/broken_*")), [])
+    def test_coins_gone_from_the_account_are_given_up_after_three_minutes_not_before(self):
+        self.have((10, 7000)); self.u.held["XRP"], self.u.px["XRP"] = 10.0, 700.0; self.go(30, 3); self.u.held["XRP"] = 4.0; self.go(10, 16); self.assertEqual(self.held(), {"unified:1": 10.0}); self.go(10, 12); self.assertEqual(self.held(), {"unified:1": 4.0})
+
+
 class StockOff(unittest.TestCase):
     """Owner 2027-01-02: 실전 trades coins only for now. Even with Kiwoom keys saved nothing of it may reach Kiwoom."""
     def started(self, live, stock):
