@@ -308,7 +308,7 @@ def run_once(root):
                 backup = stage / item["name"]
                 if not backup.is_file() or _digest(backup) != item["sha"]:
                     raise UnsafeLedgerReset("RESET_RECOVERY_BACKUP_INVALID")
-                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src, sqlite3.connect(str(root / item["rel"])) as dst:
+                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src, sqlite3.connect(str(root / item["rel"]), factory=_AutocloseConnection) as dst:
                     src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root), require_existing=checkpoint.exists())
@@ -323,8 +323,8 @@ def run_once(root):
             if source.is_symlink():
                 raise UnsafeLedgerReset("SOURCE_WALLET_SYMLINK")
             name = "wal_%d.sqlite3" % idx
-            with sqlite3.connect(str(source), timeout=15) as src, \
-                    sqlite3.connect(str(stage / name)) as dst:
+            with sqlite3.connect(str(source), timeout=15, factory=_AutocloseConnection) as src, \
+                    sqlite3.connect(str(stage / name), factory=_AutocloseConnection) as dst:
                 src.backup(dst)
                 if dst.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                     raise UnsafeLedgerReset("BEFORE_RESET_BACKUP_CORRUPT")
@@ -376,8 +376,8 @@ def run_once(root):
             # Before the witness swap restore every wallet exactly as it was.
             if _digest(checkpoint) == before:
                 for item in backups:
-                    with sqlite3.connect(str(stage / item["name"])) as source, \
-                            sqlite3.connect(str(root / item["rel"])) as target:
+                    with sqlite3.connect(str(stage / item["name"]), factory=_AutocloseConnection) as source, \
+                            sqlite3.connect(str(root / item["rel"]), factory=_AutocloseConnection) as target:
                         source.backup(target)
                 shutil.rmtree(stage)
             raise

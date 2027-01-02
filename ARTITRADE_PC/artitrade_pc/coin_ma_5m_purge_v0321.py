@@ -105,7 +105,8 @@ def run_once(ledger_root: str | pathlib.Path) -> dict:
     bdir.mkdir(parents=True, exist_ok=True)
     ts = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S")
     backup = bdir / f"pre_coin_ma_5m_purge_v0321_{ts}.sqlite3"
-    with sqlite3.connect(str(db), timeout=15) as src, sqlite3.connect(str(backup)) as dst:
+    from contextlib import closing
+    with closing(sqlite3.connect(str(db), timeout=15)) as src, closing(sqlite3.connect(str(backup))) as dst:
         src.backup(dst)
         if dst.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise RuntimeError("COIN_MA_5M_BACKUP_CHECK_FAILED")

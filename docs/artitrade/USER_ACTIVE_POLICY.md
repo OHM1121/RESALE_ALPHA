@@ -1043,3 +1043,10 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **새 지시와 충돌하는 부분:** owner 2027-01-02: a second program (실전, same source) makes the coin strategy's fills on the real Upbit and Bybit accounts. Its stock half (Kiwoom connection and buying) is built in but switched off (`edition.LIVE_STOCK`); stocks are tested on in the paper program.
 - **예상 결함:** tested against fake exchanges only; a real order was never sent. Spot sales need the program running (Upbit's public API has no stop order).
 - **Decision:** explicit owner order. The owner's own holdings are never sold or added to. No ledger of the paper program is touched.
+
+## 2027-01-02: 실전 starts its own new ledger by itself and keeps it on Google Drive under its own name (issue -34, 실전 0.0.2)
+- **기존 기준 설정일:** 2026-12 (the program asks on a PC without a ledger: import the phone's ledger or start a new one).
+- **기존 기준:** the same question in both programs; the copy of the 실전 ledger stayed on the PC.
+- **새 지시와 충돌하는 부분:** owner 2027-01-02: 실전 always begins with a new ledger, so it does not ask. The paper ledger is another ledger and is never deleted. Both are kept on the same Google Drive under names that cannot be mixed up: paper `원장 라이브`, real `실매매 원장` (every file begins with `실매매_`).
+- **예상 결함:** the whole backup of the 실전 ledger is made every six hours and when the program ends; the book of real orders follows within a minute, and only while the screen program runs.
+- **Decision:** explicit owner order. A ledger that existed and is gone still blocks the start; nothing is replaced silently.

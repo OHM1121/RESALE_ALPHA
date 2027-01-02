@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from sqlite_autoclose_v0334 import AutocloseConnection
 from fresh_epoch_reset_v106 import (
     CONFIRM, MARKER, ResetBlocked, preview, reset
 )
@@ -39,7 +40,7 @@ class FreshEpochV106(unittest.TestCase):
     def create_db(self, name, mode):
         db = self.root / name
         db.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(db) as c:
+        with sqlite3.connect(db, factory=AutocloseConnection) as c:
             c.execute("CREATE TABLE positions(id INTEGER PRIMARY KEY, execution_mode TEXT, broker_order_id TEXT)")
             c.execute("INSERT INTO positions(execution_mode,broker_order_id) VALUES(?,?)", (mode, ""))
             c.execute("CREATE TABLE executions(side TEXT,execution_mode TEXT)")
@@ -100,7 +101,7 @@ class FreshEpochV106(unittest.TestCase):
         self.assertTrue(db.is_file())
 
     def test_live_execution_is_never_erased(self):
-        with sqlite3.connect(self.root / "stock/ARTITRADE_D.sqlite3") as c:
+        with sqlite3.connect(self.root / "stock/ARTITRADE_D.sqlite3", factory=AutocloseConnection) as c:
             c.execute("UPDATE positions SET execution_mode='LIVE'")
         with self.assertRaisesRegex(ResetBlocked, "REAL_EXECUTION_MODE_PRESENT"):
             self.execute()
@@ -108,7 +109,7 @@ class FreshEpochV106(unittest.TestCase):
         self.assertTrue((self.root / "coin/base/upbit_paper.sqlite3").exists())
 
     def test_broker_reference_is_never_erased(self):
-        with sqlite3.connect(self.root / "coin/base/upbit_paper.sqlite3") as c:
+        with sqlite3.connect(self.root / "coin/base/upbit_paper.sqlite3", factory=AutocloseConnection) as c:
             c.execute("UPDATE positions SET broker_order_id='external-order-id'")
         with self.assertRaisesRegex(ResetBlocked, "BROKER_ORDER_PROVENANCE_PRESENT"):
             self.execute()

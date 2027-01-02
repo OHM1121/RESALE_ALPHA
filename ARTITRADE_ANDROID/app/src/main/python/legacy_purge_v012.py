@@ -176,7 +176,7 @@ def _broker_uncertain(root,kind,p):
     if not symbol:return True
     try:
         with sqlite3.connect(journal.resolve().as_uri()+"?mode=ro",uri=True,
-                             timeout=3) as b:
+                             timeout=3, factory=_AutocloseConnection) as b:
             b.row_factory=sqlite3.Row
             if not _has(b,"live_orders"):return False
             cols={str(x[1]) for x in b.execute("PRAGMA table_info(live_orders)")}
@@ -536,7 +536,7 @@ def run_once(root):
                 backup=stage/item["name"]
                 if not backup.is_file() or _digest(backup)!=item["sha"]:
                     raise UnsafeLegacyPurge("PURGE_RECOVERY_BACKUP_INVALID")
-                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(target)) as dst:
+                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(target), factory=_AutocloseConnection) as dst:
                     src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root),require_existing=(root.parent/CHECKPOINT).exists())
@@ -551,7 +551,7 @@ def run_once(root):
             if source.is_symlink():raise UnsafeLegacyPurge("SOURCE_WALLET_SYMLINK")
             bname=("wal_"+str(idx)+".sqlite3")
             dest=stage/bname
-            with sqlite3.connect(str(source),timeout=15, factory=_AutocloseConnection) as src,sqlite3.connect(str(dest)) as dst:
+            with sqlite3.connect(str(source),timeout=15, factory=_AutocloseConnection) as src,sqlite3.connect(str(dest), factory=_AutocloseConnection) as dst:
                 src.backup(dst)
                 if dst.execute("PRAGMA quick_check").fetchone()[0]!="ok":
                     raise UnsafeLegacyPurge("BEFORE_PURGE_BACKUP_CORRUPT")
@@ -607,8 +607,8 @@ def run_once(root):
             # wallet backup, including WAL-visible data, atomically per file.
             if _digest(checkpoint)==before:
                 for item in backups:
-                    with sqlite3.connect(str(stage/item["name"])) as source,\
-                         sqlite3.connect(str(root/item["rel"])) as target:
+                    with sqlite3.connect(str(stage/item["name"]), factory=_AutocloseConnection) as source,\
+                         sqlite3.connect(str(root/item["rel"]), factory=_AutocloseConnection) as target:
                         source.backup(target)
                 shutil.rmtree(stage)
             raise

@@ -3,7 +3,7 @@ name: artitrade-live-exe
 on:
   push:
     branches: [claude/exe-m0-spike]
-    paths: ['ARTITRADE_PC/artitrade_pc/live/**', 'ARTITRADE_PC/artitrade_pc/edition.py', 'ARTITRADE_PC/tests/test_live*', '.github/workflows/artitrade-live-exe.yml']
+    paths: ['ARTITRADE_PC/artitrade_pc/live/**', 'ARTITRADE_PC/artitrade_pc/edition.py', 'ARTITRADE_PC/artitrade_pc/*.py', 'ARTITRADE_PC/tests/test_live*', 'ARTITRADE_PC/tests/test_new_install.py', 'ARTITRADE_PC/tests/open_exe.py', '.github/workflows/artitrade-live-exe.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       - run: pip install requests==2.32.5 websockets==15.0.1 holidays certifi PySide6-Essentials pyinstaller
       - name: Tests of the real-order part (fake exchange, no keys, no network)
         run: |
-          python -X utf8 -m unittest -v tests.test_live_edition tests.test_live_rest tests.test_live_wire tests.test_live_link tests.test_live_gaps tests.test_live_money tests.test_live_storm tests.test_live_storm_coin 2>&1 | Tee-Object -FilePath t.log
+          python -X utf8 -m unittest -v tests.test_new_install tests.test_live_drive tests.test_live_edition tests.test_live_rest tests.test_live_wire tests.test_live_link tests.test_live_gaps tests.test_live_money tests.test_live_storm tests.test_live_storm_coin 2>&1 | Tee-Object -FilePath t.log
           if ($LASTEXITCODE -ne 0) {
             $e = (Select-String -Path t.log -Pattern '^(FAIL|ERROR): |Error: |Error$|^Timeout' | Select-Object -Last 24 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) }) -join '%0A'
             Write-Output "::error title=real-order tests::$e"; exit 1 }
@@ -30,19 +30,23 @@ jobs:
         run: |
           $env:ARTITRADE_PC_HOME = "$PWD\selftest_home"
           $p = Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--selftest","$PWD\selftest.json" -Wait -PassThru; Get-Content selftest.json
-          $r = Get-Content selftest.json -Raw | ConvertFrom-Json; if ($p.ExitCode -ne 0 -or $r.version -ne "0.0.1") { throw "selftest" }
+          $r = Get-Content selftest.json -Raw | ConvertFrom-Json; if ($p.ExitCode -ne 0 -or $r.version -ne "0.0.2") { throw "selftest" }
           if (-not (Test-Path selftest_home\live_orders.sqlite3)) { throw "the real-order part did not start" }
           $env:ARTITRADE_PC_HOME = "$PWD\shot_home"; python tests/demo_records.py demo.json
           Start-Process dist\ARTITRADE_LIVE.exe -ArgumentList "--demo","$PWD\demo.json","--shot","$PWD\shot_home.png","--page","home" -Wait; if (-not (Test-Path shot_home.png)) { throw "no screen" }
+      - name: Opened twice like the owner does, on a PC without a ledger (screen and engine are two processes; the self-test above is one and hid a missing path)
+        run: |
+          Remove-Item Env:ARTITRADE_DISABLE_BREADCRUMB; python -X utf8 tests/open_exe.py dist\ARTITRADE_LIVE.exe open_home 2>&1 | Tee-Object -FilePath open.log
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=opening the exe::$((Get-Content open.log | Select-Object -Last 20) -join '%0A')"; exit 1 }
       - uses: actions/cache@v4
         with: {path: ARTITRADE_PC/sign, key: artitrade-pc-signer-v1}
       - name: Sign with the certificate of the paper program (when the cache has it) and package
         run: |
-          $n = "ARTITRADE_LIVE_0.0.1"
+          $n = "ARTITRADE_LIVE_0.0.2"
           if (Test-Path sign\artitrade_pc_sign.pfx) {
             $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
             & $st sign /fd SHA256 /f sign\artitrade_pc_sign.pfx /p artitrade-self-signed /tr http://timestamp.digicert.com /td SHA256 dist\ARTITRADE_LIVE.exe }
           New-Item out -ItemType Directory -Force | Out-Null; Copy-Item dist\ARTITRADE_LIVE.exe "out\$n.exe"
           (Get-FileHash "out\$n.exe" -Algorithm SHA256).Hash.ToLower() + "  $n.exe" | Set-Content "out\$n.exe.sha256"
       - uses: actions/upload-artifact@v4
-        with: {name: ARTITRADE_LIVE_0.0.1, path: ARTITRADE_PC/out/*}
+        with: {name: ARTITRADE_LIVE_0.0.2, path: ARTITRADE_PC/out/*}

@@ -300,14 +300,14 @@ class Wire(unittest.TestCase):
 
 
 class Edition(unittest.TestCase):
-    CODE = "from artitrade_pc import edition as e,paths as p,PC_HOST_VERSION as v,system_service as s,live_mirror as m;from artitrade_pc import model as M;print(e.LIVE,v,p.default_data_root().name,p.lock_file().parent.name,s.RUN_NAME,len(M.dashboard_list('coin')),m.default_folder().name)"
+    CODE = "from artitrade_pc import edition as e,paths as p,PC_HOST_VERSION as v,system_service as s,live_mirror as m;from artitrade_pc import model as M;print(e.LIVE,v,p.default_data_root().name,p.lock_file().parent.name,s.RUN_NAME,len(M.dashboard_list('coin')),(setattr(m,'google_drive',lambda:None),m.default_folder())[1].name)"
     def run_as(self, ed):
         env = {k: v for k, v in os.environ.items() if k not in ("ARTITRADE_PC_HOME", "ARTITRADE_EDITION")}; home = tempfile.TemporaryDirectory(); self.addCleanup(home.cleanup); pathlib.Path(home.name, "Desktop").mkdir()
         env.update(APPDATA=home.name, USERPROFILE=home.name, HOME=home.name, **({"ARTITRADE_EDITION": ed} if ed else {}))
         return subprocess.run([sys.executable, "-X", "utf8", "-c", self.CODE], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60).stdout.split()
     def test_the_two_programs_share_no_folder_and_the_paper_one_is_unchanged(self):
         from artitrade_pc import PC_HOST_VERSION
-        self.assertEqual(self.run_as(""), ["False", PC_HOST_VERSION, "ARTITRADE", "ARTITRADE", "ARTITRADE", "4", "ARTITRADE_LIVE"]); self.assertEqual(self.run_as("LIVE"), ["True", "0.0.1", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "1", "live_share"])
+        self.assertEqual(self.run_as(""), ["False", PC_HOST_VERSION, "ARTITRADE", "ARTITRADE", "ARTITRADE", "4", "ARTITRADE_LIVE"]); self.assertEqual(self.run_as("LIVE"), ["True", "0.0.2", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "1", "live_share"])
 
 
 if __name__ == "__main__": unittest.main()

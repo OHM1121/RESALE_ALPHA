@@ -46,6 +46,7 @@ def main(argv=None):
         from .engine_rpc import run_worker
         return run_worker(a.token, a.ppid)
     if a.selftest: return _selftest(a.selftest)
+    paths.use_engine_modules()      # once for every button of the screen process (0.4.4: the "new ledger" button failed, as the daily backup had before 0.3.33)
     from PySide6 import QtWidgets, QtCore, QtGui
     from .ui import theme as T
     from .ui.main_window import MainWindow

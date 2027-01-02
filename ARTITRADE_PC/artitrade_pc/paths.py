@@ -53,6 +53,11 @@ def engine_python_dir() -> pathlib.Path:
         if c.is_dir(): return c
     raise FileNotFoundError("engine python dir not found")
 
+def use_engine_modules():
+    """The screen process does not run the engine but some of its buttons use the engine's modules (new ledger, import, backup, error ZIP): without this they end in ModuleNotFoundError."""
+    p = str(engine_python_dir())
+    if p not in sys.path: sys.path.append(p)
+
 def assets_dir() -> pathlib.Path:
     here = pathlib.Path(__file__).resolve().parent
     for c in (here.parent / "assets", here.parents[1] / "ARTITRADE_ANDROID/app/src/main/assets"):

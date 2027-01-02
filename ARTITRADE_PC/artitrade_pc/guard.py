@@ -2,7 +2,7 @@
 what Java kept in SharedPreferences (two independent epoch witnesses, a stored block) lives in pc_state/prefs/<name>.json (atomic writes). Nothing here deletes or resets a ledger by itself:
 the only reset is the engine's own fresh_epoch_reset_v106.reset_once_json, asked for explicitly on a new install."""
 import json, os, pathlib, time, importlib
-from . import paths
+from . import edition, paths
 SCHEMA, MARKER = "ARTITRADE_FRESH_PAPER_EPOCH_V106", "ARTITRADE_FRESH_EPOCH_V106.json"
 CHECKPOINT_PREF, GUARD_PREF = "artitrade_fresh_epoch_applied_v106", "artitrade_ledger_guard_v002"
 DISK_WITNESS = "ARTITRADE_LEDGER_GUARD_V002.json"
@@ -68,10 +68,11 @@ def fresh_start():
     """The engine's own mandatory first PAPER reset (new install only; never offered when any witness exists). Returns its status string."""
     ledger = paths.ledger_dir(); ledger.mkdir(parents=True, exist_ok=True)
     if mandatory_fresh_start_pending() is False: return "ALREADY_COMMITTED"
-    mod = importlib.import_module("fresh_epoch_reset_v106"); res = json.loads(mod.reset_once_json(str(ledger))); phase = res.get("status", "")
+    paths.use_engine_modules(); mod = importlib.import_module("fresh_epoch_reset_v106"); res = json.loads(mod.reset_once_json(str(ledger))); phase = res.get("status", "")
     if phase not in ("COMMITTED", "ALREADY_COMMITTED"): raise GuardBlocked("FRESH_PAPER_RESET_NOT_COMMITTED:" + phase)
     clear_derived_caches_if_needed()
     if mandatory_fresh_start_pending(): raise GuardBlocked("FRESH_PAPER_MARKER_NOT_COMMITTED")
+    Prefs(GUARD_PREF).put(migrations_done_epoch=read_marker()["epoch_id"])      # the one-time resets of old versions emptied a new ledger at its SECOND start: what the first day had bought was forgotten
     return phase
 
 _once = {"cfg": False, "r0130": False, "r114": False, "h0140": False, "c0150": False, "ma5m": False}
@@ -95,7 +96,7 @@ def verify(migrations=True) -> dict:
     if remembered and not independent.is_file(): raise GuardBlocked("LEDGER_GUARD_WITNESS_MISSING_NO_AUTORESET")
     def mod(n): return importlib.import_module(n)
     skip_done_migs = (w.get("migrations_done_epoch") == eid)
-    if migrations and not skip_done_migs:
+    if migrations and not skip_done_migs and not edition.LIVE:      # 실전 has no old version; its book is never reset
         all_ok = True
         if root.is_dir() and independent.is_file():
             mod("legacy_purge_v012").run_once(str(root))

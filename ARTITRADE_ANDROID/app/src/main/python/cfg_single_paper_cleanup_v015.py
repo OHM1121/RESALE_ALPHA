@@ -184,7 +184,7 @@ def run_once(root):
             backup=stage/"original.sqlite3"
             if not backup.is_file() or _digest(backup)!=old.get("backup_sha"):
                 raise UnsafeCFGCleanup("CFG_PRIVATE_BACKUP_INTEGRITY_FAILED")
-            with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(db)) as dst:
+            with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,sqlite3.connect(str(db), factory=_AutocloseConnection) as dst:
                 src.backup(dst)
             shutil.rmtree(stage)
         verify_and_checkpoint(str(root),require_existing=True)
@@ -201,8 +201,8 @@ def run_once(root):
         stage.mkdir(mode=0o700,exist_ok=False)
         backup=stage/"original.sqlite3"
         try:
-            with sqlite3.connect(str(db),timeout=15) as src,\
-                 sqlite3.connect(str(backup)) as dst:
+            with sqlite3.connect(str(db),timeout=15, factory=_AutocloseConnection) as src,\
+                 sqlite3.connect(str(backup), factory=_AutocloseConnection) as dst:
                 src.backup(dst)
                 if dst.execute("PRAGMA quick_check").fetchone()[0]!="ok":
                     raise UnsafeCFGCleanup("CFG_ORIGINAL_DB_BACKUP_BAD")
@@ -212,8 +212,8 @@ def run_once(root):
             result=_apply_one(db,root)
             if result.get("status")!="DELETED_ONE":
                 # Return source exactly, without checkpoint rebase.
-                with sqlite3.connect(str(backup)) as src,\
-                     sqlite3.connect(str(db)) as dst:src.backup(dst)
+                with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,\
+                     sqlite3.connect(str(db), factory=_AutocloseConnection) as dst:src.backup(dst)
                 shutil.rmtree(stage)
                 return result
             epoch,started=_epoch(root)
@@ -252,8 +252,8 @@ def run_once(root):
                 try:
                     pre=json.loads(manifest.read_text(encoding="utf8"))
                     if _digest(checkpoint)==pre.get("before_sha") and backup.is_file():
-                        with sqlite3.connect(str(backup)) as src,\
-                             sqlite3.connect(str(db)) as dst:src.backup(dst)
+                        with sqlite3.connect(str(backup), factory=_AutocloseConnection) as src,\
+                             sqlite3.connect(str(db), factory=_AutocloseConnection) as dst:src.backup(dst)
                         shutil.rmtree(stage)
                 except (OSError,sqlite3.DatabaseError,ValueError):
                     pass

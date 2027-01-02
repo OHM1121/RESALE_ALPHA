@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import pathlib
+import shutil
 import threading
 import time
 
@@ -36,20 +37,48 @@ README_TEXT = (
     "주의: API 키·비밀번호 등 민감한 정보는 포함되지 않습니다.\n"
 )
 
+LIVE_README = (
+    "ARTITRADE 실매매(실제 돈) 원장 폴더 - 모의 원장은 옆의 '원장 라이브' 폴더입니다. 두 폴더는 서로 섞이지 않습니다.\n"
+    "- 실매매_주문기록.sqlite3 : 실제로 낸 주문과 산 종목의 기록입니다.\n"
+    "- 실매매_ledger_live.json : 보유·대기·체결·지갑 최신 내용입니다.\n"
+    "- 실매매_latest_ledger.zip : 원장 전체 백업입니다(6시간마다, 프로그램을 끌 때).\n"
+    "주의: API 키·비밀번호는 포함되지 않습니다.\n"
+)
+
 
 def _now_kst(ts: float | None = None) -> str:
     return _dt.datetime.fromtimestamp(time.time() if ts is None else ts, KST).strftime("%Y-%m-%d %H:%M:%S KST")
 
 
+LIVE_FOLDER, LIVE_MARK = "실매매 원장", "실매매_"      # owner 2027-01-02: the real ledger is kept on the same Google Drive as the paper one ("원장 라이브"), under names nobody can mix up
+_drive = {"at": -1e9, "dir": None}
+
+
+def google_drive():
+    """The "내 드라이브" folder of Google Drive for desktop, or None while it is not there (asked again a minute later)."""
+    if _drive["dir"] is None and time.monotonic() - _drive["at"] > 60:
+        _drive["at"] = time.monotonic()
+        for c in "GHIJKLMNOPQRSTUVWXYZEFD":
+            for n in ("내 드라이브", "My Drive"):
+                d = pathlib.Path(f"{c}:/{n}")
+                try:
+                    if _drive["dir"] is None and d.is_dir(): _drive["dir"] = d
+                except OSError: pass
+    return _drive["dir"]
+
+
 def default_folder() -> pathlib.Path:
-    if os.environ.get("ARTITRADE_PC_HOME") or edition.LIVE:      # 실전 never writes into the paper program's shared folder
-        return paths.data_root() / "live_share"
+    if os.environ.get("ARTITRADE_PC_HOME"): return paths.data_root() / "live_share"
+    if edition.LIVE: return google_drive() / LIVE_FOLDER if google_drive() else paths.data_root() / "live_share"      # 실전 never writes into the paper program's shared folder
     if paths.has_custom_data_root():
         return paths.data_root() / "ARTITRADE_LIVE"
     desk = pathlib.Path.home() / "Desktop"
     if desk.is_dir():
         return desk / "ARTITRADE_LIVE"
     return paths.data_root() / "live_share"
+
+
+def _name(n): return LIVE_MARK + n if edition.LIVE else n
 
 
 def _sha256_file(path: pathlib.Path) -> str:
@@ -167,6 +196,7 @@ class LiveMirror:
         self._last_snap_sha = ""
         self._last_snap_ok: bool | None = None
         self._last_snap_err = ""
+        self._orders_at = None
 
     def _seen_path(self) -> pathlib.Path:
         return paths.state_dir() / "live_mirror_seen.json"
@@ -219,16 +249,16 @@ class LiveMirror:
         return pathlib.Path(self.get_config()["folder"])
 
     def _ensure_readme(self, folder: pathlib.Path):
-        p = folder / "README.txt"
+        p = folder / _name("README.txt")
         if not p.exists():
             try:
-                _atomic_write_text(p, README_TEXT)
+                _atomic_write_text(p, LIVE_README if edition.LIVE else README_TEXT)
             except OSError:
                 pass
 
     def _write_status_file(self, folder: pathlib.Path):
         try:
-            _atomic_write_text(folder / "mirror_status.json", json.dumps(self.status(), ensure_ascii=False, indent=2))
+            _atomic_write_text(folder / _name("mirror_status.json"), json.dumps(self.status(), ensure_ascii=False, indent=2))
         except OSError:
             pass
 
@@ -288,7 +318,7 @@ class LiveMirror:
                 self._seen_order = self._seen_order[-MAX_SEEN:]
                 for x in drop:
                     self._seen_set.discard(x)
-            if not new_entries and (folder / "errors_all_latest.json").is_file():
+            if not new_entries and (folder / _name("errors_all_latest.json")).is_file():
                 self._write_gem_error_summary(folder, rows_all, rows_coin, rows_stock)
                 self._sync_live_ledger(folder, records, snapshot)
                 return
@@ -297,7 +327,7 @@ class LiveMirror:
                 self._ensure_readme(folder)
                 for fname, entries in (("errors_live.jsonl", new_entries), ("errors_coin_live.jsonl", new_coin), ("errors_stock_live.jsonl", new_stock)):
                     if entries:
-                        with (folder / fname).open("a", encoding="utf-8") as f:
+                        with (folder / _name(fname)).open("a", encoding="utf-8") as f:
                             for entry in entries:
                                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
                             f.flush()
@@ -309,10 +339,10 @@ class LiveMirror:
                 def _latest_obj(rlist, scope):
                     return {"updated_kst": now_k, "version": PC_HOST_VERSION, "scope": scope, "count": len(rlist), "kpis": system_errors.kpis(rlist), "items": [_sanitize_row(r) for r in rlist[:200]]}
                 all_obj = _latest_obj(rows_all, "all")
-                _atomic_write_text(folder / "errors_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
-                _atomic_write_text(folder / "errors_all_latest.json", json.dumps(all_obj, ensure_ascii=False, indent=2))
-                _atomic_write_text(folder / "errors_coin_latest.json", json.dumps(_latest_obj(rows_coin, "coin"), ensure_ascii=False, indent=2))
-                _atomic_write_text(folder / "errors_stock_latest.json", json.dumps(_latest_obj(rows_stock, "stock"), ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / _name("errors_latest.json"), json.dumps(all_obj, ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / _name("errors_all_latest.json"), json.dumps(all_obj, ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / _name("errors_coin_latest.json"), json.dumps(_latest_obj(rows_coin, "coin"), ensure_ascii=False, indent=2))
+                _atomic_write_text(folder / _name("errors_stock_latest.json"), json.dumps(_latest_obj(rows_stock, "stock"), ensure_ascii=False, indent=2))
                 self._write_gem_error_summary(folder, rows_all, rows_coin, rows_stock, force=True)
                 self._sync_live_ledger(folder, records, snapshot)
                 self._write_status_file(folder)
@@ -323,7 +353,7 @@ class LiveMirror:
         """v2.7: plain-text error summary (errors_summary_for_gem.txt) overwritten every 5 min for Gemini scheduled-task readability."""
         now_m = time.monotonic()
         last_m = getattr(self, "_last_gem_txt_mono", 0.0)
-        dst = folder / "errors_summary_for_gem.txt"
+        dst = folder / _name("errors_summary_for_gem.txt")
         if not force and last_m > 0.0 and (now_m - last_m) < 300.0 and dst.is_file():
             return
         try:
@@ -429,13 +459,13 @@ class LiveMirror:
         if not isinstance(records, dict) or not records:
             return
         now_m = time.monotonic()
-        if self._last_ledger_mono > 0.0 and (now_m - self._last_ledger_mono) < 30.0 and (folder / "ledger_live.json").is_file():
+        if self._last_ledger_mono > 0.0 and (now_m - self._last_ledger_mono) < 30.0 and (folder / _name("ledger_live.json")).is_file():
             return
         try:
             raw_text = json.dumps(records, ensure_ascii=False, separators=(",", ":"), default=str)
             digest = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()[:24]
             self._last_ledger_mono = now_m
-            if digest == self._last_ledger_hash and (folder / "ledger_live.json").is_file() and (folder / "ledger_summary.json").is_file():
+            if digest == self._last_ledger_hash and (folder / _name("ledger_live.json")).is_file() and (folder / _name("ledger_summary.json")).is_file():
                 return
             from . import model as M
             now_k = _now_kst()
@@ -464,11 +494,11 @@ class LiveMirror:
             folder.mkdir(parents=True, exist_ok=True)
             self._ensure_readme(folder)
             payload = '{"updated_kst":' + json.dumps(now_k) + ',"version":' + json.dumps(PC_HOST_VERSION) + ',"records":' + raw_text + "}"
-            if _atomic_write_text(folder / "ledger_live.json", payload):
+            if _atomic_write_text(folder / _name("ledger_live.json"), payload):
                 self._last_ledger_hash = digest
                 self._last_ledger_kst = now_k
                 self._last_ledger_bytes = len(payload.encode("utf-8"))
-            _atomic_write_text(folder / "ledger_summary.json", json.dumps(summary, ensure_ascii=False, indent=2))
+            _atomic_write_text(folder / _name("ledger_summary.json"), json.dumps(summary, ensure_ascii=False, indent=2))
             snap_d = snapshot if isinstance(snapshot, dict) else {}
             diag = {
                 "updated_kst": now_k,
@@ -484,7 +514,7 @@ class LiveMirror:
                 "stock_feed": snap_d.get("stock_feed"),
                 "startup_preload_v081": snap_d.get("startup_preload_v081"),
             }
-            _atomic_write_text(folder / "runtime_diag_live.json", json.dumps(diag, ensure_ascii=False, indent=2, default=str))
+            _atomic_write_text(folder / _name("runtime_diag_live.json"), json.dumps(diag, ensure_ascii=False, indent=2, default=str))
             self._write_status_file(folder)
         except Exception:
             pass
@@ -503,14 +533,18 @@ class LiveMirror:
                 return {"ok": False, "reason": "NO_LEDGER_DIR"}
             folder.mkdir(parents=True, exist_ok=True)
             self._ensure_readme(folder)
-            tmp_zip = folder / f".latest_ledger_{os.getpid()}_{int(time.time() * 1000)}.tmp.zip"
+            build = paths.state_dir() if edition.LIVE else folder      # the pieces of an unfinished backup must not be synchronised
+            build.mkdir(parents=True, exist_ok=True)
+            tmp_zip = build / f".latest_ledger_{os.getpid()}_{int(time.time() * 1000)}.tmp.zip"
             try:
                 self._backup_fn(str(ledger), str(tmp_zip))
                 if not tmp_zip.is_file() or tmp_zip.stat().st_size == 0:
                     raise RuntimeError("EMPTY_BACKUP_ZIP")
                 sha = _sha256_file(tmp_zip)
                 size = tmp_zip.stat().st_size
-                target = folder / "latest_ledger.zip"
+                target = folder / _name("latest_ledger.zip")
+                if build != folder:
+                    part = folder / (tmp_zip.name + ".part"); shutil.copyfile(tmp_zip, part); tmp_zip.unlink(); tmp_zip = part
                 if not _atomic_replace_file(tmp_zip, target):
                     try:
                         tmp_zip.unlink()
@@ -520,7 +554,7 @@ class LiveMirror:
                     self._last_snap_err = "TARGET_LOCKED"
                     self._write_status_file(folder)
                     return {"ok": False, "reason": "TARGET_LOCKED"}
-                _atomic_write_text(folder / "latest_ledger.zip.sha256", f"{sha}  latest_ledger.zip\n")
+                _atomic_write_text(folder / _name("latest_ledger.zip.sha256"), f"{sha}  latest_ledger.zip\n")
                 self._last_snap_ts = time.time()
                 self._last_snap_kst = _now_kst(self._last_snap_ts)
                 self._last_snap_bytes = size
@@ -550,6 +584,17 @@ class LiveMirror:
         self._thread = threading.Thread(target=self._loop, args=(initial_delay_sec,), name="live-mirror", daemon=True)
         self._thread.start()
 
+    def copy_orders(self):
+        """실전: the book of real orders (live/trader.py keeps a consistent copy after every change) goes to the Drive within a minute."""
+        src, folder = paths.data_root() / "live_orders_backup.sqlite3", self.target_dir()
+        try:
+            at = src.stat().st_mtime_ns if edition.LIVE else 0
+            if not at or (at, folder) == self._orders_at: return
+            folder.mkdir(parents=True, exist_ok=True); self._ensure_readme(folder)
+            part = folder / ".orders.part"; shutil.copyfile(src, part)
+            if _atomic_replace_file(part, folder / (LIVE_MARK + "주문기록.sqlite3")): self._orders_at = (at, folder)
+        except OSError: pass
+
     def _ledger_bytes(self) -> int:
         try:
             root = paths.ledger_dir()
@@ -565,7 +610,8 @@ class LiveMirror:
             cfg = self.get_config()
             if cfg["enabled"]:
                 large = self._ledger_bytes() > 256 * 1024 * 1024
-                interval = max(cfg["interval_min"] * 60.0, 6 * 3600.0 if large else 60.0)
+                interval = max(cfg["interval_min"] * 60.0, 6 * 3600.0 if large or edition.LIVE else 60.0)
+                self.copy_orders()
                 if not large and (self._last_snap_ts == 0.0 or (time.time() - self._last_snap_ts) >= interval):
                     self.snapshot_now("scheduled")
                 elif large and self._last_snap_ts > 0.0 and (time.time() - self._last_snap_ts) >= interval:
@@ -579,6 +625,7 @@ class LiveMirror:
     def stop(self, final_snapshot: bool = False):
         self._stop.set()
         self._wake.set()
+        if final_snapshot: self.copy_orders()
         if final_snapshot and self.get_config()["enabled"] and (time.time() - self._last_snap_ts) >= 30.0:
             if self._ledger_bytes() <= 256 * 1024 * 1024:
                 try:

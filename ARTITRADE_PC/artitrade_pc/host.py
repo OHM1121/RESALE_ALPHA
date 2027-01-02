@@ -82,7 +82,9 @@ class EngineHost:
         _st(28, "2/4 단계: 원장 보호장치(무결성) 확인 중…")
         self.mod = importlib.import_module("android_runtime_v078"); self.ops = importlib.import_module("android_operation_bridge")
         root = paths.ledger_dir(); root.mkdir(parents=True, exist_ok=True)
-        if guard.mandatory_fresh_start_pending(): raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
+        if guard.mandatory_fresh_start_pending():
+            if not edition.LIVE: raise FreshStartRequired("NEW_INSTALL_NO_COMMITTED_EPOCH")
+            guard.fresh_start()      # 실전 always begins with a book of its own, nothing to ask (owner 2027-01-02); only when no trace of an earlier book exists, a lost one still blocks
         guard.verify()          # raises GuardBlocked when the ledger cannot be proven monotonic: no engine, no orders
         _st(62, "3/4 단계: 주식·코인 자동매매 엔진 기동 중…")
         if edition.LIVE:
