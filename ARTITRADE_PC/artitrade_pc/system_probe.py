@@ -96,6 +96,17 @@ def live_links_text(rec, now=None):
         else: out.append(f"{name} · 계좌 읽기 정상 · 주문 가능 {x.get('cash') or 0:,.{2 if x.get('unit') == 'USDT' else 0}f}{x.get('unit')} · {max(0, int(now - x['at']))}초 전")
     return "\n".join(out)
 
+LINK_NAMES = {"upbit": "업비트", "kiwoom": "키움", "bybit": "바이비트"}
+def account_state(rec, which, quotes):
+    """실전: a light is green only when the owner's account was read AND its quotes come; public quotes need no key, so they alone must not look like a connected account (owner 2027-01-02)."""
+    if which not in LINK_NAMES: return quotes
+    if which == "kiwoom" and not edition.LIVE_STOCK: return "off"
+    links = (rec or {}).get("live_links"); x = links.get(LINK_NAMES[which]) if isinstance(links, dict) else None
+    if not isinstance(x, dict): return "unk"
+    if not x.get("key"): return "nokey"
+    if not x.get("at"): return "check"
+    return quotes if x.get("ok") else "denied"
+
 # ---- credential storage status (BrokerSecretStore.status) and the one-line broker status (brokerStatusText)
 def _masked(v): return "" if not v else ("****" if len(v) <= 4 else "••••" + v[-4:])
 def storage_status(secrets):

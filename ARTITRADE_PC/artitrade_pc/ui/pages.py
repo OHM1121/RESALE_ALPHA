@@ -1020,7 +1020,7 @@ class LinkPage(Page):
         started = bool(snap.get("started") or snap.get("engine_initialized") or pre.get("engine_initialized") or ch_ws_ok or sh_ws_ok or (not d.get("cached") and bool(health)))
         coin_on = bool(coin_st.get("connected") or pre_c.get("ws_ready") or ch_ws_ok)
         stock_on = bool(stock_st.get("connected") or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed") or sh_ws_ok)
-        sig = (started, coin_on, stock_on, str(ls), len(errs), str(ch)[:220], str(sh)[:220], str(sfeed)[:180], pre_c.get("subscriptions_requested"), pre_s.get("subscriptions"), sdiag.get("captured_stock_venue_pairs"))
+        sig = (started, coin_on, stock_on, str(ls), str([(k, x.get("key"), bool(x.get("at")), x.get("ok")) for k, x in (rec.get("live_links") or {}).items()]), len(errs), str(ch)[:220], str(sh)[:220], str(sfeed)[:180], pre_c.get("subscriptions_requested"), pre_s.get("subscriptions"), sdiag.get("captured_stock_venue_pairs"))
         if sig == self._sig: return
         self._sig = sig
         clear_layout(self.body)
@@ -1030,6 +1030,8 @@ class LinkPage(Page):
             if v == "break": return ("일시휴장", T.WAIT)
             if v == "closed": return ("장마감", T.WAIT)
             if v in ("slow", "wait"): return ("대기", T.WAIT)
+            if v in ("nokey", "off"): return ({"nokey": "API 키 없음", "off": "꺼 둠"}[v], T.MUTED)
+            if v == "denied": return ("계좌 읽기 실패", T.LOSS)
             return ("확인중", T.MUTED)
         from datetime import datetime as _dt, timedelta as _td, timezone as _tz
         _kst = _dt.now(_tz(_td(hours=9)))
@@ -1043,12 +1045,15 @@ class LinkPage(Page):
         kw_raw = "closed" if (_closed_now or pre_s.get("session_required") is False) else ("break" if _is_break else ("ok" if stock_on else str(ls.get("kiwoom") or "wait")))
         if started and not stock_on and kw_raw == "ok": kw_raw = "wait"
         by_raw = str(ls.get("bybit") or "unk")
+        if edition.LIVE:
+            from .. import system_probe as PR
+            up_raw, kw_raw, by_raw = (PR.account_state(rec, k, v) for k, v in (("upbit", up_raw), ("kiwoom", kw_raw), ("bybit", by_raw)))
         up_s, up_c = st_info(up_raw); kw_s, kw_c = st_info(kw_raw); by_s, by_c = st_info(by_raw)
-        api_bad = any(x in ("down", "bad") for x in (up_raw, kw_raw, by_raw))
-        api_ok = up_raw == "ok" and kw_raw in ("ok", "break", "closed")
+        api_bad = any(x in ("down", "bad", "denied") for x in (up_raw, kw_raw, by_raw))
+        api_ok = up_raw == "ok" and kw_raw in ("ok", "break", "closed", "off") and (by_raw == "ok" or not edition.LIVE)
         api_s, api_c = ("오류", T.LOSS) if api_bad else (("정상", T.PROFIT) if api_ok else ("대기", T.WAIT))
-        kw_off = kw_raw in ("break", "closed")
-        kw_feed_lbl = "일시휴장" if kw_raw == "break" else ("장마감" if kw_raw == "closed" else ("수신" if stock_on else "대기"))
+        kw_off = kw_raw in ("break", "closed", "off")
+        kw_feed_lbl = "꺼 둠" if kw_raw == "off" else "일시휴장" if kw_raw == "break" else ("장마감" if kw_raw == "closed" else ("수신" if stock_on else "대기"))
         feed_s, feed_c = ("정상", T.PROFIT) if (coin_on and (stock_on or kw_off)) else (("일부 수신", T.WAIT) if (coin_on or stock_on) else ("대기", T.WAIT))
         q_coin = int(M.num(ch, "queue_size", "pending_queue", "backlog", "dropped") if M.finite(M.num(ch, "queue_size", "pending_queue", "backlog", "dropped")) else 0)
         q_stock = int(sfeed.get("receive_queue_depth") or (M.num(sh, "queue_size", "pending_queue", "backlog", "dropped") if M.finite(M.num(sh, "queue_size", "pending_queue", "backlog", "dropped")) else 0))

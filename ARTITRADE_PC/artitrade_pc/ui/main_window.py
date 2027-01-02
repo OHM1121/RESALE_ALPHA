@@ -181,7 +181,7 @@ class MainWindow(QtWidgets.QMainWindow):
         coin_on = bool((coin_st and coin_st.get("connected")) or pre_c.get("ws_ready") or ch_ws_ok)
         stock_on = bool((stock_st and stock_st.get("connected")) or pre_s.get("ws_ready") or sfeed.get("ws_session_confirmed") or sh_ws_ok)
         stock_sess_req = pre_s.get("session_required")
-        live_key = (self.demo, started, coin_on, stock_on, stock_sess_req)
+        live_key = (self.demo, started, coin_on, stock_on, stock_sess_req, str([(k, x.get("key"), bool(x.get("at")), x.get("ok")) for k, x in (rec.get("live_links") or {}).items()]))
         now = time.monotonic()
         if not force and live_key == self._last_chip_live_key and now - self._last_chip_read < 1.0: return
         self._last_chip_read = now; self._last_chip_live_key = live_key
@@ -208,14 +208,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 elif stock_on: vals["kiwoom"] = "ok"
                 elif vals["kiwoom"] == "ok": vals["kiwoom"] = "wait"
                 if vals["internet"] == "unk" and (coin_on or stock_on): vals["internet"] = "ok"
+        if edition.LIVE and not self.demo:
+            from .. import system_probe as PR
+            vals = {k: PR.account_state(rec, k, v) for k, v in vals.items()}
         state_tuple = tuple(vals[k] for k in ("internet", "upbit", "kiwoom", "bybit"))
         if state_tuple == self._last_chip_state: return
         self._last_chip_state = state_tuple
-        labels = {"ok": "정상", "break": "일시휴장", "closed": "장마감", "slow": "지연", "wait": "시세 대기 · 준비 중", "down": "끊김", "bad": "불안정", "unk": "확인 중"}
+        labels = {"ok": "정상", "break": "일시휴장", "closed": "장마감", "slow": "지연", "wait": "시세 대기 · 준비 중", "down": "끊김", "bad": "불안정", "unk": "확인 중", "nokey": "API 키 없음", "off": "꺼 둠", "check": "계좌 확인 중", "denied": "계좌 읽기 실패"}
         for (k, (btn, name)), v in zip(self._link_pills.items(), state_tuple):
+            btn.setText(f"● {name}" + {"nokey": " 키 없음", "off": " 꺼 둠", "denied": " 계좌 실패"}.get(v, ""))
             if v == "ok": fg, bg, bd = T.PROFIT, "#0f271e", "#1e543f"
-            elif v in ("down", "bad"): fg, bg, bd = T.LOSS, "#2a1218", "#5f2330"
-            elif v in ("break", "closed", "slow", "wait"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
+            elif v in ("down", "bad", "denied"): fg, bg, bd = T.LOSS, "#2a1218", "#5f2330"
+            elif v in ("break", "closed", "slow", "wait", "check"): fg, bg, bd = T.WAIT, "#272010", "#59471d"
             else: fg, bg, bd = T.MUTED, T.SURFACE_HIGH, T.LINE
             btn.setStyleSheet(f"QPushButton{{color:{fg};background:{bg};border:1px solid {bd};border-radius:12px;padding:2px 10px;}}QPushButton:hover{{border-color:{fg};}}")
             btn.setToolTip(f"{name} 연결 상태: {labels.get(v, v)} (클릭하여 연결·시세 화면으로 이동)")
