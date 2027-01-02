@@ -3,7 +3,7 @@ name: artitrade-live-exe
 on:
   push:
     branches: [claude/exe-m0-spike]
-    paths: ['ARTITRADE_PC/artitrade_pc/live/**', 'ARTITRADE_PC/artitrade_pc/edition.py', '.github/workflows/artitrade-live-exe.yml']
+    paths: ['ARTITRADE_PC/artitrade_pc/live/**', 'ARTITRADE_PC/artitrade_pc/edition.py', 'ARTITRADE_PC/tests/test_live*', '.github/workflows/artitrade-live-exe.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,11 @@ jobs:
         with: {python-version: '3.13'}
       - run: pip install requests==2.32.5 websockets==15.0.1 holidays certifi PySide6-Essentials pyinstaller
       - name: Tests of the real-order part (fake exchange, no keys, no network)
-        run: python -X utf8 -m unittest -v tests.test_live_edition tests.test_live_rest tests.test_live_wire tests.test_live_link tests.test_live_gaps tests.test_live_money tests.test_live_storm tests.test_live_storm_coin
+        run: |
+          python -X utf8 -m unittest -v tests.test_live_edition tests.test_live_rest tests.test_live_wire tests.test_live_link tests.test_live_gaps tests.test_live_money tests.test_live_storm tests.test_live_storm_coin 2>&1 | Tee-Object -FilePath t.log
+          if ($LASTEXITCODE -ne 0) {
+            $e = (Select-String -Path t.log -Pattern '^(FAIL|ERROR): |Error: |Error$|^Timeout' | Select-Object -Last 24 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) }) -join '%0A'
+            Write-Output "::error title=real-order tests::$e"; exit 1 }
       - run: python pcbuild/prepare.py
       - run: python -m PyInstaller --noconfirm --distpath dist --workpath build_out ARTITRADE.spec
         env: {ARTITRADE_EDITION: LIVE}

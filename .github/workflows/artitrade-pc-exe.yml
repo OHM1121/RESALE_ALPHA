@@ -26,8 +26,12 @@ jobs:
           $failed = @()
           foreach ($f in Get-ChildItem tests -Filter 'test_*.py' | Sort-Object Name) {
             $m = 'tests.' + $f.BaseName
-            python -X faulthandler -c "import faulthandler, unittest; faulthandler.dump_traceback_later(600, exit=True); unittest.main(module=None, argv=['unittest', '-v', '$m'])"
-            if ($LASTEXITCODE -ne 0) { $failed += $m }
+            python -X faulthandler -c "import faulthandler, unittest; faulthandler.dump_traceback_later(600, exit=True); unittest.main(module=None, argv=['unittest', '-v', '$m'])" 2>&1 | Tee-Object -FilePath t.log
+            if ($LASTEXITCODE -ne 0) {
+              $failed += $m      # the reason goes into a note that can be read without signing in
+              $e = (Select-String -Path t.log -Pattern '^(FAIL|ERROR): |Error: |Error$|^Timeout' | Select-Object -Last 24 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(300, $_.Line.Length)) }) -join '%0A'
+              Write-Output "::error title=$m::$e"
+            }
           }
           if ($failed.Count -gt 0) { Write-Output ("FAILED test files: " + ($failed -join ', ')); exit 1 }
       - name: Stage engine and vendor core (unchanged files)
