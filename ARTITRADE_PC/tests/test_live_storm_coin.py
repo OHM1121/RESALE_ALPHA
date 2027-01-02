@@ -2,6 +2,7 @@
 import datetime as dt, json, os, pathlib, random, sys, tempfile, unittest
 from urllib.parse import parse_qsl
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # an English Windows cannot print the Korean summary
 from artitrade_pc.live import brokers as B, signals as S, trader as T
 from test_live_storm import Answer, Clock, START
 

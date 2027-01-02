@@ -3,6 +3,7 @@ Whatever happens - lost answers, half fills, late reports, a dead token, too man
 1 the owner's own shares are never touched (every second run: with 계좌 내 모든 시드 활용, where the cash may never fall below what is owed at settlement)  2 a strategy never has more at work than its seed  3 no position is bought twice  4 once the line is good again, what the strategies sold is sold and what they hold is in the book."""
 import datetime as dt, json, pathlib, random, sys, tempfile, unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # an English Windows cannot print the Korean summary
 from artitrade_pc.live import brokers as B, notices as N, signals as S, trader as T
 
 START = dt.datetime(2027, 1, 5, 9, 30, tzinfo=S.KST).timestamp()
