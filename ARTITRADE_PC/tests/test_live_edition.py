@@ -307,7 +307,7 @@ class Edition(unittest.TestCase):
         return subprocess.run([sys.executable, "-X", "utf8", "-c", self.CODE], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60).stdout.split()
     def test_the_two_programs_share_no_folder_and_the_paper_one_is_unchanged(self):
         from artitrade_pc import PC_HOST_VERSION
-        self.assertEqual(self.run_as(""), ["False", PC_HOST_VERSION, "ARTITRADE", "ARTITRADE", "ARTITRADE", "4", "ARTITRADE_LIVE"]); self.assertEqual(self.run_as("LIVE"), ["True", "0.0.4", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "1", "live_share"])
+        self.assertEqual(self.run_as(""), ["False", PC_HOST_VERSION, "ARTITRADE", "ARTITRADE", "ARTITRADE", "4", "ARTITRADE_LIVE"]); self.assertEqual(self.run_as("LIVE"), ["True", "0.0.5", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "ARTITRADE_LIVE", "1", "live_share"])
 
 
 if __name__ == "__main__": unittest.main()

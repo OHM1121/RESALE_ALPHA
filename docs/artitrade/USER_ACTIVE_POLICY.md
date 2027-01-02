@@ -1051,7 +1051,7 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **예상 결함:** the whole backup of the 실전 ledger is made every six hours and when the program ends; the book of real orders follows within a minute, and only while the screen program runs.
 - **Decision:** explicit owner order. A ledger that existed and is gone still blocks the start; nothing is replaced silently.
 
-## 2027-01-02: an account without money is no error (owner 22:00, 실전 next version)
+## 2027-01-02: an account without money is no error (owner 22:00, 실전 0.0.5)
 - Money is looked at first. A purchase or waiting order that is not made because the account has no money, the seed is used up, the coin is held the other way round, the amount is below the smallest order or no key is saved is not written to the error log. The waiting line says it instead (잔액 부족, 시드 다 씀 ...), and says "거래소에 걸림" only when the order really stands at the exchange. When money arrives the order is placed within about a minute.
 - A refusal that passes by itself (too many requests, no connection before the order) is tried again for up to 15 minutes. Small purchases are made as the strategy wants them. A sale of a part at Upbit (minimum 5,000 won) never leaves less than 7,000 won: then everything is sold at once; a part under 5,000 won is raised to what can be sold. Only a fall of the price can bring a holding under the minimum: it is sold as soon as it is worth 5,000 won again.
 

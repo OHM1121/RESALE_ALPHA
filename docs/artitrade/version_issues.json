@@ -16130,6 +16130,36 @@
       "UI_RECORDS": "OK: fewer new perpetual entries (a contract more than 5 % away from the spot coin); exits of held positions unchanged and tested; stopped frames only stop reporting; no ledger is changed.",
       "UNIFIED_RUNTIME_V042": "OK: fewer new perpetual entries (a contract more than 5 % away from the spot coin); exits of held positions unchanged and tested; stopped frames only stop reporting; no ledger is changed."
     }
+  },
+  {
+    "id": "LIVE-EDITION-044-06",
+    "issue": -36,
+    "family": "SINGLE_COIN_STRATEGY_WIND_DOWN",
+    "found": "2027-01-02 owner 21:41-22:02: inspect the real trading process again, an account without money is no error, never leave coins that cannot be sold",
+    "category": "DEFECT",
+    "title": "실매매 매수 과정 재점검: 사라지던 매수, 잔액 없음을 오류로 적던 것, 팔 수 없는 자투리",
+    "evidence": "Replay of 196 real days with failures: one futures purchase without any verdict (exchange rate unreadable). 30 error lines in 15 minutes only because Bybit holds 0.02 USDT.",
+    "root": "The ledger reader marks a purchase as seen before it is decided, so an exception in between lost it. Every reason not to buy went to the error log. Part sales did not look at what stays.",
+    "status": "SOURCE_FIXED",
+    "fix_version": "0.4.4",
+    "ci": "UNVERIFIED",
+    "device": "UNVERIFIED",
+    "files": [
+      "ARTITRADE_PC/artitrade_pc/live/trader.py",
+      "ARTITRADE_PC/artitrade_pc/live/overlay.py"
+    ],
+    "data_touch": [
+      "none"
+    ],
+    "creates_files": false,
+    "nodes": [
+      "UNIFIED_RUNTIME_V042"
+    ],
+    "tests": [
+      "ARTITRADE_PC/tests/test_live_0005.py"
+    ],
+    "notes": "실전 0.0.5 only; the paper program and every engine file are unchanged.",
+    "impact_reviewed": {}
   }
   ],
   "known_normal": [
