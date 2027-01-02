@@ -77,6 +77,8 @@ class EngineHost:
         src = core.prepare_core()
         for p in (str(src), str(paths.engine_python_dir())): 
             if p not in sys.path: sys.path.insert(0, p)
+        if edition.LIVE: os.environ["LOCALAPPDATA"] = str(paths.data_root() / "local")      # the engine process of 실전 sees no folder of the older programs of this PC
+        import at_close_store; at_close_store.AtCloseStore._migrate_close_only = lambda self: None      # it filled a new ledger from CW_STOCK_V1_0 (2026-11); the guard then blocked that ledger for its old fills (owner 2027-01-02 19:20)
         from . import importer; importer.apply_pending()      # a recorded ledger import runs first, in a process that holds no ledger file open
         import importlib
         _st(28, "2/4 단계: 원장 보호장치(무결성) 확인 중…")

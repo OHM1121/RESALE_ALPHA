@@ -1050,3 +1050,10 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **새 지시와 충돌하는 부분:** owner 2027-01-02: 실전 always begins with a new ledger, so it does not ask. The paper ledger is another ledger and is never deleted. Both are kept on the same Google Drive under names that cannot be mixed up: paper `원장 라이브`, real `실매매 원장` (every file begins with `실매매_`).
 - **예상 결함:** the whole backup of the 실전 ledger is made every six hours and when the program ends; the book of real orders follows within a minute, and only while the screen program runs.
 - **Decision:** explicit owner order. A ledger that existed and is gone still blocks the start; nothing is replaced silently.
+
+## 2027-01-02: 실전 never reads the folders of older programs on the PC (issue -34 follow-up, 실전 0.0.3)
+- **기존 기준 설정일:** 2026-11 (the closing-bet store copied `%LOCALAPPDATA%/CW_STOCK_V1_0` into a ledger without a file of its own).
+- **기존 기준:** older holdings were carried over at the first start.
+- **새 지시와 충돌하는 부분:** owner 2027-01-02 19:20: a new ledger must start and stay usable. The copied fills of 2026-11 made the guard block the new ledger ten minutes later (PREVIOUS_EPOCH_EXECUTION_REAPPEARED).
+- **예상 결함:** none known; the guard itself is unchanged. Tests now start with such an old folder present and run the periodic check.
+- **Decision:** defect fix. The old folder is left as it is.

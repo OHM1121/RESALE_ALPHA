@@ -41,7 +41,7 @@ LIVE_README = (
     "ARTITRADE 실매매(실제 돈) 원장 폴더 - 모의 원장은 옆의 '원장 라이브' 폴더입니다. 두 폴더는 서로 섞이지 않습니다.\n"
     "- 실매매_주문기록.sqlite3 : 실제로 낸 주문과 산 종목의 기록입니다.\n"
     "- 실매매_ledger_live.json : 보유·대기·체결·지갑 최신 내용입니다.\n"
-    "- 실매매_latest_ledger.zip : 원장 전체 백업입니다(6시간마다, 프로그램을 끌 때).\n"
+    "- 실매매_latest_ledger.zip : 원장 전체 백업입니다(6시간마다, 원장이 256MB를 넘으면 하루 한 번).\n"
     "주의: API 키·비밀번호는 포함되지 않습니다.\n"
 )
 
@@ -610,9 +610,11 @@ class LiveMirror:
             cfg = self.get_config()
             if cfg["enabled"]:
                 large = self._ledger_bytes() > 256 * 1024 * 1024
-                interval = max(cfg["interval_min"] * 60.0, 6 * 3600.0 if large or edition.LIVE else 60.0)
+                interval = max(cfg["interval_min"] * 60.0, 6 * 3600.0 if large else 60.0)
                 self.copy_orders()
-                if not large and (self._last_snap_ts == 0.0 or (time.time() - self._last_snap_ts) >= interval):
+                if edition.LIVE:      # every six hours, once a day when the ledger is large; also across restarts
+                    if time.time() - float(self._prefs.get("zip_at", 0) or 0) >= (86400.0 if large else 6 * 3600.0) and self.snapshot_now("scheduled").get("ok"): self._prefs.put(zip_at=time.time())
+                elif not large and (self._last_snap_ts == 0.0 or (time.time() - self._last_snap_ts) >= interval):
                     self.snapshot_now("scheduled")
                 elif large and self._last_snap_ts > 0.0 and (time.time() - self._last_snap_ts) >= interval:
                     self.snapshot_now("scheduled")

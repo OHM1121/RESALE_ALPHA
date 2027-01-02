@@ -21,6 +21,12 @@ class Drive(unittest.TestCase):
     def test_the_order_book_follows_every_change(self):
         f = self.home / "live_orders_backup.sqlite3"; f.write_bytes(b"1"); m = M.LiveMirror(); m.copy_orders(); to = self.drive / "실매매 원장" / "실매매_주문기록.sqlite3"; self.assertEqual(to.read_bytes(), b"1")
         f.write_bytes(b"22"); __import__("os").utime(f, (2e9, 2e9)); m.copy_orders(); self.assertEqual(to.read_bytes(), b"22")
+    def test_a_large_ledger_is_backed_up_once_a_day_also_after_a_restart(self):
+        import time; made = []
+        def run():
+            m = M.LiveMirror(backup_fn=lambda root, out: (made.append(1), pathlib.Path(out).write_bytes(b"zip"))); m._ledger_bytes = lambda: 700 * 1024 * 1024; m.start(0); time.sleep(0.8); m.stop(); m._thread.join(5); return m
+        run(); self.assertEqual(len(made), 1); self.assertIn("실매매_latest_ledger.zip", self.names()); run(); self.assertEqual(len(made), 1)
+        M.guard.Prefs(M.PREF).put(zip_at=time.time() - 90000); run(); self.assertEqual(len(made), 2)
     def test_without_the_drive_it_stays_on_the_pc(self):
         with mock.patch.object(M, "google_drive", lambda: None): self.assertEqual(M.default_folder(), self.home / "live_share")
     def test_the_paper_program_keeps_its_names_and_writes_no_order_book(self):
