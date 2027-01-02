@@ -15,6 +15,12 @@ def error_for_market(row, market):
     if not stock and not coin: return True
     return stock if market == "stock" else coin
 
+NOTICES = ("AT_CLOSE_SHARED_WS_ENABLED", "network_environment_v0330", "UPBIT_MARKET_COVERAGE", "UPBIT_TOP35_CHANGE")
+def is_notice(row):
+    """A routine line of the engine, not an error: kept in the files, not on the error screen (owner 2027-01-02)."""
+    s, t = str(row.get("stage") or ""), str(row.get("message") or row.get("detail") or "")
+    return s in NOTICES or (s.startswith(("LEDGER_REPAIR_PASS", "COIN_LEDGER_REPAIR_PASS")) and "repaired 0" in t)
+
 def _items(bucket):
     items = (bucket or {}).get("items") if isinstance(bucket, dict) else None
     return [i for i in (items or []) if isinstance(i, dict)]

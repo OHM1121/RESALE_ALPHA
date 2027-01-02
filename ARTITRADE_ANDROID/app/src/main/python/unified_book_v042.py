@@ -289,8 +289,8 @@ def _decide(pos, rows, dk, btc_up50):
     return d["action"], d["reason"], d["fill_price"]
 
 
-def run_day(state, dk, krw, perp, opens, perp_opens, market_entries=True, limit_entries=True, blocked=(), marks=None, funding=None, at=None, placed_at=None):
-    """krw / perp: {market: ascending (day, o, h, l, c, volume, value_krw)}; opens / perp_opens: {market: the price of the open of dk + 1}; funding(market, t_in, t_out) -> percent a short receives.
+def run_day(state, dk, krw, perp, opens, perp_opens, market_entries=True, limit_entries=True, blocked=(), marks=None, funding=None, at=None, placed_at=None, strangers=()):
+    """strangers: markets whose perpetual is not the same thing as the spot coin (no new perpetual entry). krw / perp: {market: ascending (day, o, h, l, c, volume, value_krw)}; opens / perp_opens: {market: the price of the open of dk + 1}; funding(market, t_in, t_out) -> percent a short receives.
     Returns (events, day log)."""
     ev, skipped = [], []
     day1 = dk + 1
@@ -339,11 +339,11 @@ def run_day(state, dk, krw, perp, opens, perp_opens, market_entries=True, limit_
             a["cash"], a["vault"], moved = UA.apply_month_end_savings(a["cash"], a["vault"], pnl)
             a["month_pnl"] = 0.0
             ev.append({"type": "MONTH", "key": month_of(dk) + "/" + name, "pnl": pnl, "moved": moved, "vault": a["vault"], "base": equity(state, name)})
-    log = {"day": dk, "regime": regime, "flagged": len(flagged), "skipped": skipped, "transfer": None, "bull": None, "orders": 0, "signals": {}}
+    log = {"day": dk, "strangers": sorted(strangers), "regime": regime, "flagged": len(flagged), "skipped": skipped, "transfer": None, "bull": None, "orders": 0, "signals": {}}
     plan = short = pflush = core = dca = None
     if regime is not None:
         plan = UL.generate_daily_plan(krw, dk, held(state, LONG), state["last_bull_rebal_day"])
-        elig = set(perp)
+        elig = set(perp) - set(strangers)
         short = US.generate_daily_short_signals(krw, dk, elig)
         pflush = US.generate_perp_flush_orders(krw, dk, elig)
         core = US.generate_bear_core_top4_plan(krw, dk, total_equity(state), held(state, SHORT, ("BEAR_CORE_TOP4",)), elig)

@@ -1051,6 +1051,12 @@ Owner: the assistant answered "cannot" where the standing R16 rule already allow
 - **예상 결함:** the whole backup of the 실전 ledger is made every six hours and when the program ends; the book of real orders follows within a minute, and only while the screen program runs.
 - **Decision:** explicit owner order. A ledger that existed and is gone still blocks the start; nothing is replaced silently.
 
+## 2027-01-02: coin strategy safety and a clean error log (owner 21:00, 실전 0.0.4 and PAPER 0.4.4)
+- No new perpetual entry of a market whose contract is more than 5 % away from the Upbit price of the same name (rate = median of all markets, last closed day): it is another coin or even a share (KRW-ON / ONUSDT), or a coin cut off from the world price. Exits of what is held go on.
+- Stopped MarketTrend frames load no candles, so their watch reports nothing. Routine lines stay in the files and not on the error screen. The first minute without an Upbit socket is not a broken link.
+- 실전: answers of Bybit are shown on the error screen. Once a day and for each new key the program asks whether the key may order; without that right it buys nothing and says so. A key near its last day (14 days) or with the withdrawal right is named.
+- 실전: a coin purchase that fails for a moment (no answer, account not readable) is tried again for up to 15 minutes. Waiting coin purchases are withdrawn when the program closes and offered again at the next start.
+
 ## 2027-01-02: 실전 connection lights and saved keys (owner 20:16 and 20:22, 실전 0.0.4)
 - A light in 실전 is green only when the owner's account was read with the saved key and quotes arrive. Public quotes alone never make it green: "키 없음", "꺼 둠" and "계좌 실패" are written on the light.
 - Saving an Upbit or Bybit key applies it to the running engine. The program does not close or restart. The account is read at once; a key that cannot read it is reported in a window.

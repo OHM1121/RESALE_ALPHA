@@ -64,7 +64,7 @@ class ErrorsPage(Page):
     def _filter(self, text): self.q.set_filter("reason", text); self._sig = None; self._data and self.update_data(self._data)
     def _sort(self, col): self.q.sort(self.COLS[col]); self._sig = None; self._data and self.update_data(self._data)
     def update_data(self, d):
-        self._data = d; rows = E.market_errors(d.get("records"), d.get("snapshot"), self.market, F.faults().read()); k = E.kpis(rows)
+        self._data = d; rows = E.market_errors(d.get("records"), d.get("snapshot"), self.market, F.faults().read()); rows = [r for r in rows if not E.is_notice(r)]; k = E.kpis(rows)
         sig = (self.market, len(rows), self.filter.text(), self.q.sort_column, self.q.descending, d.get("error"))
         if sig == self._sig: return
         self._sig = sig; self._refresh_sync_bar()

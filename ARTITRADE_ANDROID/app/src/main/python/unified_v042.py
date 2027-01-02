@@ -38,6 +38,7 @@ ENTRY_WINDOW_S = 7200
 POLL_S = 10.0
 HOUR_DELAY_S = 8
 MAX_SIGNAL_AGE_S = 120
+MAX_BASIS = 0.05
 STATUS_FILE = "unified_status.json"
 LOCK = threading.RLock()                    # the thread and the forced sale: one writer at a time
 _STATE = {"thread": None, "stop": False}
@@ -199,6 +200,21 @@ def gather(src, ledger, today, positions, orders):
     return spot, perp, perp_open
 
 
+def strangers(spot, perp, day):
+    """Markets whose perpetual of the same name does not follow the spot coin (0.4.4, owner 2027-01-02). The signals of the shorts come from the spot candles and the order goes to the contract:
+    KRW-ON is a coin and ONUSDT a share of ON Semiconductor, KRW-EDGE another token; a coin whose deposits are closed (WAVES) trades far away from the world price.
+    The won-per-USDT rate is the median over all markets; on nine days of 2026 all true pairs lay within 5 % of it, except one day at 6 %."""
+    r = {}
+    for m, rows in perp.items():
+        i, j = C.find_day_index(rows, day), C.find_day_index(spot.get(m) or [], day)
+        if i is not None and j is not None and i >= 0 and j >= 0 and rows[i][4] > 0:
+            r[m] = spot[m][j][4] / rows[i][4]
+    if len(r) < 5:
+        return set()
+    rate = sorted(r.values())[len(r) // 2]
+    return {m for m, v in r.items() if abs(v / rate - 1.0) > MAX_BASIS}
+
+
 # ------------------------------------------------------------------ steps (each one: network first, then read-modify-write of the state under LOCK)
 def settle(ledger, src, now_ts):
     """Resting limits, FILL sales and the +60 % stop of the shorts on the closed 5-minute candles since the last look. Returns the number of events.
@@ -352,7 +368,7 @@ def run_daily(ledger, src, now_ts, paused=False):
                 at = (dk + 1) * 86400
             ok = newest and warn_ok and not paused
             ev, log = B.run_day(st, dk, {m: r for m, r in k.items() if r}, {m: r for m, r in q.items() if r}, opens, popens, market_entries=ok and age <= ENTRY_WINDOW_S, limit_entries=ok, blocked=warned,
-                                marks=marks if newest else {}, funding=funding, at=at, placed_at=now_ts)
+                                marks=marks if newest else {}, funding=funding, at=at, placed_at=now_ts, strangers=strangers(spot, perp, dk) if newest else ())
             B.expire_orders(st, ev, dk)
             log.update(paused=paused, warning_list=warn_ok, scan_at=now_ts, markets=len(k), perps=len(q), equity={a: round(B.equity(st, a)) for a in (B.LONG, B.SHORT)}, total=round(B.total_equity(st)))
             ledger.apply(st, ev, log)

@@ -180,7 +180,7 @@ def apply(rec, trader):
         _patch(k, led, view)
     for m in ("stock", "coin"):
         e = rec.setdefault(m, {}).setdefault("shared", {}).setdefault("errors", {})
-        e["items"] = [{"at": _iso(x["at"]), "code": "실주문", "message": x["text"], "severity": "WARN"} for x in view["log"] if x["market"] == m] + list(e.get("items") or [])
+        e["items"] = [{"at": _iso(x["at"]), "code": "실주문", "message": x["text"], "severity": "WARN"} for x in view["log"] if ("coin" if x["market"] == "perp" else x["market"]) == m] + list(e.get("items") or [])
     rec["live_links"] = {name: {"key": view["keys"].get(m, False), "at": view["links"].get(m, (0,))[0], "ok": view["links"].get(m, (0, False))[1], "why": view["links"].get(m, (0, False, ""))[2], "cash": view["cash"].get(m), "unit": "USDT" if m == "perp" else "원"}
                          for m, name in (("stock", "키움"), ("coin", "업비트"), ("perp", "바이비트"))}
     return rec

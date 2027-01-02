@@ -194,6 +194,10 @@ def step(clock, sampler, probe, session_open, publish, report, publish_pause=lam
     if state.get("upbit") in ("slow", "down"):
         state["upbit_rest"] = _STATE.get("upbit_rest", "-")
     prev = _STATE["last"]
+    if prev is None and age is None and state["cause"] == "upbit":      # 0.4.4: just started, the socket has never been up yet: not a broken link until a minute has passed
+        if now - _STATE.setdefault("first_at", now) < 60.0:
+            publish(json.dumps(state, ensure_ascii=False), "")
+            return state
     if prev in (None, "none") and state["cause"] != "none":
         _STATE["since"] = now
     event = event_for(prev, state, (now - _STATE["since"]) if _STATE["since"] is not None else 0)
@@ -243,4 +247,4 @@ def start(stop_event, report):
 
 
 def reset_for_test():
-    _STATE.update({"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok", "bybit_at": -1e9, "bybit": "unk", "bybit_last": None})
+    _STATE.pop("first_at", None); _STATE.update({"thread": None, "last": None, "since": None, "probe_at": -1e9, "internet": "ok", "bybit_at": -1e9, "bybit": "unk", "bybit_last": None})

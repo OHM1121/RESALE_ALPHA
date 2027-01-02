@@ -59,7 +59,7 @@ class Trader(Resting, Audit):
         self.cx.row_factory = sqlite3.Row
         self.cx.execute("PRAGMA journal_mode=WAL"); self.cx.execute("PRAGMA synchronous=FULL")
         self.cx.executescript(SQL)
-        self.missing, self.prices = {}, prices; self.accounts, self.account_at, self.bad, self.last_step, self.view, self.halt, self.thread = {}, {}, {}, 0.0, {}, threading.Event(), None
+        self.missing, self.norights, self.asked_rights, self.prices = {}, {}, {}, prices; self.accounts, self.account_at, self.bad, self.last_step, self.view, self.halt, self.thread = {}, {}, {}, 0.0, {}, threading.Event(), None
         self.usdt, self.usdt_at, self.try_at, self.gone, self.less, self.place, self.links = 0.0, 0.0, {}, {}, {}, {}, {}
         self.tell, self.told_at, self.engine = tell, 0.0, {}      # engine: {strategy: {"won": the money its order sizes are made from}}
         self.notices, self.hit, self.rest_at, self.over, self.pulled, self.hands_off, self.facts, self.by_owner, self.stood = notices, set(), 0.0, {}, {}, {}, {}, set(), {}
@@ -117,7 +117,8 @@ class Trader(Resting, Audit):
                 old = self.brokers[m]
                 if (getattr(old, "key", ""), getattr(old, "secret", "")) == (b.key, b.secret): continue
                 self.brokers[m] = b
-                for x in (self.accounts, self.account_at, self.bad, self.links, self.compared): x.pop(m, None)
+                for x in (self.accounts, self.account_at, self.bad, self.links, self.compared, self.norights, self.asked_rights): x.pop(m, None)
+                self.try_at.pop("rights:" + m, None)
                 if b.ready():
                     self.look(m); out[m] = self.links.get(m, (0, True, ""))[2]
             self.view = self.snapshot()
@@ -238,7 +239,23 @@ class Trader(Resting, Audit):
             return {"stock": "키움", "coin": "업비트", "perp": "바이비트"}[market] + " API 키가 없음"
         if self.q("SELECT 1 FROM orders WHERE market=? AND state='UNCLEAR'", market):
             return "답을 못 받은 주문을 확인하는 중"
-        return self.bad.get(market, "")
+        return self.norights.get(market) or self.bad.get(market, "")
+
+    def rights(self, market):
+        """Once a day and for each new key: may it trade at all? Reading the balance works with a key that cannot order, and the first missed signal would have been the first sign of it."""
+        b = self.brokers[market]
+        mark = (getattr(b, "key", ""), int((self.now() + 32400) // 86400))
+        if not hasattr(b, "rights") or self.asked_rights.get(market) == mark or self.now() < self.try_at.get("rights:" + market, 0):
+            return
+        self.try_at["rights:" + market] = self.now() + 300
+        try:
+            self.norights[market], tell = b.rights()
+        except Exception:                                    # not known: nothing is held back, asked again
+            return
+        self.asked_rights[market] = mark
+        for x in (self.norights[market], tell):
+            if x:
+                self.say(market, x)
 
     def free_cash(self, strat):
         """Won lying idle in the accounts this strategy trades on, as last read. None = one of them has a key but was never read."""
@@ -313,8 +330,9 @@ class Trader(Resting, Audit):
             self.links[market] = (self.now(), False, str(e)[:160] or type(e).__name__)
             self.say(market, "실계좌를 읽지 못함: " + self.links[market][2])
             return False
-        self.links[market] = (self.now(), True, "")
         self.accounts[market], self.account_at[market] = (cash, held), self.now()
+        self.rights(market)
+        self.links[market] = (self.now(), not self.norights.get(market), self.norights.get(market, ""))
         return True
 
     def same_account(self, market):
@@ -458,14 +476,18 @@ class Trader(Resting, Audit):
 
     def buy(self, e):
         m, pid = e.market, e.strat + ":" + e.pos
+        if self.now() < self.try_at.get("buy:" + e.key, 0) and self.later(e, 0):
+            return
+        if e.strat == "unified" and self.q("SELECT 1 FROM seen WHERE key LIKE ? LIMIT 1", pid + ":S:%"):
+            return self.note(e, "SKIP", "그사이 전략이 이미 판 종목")
         b, venue = self.brokers[m], self.venue(m, "BUY")
         if self.q("SELECT 1 FROM orders WHERE pos=? AND rest=1 AND side='BUY' AND (filled>0 OR state IN " + OPEN + ")", pid) and e.at_limit:
             return self.note(e, "ORDER", "")                 # the same order already rests (or was filled) at the exchange
         why = self.held_back(m) or ("엔진 매수 뒤 %d초가 지남" % (self.now() - e.at) if self.now() - e.at > LATE.get(e.strat, LATE_S) else "") or ("" if venue else "주문할 수 있는 시간이 아님") or (self.unfit(e.symbol) if m == "stock" else "")
         if why:
-            return self.note(e, "SKIP", why)
+            return None if self.later(e) and self.q("SELECT 1 FROM orders WHERE market=? AND state='UNCLEAR'", m) else self.note(e, "SKIP", why)
         if not self.look(m):
-            return self.note(e, "SKIP", "실계좌를 읽지 못함")
+            return None if self.later(e) else self.note(e, "SKIP", "실계좌를 읽지 못함")
         cash, held, room = *self.accounts[m], self.budget(e.strat)
         if room <= 0:
             return self.note(e, "SKIP", "계좌 설정의 시드를 이미 다 씀")
@@ -479,12 +501,24 @@ class Trader(Resting, Audit):
             limit = self.allowed(e.symbol, limit, e.price) if m == "stock" else limit
             qty = self.size(m, e.symbol, self.sized(e.strat, e.won), e.price if m == "stock" else limit, limit, cash, e.lev, room)
         except Exception as x:
-            return self.note(e, "SKIP", "시세나 주문 단위를 읽지 못함 " + (str(x)[:80] or type(x).__name__))
+            return None if self.later(e) else self.note(e, "SKIP", "시세나 주문 단위를 읽지 못함 " + (str(x)[:80] or type(x).__name__))
         if not qty:
             return self.note(e, "SKIP", "실계좌에 돈이 모자람" if room >= e.won else "계좌 설정의 시드가 얼마 안 남아 한 번 살 돈이 안 됨")
         self.position(pid, e.strat, e.symbol, e.name, m, e.short, e.lev)
         self.note(e, "ORDER", "")
         self.send(pid, None, e.row, m, self.route(e.symbol, "B") if venue == "KRX" else venue, e.symbol, "BUY", float(qty), float(limit), e.price, e.reason)
+
+    def later(self, e, wait=5):
+        """A coin is bought once a day at the open: one unanswered question must not cost the whole day. The same signal is tried again on the next passes, as long as it is young enough.
+        (Only the opening of a position: a later addition is seen once and could not come back.)"""
+        if e.strat != "unified" or not e.key.startswith("unified:%s:B:" % e.pos) or self.now() - e.at > LATE[e.strat]:
+            return False
+        sizes = self.get("sizes", {})
+        sizes.pop(e.pos, None)                               # the reader of the ledger shows a purchase once: this one shall be shown again
+        self.put("sizes", sizes)
+        if wait:
+            self.try_at["buy:" + e.key] = self.now() + wait
+        return True
 
     def unfit(self, symbol):
         """Why this stock must not be bought now, or ""."""
@@ -518,7 +552,7 @@ class Trader(Resting, Audit):
         mine = {r["pos"]: r for r in self.q("SELECT * FROM orders WHERE rest=1 AND side='BUY' ORDER BY id")}
         for oid, (m, symbol, name, limit, won, sleeve) in waiting.items():
             pid = "unified:" + oid
-            if pid in mine and (mine[pid]["state"] not in ("REFUSED", "NOT_PLACED") or self.q("SELECT COUNT(*) FROM orders WHERE pos=? AND rest=1", pid)[0][0] >= 20) or self.now() < self.try_at.get(pid, 0):
+            if pid in mine and (mine[pid]["state"] not in ("REFUSED", "NOT_PLACED") and (mine[pid]["state"], mine[pid]["note"]) != ("NO_FILL", "CANCELLED") or self.q("SELECT COUNT(*) FROM orders WHERE pos=? AND rest=1", pid)[0][0] >= 20) or self.now() < self.try_at.get(pid, 0):
                 continue                                     # one that never reached the exchange is offered again each minute
             self.try_at[pid] = self.now() + 60
             b, why = self.brokers[m], self.held_back(m)
@@ -796,6 +830,8 @@ class Trader(Resting, Audit):
                 continue                                     # the real account cannot be judged now
             if self.q("SELECT 1 FROM positions WHERE id=? AND qty>0", pid) or self.q("SELECT 1 FROM orders WHERE pos=? AND state IN " + OPEN, pid) or not self.q("SELECT 1 FROM seen WHERE strat=? LIMIT 1", strat):
                 continue
+            if strat == "unified" and not self.q("SELECT 1 FROM seen WHERE key LIKE ? LIMIT 1", pid + ":B:%"):
+                continue                                     # its purchase is still being tried
             since, asked = self.idle.get(pid, (self.now(), 0.0))
             if self.now() - since >= 60 and self.now() - asked >= 60:
                 asked = self.now(); self.drop(strat, pos, code, qty)
@@ -890,6 +926,25 @@ class Trader(Resting, Audit):
             self.prices.start(self.halt)
         self.thread = threading.Thread(target=self.run, name="live-orders", daemon=True)
         self.thread.start()
+
+    def withdraw_waiting(self):
+        """The program closes: a waiting purchase must not be filled while nobody can sell it again. It is offered again at the next start if the strategy still wants it."""
+        if not self.lock.acquire(timeout=2):
+            return
+        try:
+            for o in self.q("SELECT * FROM orders WHERE rest=1 AND side='BUY' AND state='SENT' AND market!='stock'"):
+                b = self.brokers[o["market"]]
+                try:
+                    b.cancel(o["symbol"], o["no"])
+                    self.q("UPDATE orders SET note='CANCELLED' WHERE id=?", o["id"])
+                    qty, avg, done = b.filled(o["symbol"], o["no"], o["ident"], o["sent"])
+                    self.fill(o, qty, avg)
+                    if done:
+                        self.close_order(o, "DONE" if qty else "NOT_PLACED")
+                except Exception:                            # the next start reads how it ended
+                    continue
+        finally:
+            self.lock.release()
 
     def run(self):
         wake = self.notices.wake if self.notices is not None else self.halt

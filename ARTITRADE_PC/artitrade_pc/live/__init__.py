@@ -89,7 +89,7 @@ def _one_token():
 def stop():
     global _T
     if _T is not None:
-        _T.halt.set(); _T = None
+        _T.halt.set(); _T.withdraw_waiting(); _T = None
 
 
 def show(records):

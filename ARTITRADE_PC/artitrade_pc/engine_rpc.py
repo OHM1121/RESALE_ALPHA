@@ -405,7 +405,7 @@ class RemoteHost:
         def _run():
             try:
                 cli = self._spawn()
-                cli.call("start_async", timeout=15.0)
+                cli.call("start_async", timeout=60.0)      # 0.4.4: a busy computer answers late, not never
             except Exception:
                 pass
         threading.Thread(target=_run, name="worker-prewarm", daemon=True).start()
@@ -417,10 +417,10 @@ class RemoteHost:
                 except Exception: pass
         _stage(8, "독립 엔진 프로세스 시작 중…")
         cli = self._spawn()
-        cli.call("start_async", timeout=15.0)
+        cli.call("start_async", timeout=60.0)
         last_pct = 8
         while True:
-            st = cli.call("boot_status", timeout=15.0)
+            st = cli.call("boot_status", timeout=60.0)
             p = int(st.get("pct") or 0)
             if p >= last_pct:
                 last_pct = p

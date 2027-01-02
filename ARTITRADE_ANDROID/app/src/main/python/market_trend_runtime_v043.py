@@ -1217,6 +1217,10 @@ class Coordinator:
                     price=raw[0]
                     from new_legacy_1118_policy import TREND_FRAMES
                     for frame in TREND_FRAMES:
+                        # 0.4.4 (owner 2027-01-02): _prefetch loads no candles of a stopped frame, so its watch could only report "history missing" for every coin and bar.
+                        if __import__('strategy_pause_v0730').is_paused(market,'trend',frame):
+                            self.watch.discard(market,code,frame)
+                            continue
                         finish=_end_clock(now,market,frame)
                         if finish is None:
                             self.watch.discard(market,code,frame)

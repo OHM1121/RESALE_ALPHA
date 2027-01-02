@@ -235,6 +235,12 @@ class Kiwoom:
         return max(0.0, min(_signed(c.get(k)) for k in ("100stk_ord_alow_amt", "d2_entra"))), held      # cash only: not what Kiwoom would lend on the shares already held (an unpaid balance would make it sell them), and nothing that is already owed at settlement
 
 
+def _ends(name, at):
+    """A key near its last day: from then on nothing could be sold either."""
+    left = int((at - time.time()) // 86400)
+    return "" if left > 14 else "%s API 키가 끝났음" % name if left < 0 else "%s API 키가 %d일 뒤 끝남. 그 전에 새 키로 바꿔야 함" % (name, left)
+
+
 class Upbit:
     HOST, FEE, TAX, TABLE, MIN = "https://api.upbit.com", 0.0005, 0.0, COIN, 5000
 
@@ -298,6 +304,19 @@ class Upbit:
             return str(self._call("GET", "/v1/order", {"identifier": ident})["uuid"])
         except Refused as e:
             return "" if "not_found" in str(e) else None
+
+    def rights(self):
+        """(why nothing can be traded with this key, or ""; what the owner should know, or ""). /v1/orders/test only checks the form of an order, nothing is ordered (docs.upbit.com/kr/reference/order-test)."""
+        stop = tell = ""
+        try:
+            self._call("POST", "/v1/orders/test", {"market": "KRW-BTC", "side": "bid", "price": "10000", "ord_type": "price"})
+        except Refused as e:                                 # no money, closed market ...: the key itself was accepted
+            if "out_of_scope" in str(e):
+                stop = "업비트 API 키에 주문 권한이 없음"
+        mine = next((k for k in self._call("GET", "/v1/api_keys", {}) if k.get("access_key") == self.key), {})
+        if mine.get("expire_at"):
+            tell = _ends("업비트", dt.datetime.fromisoformat(mine["expire_at"]).timestamp())
+        return stop, tell
 
     def account(self):
         rows = self._call("GET", "/v1/accounts", {})
@@ -373,7 +392,18 @@ class Bybit:
         return (D(str(p)) / unit).to_integral_value(ROUND_CEILING if up else ROUND_FLOOR) * unit
 
     def _order(self, symbol, side, qty, ident, **more):
-        return str(self._call("POST", "/v5/order/create", {"category": "linear", "symbol": symbol, "side": side, "qty": text(qty), "positionIdx": 0, "orderLinkId": ident, **more}).get("orderId") or ident)
+        ask = {"category": "linear", "symbol": symbol, "side": side, "qty": text(qty), "positionIdx": 0, "orderLinkId": ident, **more}
+        try:
+            r = self._call("POST", "/v5/order/create", ask)
+        except Refused as e:
+            if "position idx" not in str(e).lower() and "position mode" not in str(e).lower():
+                raise
+            try:                                             # the account is in hedge mode: this coin goes to one-way mode (Bybit refuses that under an open position or order) and the refused order is sent once more
+                self._call("POST", "/v5/position/switch-mode", {"category": "linear", "symbol": symbol, "mode": 0}, same=(110025,))
+            except Unclear as x:
+                raise Refused("양방향 모드를 단방향으로 바꾸지 못함: " + str(x))
+            r = self._call("POST", "/v5/order/create", ask)
+        return str(r.get("orderId") or ident)
 
     def _prepare(self, symbol, lev):
         """Nothing is ordered yet here, so every failure is a refusal. The margin mode belongs to the whole account: it is never changed under a position the owner holds."""
@@ -424,6 +454,19 @@ class Bybit:
 
     def who(self):
         return str(self._call("GET", "/v5/user/query-api", {}).get("userID") or "")
+
+    def rights(self):
+        """See Upbit.rights (bybit-exchange.github.io/docs/v5/user/apikey-info)."""
+        d = self._call("GET", "/v5/user/query-api", {}); may, tell = d.get("permissions") or {}, []
+        if int(d.get("readOnly") or 0) == 1:
+            return "바이비트 API 키가 읽기 전용이라 주문할 수 없음", ""
+        if not {"Order", "Position"} <= set(may.get("ContractTrade") or []) and not may.get("Derivatives"):
+            tell.append("바이비트 API 키에 선물 주문(Orders)·포지션(Positions) 권한이 보이지 않음")
+        if "Withdraw" in (may.get("Wallet") or []):
+            tell.append("바이비트 API 키에 출금 권한이 켜져 있음. 이 프로그램은 쓰지 않으니 끄는 것이 안전함")
+        if not [x for x in d.get("ips") or [] if x not in ("", "*")] and str(d.get("expiredAt") or "")[:4] > "2000":
+            tell.append(_ends("바이비트", dt.datetime.fromisoformat(d["expiredAt"].replace("Z", "+00:00")).timestamp()))
+        return "", " · ".join(x for x in tell if x)
 
     def account(self):
         w = (self._call("GET", "/v5/account/wallet-balance", {"accountType": "UNIFIED", "coin": "USDT"}).get("list") or [{}])[0]
